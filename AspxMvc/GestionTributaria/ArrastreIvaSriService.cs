@@ -13,10 +13,24 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Hosting;
+using System.Xml.Linq;
 using AspxMvc.Clases;
 
 namespace AspxMvc.GestionTributaria
 {
+    public sealed class AuditoriaClaveAccesoSriIvaDto
+    {
+        public string ClaveAcceso { get; set; }
+        public string FechaEmision { get; set; }
+        public string PeriodoFiscalXml { get; set; }
+        public int AnioAsignado { get; set; }
+        public int MesAsignado { get; set; }
+        public string EstadoDescarga { get; set; }
+        public string EstadoProcesamiento { get; set; }
+        public string EstadoPersistencia { get; set; }
+        public string MotivoExclusion { get; set; }
+    }
+
     public sealed class EstadoConsultaSriIvaDto
     {
         public bool EnCurso { get; set; }
@@ -30,9 +44,31 @@ namespace AspxMvc.GestionTributaria
         public int FueraDePeriodo { get; set; }
         public int SinRetencionIva { get; set; }
         public int SinXml { get; set; }
+        public int FaltantesSegunSri { get; set; }
         public int Errores { get; set; }
+        public int PendientesOConError { get { return SinXml + FaltantesSegunSri + Errores; } }
         public List<string> PeriodosAfectados { get; set; } = new List<string>();
+        public List<AuditoriaClaveAccesoSriIvaDto> TrazabilidadClaves { get; set; } = new List<AuditoriaClaveAccesoSriIvaDto>();
     }
+
+    internal sealed class ResultadoLoteEjercicioIvaDto
+    {
+        public int Nuevos { get; set; }
+        public int Complementados { get; set; }
+        public int YaExistentes { get; set; }
+        public int FueraDePeriodo { get; set; }
+        public int SinIva { get; set; }
+        public int SinXml { get; set; }
+        public int Errores { get; set; }
+        public HashSet<string> PeriodosAfectados { get; set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public List<AuditoriaClaveAccesoSriIvaDto> Trazabilidad { get; set; } = new List<AuditoriaClaveAccesoSriIvaDto>();
+    }
+
+    internal delegate ArrastreComprobanteDto BuscarComprobanteExistenteDelegate(
+        int ordenId, string claveAcceso, string rucEmisor, string estab, string pto, string sec);
+
+    internal delegate int IncorporarComprobanteDelegate(
+        int ordenId, ArrastreComprobanteDto comp, int usuarioId, out bool actualizado);
 
     public static class ArrastreIvaSriService
     {
@@ -57,6 +93,28 @@ namespace AspxMvc.GestionTributaria
                 return id + "001";
 
             return string.Empty;
+        }
+
+        internal static bool IdentificacionCorrespondeContribuyente(string identificacionXml, string rucContribuyente)
+        {
+            string esperado = new string((rucContribuyente ?? string.Empty).Where(char.IsDigit).ToArray());
+            if (string.IsNullOrEmpty(esperado))
+                return true;
+
+            string sujeto = new string((identificacionXml ?? string.Empty).Where(char.IsDigit).ToArray());
+            if (string.IsNullOrEmpty(sujeto))
+                return false;
+
+            if (string.Equals(sujeto, esperado, StringComparison.Ordinal))
+                return true;
+
+            if (sujeto.Length == 10 && esperado.Length == 13 && esperado.EndsWith("001", StringComparison.Ordinal))
+                return string.Equals(sujeto, esperado.Substring(0, 10), StringComparison.Ordinal);
+
+            if (esperado.Length == 10 && sujeto.Length == 13 && sujeto.EndsWith("001", StringComparison.Ordinal))
+                return string.Equals(esperado, sujeto.Substring(0, 10), StringComparison.Ordinal);
+
+            return false;
         }
 
         public static EstadoConsultaSriIvaDto ObtenerEstadoConsulta(int ordenId)
@@ -144,8 +202,6 @@ namespace AspxMvc.GestionTributaria
             Uri principal = SriComprobantesApiClient.ObtenerApiRetenciones();
             lista.Add(principal);
 
-            // Si SriRetencionesApiBaseUrl no está configurado explícitamente en Web.config,
-            // agregar SriApiBaseUrl como respaldo compatible si apunta a un host/puerto distinto.
             string retencionesExplicita = (ConfigurationManager.AppSettings["SriRetencionesApiBaseUrl"] ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(retencionesExplicita))
             {
@@ -199,39 +255,691 @@ namespace AspxMvc.GestionTributaria
             throw new InvalidOperationException("El cliente no tiene credenciales del SRI completas en su ficha.");
         }
 
+        internal static List<Tuple<int, int>> ConstruirVentanaConsultaSri(
+            IEnumerable<Tuple<int, int>> periodosOrden,
+            DateTime hoy)
+        {
+            var baseOrden = (periodosOrden ?? Enumerable.Empty<Tuple<int, int>>())
+                .Where(p => p != null && p.Item1 > 0 && p.Item2 >= 1 && p.Item2 <= 12)
+                .Distinct()
+                .OrderBy(p => p.Item1)
+                .ThenBy(p => p.Item2)
+                .ToList();
+
+            var ventana = new HashSet<Tuple<int, int>>(baseOrden);
+
+            // Incluir hasta +1 mes posterior al último período de la orden (si ya transcurrió),
+            // para capturar retenciones emitidas dentro de los primeros 5 días del mes siguiente (Art. 50 LRTI)
+            // cuyo <periodoFiscal> pertenece al último mes de la orden.
+            if (baseOrden.Count > 0)
+            {
+                var ultimo = baseOrden.Last();
+                DateTime mesSiguiente = new DateTime(ultimo.Item1, ultimo.Item2, 1).AddMonths(1);
+                if (mesSiguiente.Year < hoy.Year || (mesSiguiente.Year == hoy.Year && mesSiguiente.Month <= hoy.Month))
+                    ventana.Add(Tuple.Create(mesSiguiente.Year, mesSiguiente.Month));
+            }
+
+            return ventana
+                .Where(p => p.Item1 < hoy.Year || (p.Item1 == hoy.Year && p.Item2 <= hoy.Month))
+                .OrderBy(p => p.Item1)
+                .ThenBy(p => p.Item2)
+                .ToList();
+        }
+
         private static async Task<SriApiConsultaDiaResultado> ConsultarConEndpointsAsync(
             List<Uri> endpoints,
             SriConsultaPeticion peticion,
             int anio,
-            int ultimoMes,
+            List<int> mesesSolicitados,
+            int maxMesFallbackEjercicio,
             CancellationToken cancelacion,
             List<string> diagnosticosConexion)
         {
             HttpRequestException ultimoErrorHttp = null;
+            string rangoMesesTxt = string.Join(",", mesesSolicitados.Select(m => m.ToString("00", CultureInfo.InvariantCulture)));
+            bool empiezaDespuesDeEnero = mesesSolicitados.Count > 0 && mesesSolicitados[0] > 1;
+
             foreach (var api in endpoints)
             {
-                try
+                for (int intento = 1; intento <= 2; intento++)
                 {
-                    return await SriComprobantesApiClient
-                        .ConsultarRetencionesPorEjercicioAsync(api, peticion, anio, ultimoMes, cancelacion)
-                        .ConfigureAwait(false);
-                }
-                catch (HttpRequestException exHttp)
-                {
-                    ultimoErrorHttp = exHttp;
-                    string detalle = ObtenerMensajeExcepcionSeguro(exHttp);
-                    diagnosticosConexion.Add(string.Format(
-                        CultureInfo.InvariantCulture,
-                        "Endpoint {0} (ejercicio {1}, meses 1..{2}): [{3}] {4}",
-                        api.AbsoluteUri,
-                        anio,
-                        ultimoMes,
-                        exHttp.GetType().Name,
-                        detalle));
+                    cancelacion.ThrowIfCancellationRequested();
+                    try
+                    {
+                        var respuesta = await SriComprobantesApiClient
+                            .ConsultarRetencionesPorMesesAsync(api, peticion, anio, mesesSolicitados, cancelacion)
+                            .ConfigureAwait(false);
+
+                        if (respuesta.EsErrorCredenciales || respuesta.RequiereVerificacionManual)
+                            return respuesta;
+
+                        bool descargaTruncada = respuesta.TotalReportadoSri.HasValue
+                            && respuesta.TotalRecibidosLista < respuesta.TotalReportadoSri.Value;
+
+                        // Si el subconjunto de meses no inicia en enero (ej. Ago-Dic 2025 -> Mes=8) y el servicio externo
+                        // devolvió 0 comprobantes, truncado o estado no exitoso, ejecutar rescate automático con el contrato
+                        // completo del ejercicio (Mes=1, Periodos=1..maxMes) para garantizar 0% pérdida de comprobantes.
+                        if ((empiezaDespuesDeEnero && (respuesta.Comprobantes == null || respuesta.Comprobantes.Count == 0))
+                            || descargaTruncada
+                            || (!respuesta.Exitoso && !respuesta.ServicioNoDisponible))
+                        {
+                            diagnosticosConexion.Add(string.Format(
+                                CultureInfo.InvariantCulture,
+                                "Rescate de cobertura completa en {0} (ejercicio {1}, meses 1..{2}) tras respuesta parcial/vacía en [{3}].",
+                                api.AbsoluteUri, anio, maxMesFallbackEjercicio, rangoMesesTxt));
+
+                            await Task.Delay(1000, cancelacion).ConfigureAwait(false);
+                            var rescate = await SriComprobantesApiClient
+                                .ConsultarRetencionesPorEjercicioAsync(api, peticion, anio, maxMesFallbackEjercicio, cancelacion)
+                                .ConfigureAwait(false);
+
+                            if (rescate.EsErrorCredenciales || rescate.RequiereVerificacionManual)
+                                return rescate;
+
+                            // Combinar sin duplicar comprobantes de ambas respuestas
+                            if (respuesta.Comprobantes != null && respuesta.Comprobantes.Count > 0 && rescate.Comprobantes != null)
+                            {
+                                var clavesRescate = new HashSet<string>(
+                                    rescate.Comprobantes
+                                        .Where(x => x != null && !string.IsNullOrWhiteSpace(x.NumeroAutorizacion))
+                                        .Select(x => x.NumeroAutorizacion.Trim()),
+                                    StringComparer.OrdinalIgnoreCase);
+
+                                foreach (var cPrev in respuesta.Comprobantes)
+                                {
+                                    if (cPrev != null && !string.IsNullOrWhiteSpace(cPrev.NumeroAutorizacion)
+                                        && clavesRescate.Add(cPrev.NumeroAutorizacion.Trim()))
+                                    {
+                                        rescate.Comprobantes.Add(cPrev);
+                                    }
+                                }
+                            }
+
+                            if (rescate.Exitoso || (rescate.Comprobantes != null && rescate.Comprobantes.Count > (respuesta.Comprobantes != null ? respuesta.Comprobantes.Count : 0)))
+                                return rescate;
+                        }
+
+                        if (!respuesta.Exitoso && respuesta.ServicioNoDisponible && intento == 1)
+                        {
+                            diagnosticosConexion.Add(string.Format(
+                                CultureInfo.InvariantCulture,
+                                "Reintentando {0} (ejercicio {1}, meses [{2}]) tras HTTP {3}.",
+                                api.AbsoluteUri, anio, rangoMesesTxt, respuesta.CodigoEstadoHttp));
+                            await Task.Delay(1500, cancelacion).ConfigureAwait(false);
+                            continue;
+                        }
+
+                        return respuesta;
+                    }
+                    catch (HttpRequestException exHttp)
+                    {
+                        ultimoErrorHttp = exHttp;
+                        string detalle = ObtenerMensajeExcepcionSeguro(exHttp);
+                        diagnosticosConexion.Add(string.Format(
+                            CultureInfo.InvariantCulture,
+                            "Endpoint {0} (ejercicio {1}, meses [{2}], intento {3}): [{4}] {5}",
+                            api.AbsoluteUri,
+                            anio,
+                            rangoMesesTxt,
+                            intento,
+                            exHttp.GetType().Name,
+                            detalle));
+
+                        if (intento == 1 && endpoints.Count == 1)
+                        {
+                            await Task.Delay(1200, cancelacion).ConfigureAwait(false);
+                            continue;
+                        }
+                        break;
+                    }
                 }
             }
 
             throw ultimoErrorHttp ?? new HttpRequestException("No hay endpoints SRI configurados.");
+        }
+
+        internal static bool EsComprobanteYaRevisadoOAprobado(ArrastreComprobanteDto existente)
+        {
+            if (existente == null) return false;
+            return existente.EsAprobado
+                || string.Equals(existente.EstadoAuditoria, EstadoAprobacionComprobante.Aprobado, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(existente.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(existente.EstadoConciliacion, EstadoConciliacionComprobante.PendienteRevision, StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static Dictionary<string, ArrastreComprobanteDto> ConstruirIndicePorClaveAcceso(
+            IEnumerable<ArrastreComprobanteDto> comprobantesExistentes,
+            int ordenId)
+        {
+            var mapa = new Dictionary<string, ArrastreComprobanteDto>(StringComparer.OrdinalIgnoreCase);
+            if (comprobantesExistentes == null) return mapa;
+
+            foreach (var c in comprobantesExistentes)
+            {
+                if (c == null || c.OrdenId != ordenId) continue;
+                string clave = (c.ClaveAccesoSRI ?? string.Empty).Trim();
+                if (clave.Length == 49 && !mapa.ContainsKey(clave))
+                    mapa[clave] = c;
+            }
+            return mapa;
+        }
+
+        internal static List<SriComprobante> ConsolidarConXmlLocalesContribuyente(
+            IEnumerable<SriComprobante> comprobantesApi,
+            string rucContribuyente,
+            int anioEjercicio,
+            params string[] directoriosCacheAdicionales)
+        {
+            var resultado = new List<SriComprobante>();
+            var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var c in comprobantesApi ?? Enumerable.Empty<SriComprobante>())
+            {
+                if (c == null) continue;
+                string aut = (c.NumeroAutorizacion ?? string.Empty).Trim();
+                if (!string.IsNullOrEmpty(aut))
+                    vistos.Add(aut);
+                resultado.Add(c);
+            }
+
+            var carpetas = new List<string>();
+            if (!string.IsNullOrWhiteSpace(rucContribuyente))
+            {
+                carpetas.Add(SriComprobantesXmlCache.ObtenerDirectorioTrabajo(rucContribuyente));
+                string digitos = new string(rucContribuyente.Where(char.IsDigit).ToArray());
+                if (digitos.Length == 13 && digitos.EndsWith("001", StringComparison.Ordinal))
+                    carpetas.Add(SriComprobantesXmlCache.ObtenerDirectorioTrabajo(digitos.Substring(0, 10)));
+            }
+            if (directoriosCacheAdicionales != null)
+            {
+                foreach (var dirAd in directoriosCacheAdicionales)
+                {
+                    if (!string.IsNullOrWhiteSpace(dirAd))
+                        carpetas.Add(dirAd);
+                }
+            }
+
+            string anioTxt = anioEjercicio.ToString("0000", CultureInfo.InvariantCulture);
+            foreach (string dir in carpetas.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+                    continue;
+
+                string[] archivos;
+                try { archivos = Directory.GetFiles(dir, "*.xml"); }
+                catch { continue; }
+
+                foreach (string xmlPath in archivos)
+                {
+                    string nombre = Path.GetFileNameWithoutExtension(xmlPath) ?? string.Empty;
+                    if (nombre.Length != 49 || nombre.Any(ch => ch < '0' || ch > '9'))
+                        continue;
+
+                    // En la clave de acceso SRI (ddMMyyyyTT...), los dígitos 4..7 son el año de emisión
+                    // y los dígitos 8..9 son el tipo de comprobante (07 = Comprobante de Retención).
+                    if (nombre.Substring(8, 2) != "07")
+                        continue;
+
+                    string anioClave = nombre.Substring(4, 4);
+                    // Permitir XMLs emitidos en el ejercicio consultado o en enero del año siguiente
+                    // (por si su <periodoFiscal> corresponde a diciembre del ejercicio consultado).
+                    bool candidatoAnio = string.Equals(anioClave, anioTxt, StringComparison.Ordinal)
+                        || (string.Equals(anioClave, (anioEjercicio + 1).ToString("0000", CultureInfo.InvariantCulture))
+                            && nombre.Substring(2, 2) == "01");
+
+                    if (!candidatoAnio || !vistos.Add(nombre))
+                        continue;
+
+                    resultado.Add(new SriComprobante
+                    {
+                        NumeroAutorizacion = nombre,
+                        XmlLink = new Uri(Path.GetFullPath(xmlPath)).AbsoluteUri
+                    });
+                }
+            }
+
+            return resultado;
+        }
+
+        private static bool ExtraerMetadatosSujetoYPeriodoXml(
+            string xmlContent,
+            out string identificacionSujeto,
+            out string periodoFiscalRaw,
+            out string fechaEmisionRaw)
+        {
+            identificacionSujeto = string.Empty;
+            periodoFiscalRaw = string.Empty;
+            fechaEmisionRaw = string.Empty;
+
+            try
+            {
+                XDocument doc = XDocument.Parse(xmlContent);
+                XElement root = doc.Root;
+                if (root == null) return false;
+
+                XElement compNodo = string.Equals(root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase)
+                    ? root
+                    : null;
+
+                if (compNodo == null)
+                {
+                    var compElem = root.Descendants().FirstOrDefault(e => string.Equals(e.Name.LocalName, "comprobante", StringComparison.OrdinalIgnoreCase));
+                    if (compElem != null && !string.IsNullOrWhiteSpace(compElem.Value))
+                    {
+                        string inner = compElem.Value.Trim();
+                        if (inner.StartsWith("&lt;", StringComparison.OrdinalIgnoreCase))
+                            inner = HttpUtility.HtmlDecode(inner);
+                        if (inner.StartsWith("<", StringComparison.Ordinal))
+                        {
+                            XDocument innerDoc = XDocument.Parse(inner);
+                            if (innerDoc.Root != null && string.Equals(innerDoc.Root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
+                                compNodo = innerDoc.Root;
+                        }
+                    }
+                    if (compNodo == null)
+                        compNodo = root.Descendants().FirstOrDefault(e => string.Equals(e.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase));
+                }
+
+                if (compNodo == null) return false;
+                var infoComp = compNodo.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "infoCompRetencion", StringComparison.OrdinalIgnoreCase));
+                if (infoComp == null) return false;
+
+                var elSujeto = infoComp.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "identificacionSujetoRetenido", StringComparison.OrdinalIgnoreCase));
+                var elPer = infoComp.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "periodoFiscal", StringComparison.OrdinalIgnoreCase));
+                var elFec = infoComp.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "fechaEmision", StringComparison.OrdinalIgnoreCase));
+
+                identificacionSujeto = elSujeto != null ? (elSujeto.Value ?? string.Empty).Trim() : string.Empty;
+                periodoFiscalRaw = elPer != null ? (elPer.Value ?? string.Empty).Trim() : string.Empty;
+                fechaEmisionRaw = elFec != null ? (elFec.Value ?? string.Empty).Trim() : string.Empty;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        internal static ResultadoLoteEjercicioIvaDto ProcesarLoteComprobantesEjercicio(
+            IEnumerable<SriComprobante> comprobantesSri,
+            int ordenId,
+            int usuarioId,
+            string rucContribuyente,
+            HashSet<string> clavesPeriodosPermitidos,
+            HashSet<string> autorizacionesProcesadas,
+            Dictionary<string, ArrastreComprobanteDto> indiceExistentesPorClave,
+            ArrastreIvaExtractorService extractor,
+            BuscarComprobanteExistenteDelegate buscarExistenteFn,
+            IncorporarComprobanteDelegate incorporarFn,
+            string directorioCache,
+            List<string> diagnosticos,
+            Action<int, int> reportarAvance = null)
+        {
+            var lote = new ResultadoLoteEjercicioIvaDto();
+            var lista = (comprobantesSri ?? Enumerable.Empty<SriComprobante>()).ToList();
+            int totalLista = lista.Count;
+            int idx = 0;
+
+            foreach (var compSri in lista)
+            {
+                idx++;
+                if (reportarAvance != null && (idx == 1 || idx % 25 == 0 || idx == totalLista))
+                    reportarAvance(idx, totalLista);
+
+                string autorizacion = (compSri != null ? compSri.NumeroAutorizacion : string.Empty)?.Trim() ?? string.Empty;
+                if (string.IsNullOrEmpty(autorizacion) || autorizacion.Length != 49 || autorizacion.Any(c => c < '0' || c > '9')
+                    || !Uri.TryCreate(compSri.XmlLink, UriKind.Absolute, out Uri referencia) || !referencia.IsFile || referencia.IsUnc
+                    || !string.Equals(Path.GetFileName(referencia.LocalPath), autorizacion + ".xml", StringComparison.OrdinalIgnoreCase))
+                {
+                    lote.SinXml++;
+                    lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                    {
+                        ClaveAcceso = autorizacion,
+                        EstadoDescarga = "SIN_XML",
+                        EstadoProcesamiento = "NO_PROCESADO",
+                        EstadoPersistencia = "PENDIENTE_DESCARGA",
+                        MotivoExclusion = "Referencia XML ausente o inválida."
+                    });
+                    continue;
+                }
+
+                if (!autorizacionesProcesadas.Add(autorizacion))
+                    continue;
+
+                string archivo = referencia.LocalPath;
+                var infoArchivo = new FileInfo(archivo);
+                if (!infoArchivo.Exists || infoArchivo.Length <= 0)
+                {
+                    lote.SinXml++;
+                    lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                    {
+                        ClaveAcceso = autorizacion,
+                        EstadoDescarga = "ARCHIVO_NO_DISPONIBLE",
+                        EstadoProcesamiento = "NO_PROCESADO",
+                        EstadoPersistencia = "PENDIENTE_DESCARGA",
+                        MotivoExclusion = "El archivo XML no existe en disco o está vacío."
+                    });
+                    continue;
+                }
+
+                try
+                {
+                    // Siempre respaldar en App_Data/SriRecibidos/{RUC} cualquier XML válido de 49 dígitos accesible
+                    AsegurarCopiaCacheXml(archivo, directorioCache, autorizacion);
+
+                    // Cortocircuito seguro O(1) únicamente si el comprobante YA está activo en esta misma orden
+                    // con respaldo XML (ExisteEnXml = true) o ya fue revisado/aprobado por el asesor.
+                    ArrastreComprobanteDto precargado;
+                    if (indiceExistentesPorClave != null
+                        && indiceExistentesPorClave.TryGetValue(autorizacion, out precargado)
+                        && precargado != null
+                        && precargado.OrdenId == ordenId
+                        && (precargado.ExisteEnXml || EsComprobanteYaRevisadoOAprobado(precargado)))
+                    {
+                        string clavePerPrecargado = string.Format(
+                            CultureInfo.InvariantCulture, "{0:0000}-{1:00}", precargado.PeriodoFiscalAnio, precargado.PeriodoFiscalMes);
+
+                        if (clavesPeriodosPermitidos.Contains(clavePerPrecargado))
+                        {
+                            lote.YaExistentes++;
+                            lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                            {
+                                ClaveAcceso = autorizacion,
+                                FechaEmision = precargado.FechaEmisionRetencion > DateTime.MinValue ? precargado.FechaEmisionRetencion.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : "",
+                                PeriodoFiscalXml = string.Format(CultureInfo.InvariantCulture, "{0:00}/{1:0000}", precargado.PeriodoFiscalMes, precargado.PeriodoFiscalAnio),
+                                AnioAsignado = precargado.PeriodoFiscalAnio,
+                                MesAsignado = precargado.PeriodoFiscalMes,
+                                EstadoDescarga = "DESCARGADO",
+                                EstadoProcesamiento = "IVA_VALIDO",
+                                EstadoPersistencia = "YA_EXISTENTE_EN_ORDEN"
+                            });
+                        }
+                        else
+                        {
+                            lote.FueraDePeriodo++;
+                            lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                            {
+                                ClaveAcceso = autorizacion,
+                                AnioAsignado = precargado.PeriodoFiscalAnio,
+                                MesAsignado = precargado.PeriodoFiscalMes,
+                                EstadoDescarga = "DESCARGADO",
+                                EstadoProcesamiento = "FUERA_DE_PERIODO",
+                                EstadoPersistencia = "EXCLUIDO",
+                                MotivoExclusion = "Período " + clavePerPrecargado + " fuera de la orden."
+                            });
+                        }
+                        continue;
+                    }
+
+                    string xmlContent = File.ReadAllText(archivo);
+
+                    // Verificar que el XML pertenezca al contribuyente de la orden
+                    string idSujetoXml, perFiscalRaw, fechaEmiRaw;
+                    if (ExtraerMetadatosSujetoYPeriodoXml(xmlContent, out idSujetoXml, out perFiscalRaw, out fechaEmiRaw)
+                        && !string.IsNullOrWhiteSpace(rucContribuyente)
+                        && !string.IsNullOrWhiteSpace(idSujetoXml)
+                        && !IdentificacionCorrespondeContribuyente(idSujetoXml, rucContribuyente))
+                    {
+                        lote.Errores++;
+                        lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                        {
+                            ClaveAcceso = autorizacion,
+                            FechaEmision = fechaEmiRaw,
+                            PeriodoFiscalXml = perFiscalRaw,
+                            EstadoDescarga = "DESCARGADO",
+                            EstadoProcesamiento = "RUC_SUJETO_NO_COINCIDE",
+                            EstadoPersistencia = "EXCLUIDO",
+                            MotivoExclusion = "El sujeto retenido del XML (" + idSujetoXml + ") no corresponde al contribuyente."
+                        });
+                        continue;
+                    }
+
+                    string msgExtraccion, versionEsquema;
+                    bool esIncompleto;
+                    var extraidos = extractor.ExtraerDesdeXmlInterno(
+                        xmlContent, ordenId, null, usuarioId, out msgExtraccion, out versionEsquema, out esIncompleto);
+
+                    if (esIncompleto)
+                    {
+                        lote.Errores++;
+                        if (diagnosticos != null)
+                            diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "XML incompleto {0}: {1}", autorizacion, msgExtraccion ?? "Datos obligatorios faltantes"));
+                        lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                        {
+                            ClaveAcceso = autorizacion,
+                            FechaEmision = fechaEmiRaw,
+                            PeriodoFiscalXml = perFiscalRaw,
+                            EstadoDescarga = "DESCARGADO",
+                            EstadoProcesamiento = "XML_INCOMPLETO",
+                            EstadoPersistencia = "NO_PERSISTIDO",
+                            MotivoExclusion = msgExtraccion
+                        });
+                        continue;
+                    }
+
+                    if (extraidos == null || extraidos.Count == 0)
+                    {
+                        lote.SinIva++;
+                        lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                        {
+                            ClaveAcceso = autorizacion,
+                            FechaEmision = fechaEmiRaw,
+                            PeriodoFiscalXml = perFiscalRaw,
+                            EstadoDescarga = "DESCARGADO",
+                            EstadoProcesamiento = "SIN_RETENCION_IVA",
+                            EstadoPersistencia = "EXCLUIDO",
+                            MotivoExclusion = msgExtraccion ?? "Solo contiene Impuesto a la Renta u otros conceptos."
+                        });
+                        continue;
+                    }
+
+                    foreach (var comp in extraidos)
+                    {
+                        if (comp.FechaEmisionRetencion <= DateTime.MinValue)
+                        {
+                            lote.Errores++;
+                            lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                            {
+                                ClaveAcceso = autorizacion,
+                                PeriodoFiscalXml = perFiscalRaw,
+                                EstadoDescarga = "DESCARGADO",
+                                EstadoProcesamiento = "FECHA_EMISION_INVALIDA",
+                                EstadoPersistencia = "NO_PERSISTIDO",
+                                MotivoExclusion = "Fecha de emisión inválida."
+                            });
+                            continue;
+                        }
+
+                        // Respetar estrictamente <periodoFiscal> cuando el XML lo informa de manera válida.
+                        // Solo si el XML NO tenía <periodoFiscal> válido (EstadoConciliacion == PeriodoPorVerificar),
+                        // se utiliza el año y mes de FechaEmisionRetencion.
+                        bool tienePeriodoFiscalExplicito = !string.Equals(
+                            comp.EstadoConciliacion,
+                            EstadoConciliacionComprobante.PeriodoPorVerificar,
+                            StringComparison.OrdinalIgnoreCase)
+                            && comp.PeriodoFiscalAnio > 0
+                            && comp.PeriodoFiscalMes >= 1
+                            && comp.PeriodoFiscalMes <= 12;
+
+                        if (!tienePeriodoFiscalExplicito)
+                        {
+                            comp.PeriodoFiscalAnio = comp.FechaEmisionRetencion.Year;
+                            comp.PeriodoFiscalMes = comp.FechaEmisionRetencion.Month;
+                        }
+
+                        string clavePeriodoObjetivo = string.Format(
+                            CultureInfo.InvariantCulture, "{0:0000}-{1:00}", comp.PeriodoFiscalAnio, comp.PeriodoFiscalMes);
+
+                        if (!clavesPeriodosPermitidos.Contains(clavePeriodoObjetivo))
+                        {
+                            lote.FueraDePeriodo++;
+                            lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                            {
+                                ClaveAcceso = comp.ClaveAccesoSRI ?? autorizacion,
+                                FechaEmision = comp.FechaEmisionRetencion.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                                PeriodoFiscalXml = perFiscalRaw,
+                                AnioAsignado = comp.PeriodoFiscalAnio,
+                                MesAsignado = comp.PeriodoFiscalMes,
+                                EstadoDescarga = "DESCARGADO",
+                                EstadoProcesamiento = "FUERA_DE_PERIODO",
+                                EstadoPersistencia = "EXCLUIDO",
+                                MotivoExclusion = "Período fiscal " + clavePeriodoObjetivo + " no pertenece a los períodos vigentes de la orden."
+                            });
+                            continue;
+                        }
+
+                        ArrastreComprobanteDto existente = null;
+                        if (indiceExistentesPorClave != null && !string.IsNullOrEmpty(comp.ClaveAccesoSRI))
+                            indiceExistentesPorClave.TryGetValue(comp.ClaveAccesoSRI.Trim(), out existente);
+
+                        if (existente == null && buscarExistenteFn != null)
+                        {
+                            existente = buscarExistenteFn(
+                                ordenId,
+                                comp.ClaveAccesoSRI,
+                                comp.RucEmisor,
+                                comp.EstablecimientoRetencion,
+                                comp.PuntoEmisionRetencion,
+                                comp.SecuencialRetencion);
+                        }
+
+                        if (existente != null)
+                        {
+                            if (existente.OrdenId != ordenId)
+                            {
+                                lote.Errores++;
+                                lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                                {
+                                    ClaveAcceso = comp.ClaveAccesoSRI ?? autorizacion,
+                                    FechaEmision = comp.FechaEmisionRetencion.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                                    PeriodoFiscalXml = perFiscalRaw,
+                                    AnioAsignado = comp.PeriodoFiscalAnio,
+                                    MesAsignado = comp.PeriodoFiscalMes,
+                                    EstadoDescarga = "DESCARGADO",
+                                    EstadoProcesamiento = "CONFLICTO_OTRA_ORDEN",
+                                    EstadoPersistencia = "NO_PERSISTIDO",
+                                    MotivoExclusion = "Registrado previamente en Orden #" + existente.OrdenId
+                                });
+                                continue;
+                            }
+
+                            if (existente.ExisteEnXml || EsComprobanteYaRevisadoOAprobado(existente))
+                            {
+                                lote.YaExistentes++;
+                                if (indiceExistentesPorClave != null && !string.IsNullOrEmpty(comp.ClaveAccesoSRI))
+                                    indiceExistentesPorClave[comp.ClaveAccesoSRI.Trim()] = existente;
+
+                                lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                                {
+                                    ClaveAcceso = comp.ClaveAccesoSRI ?? autorizacion,
+                                    FechaEmision = comp.FechaEmisionRetencion.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                                    PeriodoFiscalXml = perFiscalRaw,
+                                    AnioAsignado = existente.PeriodoFiscalAnio,
+                                    MesAsignado = existente.PeriodoFiscalMes,
+                                    EstadoDescarga = "DESCARGADO",
+                                    EstadoProcesamiento = "IVA_VALIDO",
+                                    EstadoPersistencia = "YA_EXISTENTE_EN_ORDEN"
+                                });
+                                continue;
+                            }
+
+                            comp.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
+                            if (string.IsNullOrEmpty(comp.EstadoConciliacion))
+                                comp.EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
+
+                            bool actualizado;
+                            int idActualizado = incorporarFn(ordenId, comp, usuarioId, out actualizado);
+                            if (idActualizado > 0)
+                            {
+                                lote.Complementados++;
+                                lote.PeriodosAfectados.Add(clavePeriodoObjetivo);
+                                comp.Id = idActualizado;
+                                comp.OrdenId = ordenId;
+                                comp.ExisteEnXml = true;
+                                if (indiceExistentesPorClave != null && !string.IsNullOrEmpty(comp.ClaveAccesoSRI))
+                                    indiceExistentesPorClave[comp.ClaveAccesoSRI.Trim()] = comp;
+
+                                lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                                {
+                                    ClaveAcceso = comp.ClaveAccesoSRI ?? autorizacion,
+                                    FechaEmision = comp.FechaEmisionRetencion.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                                    PeriodoFiscalXml = perFiscalRaw,
+                                    AnioAsignado = comp.PeriodoFiscalAnio,
+                                    MesAsignado = comp.PeriodoFiscalMes,
+                                    EstadoDescarga = "DESCARGADO",
+                                    EstadoProcesamiento = "IVA_VALIDO",
+                                    EstadoPersistencia = "COMPLEMENTADO_CON_XML"
+                                });
+                            }
+                        }
+                        else
+                        {
+                            comp.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
+                            if (string.IsNullOrEmpty(comp.EstadoConciliacion))
+                                comp.EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
+
+                            bool actualizado;
+                            int nuevoId = incorporarFn(ordenId, comp, usuarioId, out actualizado);
+                            if (nuevoId > 0)
+                            {
+                                if (actualizado) lote.Complementados++;
+                                else lote.Nuevos++;
+                                lote.PeriodosAfectados.Add(clavePeriodoObjetivo);
+                                comp.Id = nuevoId;
+                                comp.OrdenId = ordenId;
+                                comp.ExisteEnXml = true;
+                                if (indiceExistentesPorClave != null && !string.IsNullOrEmpty(comp.ClaveAccesoSRI))
+                                    indiceExistentesPorClave[comp.ClaveAccesoSRI.Trim()] = comp;
+
+                                lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                                {
+                                    ClaveAcceso = comp.ClaveAccesoSRI ?? autorizacion,
+                                    FechaEmision = comp.FechaEmisionRetencion.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                                    PeriodoFiscalXml = perFiscalRaw,
+                                    AnioAsignado = comp.PeriodoFiscalAnio,
+                                    MesAsignado = comp.PeriodoFiscalMes,
+                                    EstadoDescarga = "DESCARGADO",
+                                    EstadoProcesamiento = "IVA_VALIDO",
+                                    EstadoPersistencia = actualizado ? "COMPLEMENTADO_CON_XML" : "PERSISTIDO_NUEVO"
+                                });
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    lote.Errores++;
+                    string det = ObtenerMensajeExcepcionSeguro(ex);
+                    if (diagnosticos != null)
+                        diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "XML {0}: [{1}] {2}", autorizacion, ex.GetType().Name, det));
+                    lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
+                    {
+                        ClaveAcceso = autorizacion,
+                        EstadoDescarga = "DESCARGADO",
+                        EstadoProcesamiento = "ERROR_PROCESAMIENTO",
+                        EstadoPersistencia = "NO_PERSISTIDO",
+                        MotivoExclusion = det
+                    });
+                }
+            }
+
+            return lote;
+        }
+
+        private static void AsegurarCopiaCacheXml(string archivoOrigen, string directorioCache, string autorizacion)
+        {
+            if (string.IsNullOrEmpty(directorioCache)) return;
+            try
+            {
+                string fullOrigen = Path.GetFullPath(archivoOrigen);
+                string copia = Path.GetFullPath(Path.Combine(directorioCache, autorizacion + ".xml"));
+                if (string.Equals(fullOrigen, copia, StringComparison.OrdinalIgnoreCase))
+                    return;
+                if (!File.Exists(copia))
+                    File.Copy(fullOrigen, copia);
+            }
+            catch (IOException)
+            {
+            }
         }
 
         private static async Task ConsultarPeriodosSriAsync(
@@ -250,7 +958,7 @@ namespace AspxMvc.GestionTributaria
             var mensajesPorAnio = new List<string>();
             var periodosAfectados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var diagnosticos = new List<string>();
-            bool errorCritico = false;
+            bool errorCriticoODescargaIncompleta = false;
             int anioActual = 0;
             string etapaActual = "Inicialización";
 
@@ -261,244 +969,180 @@ namespace AspxMvc.GestionTributaria
                     periodosOrden.Select(p => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}", p.Item1, p.Item2)),
                     StringComparer.Ordinal);
 
-                var aniosConsultar = periodosOrden
+                var ventanaConsulta = ConstruirVentanaConsultaSri(periodosOrden, hoy);
+                var aniosConsultar = ventanaConsulta
                     .Select(p => p.Item1)
                     .Distinct()
                     .OrderByDescending(a => a)
                     .ToList();
+
+                if (aniosConsultar.Count == 0)
+                {
+                    mensajesPorAnio.Add("Los períodos configurados en la orden aún no inician.");
+                    resumen.Exitoso = false;
+                    return;
+                }
 
                 var extractor = new ArrastreIvaExtractorService();
                 var repo = new ArrastreIvaRepository();
                 var autorizacionesProcesadas = new HashSet<string>(StringComparer.Ordinal);
                 string directorioCache = SriComprobantesXmlCache.ObtenerDirectorioTrabajo(ruc);
 
+                // Precarga única de comprobantes activos de la orden
+                etapaActual = "Precarga de comprobantes registrados en la orden";
+                var existentesOrden = repo.ObtenerComprobantes(ordenId) ?? new List<ArrastreComprobanteDto>();
+                var indicePorClave = ConstruirIndicePorClaveAcceso(existentesOrden, ordenId);
+
+                bool primeraPeticionHttp = true;
                 foreach (int anio in aniosConsultar)
                 {
                     anioActual = anio;
                     cancelacion.ThrowIfCancellationRequested();
-                    if (anio > hoy.Year)
-                    {
-                        mensajesPorAnio.Add(anio + ": el ejercicio aún no comienza.");
-                        continue;
-                    }
 
-                    int maxMesOrdenEnAnio = periodosOrden.Where(p => p.Item1 == anio).Max(p => p.Item2);
-                    int ultimoMes = anio == hoy.Year ? Math.Min(hoy.Month, maxMesOrdenEnAnio) : maxMesOrdenEnAnio;
-                    if (ultimoMes < 1)
-                    {
-                        mensajesPorAnio.Add(anio + ": los períodos configurados aún no inician.");
-                        continue;
-                    }
+                    var mesesSolicitados = ventanaConsulta
+                        .Where(p => p.Item1 == anio)
+                        .Select(p => p.Item2)
+                        .Distinct()
+                        .OrderBy(m => m)
+                        .ToList();
 
-                    etapaActual = "Consulta HTTP al servicio SRI (ejercicio " + anio + ")";
+                    if (mesesSolicitados.Count == 0)
+                        continue;
+
+                    // Breve pausa de aislamiento entre ejercicios consecutivos para que el servicio externo
+                    // cierre limpiamente la sesión/navegador del ejercicio anterior.
+                    if (!primeraPeticionHttp)
+                        await Task.Delay(800, cancelacion).ConfigureAwait(false);
+                    primeraPeticionHttp = false;
+
+                    int maxMesFallback = anio == hoy.Year ? Math.Min(hoy.Month, mesesSolicitados.Max()) : Math.Max(12, mesesSolicitados.Max());
+                    string etiquetaMeses = mesesSolicitados.Count == 1
+                        ? "mes " + mesesSolicitados[0].ToString("00", CultureInfo.InvariantCulture)
+                        : string.Format(CultureInfo.InvariantCulture, "meses {0:00}..{1:00} ({2} mes(es))",
+                            mesesSolicitados.First(), mesesSolicitados.Last(), mesesSolicitados.Count);
+
+                    etapaActual = string.Format(CultureInfo.InvariantCulture, "Consulta HTTP al servicio SRI (ejercicio {0}, {1})", anio, etiquetaMeses);
+                    string prefijoAvance = mensajesPorAnio.Count > 0 ? string.Join(" · ", mensajesPorAnio) + " · " : string.Empty;
                     ActualizarEstadoParcial(claveEstado,
-                        (mensajesPorAnio.Count > 0 ? string.Join(" · ", mensajesPorAnio) + " · " : string.Empty)
-                        + "Consultando retenciones de IVA del ejercicio " + anio + "…");
+                        prefijoAvance + string.Format(CultureInfo.InvariantCulture, "Consultando SRI (ejercicio {0}, {1})…", anio, etiquetaMeses));
 
-                    var respuesta = await ConsultarConEndpointsAsync(endpoints, peticion, anio, ultimoMes, cancelacion, diagnosticos)
+                    var respuesta = await ConsultarConEndpointsAsync(
+                        endpoints, peticion, anio, mesesSolicitados, maxMesFallback, cancelacion, diagnosticos)
                         .ConfigureAwait(false);
 
                     if (respuesta.EsErrorCredenciales)
                     {
                         mensajesPorAnio.Add(anio + ": el SRI rechazó las credenciales del contribuyente (HTTP " + respuesta.CodigoEstadoHttp + "). Se detuvo la consulta.");
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Error=Credenciales rechazadas por SRI", etapaActual, respuesta.CodigoEstadoHttp));
-                        errorCritico = true;
+                        errorCriticoODescargaIncompleta = true;
                         break;
                     }
                     if (respuesta.RequiereVerificacionManual)
                     {
                         mensajesPorAnio.Add(anio + ": el portal del SRI requiere verificación manual / captcha (HTTP " + respuesta.CodigoEstadoHttp + "). La consulta se detuvo.");
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Error=Captcha/Verificación manual", etapaActual, respuesta.CodigoEstadoHttp));
-                        errorCritico = true;
+                        errorCriticoODescargaIncompleta = true;
                         break;
                     }
-                    if (!string.IsNullOrWhiteSpace(respuesta.RUC) && !string.Equals(respuesta.RUC.Trim(), ruc, StringComparison.Ordinal))
+                    if (!string.IsNullOrWhiteSpace(respuesta.RUC) && !IdentificacionCorrespondeContribuyente(respuesta.RUC, ruc))
                     {
                         mensajesPorAnio.Add(anio + ": el RUC devuelto por el SRI (" + respuesta.RUC.Trim() + ") no coincide con el contribuyente de la orden.");
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Error=RUC mismatch", etapaActual, respuesta.CodigoEstadoHttp));
-                        errorCritico = true;
+                        errorCriticoODescargaIncompleta = true;
                         break;
                     }
 
-                    etapaActual = "Descarga y procesamiento XML (ejercicio " + anio + ")";
-                    int nuevosAnio = 0;
-                    int compAnio = 0;
-                    int existAnio = 0;
-                    int fueraAnio = 0;
-                    int sinIvaAnio = 0;
-                    int sinXmlAnio = 0;
-
-                    foreach (var compSri in respuesta.Comprobantes ?? Enumerable.Empty<SriComprobante>())
+                    int faltantesSriAnio = 0;
+                    if (respuesta.TotalReportadoSri.HasValue && respuesta.TotalRecibidosLista < respuesta.TotalReportadoSri.Value)
                     {
-                        string autorizacion = (compSri.NumeroAutorizacion ?? string.Empty).Trim();
-                        if (string.IsNullOrEmpty(autorizacion) || autorizacion.Length != 49 || autorizacion.Any(c => c < '0' || c > '9')
-                            || !Uri.TryCreate(compSri.XmlLink, UriKind.Absolute, out Uri referencia) || !referencia.IsFile || referencia.IsUnc
-                            || !string.Equals(Path.GetFileName(referencia.LocalPath), autorizacion + ".xml", StringComparison.OrdinalIgnoreCase))
-                        {
-                            sinXmlAnio++;
-                            continue;
-                        }
-
-                        if (!autorizacionesProcesadas.Add(autorizacion))
-                            continue;
-
-                        string archivo = referencia.LocalPath;
-                        if (!File.Exists(archivo))
-                        {
-                            sinXmlAnio++;
-                            continue;
-                        }
-
-                        try
-                        {
-                            string xmlContent = File.ReadAllText(archivo);
-                            string msgExtraccion, versionEsquema;
-                            bool esIncompleto;
-                            var extraidos = extractor.ExtraerDesdeXmlInterno(
-                                xmlContent, ordenId, null, usuarioId, out msgExtraccion, out versionEsquema, out esIncompleto);
-
-                            if (extraidos == null || extraidos.Count == 0)
-                            {
-                                sinIvaAnio++;
-                                continue;
-                            }
-
-                            bool xmlAportoIva = false;
-                            foreach (var comp in extraidos)
-                            {
-                                if (comp.FechaEmisionRetencion <= DateTime.MinValue)
-                                {
-                                    resumen.Errores++;
-                                    continue;
-                                }
-
-                                // Determinar período objetivo respetando exclusivamente los períodos vigentes de la orden
-                                string clavePeriodoComp = string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}", comp.PeriodoFiscalAnio, comp.PeriodoFiscalMes);
-                                string clavePeriodoEmision = string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}", comp.FechaEmisionRetencion.Year, comp.FechaEmisionRetencion.Month);
-
-                                if (!clavesPeriodosPermitidos.Contains(clavePeriodoComp))
-                                {
-                                    if (clavesPeriodosPermitidos.Contains(clavePeriodoEmision))
-                                    {
-                                        comp.PeriodoFiscalAnio = comp.FechaEmisionRetencion.Year;
-                                        comp.PeriodoFiscalMes = comp.FechaEmisionRetencion.Month;
-                                        clavePeriodoComp = clavePeriodoEmision;
-                                    }
-                                    else
-                                    {
-                                        fueraAnio++;
-                                        continue;
-                                    }
-                                }
-
-                                xmlAportoIva = true;
-
-                                // Verificar existencia previa antes de persistir para garantizar idempotencia
-                                // y no sobrescribir comprobantes previamente revisados o aprobados.
-                                var existente = repo.BuscarComprobanteExistente(
-                                    ordenId,
-                                    comp.ClaveAccesoSRI,
-                                    comp.RucEmisor,
-                                    comp.EstablecimientoRetencion,
-                                    comp.PuntoEmisionRetencion,
-                                    comp.SecuencialRetencion);
-
-                                if (existente != null)
-                                {
-                                    if (existente.OrdenId != ordenId)
-                                    {
-                                        resumen.Errores++;
-                                        continue;
-                                    }
-
-                                    bool yaRevisadoOAprobado = existente.EsAprobado
-                                        || string.Equals(existente.EstadoAuditoria, EstadoAprobacionComprobante.Aprobado, StringComparison.OrdinalIgnoreCase)
-                                        || string.Equals(existente.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase)
-                                        || !string.Equals(existente.EstadoConciliacion, EstadoConciliacionComprobante.PendienteRevision, StringComparison.OrdinalIgnoreCase);
-
-                                    if (existente.ExisteEnXml || yaRevisadoOAprobado)
-                                    {
-                                        existAnio++;
-                                        continue;
-                                    }
-
-                                    comp.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
-                                    if (string.IsNullOrEmpty(comp.EstadoConciliacion))
-                                        comp.EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
-
-                                    bool actualizado;
-                                    int idActualizado = repo.IncorporarComprobante(ordenId, comp, usuarioId, out actualizado);
-                                    if (idActualizado > 0)
-                                    {
-                                        compAnio++;
-                                        periodosAfectados.Add(clavePeriodoComp);
-                                    }
-                                }
-                                else
-                                {
-                                    comp.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
-                                    if (string.IsNullOrEmpty(comp.EstadoConciliacion))
-                                        comp.EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
-
-                                    bool actualizado;
-                                    int nuevoId = repo.IncorporarComprobante(ordenId, comp, usuarioId, out actualizado);
-                                    if (nuevoId > 0)
-                                    {
-                                        if (actualizado) compAnio++;
-                                        else nuevosAnio++;
-                                        periodosAfectados.Add(clavePeriodoComp);
-                                    }
-                                }
-                            }
-
-                            if (xmlAportoIva && !string.IsNullOrEmpty(directorioCache))
-                            {
-                                string copia = Path.Combine(directorioCache, autorizacion + ".xml");
-                                if (!File.Exists(copia))
-                                {
-                                    try { File.Copy(archivo, copia); }
-                                    catch (IOException) when (File.Exists(copia)) { }
-                                }
-                            }
-                        }
-                        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Xml.XmlException || ex is InvalidOperationException)
-                        {
-                            resumen.Errores++;
-                            diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "XML {0}: [{1}] {2}", autorizacion, ex.GetType().Name, ObtenerMensajeExcepcionSeguro(ex)));
-                        }
+                        faltantesSriAnio = respuesta.TotalReportadoSri.Value - respuesta.TotalRecibidosLista;
+                        diagnosticos.Add(string.Format(
+                            CultureInfo.InvariantCulture,
+                            "Descarga incompleta en {0}: SRI reportó {1} comprobante(s), recibidos {2}.",
+                            anio, respuesta.TotalReportadoSri.Value, respuesta.TotalRecibidosLista));
                     }
 
-                    resumen.NuevosIncorporados += nuevosAnio;
-                    resumen.ComplementadosDesdeXml += compAnio;
-                    resumen.YaExistentesOmitidos += existAnio;
-                    resumen.FueraDePeriodo += fueraAnio;
-                    resumen.SinRetencionIva += sinIvaAnio;
-                    resumen.SinXml += sinXmlAnio;
+                    // Consolidar comprobantes devueltos por la API con cualquier XML previamente descargado
+                    // en App_Data/SriRecibidos/{RUC} para este contribuyente y ejercicio.
+                    var comprobantesConsolidados = ConsolidarConXmlLocalesContribuyente(
+                        respuesta.Comprobantes, ruc, anio, directorioCache);
+
+                    etapaActual = "Descarga y clasificación XML (ejercicio " + anio + ")";
+                    var lote = ProcesarLoteComprobantesEjercicio(
+                        comprobantesConsolidados,
+                        ordenId,
+                        usuarioId,
+                        ruc,
+                        clavesPeriodosPermitidos,
+                        autorizacionesProcesadas,
+                        indicePorClave,
+                        extractor,
+                        repo.BuscarComprobanteExistente,
+                        repo.IncorporarComprobante,
+                        directorioCache,
+                        diagnosticos: diagnosticos,
+                        reportarAvance: (actual, total) =>
+                        {
+                            if (total > 10)
+                            {
+                                ActualizarEstadoParcial(claveEstado,
+                                    prefijoAvance + string.Format(
+                                        CultureInfo.InvariantCulture,
+                                        "Clasificando comprobantes del ejercicio {0} ({1}/{2})…",
+                                        anio, actual, total));
+                            }
+                        });
+
+                    foreach (var per in lote.PeriodosAfectados)
+                        periodosAfectados.Add(per);
+                    resumen.TrazabilidadClaves.AddRange(lote.Trazabilidad);
+
+                    resumen.NuevosIncorporados += lote.Nuevos;
+                    resumen.ComplementadosDesdeXml += lote.Complementados;
+                    resumen.YaExistentesOmitidos += lote.YaExistentes;
+                    resumen.FueraDePeriodo += lote.FueraDePeriodo;
+                    resumen.SinRetencionIva += lote.SinIva;
+                    resumen.SinXml += lote.SinXml;
+                    resumen.FaltantesSegunSri += faltantesSriAnio;
+                    resumen.Errores += lote.Errores;
+
+                    int pendientesAnio = faltantesSriAnio + lote.SinXml + lote.Errores;
+                    if (pendientesAnio > 0)
+                        errorCriticoODescargaIncompleta = true;
 
                     if (!respuesta.Exitoso)
                     {
                         string motivoHttp = respuesta.CodigoEstadoHttp == (int)HttpStatusCode.GatewayTimeout
                             ? "el portal del SRI no respondió a tiempo (HTTP 504)"
                             : "la automatización del SRI no completó la consulta (HTTP " + respuesta.CodigoEstadoHttp + ")";
-                        mensajesPorAnio.Add(anio + ": " + motivoHttp
-                            + (nuevosAnio > 0 ? ". Se incorporaron " + nuevosAnio + " comprobante(s) de IVA." : "."));
+                        mensajesPorAnio.Add(anio + ": INCOMPLETO — " + motivoHttp
+                            + (lote.Nuevos > 0 ? ". Se incorporaron parcialmente " + lote.Nuevos + " comprobante(s) de IVA." : "."));
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Estado=No exitoso", etapaActual, respuesta.CodigoEstadoHttp));
-                        errorCritico = true;
+                        errorCriticoODescargaIncompleta = true;
                         break;
                     }
 
+                    string sufijoPendientes = pendientesAnio > 0
+                        ? string.Format(
+                            CultureInfo.InvariantCulture,
+                            ", {0} pendiente(s)/con error (verifique y reintente)",
+                            pendientesAnio)
+                        : string.Empty;
+
                     mensajesPorAnio.Add(string.Format(
                         CultureInfo.InvariantCulture,
-                        "{0}: {1} nuevo(s) IVA, {2} complementado(s), {3} ya existente(s){4}{5}.",
+                        "{0}{1}: {2} nuevo(s) IVA, {3} complementado(s), {4} ya existente(s){5}{6}{7}.",
                         anio,
-                        nuevosAnio,
-                        compAnio,
-                        existAnio,
-                        fueraAnio > 0 ? ", " + fueraAnio + " fuera de período" : string.Empty,
-                        sinIvaAnio > 0 ? ", " + sinIvaAnio + " sin IVA (Renta/otros)" : string.Empty));
+                        pendientesAnio > 0 ? " [ATENCIÓN: DESCARGA INCOMPLETA]" : string.Empty,
+                        lote.Nuevos,
+                        lote.Complementados,
+                        lote.YaExistentes,
+                        lote.FueraDePeriodo > 0 ? ", " + lote.FueraDePeriodo + " fuera de período" : string.Empty,
+                        lote.SinIva > 0 ? ", " + lote.SinIva + " sin IVA (Renta/otros)" : string.Empty,
+                        sufijoPendientes));
                 }
 
-                resumen.Exitoso = !errorCritico;
+                resumen.Exitoso = !errorCriticoODescargaIncompleta;
             }
             catch (OperationCanceledException exCancel) when (cancelacion.IsCancellationRequested)
             {
@@ -553,7 +1197,7 @@ namespace AspxMvc.GestionTributaria
                 resumen.EnCurso = false;
                 resumen.PeriodosAfectados = periodosAfectados.ToList();
                 resumen.RequiereRecarga = (resumen.NuevosIncorporados > 0 || resumen.ComplementadosDesdeXml > 0);
-                resumen.DetalleTecnico = diagnosticos.Count > 0 ? string.Join(" | ", diagnosticos) : string.Empty;
+                resumen.DetalleTecnico = diagnosticos.Count > 0 ? string.Join(" · ", diagnosticos) : string.Empty;
                 resumen.Mensaje = mensajesPorAnio.Count > 0
                     ? string.Join(" · ", mensajesPorAnio)
                     : "Consulta finalizada sin comprobantes disponibles.";

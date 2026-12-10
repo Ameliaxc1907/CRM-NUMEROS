@@ -120,6 +120,111 @@ namespace AspxMvc.Clases
             return resultado;
         }
 
+        internal static async Task<SriApiConsultaDiaResultado> ConsultarRetencionesPorMesesAsync(
+            Uri api, SriConsultaPeticion peticion, int anio, IEnumerable<int> meses, CancellationToken cancelacion)
+        {
+            var mesesOrdenados = (meses ?? Enumerable.Empty<int>())
+                .Where(m => m >= 1 && m <= 12)
+                .Distinct()
+                .OrderBy(m => m)
+                .ToList();
+
+            if (mesesOrdenados.Count == 0)
+            {
+                return new SriApiConsultaDiaResultado
+                {
+                    Exitoso = true,
+                    SinDatos = true,
+                    Comprobantes = new List<SriComprobante>()
+                };
+            }
+
+            string ejercicio = anio.ToString(CultureInfo.InvariantCulture);
+            string cuerpo = JsonConvert.SerializeObject(new
+            {
+                peticion.Usuario,
+                peticion.UsuarioAdicional,
+                peticion.Password,
+                Dia = 0,
+                Anio = ejercicio,
+                Mes = mesesOrdenados[0],
+                Comprobante = peticion.TipoComprobante,
+                XMLpdf = peticion.DescargarXml,
+                Periodos = mesesOrdenados.Select(mes => new { Anio = ejercicio, Mes = mes })
+            });
+
+            var resultado = new SriApiConsultaDiaResultado { Comprobantes = new List<SriComprobante>() };
+            using (var handler = new HttpClientHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                UseProxy = !api.IsLoopback,
+                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+            })
+            using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromHours(1) })
+            using (var request = new HttpRequestMessage(HttpMethod.Post, api))
+            {
+                request.Content = new StringContent(cuerpo, Encoding.UTF8, "application/json");
+                AplicarApiKey(request, (ConfigurationManager.AppSettings[ConfigApiKey] ?? string.Empty).Trim());
+                using (var response = await client.SendAsync(request, cancelacion).ConfigureAwait(false))
+                {
+                    resultado.CodigoEstadoHttp = (int)response.StatusCode;
+                    string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        resultado.Mensaje = ExtraerMensajeRespuesta(body, response.StatusCode);
+                        resultado.EsErrorCredenciales = EsErrorCredenciales(resultado.Mensaje, response.StatusCode);
+                        resultado.RequiereVerificacionManual = response.StatusCode == HttpStatusCode.Conflict;
+                        resultado.ServicioNoDisponible = response.StatusCode == HttpStatusCode.BadGateway
+                            || response.StatusCode == HttpStatusCode.ServiceUnavailable
+                            || response.StatusCode == HttpStatusCode.GatewayTimeout
+                            || response.StatusCode == HttpStatusCode.InternalServerError;
+                        return resultado;
+                    }
+
+                    var json = JObject.Parse(body);
+                    string estado = (string)json.GetValue("mensaje", StringComparison.OrdinalIgnoreCase);
+                    JToken lista = json.GetValue("listaComprobantes", StringComparison.OrdinalIgnoreCase);
+                    JToken numCompToken = json.GetValue("numeroComprobantes", StringComparison.OrdinalIgnoreCase);
+                    if (numCompToken != null)
+                    {
+                        string textoNum = Convert.ToString(numCompToken, CultureInfo.InvariantCulture) ?? string.Empty;
+                        var matchNum = System.Text.RegularExpressions.Regex.Match(textoNum, @"\d+");
+                        int totalReportado;
+                        if (matchNum.Success && int.TryParse(matchNum.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out totalReportado) && totalReportado >= 0)
+                            resultado.TotalReportadoSri = totalReportado;
+                    }
+
+                    resultado.Mensaje = estado;
+                    resultado.EsErrorCredenciales = EsErrorCredenciales(estado, response.StatusCode);
+                    resultado.RequiereVerificacionManual = (estado ?? string.Empty).IndexOf("captcha", StringComparison.OrdinalIgnoreCase) >= 0;
+                    resultado.SinDatos = EsRespuestaSinDatos(estado, response.StatusCode);
+
+                    string estadoLower = (estado ?? string.Empty).Trim().ToLowerInvariant();
+                    bool indicaFalloParcial = estadoLower.Contains("incomplet")
+                        || estadoLower.Contains("parcial")
+                        || estadoLower.Contains("timeout")
+                        || estadoLower.Contains("error");
+
+                    resultado.Exitoso = !indicaFalloParcial && (
+                        string.IsNullOrWhiteSpace(estado)
+                        || estado.StartsWith("Proceso completo", StringComparison.OrdinalIgnoreCase)
+                        || resultado.SinDatos);
+                    resultado.Exitoso = resultado.Exitoso && (lista is JArray || resultado.SinDatos);
+                    resultado.RUC = (string)json.GetValue("ruc", StringComparison.OrdinalIgnoreCase);
+
+                    if (lista is JArray)
+                    {
+                        var items = lista.ToObject<List<SriApiComprobanteDto>>(JsonSerializer.Create(JsonSettings));
+                        resultado.TotalRecibidosLista = items != null ? items.Count : 0;
+                        if (items != null)
+                            resultado.Comprobantes.AddRange(items.Select(MapearComprobante).Where(item => item != null));
+                    }
+                }
+            }
+            return resultado;
+        }
+
         static List<Uri> ObtenerBaseUris(string baseUrlConfigurada)
         {
             List<Uri> uris = new List<Uri>();
@@ -945,6 +1050,8 @@ namespace AspxMvc.Clases
         public bool RequiereVerificacionManual { get; set; }
         public bool ServicioNoDisponible { get; set; }
         public int CodigoEstadoHttp { get; set; }
+        public int? TotalReportadoSri { get; set; }
+        public int TotalRecibidosLista { get; set; }
         public string Mensaje { get; set; }
         public string RUC { get; set; }
         public string RazonSocial { get; set; }

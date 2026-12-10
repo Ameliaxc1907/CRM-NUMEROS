@@ -1409,7 +1409,7 @@
                             <asp:Button ID="btnProcesarCargaMensual" runat="server" Text="Procesar" style="display:none;" OnClick="btnProcesarCargaMensual_Click" CausesValidation="false" />
                             <asp:HiddenField ID="hdnPeriodoVaciarCola" runat="server" />
                             <asp:Button ID="btnVaciarColaMensual" runat="server" Text="Vaciar" style="display:none;" OnClick="btnVaciarColaMensual_Click" CausesValidation="false" />
-                            <asp:Timer ID="tmrConsultaSriIva" runat="server" Interval="5000" Enabled="false" OnTick="tmrConsultaSriIva_Tick" />
+                            <asp:Timer ID="tmrConsultaSriIva" runat="server" Interval="2000" Enabled="false" OnTick="tmrConsultaSriIva_Tick" />
 
                             <!-- Zona 1: Consulta Automática al SRI -->
                             <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:12px 14px; margin-bottom:12px;">
