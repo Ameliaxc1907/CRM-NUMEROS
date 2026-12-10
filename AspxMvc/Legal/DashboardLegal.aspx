@@ -8,93 +8,235 @@
 
     private const string CadenaLegalDash = @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
-    protected string ObtenerGaugeAvanceHtml()
+    protected string ObtenerPendientesYVencimientosHtml()
     {
-        int totalT = 0, compT = 0, pendT = 0;
+        var sb = new System.Text.StringBuilder();
+        var items = new System.Collections.Generic.List<Tuple<DateTime?, string, string, string>>();
         try
         {
             using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
             {
                 con.Open();
-                using (var cmd = new System.Data.SqlClient.SqlCommand(@"
-                    SELECT COUNT(*),
-                           SUM(CASE WHEN UPPER(ISNULL(Estado,'')) IN ('COMPLETADA','CERRADA') THEN 1 ELSE 0 END),
-                           SUM(CASE WHEN UPPER(ISNULL(Estado,'')) NOT IN ('COMPLETADA','CERRADA','CANCELADA') THEN 1 ELSE 0 END)
-                    FROM dbo.LegalTareas", con))
-                using (var r = cmd.ExecuteReader())
+                var uCtx = ResolverContextoUsuarioLegal(con);
+                using (var cmd = new System.Data.SqlClient.SqlCommand())
                 {
-                    if (r.Read())
+                    cmd.Connection = con;
+                    string fTar = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmd, "lt", uCtx.Nombres, "t.Responsable"));
+                    string fExp = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmd, "le", uCtx.Nombres, "e.AbogadaResponsable"));
+                    bool hasCtrResp = Convert.ToInt32(new System.Data.SqlClient.SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.LegalContratos','Responsable') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
+                    string fCtr = (!uCtx.EsAdmin && hasCtrResp) ? (" AND " + ConstruirInParametrizado(cmd, "lc", uCtx.Nombres, "c.Responsable")) : "";
+
+                    cmd.CommandText = @"
+                        SELECT TOP 5 FechaRef, Titulo, Tipo, DestinoUrl FROM (
+                            SELECT COALESCE(t.FechaVencimiento, t.FechaLimite) AS FechaRef, t.Titulo, 'Tarea' AS Tipo,
+                                   CASE WHEN t.ExpedienteId > 0 THEN 'FichaAsunto.aspx?id=EXP-' + CAST(t.ExpedienteId AS VARCHAR(12)) ELSE 'Tareas.aspx' END AS DestinoUrl
+                            FROM dbo.LegalTareas t
+                            WHERE UPPER(ISNULL(t.Estado,'')) NOT IN ('COMPLETADA','CERRADA','CANCELADA')" + fTar + @"
+                            UNION ALL
+                            SELECT c.FechaVencimiento AS FechaRef, c.Titulo, 'Contrato' AS Tipo, 'Contratos.aspx' AS DestinoUrl
+                            FROM dbo.LegalContratos c
+                            WHERE c.FechaVencimiento IS NOT NULL
+                              AND UPPER(ISNULL(c.EtapaActual,'')) NOT IN ('ARCHIVO','RESCINDIDO','ANULADO')" + fCtr + @"
+                            UNION ALL
+                            SELECT COALESCE(e.FechaLimite, e.FechaCierre) AS FechaRef, e.Titulo, 'Asunto' AS Tipo, 'FichaAsunto.aspx?id=' + ISNULL(e.CodigoIdentificador, CAST(e.ExpedienteId AS VARCHAR(12))) AS DestinoUrl
+                            FROM dbo.LegalExpedientes e
+                            WHERE UPPER(ISNULL(e.Estado,'')) NOT IN ('CERRADO','FINALIZADO','ARCHIVADO')
+                              AND (COALESCE(e.FechaLimite, e.FechaCierre) IS NOT NULL OR UPPER(ISNULL(e.Estado,'')) LIKE '%PEND%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%PROCESO%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%')" + fExp + @"
+                        ) x
+                        ORDER BY CASE WHEN x.FechaRef IS NULL THEN 1 ELSE 0 END, x.FechaRef ASC";
+                    using (var r = cmd.ExecuteReader())
                     {
-                        totalT = r[0] != DBNull.Value ? Convert.ToInt32(r[0]) : 0;
-                        compT = r[1] != DBNull.Value ? Convert.ToInt32(r[1]) : 0;
-                        pendT = r[2] != DBNull.Value ? Convert.ToInt32(r[2]) : 0;
+                        while (r.Read())
+                        {
+                            DateTime? fec = r[0] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r[0]).Date;
+                            items.Add(Tuple.Create(fec, Convert.ToString(r[1]), Convert.ToString(r[2]), Convert.ToString(r[3])));
+                        }
                     }
                 }
             }
         }
         catch { }
-        int pct = totalT > 0 ? (int)Math.Round(compT * 100.0 / totalT) : 0;
-        double arcLen = 220.0;
-        double fillLen = Math.Round((Math.Min(100, Math.Max(0, pct)) / 100.0) * arcLen, 1);
-        return
-            "<div style='display:flex;flex-direction:column;align-items:center;padding:4px 0 6px;'>" +
-            "<svg viewBox='0 0 180 102' style='width:180px;height:102px;'>" +
-            "<path d='M 20 90 A 70 70 0 0 1 160 90' fill='none' stroke='#E2E8F0' stroke-width='14' stroke-linecap='round'/>" +
-            "<path d='M 20 90 A 70 70 0 0 1 160 90' fill='none' stroke='#084298' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + fillLen.ToString(System.Globalization.CultureInfo.InvariantCulture) + " 220'/>" +
-            "<text x='90' y='78' text-anchor='middle' font-size='22' font-weight='800' fill='#0F172A'>" + pct + "%</text>" +
-            "<text x='90' y='94' text-anchor='middle' font-size='10' font-weight='600' fill='#64748B'>Avance de tareas</text>" +
-            "</svg>" +
-            "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:4px;'>" +
-            "<div style='background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:7px 10px;text-align:center;'>" +
-            "<div style='font-size:10.5px;color:#475569;font-weight:600;'>Completadas</div>" +
-            "<div style='font-size:15px;font-weight:800;color:#084298;'>" + compT + "</div></div>" +
-            "<div style='background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:7px 10px;text-align:center;'>" +
-            "<div style='font-size:10.5px;color:#475569;font-weight:600;'>Por atender</div>" +
-            "<div style='font-size:15px;font-weight:800;color:#B45309;'>" + pendT + "</div></div></div></div>";
+
+        if (items.Count == 0)
+            return "<div class='dl-empty'>Sin pendientes ni vencimientos próximos.</div>";
+
+        DateTime hoy = DateTime.UtcNow.AddHours(-5).Date;
+        var cul = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+        foreach (var it in items)
+        {
+            string cls = "dl-date--blue";
+            string fTxt = "S/F";
+            if (it.Item1.HasValue)
+            {
+                int diff = (it.Item1.Value - hoy).Days;
+                cls = diff <= 0 ? "dl-date--red" : (diff <= 3 ? "dl-date--amber" : "dl-date--blue");
+                fTxt = it.Item1.Value.ToString("dd MMM", cul).Replace(".", "").ToUpperInvariant();
+            }
+            sb.Append("<a class='dl-list-row' href='").Append(HttpUtility.HtmlAttributeEncode(it.Item4)).Append("'>")
+              .Append("<span class='dl-date ").Append(cls).Append("'>").Append(HttpUtility.HtmlEncode(fTxt)).Append("</span>")
+              .Append("<span class='dl-row-title'>").Append(HttpUtility.HtmlEncode(it.Item2)).Append("</span>")
+              .Append("<span class='dl-row-tag'>").Append(HttpUtility.HtmlEncode(it.Item3)).Append("</span>")
+              .Append("</a>");
+        }
+        return sb.ToString();
     }
 
-    protected string ObtenerEmbudoFlujoHtml()
+    protected string ObtenerActividadJuridicaHtml()
     {
-        int sol = 0, ctrRev = 0, ctrFirma = 0, tram = 0;
+        int totalT = 0, compT = 0;
+        DateTime hoy = DateTime.UtcNow.AddHours(-5).Date;
+        DateTime iniPer, finPer;
+        string[] etiquetas;
+        string sufijoPeriodo;
+        if (PeriodoActual == "mes")
+        {
+            iniPer = new DateTime(hoy.Year, hoy.Month, 1);
+            finPer = iniPer.AddMonths(1);
+            etiquetas = new[] { "Sem 1", "Sem 2", "Sem 3", "Sem 4", "Sem 5" };
+            sufijoPeriodo = "este mes";
+        }
+        else if (PeriodoActual == "anio")
+        {
+            iniPer = new DateTime(hoy.Year, 1, 1);
+            finPer = iniPer.AddYears(1);
+            etiquetas = new[] { "E-F", "M-A", "M-J", "J-A", "S-O", "N-D" };
+            sufijoPeriodo = "este año";
+        }
+        else
+        {
+            int offset = ((int)hoy.DayOfWeek + 6) % 7;
+            iniPer = hoy.AddDays(-offset);
+            finPer = iniPer.AddDays(7);
+            etiquetas = new[] { "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" };
+            sufijoPeriodo = "esta semana";
+        }
+
+        int numCols = etiquetas.Length;
+        int[] rec = new int[numCols];
+        int[] ate = new int[numCols];
+
         try
         {
             using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
             {
                 con.Open();
-                using (var cmd = new System.Data.SqlClient.SqlCommand(@"
-                    SELECT
-                        (SELECT COUNT(*) FROM dbo.LegalSolicitudes WHERE UPPER(ISNULL(Estado,'')) NOT IN ('FINALIZADA','RECHAZADA','CONVERTIDA')),
-                        (SELECT COUNT(*) FROM dbo.LegalContratos WHERE UPPER(ISNULL(EtapaActual,'')) NOT IN ('FIRMA','ARCHIVO','FIRMADO')),
-                        (SELECT COUNT(*) FROM dbo.LegalContratos WHERE UPPER(ISNULL(EtapaActual,'')) IN ('FIRMA','APROBACION')),
-                        (SELECT COUNT(*) FROM dbo.LegalTramitesPublicos WHERE UPPER(ISNULL(Estado,'')) NOT IN ('FINALIZADO','CERRADO'))", con))
-                using (var r = cmd.ExecuteReader())
+                var uCtx = ResolverContextoUsuarioLegal(con);
+
+                bool hasTarFechaReg = Convert.ToInt32(new System.Data.SqlClient.SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.LegalTareas','FechaRegistro') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
+                string colFecTar = hasTarFechaReg ? "COALESCE(FechaRegistro, FechaVencimiento, FechaLimite)" : "COALESCE(FechaVencimiento, FechaLimite)";
+
+                using (var cmd = new System.Data.SqlClient.SqlCommand())
                 {
-                    if (r.Read())
+                    cmd.Connection = con;
+                    string fTar = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmd, "at", uCtx.Nombres, "Responsable"));
+                    cmd.CommandText = @"
+                        SELECT COUNT(*),
+                               SUM(CASE WHEN UPPER(ISNULL(Estado,'')) IN ('COMPLETADA','CERRADA') THEN 1 ELSE 0 END)
+                        FROM dbo.LegalTareas
+                        WHERE " + colFecTar + " >= @Ini AND " + colFecTar + " < @Fin" + fTar;
+                    cmd.Parameters.AddWithValue("@Ini", iniPer);
+                    cmd.Parameters.AddWithValue("@Fin", PeriodoActual == "semana" ? iniPer.AddDays(7) : finPer);
+                    using (var r = cmd.ExecuteReader())
                     {
-                        sol = Convert.ToInt32(r[0]);
-                        ctrRev = Convert.ToInt32(r[1]);
-                        ctrFirma = Convert.ToInt32(r[2]);
-                        tram = Convert.ToInt32(r[3]);
+                        if (r.Read())
+                        {
+                            totalT = r[0] != DBNull.Value ? Convert.ToInt32(r[0]) : 0;
+                            compT = r[1] != DBNull.Value ? Convert.ToInt32(r[1]) : 0;
+                        }
+                    }
+                }
+
+                bool hasSolResp = Convert.ToInt32(new System.Data.SqlClient.SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.LegalSolicitudes','Responsable') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
+                using (var cmdS = new System.Data.SqlClient.SqlCommand())
+                {
+                    cmdS.Connection = con;
+                    string fSol = (!uCtx.EsAdmin && hasSolResp) ? (" AND " + ConstruirInParametrizado(cmdS, "sr", uCtx.Nombres, "Responsable")) : "";
+                    cmdS.CommandText = @"
+                        SELECT CAST(FechaRegistro AS DATE) AS Dia,
+                               COUNT(*) AS Recibidas,
+                               SUM(CASE WHEN UPPER(ISNULL(Estado,'')) IN ('CONVERTIDA','FINALIZADA','ATENDIDA','RESUELTA','APROBADA','RECHAZADA') THEN 1 ELSE 0 END) AS Atendidas
+                        FROM dbo.LegalSolicitudes
+                        WHERE FechaRegistro >= @Ini AND FechaRegistro < @Fin" + fSol + @"
+                        GROUP BY CAST(FechaRegistro AS DATE)";
+                    cmdS.Parameters.AddWithValue("@Ini", iniPer);
+                    cmdS.Parameters.AddWithValue("@Fin", finPer);
+                    using (var r = cmdS.ExecuteReader())
+                    {
+                        while (r.Read())
+                        {
+                            DateTime d = Convert.ToDateTime(r[0]).Date;
+                            int idx;
+                            if (PeriodoActual == "mes") idx = Math.Min(4, (d.Day - 1) / 7);
+                            else if (PeriodoActual == "anio") idx = (d.Month - 1) / 2;
+                            else idx = (d - iniPer).Days;
+
+                            if (idx >= 0 && idx < numCols)
+                            {
+                                rec[idx] += r[1] != DBNull.Value ? Convert.ToInt32(r[1]) : 0;
+                                ate[idx] += r[2] != DBNull.Value ? Convert.ToInt32(r[2]) : 0;
+                            }
+                        }
                     }
                 }
             }
         }
         catch { }
-        int mx = Math.Max(1, Math.Max(Math.Max(sol, ctrRev), Math.Max(ctrFirma, tram)));
-        Func<string, int, string, string, string> bar = (lbl, val, bg, fg) =>
+
+        int pct = totalT > 0 ? (int)Math.Round(compT * 100.0 / totalT) : 0;
+        double circ = 2.0 * Math.PI * 38.0;
+        double dash = Math.Round((Math.Min(100, Math.Max(0, pct)) / 100.0) * circ, 1);
+
+        int maxVal = 0;
+        for (int i = 0; i < numCols; i++)
         {
-            int h = Math.Max(18, (int)Math.Round(val * 54.0 / mx));
-            return "<div style='display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;'>" +
-                   "<div style='font-size:15px;font-weight:800;color:#0F172A;'>" + val + "</div>" +
-                   "<div style='width:100%;height:" + h + "px;border-radius:8px 8px 4px 4px;background:" + bg + ";'></div>" +
-                   "<div style='font-size:10.5px;font-weight:700;color:" + fg + ";text-align:center;line-height:1.15;'>" + lbl + "</div></div>";
-        };
-        return "<div style='display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:end;height:106px;padding:4px 0 2px;'>" +
-               bar("Solicitudes", sol, "#DBEAFE", "#1E40AF") +
-               bar("Contratos", ctrRev, "#93C5FD", "#1E3A8A") +
-               bar("En Firma", ctrFirma, "#2563EB", "#084298") +
-               bar("Trámites", tram, "#0D9488", "#0F766E") +
-               "</div>";
+            if (rec[i] > maxVal) maxVal = rec[i];
+            if (ate[i] > maxVal) maxVal = ate[i];
+        }
+        bool haySolicitudes = maxVal > 0;
+        if (maxVal == 0) maxVal = 1;
+
+        var bars = new System.Text.StringBuilder();
+        int step = numCols == 7 ? 31 : (numCols == 6 ? 37 : 44);
+        int startX = numCols == 7 ? 11 : (numCols == 6 ? 10 : 14);
+        int barW = numCols == 7 ? 9 : 11;
+        int gapB = numCols == 7 ? 10 : 13;
+        for (int i = 0; i < numCols; i++)
+        {
+            int x = startX + i * step;
+            int hRec = rec[i] > 0 ? Math.Max(8, (int)Math.Round(rec[i] * 74.0 / maxVal)) : 0;
+            int hAte = ate[i] > 0 ? Math.Max(8, (int)Math.Round(ate[i] * 74.0 / maxVal)) : 0;
+            if (hRec > 0) bars.Append("<rect x='").Append(x).Append("' y='").Append(88 - hRec).Append("' width='").Append(barW).Append("' height='").Append(hRec).Append("' rx='3' fill='#0B4383'/>");
+            if (hAte > 0) bars.Append("<rect x='").Append(x + gapB).Append("' y='").Append(88 - hAte).Append("' width='").Append(barW).Append("' height='").Append(hAte).Append("' rx='3' fill='#93C5FD'/>");
+            bars.Append("<text x='").Append(x + barW).Append("' y='104' text-anchor='middle' font-size='9.5' font-weight='600' fill='#64748B'>").Append(etiquetas[i]).Append("</text>");
+        }
+
+        string ringLbl = totalT > 0 ? "Tareas completadas" : "Sin tareas en el período";
+        string caption = haySolicitudes
+            ? ("Solicitudes recibidas y atendidas (" + sufijoPeriodo + ")")
+            : ("Sin solicitudes registradas (" + sufijoPeriodo + ")");
+        string ringArc = (pct > 0 && dash > 0)
+            ? ("<circle cx='50' cy='50' r='38' fill='none' stroke='#0B4383' stroke-width='11' stroke-linecap='round' transform='rotate(-90 50 50)' stroke-dasharray='" + dash.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + circ.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + "'/>")
+            : "";
+
+        return "<div class='dl-act-grid'>" +
+               "<div class='dl-ring-wrap'>" +
+               "<svg viewBox='0 0 100 100' class='dl-ring-svg'>" +
+               "<circle cx='50' cy='50' r='38' fill='none' stroke='#E2E8F0' stroke-width='11'/>" +
+               ringArc +
+               "<text x='50' y='55' text-anchor='middle' font-size='19' font-weight='800' fill='#0B315B'>" + pct + "%</text>" +
+               "</svg>" +
+               "<div class='dl-ring-lbl'>" + ringLbl + "</div>" +
+               "</div>" +
+               "<div class='dl-bars-wrap'>" +
+               "<svg viewBox='0 0 236 110' class='dl-bars-svg'>" +
+               "<line x1='8' y1='16' x2='228' y2='16' stroke='#E2E8F0' stroke-dasharray='3 3'/>" +
+               "<line x1='8' y1='52' x2='228' y2='52' stroke='#E2E8F0' stroke-dasharray='3 3'/>" +
+               "<line x1='8' y1='88' x2='228' y2='88' stroke='#E2E8F0'/>" +
+               bars.ToString() +
+               "</svg>" +
+               "</div>" +
+               "</div>" +
+               "<div class='dl-act-caption'>" + HttpUtility.HtmlEncode(caption) + "</div>";
     }
 
     protected string ObtenerAgendaHoyHtml()
@@ -105,10 +247,14 @@
             using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
             {
                 con.Open();
+                var uCtx = ResolverContextoUsuarioLegal(con);
+                bool hasUsuReg = Convert.ToInt32(new System.Data.SqlClient.SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.Legal_CalendarioEventos','UsuarioRegistro') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
                 string sql = @"
-                    SELECT TOP 4 ev.IdEvento, ISNULL(ev.Titulo,''), ISNULL(ev.TipoActuacion,''), ISNULL(ev.CodigoExpediente,''),
+                    SELECT TOP 12 ev.IdEvento, ISNULL(ev.Titulo,''), ISNULL(ev.TipoActuacion,''),
                            ev.FechaEvento, ISNULL(ev.HoraInicioTexto, RIGHT('0' + CAST(ISNULL(ev.HoraInicio,9) AS VARCHAR(2)), 2) + ':00') AS HoraTxt,
-                           ISNULL(ev.Modalidad,'NINGUNA') AS Modalidad, ISNULL(ev.EnlaceODireccion,'') AS Enlace
+                           ISNULL(ev.Modalidad,'NINGUNA') AS Modalidad, ISNULL(ev.EnlaceODireccion,'') AS Enlace,
+                           ISNULL(ev.IdResponsableTitular,0), ISNULL(ev.IdResponsableSuplente,0),
+                           ISNULL(ev.CorreosInvitados,''), " + (hasUsuReg ? "ISNULL(ev.UsuarioRegistro,'')" : "''") + @"
                     FROM dbo.Legal_CalendarioEventos ev
                     WHERE ev.FechaEvento >= CAST(DATEADD(HOUR, -5, GETUTCDATE()) AS DATE)
                       AND UPPER(ISNULL(ev.EstadoEvento,'')) NOT IN ('CUMPLIDO','CANCELADO')
@@ -119,96 +265,174 @@
                     int n = 0;
                     while (r.Read())
                     {
+                        if (!uCtx.EsAdmin)
+                        {
+                            int idT = r.GetInt32(7), idS = r.GetInt32(8);
+                            string inv = r.GetString(9), ureg = r.GetString(10);
+                            bool perm = uCtx.ResponsableIds.Contains(idT) || uCtx.ResponsableIds.Contains(idS)
+                                || string.Equals(ureg.Trim(), uCtx.UsuarioLogin, StringComparison.OrdinalIgnoreCase)
+                                || uCtx.Correos.Any(c => !string.IsNullOrWhiteSpace(c) && inv.IndexOf(c.Trim(), StringComparison.OrdinalIgnoreCase) >= 0);
+                            if (!perm) continue;
+                        }
+                        if (n >= 3) break;
                         n++;
                         string tit = Convert.ToString(r[1]);
-                        string tipo = Convert.ToString(r[2]);
-                        string cod = Convert.ToString(r[3]);
-                        DateTime fec = Convert.ToDateTime(r[4]);
-                        string hora = Convert.ToString(r[5]);
-                        string mod = Convert.ToString(r[6]).ToUpperInvariant();
-                        string enl = Convert.ToString(r[7]);
+                        DateTime fec = Convert.ToDateTime(r[3]);
+                        string hora = Convert.ToString(r[4]);
+                        string mod = Convert.ToString(r[5]).ToUpperInvariant();
+                        string enl = Convert.ToString(r[6]);
                         bool esVirtual = (mod == "ZOOM" || mod == "TEAMS") && enl.StartsWith("http", StringComparison.OrdinalIgnoreCase);
 
-                        sb.Append("<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #F1F5F9;'>");
-                        sb.Append("<div style='min-width:0;flex:1;'>");
-                        sb.Append("<div style='font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + HttpUtility.HtmlEncode(tit) + "</div>");
-                        sb.Append("<div style='font-size:11px;color:#64748B;margin-top:2px;'>" + fec.ToString("dd/MM") + " · " + HttpUtility.HtmlEncode(hora) + (string.IsNullOrEmpty(cod) ? "" : (" · " + HttpUtility.HtmlEncode(cod))) + " · " + HttpUtility.HtmlEncode(tipo) + "</div>");
-                        sb.Append("</div>");
+                        sb.Append("<div class='dl-agenda-row'>")
+                          .Append("<span class='dl-agenda-time'>").Append(HttpUtility.HtmlEncode(hora)).Append("</span>")
+                          .Append("<a class='dl-agenda-title' href='Calendario.aspx'>").Append(HttpUtility.HtmlEncode(tit)).Append(" <span class='dl-agenda-day'>· ").Append(fec.ToString("dd/MM")).Append("</span></a>");
                         if (esVirtual)
-                            sb.Append("<a href='" + HttpUtility.HtmlAttributeEncode(enl) + "' target='_blank' rel='noopener' style='flex-shrink:0;padding:4px 10px;border-radius:9999px;background:#EFF6FF;color:#084298;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #BFDBFE;'>Unirse</a>");
-                        else
-                            sb.Append("<span style='flex-shrink:0;padding:3px 9px;border-radius:9999px;background:#F8FAFC;color:#475569;font-size:10.5px;font-weight:700;border:1px solid #E2E8F0;'>" + HttpUtility.HtmlEncode(mod == "NINGUNA" ? "Agenda" : mod) + "</span>");
+                            sb.Append("<a href='").Append(HttpUtility.HtmlAttributeEncode(enl)).Append("' target='_blank' rel='noopener' class='dl-agenda-join'>Unirse</a>");
                         sb.Append("</div>");
                     }
                     if (n == 0)
-                        sb.Append("<div style='padding:14px 0;text-align:center;color:#64748B;font-size:12px;'>Sin citas o actuaciones próximas.</div>");
+                        sb.Append("<div class='dl-empty'>Sin citas o audiencias próximas.</div>");
                 }
             }
         }
         catch
         {
-            sb.Append("<div style='padding:10px 0;color:#64748B;font-size:12px;'>No disponible</div>");
+            sb.Append("<div class='dl-empty'>Agenda no disponible</div>");
         }
         return sb.ToString();
     }
 
-    protected string ObtenerSolicitudesYPapelesHtml()
+    protected string ObtenerCasilleroSatjeHtml()
     {
-        var sb = new System.Text.StringBuilder();
+        bool satjeActivo = false;
+        string casillero = "";
+        var notifs = new System.Collections.Generic.List<Dictionary<string, object>>();
         try
         {
             using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
             {
                 con.Open();
-                int totalItems = 0;
-                string sqlSol = @"
-                    SELECT TOP 2 CodigoSolicitud, Titulo, Estado, CanalOrigen
-                    FROM dbo.LegalSolicitudes
-                    WHERE UPPER(ISNULL(Estado,'')) NOT IN ('FINALIZADA','RECHAZADA','CONVERTIDA')
-                    ORDER BY SolicitudId DESC";
-                using (var cmd = new System.Data.SqlClient.SqlCommand(sqlSol, con))
+                using (var cmd = new System.Data.SqlClient.SqlCommand(@"
+                    IF OBJECT_ID('dbo.LegalConfigSatje', 'U') IS NOT NULL
+                    BEGIN
+                        IF COL_LENGTH('dbo.LegalConfigSatje','ClaveCifradaCorp') IS NULL ALTER TABLE dbo.LegalConfigSatje ADD ClaveCifradaCorp NVARCHAR(MAX) NULL;
+                        SELECT TOP 1 ISNULL(CasilleroNumero,''), ISNULL(CorreoVinculado, ISNULL(CorreoNotificaciones,'')), ISNULL(Activo,0), ISNULL(AccessTokenCifrado,''), ISNULL(ClaveCifradaCorp,'')
+                        FROM dbo.LegalConfigSatje WHERE ConfigId = 1;
+                    END", con))
                 using (var r = cmd.ExecuteReader())
                 {
-                    while (r.Read())
+                    if (r.Read())
                     {
-                        totalItems++;
-                        sb.Append("<a href='Solicitudes.aspx' style='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #F1F5F9;text-decoration:none;'>");
-                        sb.Append("<div style='min-width:0;flex:1;'><div style='font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + HttpUtility.HtmlEncode(Convert.ToString(r[1])) + "</div>");
-                        sb.Append("<div style='font-size:11px;color:#64748B;'>Solicitud · " + HttpUtility.HtmlEncode(Convert.ToString(r[0])) + " (" + HttpUtility.HtmlEncode(Convert.ToString(r[3])) + ")</div></div>");
-                        sb.Append("<span style='flex-shrink:0;padding:2px 8px;border-radius:9999px;background:#FEF3C7;color:#B45309;font-size:10.5px;font-weight:700;'>" + HttpUtility.HtmlEncode(Convert.ToString(r[2])) + "</span>");
-                        sb.Append("</a>");
+                        casillero = Convert.ToString(r[0] ?? "").Trim();
+                        string correo = Convert.ToString(r[1] ?? "").Trim();
+                        string tok = Convert.ToString(r[3] ?? "").Trim();
+                        string tokCorp = Convert.ToString(r[4] ?? "").Trim();
+                        satjeActivo = Convert.ToBoolean(r[2]) && (!string.IsNullOrWhiteSpace(tok) || !string.IsNullOrWhiteSpace(tokCorp)) && !string.IsNullOrWhiteSpace(correo);
                     }
                 }
 
-                string sqlDoc = @"
-                    SELECT TOP 3 d.AsuntoId, d.DocumentoRequerido, ISNULL(d.TerceroNombre,'Tercero'), d.FechaInsistir
-                    FROM dbo.LegalDocumentosPendientes d
-                    WHERE UPPER(ISNULL(d.Estado,'PENDIENTE')) = 'PENDIENTE'
-                    ORDER BY ISNULL(d.FechaInsistir, '2099-12-31') ASC";
-                using (var cmd = new System.Data.SqlClient.SqlCommand(sqlDoc, con))
-                using (var r = cmd.ExecuteReader())
+                if (satjeActivo)
                 {
-                    while (r.Read())
+                    using (var cmdN = new System.Data.SqlClient.SqlCommand(@"
+                        IF OBJECT_ID('dbo.LegalNotificacionesSatje', 'U') IS NOT NULL
+                            SELECT TOP 4 NotificacionId, ISNULL(Titulo,'Notificación judicial'), FechaNotificacion, ISNULL(EnlaceUrl,'Asuntos.aspx'),
+                                   ISNULL(NumeroProceso,''), ISNULL(PlazoDetectadoDias,0),
+                                   CASE WHEN FechaLimitePropuesta IS NOT NULL THEN CONVERT(VARCHAR(10), FechaLimitePropuesta, 23) ELSE '' END,
+                                   ISNULL(PlazoConfirmado,0), ISNULL(Estado,'PENDIENTE')
+                            FROM dbo.LegalNotificacionesSatje
+                            ORDER BY FechaNotificacion DESC, NotificacionId DESC;", con))
+                    using (var rn = cmdN.ExecuteReader())
                     {
-                        totalItems++;
-                        int asuId = Convert.ToInt32(r[0]);
-                        string fIns = r[3] != DBNull.Value ? Convert.ToDateTime(r[3]).ToString("dd/MM") : "Pronto";
-                        sb.Append("<a href='FichaAsunto.aspx?id=EXP-" + asuId + "' style='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #F1F5F9;text-decoration:none;'>");
-                        sb.Append("<div style='min-width:0;flex:1;'><div style='font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + HttpUtility.HtmlEncode(Convert.ToString(r[1])) + "</div>");
-                        sb.Append("<div style='font-size:11px;color:#64748B;'>Por recibir de " + HttpUtility.HtmlEncode(Convert.ToString(r[2])) + "</div></div>");
-                        sb.Append("<span style='flex-shrink:0;padding:2px 8px;border-radius:9999px;background:#EFF6FF;color:#1D4ED8;font-size:10.5px;font-weight:700;'>Insistir " + fIns + "</span>");
-                        sb.Append("</a>");
+                        while (rn.Read())
+                        {
+                            string fec = rn[2] != DBNull.Value ? Convert.ToDateTime(rn[2]).ToString("dd/MM HH:mm") : "Reciente";
+                            notifs.Add(new Dictionary<string, object>
+                            {
+                                { "id", Convert.ToInt32(rn[0]) },
+                                { "tit", Convert.ToString(rn[1]) },
+                                { "fec", fec },
+                                { "url", Convert.ToString(rn[3]) },
+                                { "proc", Convert.ToString(rn[4]) },
+                                { "dias", Convert.ToInt32(rn[5]) },
+                                { "flim", Convert.ToString(rn[6]) },
+                                { "conf", Convert.ToBoolean(rn[7]) },
+                                { "est", Convert.ToString(rn[8]) }
+                            });
+                        }
                     }
                 }
-
-                if (totalItems == 0)
-                    sb.Append("<div style='padding:14px 0;text-align:center;color:#64748B;font-size:12px;'>Sin solicitudes ni papeles pendientes por insistir.</div>");
             }
         }
-        catch
+        catch { }
+
+        var sb = new System.Text.StringBuilder();
+        sb.Append("<div class='dl-satje-head' data-satje-activo='").Append(satjeActivo ? "1" : "0").Append("'>")
+          .Append("<div class='dl-satje-title' style='justify-content:space-between;'>")
+          .Append("<span style='display:inline-flex;align-items:center;gap:8px;'>")
+          .Append("<svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='#1769C2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v18'/><path d='M5 7h14'/><path d='M3 13l3-6 3 6a3 3 0 0 1-6 0z'/><path d='M15 13l3-6 3 6a3 3 0 0 1-6 0z'/></svg>")
+          .Append("<span>Casillero judicial</span>");
+        if (satjeActivo && notifs.Count > 0)
+            sb.Append("<span class='dl-satje-count'>").Append(notifs.Count).Append("</span>");
+        sb.Append("</span>");
+        if (satjeActivo)
+            sb.Append("<span role='button' tabindex='0' onclick='sincronizarSatjeDash(false)' style='font-size:11.5px;font-weight:700;color:#1769C2;cursor:pointer;'>Sincronizar</span>");
+        sb.Append("</div>")
+          .Append("<div class='dl-satje-sub'>Notificaciones SATJE</div>")
+          .Append("</div>");
+
+        if (!satjeActivo)
         {
-            sb.Append("<div style='padding:10px 0;color:#64748B;font-size:12px;'>No disponible</div>");
+            sb.Append("<div class='dl-satje-pending'>")
+              .Append("<span class='dl-satje-pill'>Pendiente de vinculación</span>")
+              .Append("<p>Autoriza el buzón institucional en Configuración para recibir notificaciones SATJE automáticamente.</p>")
+              .Append("<a href='Configuracion.aspx' class='dl-btn-outline'>Configurar casillero</a>")
+              .Append("</div>");
         }
+        else if (notifs.Count == 0)
+        {
+            sb.Append("<div class='dl-satje-pending'>")
+              .Append("<span class='dl-satje-pill dl-satje-pill--ok'>").Append(string.IsNullOrEmpty(casillero) ? "Buzón vinculado" : ("Casillero " + HttpUtility.HtmlEncode(casillero) + " vinculado")).Append("</span>")
+              .Append("<p>Sin notificaciones judiciales recientes por revisar.</p>")
+              .Append("</div>");
+        }
+        else
+        {
+            sb.Append("<div class='dl-satje-list'>");
+            foreach (var n in notifs)
+            {
+                int nId = Convert.ToInt32(n["id"]);
+                string tit = Convert.ToString(n["tit"]);
+                string fec = Convert.ToString(n["fec"]);
+                string url = Convert.ToString(n["url"]);
+                string proc = Convert.ToString(n["proc"]);
+                int plazoDias = Convert.ToInt32(n["dias"]);
+                string fLim = Convert.ToString(n["flim"]);
+                bool conf = Convert.ToBoolean(n["conf"]);
+                string est = Convert.ToString(n["est"]);
+                sb.Append("<div class='dl-satje-item'>")
+                  .Append("<div class='dl-satje-item-title'>").Append(HttpUtility.HtmlEncode(tit)).Append("</div>")
+                  .Append("<div class='dl-satje-item-time'>").Append(HttpUtility.HtmlEncode(fec))
+                  .Append(string.IsNullOrEmpty(proc) ? "" : (" · Proceso " + HttpUtility.HtmlEncode(proc)))
+                  .Append("</div>")
+                  .Append("<div style='display:flex;align-items:center;gap:10px;flex-wrap:wrap;'>")
+                  .Append("<a href='").Append(HttpUtility.HtmlAttributeEncode(url)).Append("' class='dl-satje-link'>Ver notificación</a>");
+                if (plazoDias > 0 && !conf && est != "REVISADO")
+                {
+                    sb.Append("<span role='button' tabindex='0' onclick=\"confirmarPlazoSatje(").Append(nId).Append(", '").Append(HttpUtility.JavaScriptStringEncode(fLim)).Append("', '").Append(HttpUtility.JavaScriptStringEncode(tit)).Append("')\" style='font-size:11px;font-weight:700;padding:2px 8px;border-radius:9999px;background:#FEF3C7;color:#92400E;cursor:pointer;'>Confirmar plazo (").Append(plazoDias).Append("d)</span>");
+                }
+                else if (conf)
+                {
+                    sb.Append("<span style='font-size:11px;font-weight:700;color:#15803D;'>Plazo confirmado</span>");
+                }
+                sb.Append("</div></div>");
+            }
+            sb.Append("</div>");
+        }
+
+        sb.Append("<div class='dl-satje-foot'>")
+          .Append("<a href='Asuntos.aspx' class='dl-btn-outline'>Ver todas las notificaciones</a>")
+          .Append("<a href='https://procesosjudiciales.funcionjudicial.gob.ec/busqueda-filtros' target='_blank' rel='noopener' class='dl-satje-ext'>Abrir casillero judicial</a>")
+          .Append("</div>");
         return sb.ToString();
     }
 </script>
@@ -660,10 +884,76 @@
         /* ===== GRILLA PRINCIPAL  */
         .legal-main-grid {
             display: grid;
-            grid-template-columns: 1.55fr 1fr;
+            grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.95fr);
             gap: 16px;
-            align-items: stretch;
+            align-items: start;
         }
+        @media (max-width: 980px) {
+            .legal-main-grid { grid-template-columns: 1fr; }
+        }
+        .dl-left-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .dl-right-col { min-width: 0; }
+        .dl-card {
+            background: #FFFFFF;
+            border-radius: 16px;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 16px rgba(11, 49, 91, .04);
+            padding: 16px 20px;
+        }
+        .dl-card-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            margin-bottom: 10px;
+        }
+        .dl-card-head h2 { margin: 0; font-size: 15px; font-weight: 800; color: #0B315B; }
+        .dl-list-row {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 0; border-top: 1px solid #F1F5F9;
+            text-decoration: none; color: #0F172A; transition: background-color .12s;
+        }
+        .dl-list-row:hover { background: #F8FAFC; }
+        .dl-date { font-size: 11.5px; font-weight: 800; min-width: 52px; letter-spacing: .02em; flex-shrink: 0; }
+        .dl-date--red { color: #DC2626; }
+        .dl-date--amber { color: #B45309; }
+        .dl-date--blue { color: #1769C2; }
+        .dl-row-title { font-size: 13.5px; font-weight: 600; color: #0F172A; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .dl-row-tag { font-size: 11px; font-weight: 700; color: #64748B; background: #F1F5F9; padding: 2px 8px; border-radius: 9999px; flex-shrink: 0; }
+        .dl-empty { padding: 14px 4px; text-align: center; font-size: 12.5px; color: #64748B; }
+
+        .dl-act-grid { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 4px 0 6px; }
+        @media (max-width: 560px) { .dl-act-grid { grid-template-columns: 1fr; justify-items: center; } }
+        .dl-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .dl-ring-svg { width: 108px; height: 108px; }
+        .dl-ring-lbl { font-size: 11.5px; font-weight: 600; color: #64748B; text-align: center; }
+        .dl-bars-wrap { width: 100%; min-width: 0; }
+        .dl-bars-svg { width: 100%; max-height: 126px; display: block; }
+        .dl-act-caption { margin-top: 8px; padding-top: 8px; border-top: 1px solid #F1F5F9; text-align: center; font-size: 12.5px; font-weight: 600; color: #64748B; }
+
+        .dl-agenda-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #F1F5F9; }
+        .dl-agenda-time { font-size: 13px; font-weight: 700; color: #1769C2; min-width: 46px; flex-shrink: 0; }
+        .dl-agenda-title { font-size: 13.5px; font-weight: 600; color: #0F172A; text-decoration: none; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .dl-agenda-title:hover { color: #1769C2; }
+        .dl-agenda-day { font-size: 11.5px; font-weight: 600; color: #64748B; }
+        .dl-agenda-join { font-size: 11.5px; font-weight: 700; color: #1769C2; background: #EFF6FF; border: 1px solid #BFDBFE; padding: 3px 10px; border-radius: 9999px; text-decoration: none; flex-shrink: 0; }
+
+        .dl-satje-head { padding-bottom: 12px; border-bottom: 1px solid #F1F5F9; }
+        .dl-satje-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: #0B315B; }
+        .dl-satje-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 9999px; background: #FEE2E2; color: #DC2626; font-size: 11.5px; font-weight: 800; }
+        .dl-satje-sub { margin-top: 4px; font-size: 12.5px; color: #64748B; }
+        .dl-satje-list { display: flex; flex-direction: column; }
+        .dl-satje-item { padding: 12px 0 12px 12px; border-bottom: 1px solid #F1F5F9; border-left: 3px solid #DC2626; margin-top: 10px; }
+        .dl-satje-item-title { font-size: 13.5px; font-weight: 700; color: #0B315B; }
+        .dl-satje-item-time { font-size: 12px; color: #64748B; margin: 3px 0 6px; }
+        .dl-satje-link { font-size: 12.5px; font-weight: 600; color: #1769C2; text-decoration: none; }
+        .dl-satje-link:hover { text-decoration: underline; }
+        .dl-satje-pending { padding: 18px 12px; margin-top: 12px; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 12px; text-align: center; }
+        .dl-satje-pending p { margin: 10px 0 12px; font-size: 12.5px; color: #64748B; line-height: 1.45; }
+        .dl-satje-pill { display: inline-flex; padding: 4px 10px; border-radius: 9999px; background: #FFF3D6; color: #92400E; font-size: 11.5px; font-weight: 700; }
+        .dl-satje-pill--ok { background: #DDF7E7; color: #166534; }
+        .dl-satje-foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid #F1F5F9; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        .dl-btn-outline { display: inline-flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; padding: 9px 14px; border-radius: 10px; border: 1px solid #E2E8F0; background: #FFFFFF; color: #1769C2; font-size: 12.5px; font-weight: 700; text-decoration: none; }
+        .dl-btn-outline:hover { background: #EFF6FF; border-color: #1769C2; }
+        .dl-satje-ext { font-size: 12.5px; font-weight: 600; color: #1769C2; text-decoration: none; }
+        .dl-satje-ext:hover { text-decoration: underline; }
         .legal-right-stack {
             display: flex;
             flex-direction: column;
@@ -984,7 +1274,7 @@
             <div>
                 <div class="kpi-label">Asuntos activos</div>
                 <div class="kpi-value"><asp:Literal ID="ltTotalAsuntos" runat="server">0</asp:Literal></div>
-                <div class="kpi-sub success">↑ +<%= KpiActivosMes %> este mes</div>
+                <div class="kpi-sub success">↑ +<%= KpiActivosMes %> abiertos este mes</div>
             </div>
             <span class="kpi-icon green" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
@@ -1022,77 +1312,45 @@
         </div>
     </div>
 
-    <!-- FILA PRINCIPAL  -->
+    <!-- FILA PRINCIPAL -->
     <div class="legal-main-grid">
+        <asp:Literal ID="ltFilasPendientes" runat="server" Visible="false"></asp:Literal>
 
-        <!-- PENDIENTES DE ESTA SEMANA -->
-        <div class="panel-card panel-card-pending flex flex-col justify-between h-full" style="display:flex;flex-direction:column;justify-content:space-between;height:100%;">
-            <div>
-                <div class="panel-card-header">
-                    <h2>Pendientes · <%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></h2>
+        <div class="dl-left-stack">
+            <section class="dl-card">
+                <div class="dl-card-head">
+                    <h2>Pendientes y vencimientos</h2>
                     <a href="Tareas.aspx" class="btn-ver-todos">Ver todos</a>
                 </div>
-                <div class="panel-card-body">
-                    <table class="pending-table">
-                        <thead>
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Asunto</th>
-                                <th>Cliente</th>
-                                <th>Estado</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <asp:Literal ID="ltFilasPendientes" runat="server"></asp:Literal>
-                        </tbody>
-                    </table>
+                <div>
+                    <%= ObtenerPendientesYVencimientosHtml() %>
                 </div>
-            </div>
-            <div class="panel-card-footer mt-auto" style="margin-top:auto;">
-                <span>Haz clic en cualquier expediente para abrir su ficha completa</span>
-                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                    <span id="lblPendConteoFooter" style="color:#64748B;font-weight:600;">Mostrando <strong id="lblPendMostrando">0</strong> de <strong><%= TotalExpedientes %></strong> asuntos · Activos y pendientes</span>
-                    <a href="Asuntos.aspx">Ver catálogo completo →</a>
+            </section>
+
+            <section class="dl-card">
+                <div class="dl-card-head">
+                    <h2>Actividad jurídica</h2>
+                    <a href="Solicitudes.aspx" style="font-size:12px;color:#1769C2;font-weight:700;text-decoration:none;">Solicitudes →</a>
                 </div>
-            </div>
+                <%= ObtenerActividadJuridicaHtml() %>
+            </section>
+
+            <section class="dl-card">
+                <div class="dl-card-head">
+                    <h2>Próxima agenda</h2>
+                    <a href="Calendario.aspx" style="font-size:12px;color:#1769C2;font-weight:700;text-decoration:none;">Ver calendario →</a>
+                </div>
+                <div>
+                    <%= ObtenerAgendaHoyHtml() %>
+                </div>
+            </section>
         </div>
 
-        <div class="legal-right-stack">
-
-            <!-- AVANCE SEMANAL + AGENDA DE HOY -->
-            <div class="panel-card">
-                <div class="panel-card-header" style="display:flex; justify-content:space-between; align-items:center;">
-                    <h2>Pulso operativo y agenda</h2>
-                    <a href="Calendario.aspx" style="font-size: 0.75rem; color: #2563eb; font-weight: 600; text-decoration:none;">Ver calendario →</a>
-                </div>
-                <div class="panel-card-body" style="padding-top:6px;padding-bottom:8px;">
-                    <%= ObtenerGaugeAvanceHtml() %>
-                    <div style="margin-top:8px;border-top:1px solid #F1F5F9;padding-top:6px;">
-                        <%= ObtenerAgendaHoyHtml() %>
-                    </div>
-                </div>
-            </div>
-
-            <!-- FLUJO EN CURSO + SOLICITUDES Y PAPELES -->
-            <div class="panel-card">
-                <div class="panel-card-header" style="display:flex; justify-content:space-between; align-items:center;">
-                    <h2>Flujo activo y pendientes</h2>
-                    <a href="Solicitudes.aspx" style="font-size: 0.75rem; color: #2563eb; font-weight: 600; text-decoration:none;">Ver solicitudes →</a>
-                </div>
-                <div class="panel-card-body" style="padding-top:6px;padding-bottom:8px;">
-                    <%= ObtenerEmbudoFlujoHtml() %>
-                    <div style="margin-top:8px;border-top:1px solid #F1F5F9;padding-top:6px;">
-                        <%= ObtenerSolicitudesYPapelesHtml() %>
-                    </div>
-                </div>
-                <div class="panel-card-footer">
-                    <span>Operación diaria · Flujo y terceros</span>
-                    <a href="Reportes.aspx">Ir a Reportes →</a>
-                </div>
-            </div>
-
-        </div>
-
+        <aside class="dl-right-col">
+            <section class="dl-card">
+                <%= ObtenerCasilleroSatjeHtml() %>
+            </section>
+        </aside>
     </div>
 
 </div>
@@ -1664,20 +1922,29 @@
     });
 </script>
 <div id="modalConexionesLegal" class="legal-profile-modal-bg" onclick="if(event.target===this)cerrarModalConexionesLegal();">
-    <div class="legal-profile-modal" style="max-width:520px;">
-        <h3>Mis conexiones</h3>
-        <p style="font-size:13px;color:#64748b;margin:0 0 14px;line-height:1.45;">
-            Conecta, cambia o desconecta tu cuenta de Microsoft 365 o Google para autorizar correo y calendario según necesites.
-        </p>
-        <div id="boxConexionesEstado" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
-            <div style="font-size:13px;color:#64748b;padding:12px;border:1px solid #e2e8f0;border-radius:10px;">Cargando estado...</div>
+    <div class="legal-profile-modal" style="max-width:520px;padding:0;overflow:hidden;border-radius:16px;border:1px solid #e2e8f0;background:#f8fafc;">
+        <div style="background:#0B2545;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div style="display:flex;align-items:center;gap:11px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <div>
+                    <h3 style="margin:0;font-size:17px;font-weight:700;color:#fff !important;line-height:1.2;">Mis conexiones</h3>
+                    <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">Administra tus herramientas de trabajo</div>
+                </div>
+            </div>
+            <span role="button" tabindex="0" onclick="cerrarModalConexionesLegal()" style="color:#fff;font-size:18px;cursor:pointer;padding:4px 8px;line-height:1;">✕</span>
         </div>
-        <div class="legal-pm-actions">
-            <span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--cancel" onclick="cerrarModalConexionesLegal()">Cerrar</span>
+
+        <div id="boxConexionesEstado" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;">
+            <div style="font-size:13px;color:#64748b;padding:14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;">Cargando estado...</div>
         </div>
     </div>
 </div>
 <script>
+    var _connEstado = { google: {}, microsoft: {} };
+    var _connProvSel = 'GOOGLE';
+    var _connSvcCorreo = true;
+    var _connSvcCal = true;
+
     function abrirModalConexionesLegal() {
         if (typeof cerrarPopoversLegal === 'function') cerrarPopoversLegal();
         var m = document.getElementById('modalConexionesLegal');
@@ -1691,31 +1958,138 @@
     function escOAuthHtml(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-    function renderTarjetaConexion(prov, titulo, sub, info) {
-        var con = info && info.conectado;
-        var badge = con
-            ? '<span style="font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#e6f4ec;color:#1d6f42;">Conectado</span>'
-            : '<span style="font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fff3dc;color:#9a5b00;">Sin vincular</span>';
-        var det = con
-            ? ('<div style="font-size:12.5px;color:#0f172a;margin-top:4px;font-weight:600;">' + escOAuthHtml(info.correo || info.nombre || 'Cuenta vinculada') + '</div>' +
-               (info.fecha ? '<div style="font-size:11.5px;color:#64748b;">Vinculado: ' + escOAuthHtml(info.fecha) + '</div>' : ''))
-            : ('<div style="font-size:12px;color:#64748b;margin-top:4px;">' + escOAuthHtml(sub) + '</div>' +
-               ((info && !info.appConfigurada) ? '<div style="font-size:11.5px;color:#9a5b00;margin-top:3px;">Disponible al habilitar la integraci&oacute;n corporativa.</div>' : ''));
-        var selId = 'selAlc_' + prov;
-        var alcanceSel = '<select id="' + selId + '" style="border:1px solid #cbd5e1;border-radius:8px;padding:5px 8px;font-size:11.5px;color:#0f172a;background:#fff;">' +
-            '<option value="ambos">Correo y calendario</option>' +
-            '<option value="calendario">Solo calendario</option>' +
-            '<option value="correo">Solo correo</option>' +
-            '</select>';
-        var btn = con
-            ? ('<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-               '<button type="button" onclick="iniciarOAuthLegal(\'' + prov + '\')" style="background:#fff;color:#0d2744;border:1px solid #cbd5e1;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;">Cambiar</button>' +
-               '<button type="button" onclick="desvincularOAuthLegal(\'' + prov + '\')" style="background:#fdecea;color:#b42318;border:1px solid #f5c2c0;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;">Desconectar</button></div>')
-            : ('<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' + alcanceSel +
-               '<button type="button" onclick="iniciarOAuthLegal(\'' + prov + '\')" style="background:#0d2744;color:#fff;border:none;border-radius:8px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;">Conectar</button></div>');
-        return '<div style="border:1px solid #dde3ea;border-radius:12px;padding:12px 14px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
-            '<div style="flex:1;min-width:200px;"><div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#0d2744;"><span>' + escOAuthHtml(titulo) + '</span>' + badge + '</div>' + det + '</div>' +
-            '<div>' + btn + '</div></div>';
+    function selProvConexion(prov) {
+        _connProvSel = prov;
+        renderModalConexiones();
+    }
+    function toggleSvcConexion(tipo) {
+        if (tipo === 'correo') _connSvcCorreo = !_connSvcCorreo;
+        else _connSvcCal = !_connSvcCal;
+        if (!_connSvcCorreo && !_connSvcCal) {
+            if (tipo === 'correo') _connSvcCorreo = true;
+            else _connSvcCal = true;
+        }
+        renderModalConexiones();
+    }
+    function renderModalConexiones() {
+        var box = document.getElementById('boxConexionesEstado');
+        if (!box) return;
+        var g = _connEstado.google || {};
+        var m = _connEstado.microsoft || {};
+        var cp = _connEstado.corporativo || {};
+        var selInfo = (_connProvSel === 'GOOGLE') ? g : (_connProvSel === 'MICROSOFT' ? m : cp);
+        var conectadoSel = !!(selInfo && selInfo.conectado);
+        var hayConectado = !!(g.conectado || m.conectado || cp.conectado);
+        var badgeTxt = conectadoSel ? ('Conectado' + (selInfo.correo ? ': ' + selInfo.correo : '')) : (hayConectado ? 'Otro conectado' : 'Sin conectar');
+        var badgeStyle = conectadoSel
+            ? 'background:#DDF7E7;color:#166534;'
+            : 'background:#F1F5F9;color:#475569;';
+
+        function radioIco(active) {
+            return active
+                ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1769C2" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>'
+                : '<span style="width:18px;height:18px;border-radius:50%;background:#94A3B8;display:inline-block;"></span>';
+        }
+        function checkSvcIco(on) {
+            return on
+                ? '<span style="width:22px;height:22px;border-radius:50%;background:#0F172A;color:#fff;display:inline-flex;align-items:center;justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg></span>'
+                : '<span style="width:22px;height:22px;border-radius:50%;border:1.5px solid #CBD5E1;background:#fff;display:inline-block;"></span>';
+        }
+
+        var gBorder = _connProvSel === 'GOOGLE' ? '1.5px solid #1769C2' : '1px solid #E2E8F0';
+        var mBorder = _connProvSel === 'MICROSOFT' ? '1.5px solid #1769C2' : '1px solid #E2E8F0';
+        var cBorder = _connProvSel === 'CORPORATIVO_IMAP' ? '1.5px solid #1769C2' : '1px solid #E2E8F0';
+        var gSub = g.conectado ? ('Conectado: ' + (g.correo || 'Cuenta Google')) : 'Gmail y Google Calendar';
+        var mSub = m.conectado ? ('Conectado: ' + (m.correo || 'Cuenta Microsoft')) : 'Outlook, Teams y Microsoft 365';
+        var cSub = cp.conectado ? ('Conectado: ' + (cp.correo || 'Correo corporativo')) : 'Cuenta de correo de la firma';
+
+        var corpFormHtml = '';
+        if (_connProvSel === 'CORPORATIVO_IMAP' && !conectadoSel) {
+            corpFormHtml =
+                '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:11px;padding:12px 13px;margin-top:8px;display:flex;flex-direction:column;gap:8px;">' +
+                    '<input id="connCorpEmail" name="corp_mail_personal_nc" type="email" autocomplete="off" readonly onfocus="this.removeAttribute(\'readonly\');" placeholder="tu.nombre@numerosasesores.com" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;background:#fff;" />' +
+                    '<input id="connCorpPass" name="corp_key_personal_nc" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\');" placeholder="Contraseña de tu correo" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;background:#fff;" />' +
+                '</div>';
+        }
+
+        var accHtml = '';
+        if (_connProvSel === 'CORPORATIVO_IMAP') {
+            accHtml = conectadoSel
+                ? '<button type="button" onclick="desvincularOAuthLegal(\'CORPORATIVO_IMAP\')" style="width:100%;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;border-radius:10px;padding:11px 14px;font-size:13.5px;font-weight:700;cursor:pointer;">Desconectar correo corporativo</button>'
+                : '<button type="button" onclick="vincularCorreoCorpPersonal()" style="width:100%;background:#0B2545;color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer;">Vincular correo corporativo</button>';
+        } else if (conectadoSel) {
+            accHtml =
+                '<div style="display:flex;gap:8px;">' +
+                    '<button type="button" onclick="iniciarOAuthLegal(\'' + _connProvSel + '\')" style="flex:1;background:#0B2545;color:#fff;border:none;border-radius:10px;padding:11px 14px;font-size:13.5px;font-weight:700;cursor:pointer;">Cambiar cuenta de ' + (_connProvSel === 'GOOGLE' ? 'Google' : 'Microsoft') + '</button>' +
+                    '<button type="button" onclick="desvincularOAuthLegal(\'' + _connProvSel + '\')" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;border-radius:10px;padding:11px 14px;font-size:13px;font-weight:700;cursor:pointer;">Desconectar</button>' +
+                '</div>';
+        } else {
+            accHtml =
+                '<button type="button" onclick="iniciarOAuthLegal(\'' + _connProvSel + '\')" style="width:100%;background:#0B2545;color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer;">Vincular cuenta de ' + (_connProvSel === 'GOOGLE' ? 'Google' : 'Microsoft') + '</button>';
+        }
+
+        box.innerHTML =
+            '<div style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:14px 16px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
+                    '<div style="font-size:14px;font-weight:700;color:#0F172A;">Mi cuenta de trabajo</div>' +
+                    '<span style="font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;' + badgeStyle + '">' + escOAuthHtml(badgeTxt) + '</span>' +
+                '</div>' +
+                '<div style="font-size:12px;color:#64748B;margin-bottom:10px;">Selecciona el servicio que utilizas habitualmente.</div>' +
+                '<div style="display:flex;flex-direction:column;gap:8px;">' +
+                    '<div onclick="selProvConexion(\'GOOGLE\')" style="border:' + gBorder + ';border-radius:11px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;background:#fff;">' +
+                        '<div style="display:flex;align-items:center;gap:12px;">' +
+                            '<svg width="24" height="24" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.48 0-.72-.06-1.41-.19-2.08H12z"/><path fill="#4285F4" d="M21.8 12.2c0-.72-.06-1.41-.19-2.08H12v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.3 3.04-7.4z"/><path fill="#FBBC05" d="M5.27 14.29A5.99 5.99 0 0 1 4.95 12c0-.8.14-1.57.32-2.29L1.97 7.15A9.97 9.97 0 0 0 1 12c0 1.61.39 3.14 1.07 4.49l3.2-2.2z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.3-2.56c-.9.6-2.04.96-3.32.96-2.55 0-4.71-1.72-5.48-4.04l-3.25 2.51C4.92 19.69 8.21 22 12 22z"/></svg>' +
+                            '<div><div style="font-size:13.5px;font-weight:700;color:#0F172A;">Google</div><div style="font-size:12px;color:#64748B;">' + escOAuthHtml(gSub) + '</div></div>' +
+                        '</div>' +
+                        radioIco(_connProvSel === 'GOOGLE') +
+                    '</div>' +
+                    '<div onclick="selProvConexion(\'MICROSOFT\')" style="border:' + mBorder + ';border-radius:11px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;background:#fff;">' +
+                        '<div style="display:flex;align-items:center;gap:12px;">' +
+                            '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" fill="#F25022"/><rect x="13" y="2" width="9" height="9" fill="#7FBA00"/><rect x="2" y="13" width="9" height="9" fill="#00A4EF"/><rect x="13" y="13" width="9" height="9" fill="#FFB900"/></svg>' +
+                            '<div><div style="font-size:13.5px;font-weight:700;color:#0F172A;">Microsoft</div><div style="font-size:12px;color:#64748B;">' + escOAuthHtml(mSub) + '</div></div>' +
+                        '</div>' +
+                        radioIco(_connProvSel === 'MICROSOFT') +
+                    '</div>' +
+                    '<div onclick="selProvConexion(\'CORPORATIVO_IMAP\')" style="border:' + cBorder + ';border-radius:11px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;background:#fff;">' +
+                        '<div style="display:flex;align-items:center;gap:12px;">' +
+                            '<span style="width:24px;height:24px;border-radius:6px;background:#EFF6FF;color:#0B315B;display:inline-flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>' +
+                            '<div><div style="font-size:13.5px;font-weight:700;color:#0F172A;">Correo corporativo</div><div style="font-size:12px;color:#64748B;">' + escOAuthHtml(cSub) + '</div></div>' +
+                        '</div>' +
+                        radioIco(_connProvSel === 'CORPORATIVO_IMAP') +
+                    '</div>' +
+                '</div>' +
+                corpFormHtml +
+            '</div>' +
+
+            (_connProvSel === 'CORPORATIVO_IMAP' ? '' :
+            '<div style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:14px 16px;">' +
+                '<div style="font-size:13.5px;font-weight:700;color:#0F172A;margin-bottom:10px;">Servicios que deseo utilizar</div>' +
+                '<div onclick="toggleSvcConexion(\'correo\')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #F1F5F9;cursor:pointer;">' +
+                    '<div style="display:flex;align-items:center;gap:12px;">' +
+                        '<span style="width:36px;height:36px;border-radius:10px;background:#EFF6FF;color:#1769C2;display:inline-flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>' +
+                        '<div><div style="font-size:13.5px;font-weight:700;color:#0F172A;">Mi correo electr&oacute;nico</div><div style="font-size:12px;color:#64748B;">Enviar comunicaciones y documentos.</div></div>' +
+                    '</div>' +
+                    checkSvcIco(_connSvcCorreo) +
+                '</div>' +
+                '<div onclick="toggleSvcConexion(\'calendario\')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 2px;cursor:pointer;">' +
+                    '<div style="display:flex;align-items:center;gap:12px;">' +
+                        '<span style="width:36px;height:36px;border-radius:10px;background:#EFF6FF;color:#1769C2;display:inline-flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>' +
+                        '<div><div style="font-size:13.5px;font-weight:700;color:#0F172A;">Mi calendario</div><div style="font-size:12px;color:#64748B;">Sincronizar reuniones y audiencias.</div></div>' +
+                    '</div>' +
+                    checkSvcIco(_connSvcCal) +
+                '</div>' +
+            '</div>') +
+
+            accHtml +
+
+            '<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#64748B;padding-top:2px;">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>' +
+                '<span>Conexi&oacute;n segura y permisos individuales.</span>' +
+            '</div>';
+        var ce = document.getElementById('connCorpEmail');
+        var cpw = document.getElementById('connCorpPass');
+        if (ce) ce.value = '';
+        if (cpw) cpw.value = '';
     }
     function cargarEstadoConexionesLegal() {
         var box = document.getElementById('boxConexionesEstado');
@@ -1727,17 +2101,41 @@
                     box.innerHTML = '<div style="color:#b42318;font-size:13px;">' + escOAuthHtml((res && res.error) || 'No se pudo consultar el estado.') + '</div>';
                     return;
                 }
-                box.innerHTML =
-                    renderTarjetaConexion('MICROSOFT', 'Microsoft 365 / Teams / Outlook', 'Calendario, reuniones Teams y correo corporativo.', res.microsoft) +
-                    renderTarjetaConexion('GOOGLE', 'Google Calendar / Gmail', 'Calendario de Google y cuenta de trabajo.', res.google);
+                _connEstado = res;
+                if (res.corporativo && res.corporativo.conectado && !(res.google && res.google.conectado) && !(res.microsoft && res.microsoft.conectado)) _connProvSel = 'CORPORATIVO_IMAP';
+                else if (res.microsoft && res.microsoft.conectado && !(res.google && res.google.conectado)) _connProvSel = 'MICROSOFT';
+                renderModalConexiones();
             })
             .catch(function () {
                 box.innerHTML = '<div style="color:#b42318;font-size:13px;">Error de conexi&oacute;n al consultar integraciones.</div>';
             });
     }
+    function vincularCorreoCorpPersonal() {
+        var cor = (document.getElementById('connCorpEmail') ? document.getElementById('connCorpEmail').value : '').trim();
+        var clv = (document.getElementById('connCorpPass') ? document.getElementById('connCorpPass').value : '');
+        if (!cor || !clv) {
+            Swal.fire('Campos requeridos', 'Ingresa tu correo corporativo y contraseña.', 'warning');
+            return;
+        }
+        var fd = new FormData();
+        fd.append('op', 'vincular_corp');
+        fd.append('correo', cor);
+        fd.append('clave', clv);
+        fetch('VincularCuentaOAuth.ashx', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res && res.success) {
+                    cargarEstadoConexionesLegal();
+                    Swal.fire('Cuenta vinculada', 'Tu correo corporativo quedó conectado correctamente.', 'success');
+                } else {
+                    Swal.fire('No se pudo conectar', (res && res.error) || 'Verifica tu correo y contraseña.', 'error');
+                }
+            }).catch(function () {
+                Swal.fire('Error de conexión', 'No se pudo validar el correo en este momento.', 'error');
+            });
+    }
     function iniciarOAuthLegal(prov) {
-        var sel = document.getElementById('selAlc_' + prov);
-        var alc = sel ? sel.value : 'ambos';
+        var alc = (_connSvcCorreo && _connSvcCal) ? 'ambos' : (_connSvcCorreo ? 'correo' : 'calendario');
         var w = 540, h = 660;
         var left = Math.max(0, (window.screen.width - w) / 2);
         var top = Math.max(0, (window.screen.height - h) / 2);
@@ -1809,6 +2207,73 @@
             }
         })
         .catch(function () { });
+
+    if (document.querySelector('[data-satje-activo="1"]')) {
+        setTimeout(function () { sincronizarSatjeDash(true); }, 1500);
+        setInterval(function () { sincronizarSatjeDash(true); }, 900000);
+    }
 })();
+
+function sincronizarSatjeDash(auto) {
+    fetch('SatjeOperacion.ashx?op=sincronizar' + (auto ? '&auto=1' : ''), { method: 'POST', credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (!res) return;
+            if (!auto) {
+                if (res.success) {
+                    Swal.fire({ icon: 'success', title: 'SATJE sincronizado', text: 'Nuevas notificaciones: ' + (res.nuevos || 0), timer: 1600, showConfirmButton: false })
+                        .then(function () { if (res.nuevos > 0) window.location.reload(); });
+                } else {
+                    Swal.fire({ icon: 'warning', title: 'Aviso SATJE', text: res.error || 'No se pudo sincronizar.' });
+                }
+            } else if (res.success && res.nuevos > 0) {
+                window.location.reload();
+            }
+        }).catch(function () { });
+}
+
+function confirmarPlazoSatje(id, fechaProp, titulo) {
+    Swal.fire({
+        title: 'Confirmar plazo judicial',
+        html: '<div style="text-align:left;font-size:13px;color:#334155;">' +
+              '<p style="margin:0 0 10px;">Revisa y confirma la fecha límite antes de crear la tarea en el sistema:</p>' +
+              '<label style="display:block;font-weight:700;margin-bottom:4px;">Título de la tarea</label>' +
+              '<input id="swSatjeTit" class="swal2-input" style="margin:0 0 10px;width:100%;box-sizing:border-box;" value="Plazo SATJE: ' + String(titulo || '').replace(/"/g, '&quot;') + '">' +
+              '<label style="display:block;font-weight:700;margin-bottom:4px;">Fecha límite</label>' +
+              '<input id="swSatjeFec" type="date" class="swal2-input" style="margin:0;width:100%;box-sizing:border-box;" value="' + String(fechaProp || '') + '">' +
+              '</div>',
+        showCancelButton: true,
+        showDenyButton: true,
+        confirmButtonText: 'Confirmar y crear tarea',
+        denyButtonText: 'Descartar plazo',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#0B315B',
+        preConfirm: function () {
+            var f = document.getElementById('swSatjeFec').value;
+            var t = document.getElementById('swSatjeTit').value;
+            if (!f) { Swal.showValidationMessage('Selecciona una fecha límite.'); return false; }
+            return { fecha: f, titulo: t };
+        }
+    }).then(function (r) {
+        if (r.isConfirmed && r.value) {
+            var body = new URLSearchParams({ id: id, fechaLimite: r.value.fecha, titulo: r.value.titulo });
+            fetch('SatjeOperacion.ashx?op=confirmar_plazo', {
+                method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: body.toString(), credentials: 'same-origin'
+            }).then(function (resp) { return resp.json(); }).then(function (res) {
+                if (res && res.success) {
+                    Swal.fire({ icon: 'success', title: 'Plazo confirmado', timer: 1400, showConfirmButton: false }).then(function () { window.location.reload(); });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'No se pudo confirmar.' });
+                }
+            });
+        } else if (r.isDenied) {
+            fetch('SatjeOperacion.ashx?op=descartar_plazo', {
+                method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: 'id=' + encodeURIComponent(id), credentials: 'same-origin'
+            }).then(function () { window.location.reload(); });
+        }
+    });
+}
 </script>
 </asp:Content>

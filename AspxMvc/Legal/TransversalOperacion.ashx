@@ -336,7 +336,7 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
         sb.AppendLine("td{padding:7px 10px;border:1px solid #cbd5e1;vertical-align:top;}");
         sb.AppendLine(".alt td{background:#f8fafc;}");
         sb.AppendLine("</style></head><body><table>");
-        sb.AppendLine("<tr><td class='brand' colspan='" + headers.Length + "'>N&Uacute;MEROS ONE &middot; ASESOR&Iacute;A LEGAL Y TRIBUTARIA &mdash; " + HttpUtility.HtmlEncode(tituloReporte) + "</td></tr>");
+        sb.AppendLine("<tr><td class='brand' colspan='" + headers.Length + "'>N&Uacute;MEROS - ASESOR&Iacute;A LEGAL Y TRIBUTARIA &mdash; " + HttpUtility.HtmlEncode(tituloReporte) + "</td></tr>");
         sb.AppendLine("<tr><td class='sub' colspan='" + headers.Length + "'>" + HttpUtility.HtmlEncode(subtitulo) + "</td></tr>");
         sb.AppendLine("<tr>");
         foreach (string h in headers) sb.Append("<th>" + HttpUtility.HtmlEncode(h) + "</th>");
@@ -460,7 +460,7 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
         catch { }
 
         var fichaHtml = new StringBuilder();
-        fichaHtml.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8' /><title>Expediente " + HttpUtility.HtmlEncode(codigo) + " - Números One</title>");
+        fichaHtml.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8' /><title>Expediente " + HttpUtility.HtmlEncode(codigo) + " - Números - Asesoría Legal y Tributaria</title>");
         fichaHtml.AppendLine("<style>body{font-family:'Segoe UI',Calibri,Arial,sans-serif;background:#f4f7fb;color:#16222f;margin:0;padding:28px;}");
         fichaHtml.AppendLine(".wrap{max-width:960px;margin:0 auto;background:#fff;border:1px solid #dde3ea;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(13,39,68,.06);}");
         fichaHtml.AppendLine(".brandbar{background:#fff;padding:16px 28px;border-bottom:3px solid #0d2744;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}");
@@ -472,8 +472,8 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
         fichaHtml.AppendLine("h2{font-size:15px;color:#0d2744;border-bottom:2px solid #0f7f8c;padding-bottom:5px;margin:22px 0 10px;}");
         fichaHtml.AppendLine("table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px;}th{background:#0d2744;color:#fff;padding:8px 10px;text-align:left;}td{border:1px solid #e2e8f0;padding:7px 10px;vertical-align:top;}tr:nth-child(even) td{background:#f8fafc;}");
         fichaHtml.AppendLine("@media print{body{background:#fff;padding:0;}.wrap{box-shadow:none;border:none;}}</style></head><body><div class='wrap'>");
-        fichaHtml.AppendLine("<div class='brandbar'>" + (string.IsNullOrEmpty(logoDataUri) ? "<strong style='font-size:16px;color:#0d2744;'>N&Uacute;MEROS ONE &middot; ASESOR&Iacute;A LEGAL Y TRIBUTARIA</strong>" : "<img src='" + logoDataUri + "' alt='Números One · Asesoría Legal y Tributaria' />") + "<div style='text-align:right;font-size:12px;color:#475569;'><strong>INFORME EJECUTIVO DE EXPEDIENTE</strong><br/>Generado: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " &middot; " + HttpUtility.HtmlEncode(usuario) + "</div></div>");
-        fichaHtml.AppendLine("<div class='hd'><div><small>N&Uacute;MEROS ONE &middot; ASESOR&Iacute;A LEGAL Y TRIBUTARIA</small><h1>" + HttpUtility.HtmlEncode(codigo + " — " + titulo) + "</h1></div><small>Estado: " + HttpUtility.HtmlEncode(estado) + "</small></div>");
+        fichaHtml.AppendLine("<div class='brandbar'>" + (string.IsNullOrEmpty(logoDataUri) ? "<strong style='font-size:16px;color:#0d2744;'>N&Uacute;MEROS - ASESOR&Iacute;A LEGAL Y TRIBUTARIA</strong>" : "<img src='" + logoDataUri + "' alt='Números - Asesoría Legal y Tributaria' />") + "<div style='text-align:right;font-size:12px;color:#475569;'><strong>INFORME EJECUTIVO DE EXPEDIENTE</strong><br/>Generado: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " &middot; " + HttpUtility.HtmlEncode(usuario) + "</div></div>");
+        fichaHtml.AppendLine("<div class='hd'><div><small>N&Uacute;MEROS - ASESOR&Iacute;A LEGAL Y TRIBUTARIA</small><h1>" + HttpUtility.HtmlEncode(codigo + " — " + titulo) + "</h1></div><small>Estado: " + HttpUtility.HtmlEncode(estado) + "</small></div>");
         fichaHtml.AppendLine("<div class='bd'><div class='grid'>" +
             "<div class='kv'><span>Cliente</span><strong>" + HttpUtility.HtmlEncode(cliente) + "</strong></div>" +
             "<div class='kv'><span>Estado</span><strong>" + HttpUtility.HtmlEncode(estado) + "</strong></div>" +

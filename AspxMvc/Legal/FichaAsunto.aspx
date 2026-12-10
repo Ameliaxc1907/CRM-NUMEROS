@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
 <%@ Import Namespace="System.Collections.Generic" %>
@@ -1868,7 +1868,7 @@
                         '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><label class="fmodal-lbl" style="margin:0;">PARA (DESTINATARIOS) *</label>' +
                         (contraMail ? '<span role="button" tabindex="0" id="btnAddContraChip" style="font-size:11.5px;font-weight:700;color:#0A54A9;cursor:pointer;">+ Contraparte</span>' : '') +
                         '</div><div id="paraChipsBox" class="chip-box" onclick="document.getElementById(\'mailParaInp\').focus()"><input id="mailParaInp" class="chip-inp" placeholder="Agregar correo y presionar Enter..." /></div><div id="errParaChip" style="display:none;color:#DC2626;font-size:11.5px;font-weight:600;margin-top:4px;"></div></div>' +
-                        '<div><label class="fmodal-lbl">COPIA (CC)</label><input id="mailCc" class="fmodal-inp" placeholder="Copia (CC) opcional · ej. coordinacion@numerosone.com" /></div>' +
+                        '<div><label class="fmodal-lbl">COPIA (CC)</label><input id="mailCc" class="fmodal-inp" placeholder="Copia (CC) opcional · ej. coordinacion@numerosasesores.com" /></div>' +
                         '<div><label class="fmodal-lbl">ASUNTO DEL CORREO *</label><input id="mailAsunto" class="fmodal-inp" value="' + escH(asuDef) + '" /></div>' +
                         '<div><label class="fmodal-lbl">MENSAJE *</label><textarea id="mailCuerpo" class="fmodal-inp" rows="7" style="width:100% !important;min-height:145px;resize:vertical;" placeholder="Estimado equipo..."></textarea></div>' +
                         '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;">' +
@@ -4949,7 +4949,7 @@
                         '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><label class="fmodal-lbl" style="margin:0;">PARA (DESTINATARIOS) *</label>' +
                         (contraMail ? '<span role="button" tabindex="0" id="btnAddContraChip" style="font-size:11.5px;font-weight:700;color:#0A54A9;cursor:pointer;">+ Contraparte</span>' : '') +
                         '</div><div id="paraChipsBox" class="chip-box" onclick="document.getElementById(\'mailParaInp\').focus()"><input id="mailParaInp" class="chip-inp" placeholder="Agregar correo y presionar Enter..." /></div><div id="errParaChip" style="display:none;color:#DC2626;font-size:11.5px;font-weight:600;margin-top:4px;"></div></div>' +
-                        '<div><label class="fmodal-lbl">COPIA (CC)</label><input id="mailCc" class="fmodal-inp" placeholder="Copia (CC) opcional · ej. coordinacion@numerosone.com" /></div>' +
+                        '<div><label class="fmodal-lbl">COPIA (CC)</label><input id="mailCc" class="fmodal-inp" placeholder="Copia (CC) opcional · ej. coordinacion@numerosasesores.com" /></div>' +
                         '<div><label class="fmodal-lbl">ASUNTO DEL CORREO *</label><input id="mailAsunto" class="fmodal-inp" value="' + escH(asuDef) + '" /></div>' +
                         '<div><label class="fmodal-lbl">MENSAJE *</label><textarea id="mailCuerpo" class="fmodal-inp" rows="7" style="width:100% !important;min-height:145px;resize:vertical;" placeholder="Estimado equipo..."></textarea></div>' +
                         '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;">' +

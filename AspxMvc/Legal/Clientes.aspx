@@ -47,7 +47,7 @@
             {
                 con.Open();
 
-                using (SqlCommand cmdP = new SqlCommand("SELECT PaisId, Nombre FROM dbo.LegalPaises ORDER BY CASE WHEN Nombre='Ecuador' THEN 0 ELSE 1 END, Nombre", con))
+                using (SqlCommand cmdP = new SqlCommand("SELECT PaisId, Nombre FROM dbo.LegalPaises WHERE ISNULL(Activo, 1) = 1 ORDER BY CASE WHEN Nombre='Ecuador' THEN 0 ELSE 1 END, Nombre", con))
                 using (SqlDataReader rp = cmdP.ExecuteReader())
                 {
                     while (rp.Read())

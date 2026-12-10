@@ -119,6 +119,26 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
         public DateTime ExpiraUtc { get; set; }
     }
 
+    private static string ProtegerTokenPersonal(string plain)
+    {
+        if (string.IsNullOrEmpty(plain)) return "";
+        byte[] prot = System.Web.Security.MachineKey.Protect(Encoding.UTF8.GetBytes(plain), "Legal.Personal.OAuthToken");
+        return "ENC:" + HttpServerUtility.UrlTokenEncode(prot);
+    }
+
+    private static string DesprotegerTokenPersonal(string val)
+    {
+        if (string.IsNullOrEmpty(val)) return "";
+        if (!val.StartsWith("ENC:", StringComparison.Ordinal)) return val;
+        try
+        {
+            byte[] prot = HttpServerUtility.UrlTokenDecode(val.Substring(4));
+            if (prot == null || prot.Length == 0) return "";
+            return Encoding.UTF8.GetString(System.Web.Security.MachineKey.Unprotect(prot, "Legal.Personal.OAuthToken"));
+        }
+        catch { return ""; }
+    }
+
     private static List<CuentaOAuth> ObtenerCuentasActivas(SqlConnection con, string usuario)
     {
         var list = new List<CuentaOAuth>();
@@ -134,12 +154,14 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
             {
                 while (r.Read())
                 {
+                    string acc = DesprotegerTokenPersonal(r.GetString(2));
+                    if (string.IsNullOrEmpty(acc)) continue;
                     list.Add(new CuentaOAuth
                     {
                         UsuarioLogin = r.GetString(0),
                         Proveedor = r.GetString(1).ToUpperInvariant(),
-                        AccessToken = r.GetString(2),
-                        RefreshToken = r.GetString(3),
+                        AccessToken = acc,
+                        RefreshToken = DesprotegerTokenPersonal(r.GetString(3)),
                         ExpiraUtc = r.GetDateTime(4)
                     });
                 }
@@ -187,7 +209,7 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
         cta.ExpiraUtc = DateTime.UtcNow.AddSeconds(Math.Max(60, exp));
         using (var cmd = new SqlCommand("UPDATE dbo.LegalCuentasOAuth SET AccessToken=@A, ExpiraUtc=@E WHERE UsuarioLogin=@U AND Proveedor=@P", con))
         {
-            cmd.Parameters.AddWithValue("@A", cta.AccessToken);
+            cmd.Parameters.AddWithValue("@A", ProtegerTokenPersonal(cta.AccessToken));
             cmd.Parameters.AddWithValue("@E", cta.ExpiraUtc);
             cmd.Parameters.AddWithValue("@U", cta.UsuarioLogin);
             cmd.Parameters.AddWithValue("@P", cta.Proveedor);
@@ -289,7 +311,7 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
         if (string.CompareOrdinal(finIso, iniIso) <= 0)
             finIso = ev.Fecha.ToString("yyyy-MM-dd") + "T23:59:00";
 
-        string desc = "Números One · Área Legal" +
+        string desc = "Números - Asesoría Legal y Tributaria" +
             (string.IsNullOrEmpty(ev.CodigoExp) ? "" : ("\nExpediente: " + ev.CodigoExp)) +
             (string.IsNullOrEmpty(ev.Tipo) ? "" : ("\nTipo: " + ev.Tipo)) +
             (string.IsNullOrEmpty(ev.Enlace) ? "" : ("\nEnlace/Lugar: " + ev.Enlace));

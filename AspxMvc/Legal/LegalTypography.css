@@ -40,7 +40,7 @@ h1, h2, h3,
 }
 
 .swal2-container {
-    z-index: 100000 !important;
+    z-index: 20000 !important;
 }
 
 #appGlobalLoader,
@@ -202,4 +202,225 @@ body.app-body .app-content #selEstadoFiltro {
     min-width: 145px !important;
     max-width: 230px !important;
     display: inline-block !important;
+}
+
+/* Protección de títulos blancos sobre banners/headers oscuros o azules (neutraliza .app-content h2 de theme-polish.css) */
+.app-content .cfg-banner h2,
+.app-content .cfg-banner-copy h2,
+.app-content .cfg-banner-compact h2,
+.app-content .legal-hero h1,
+.app-content .legal-hero h2,
+.app-content .x-dashboard-hero h1,
+.app-content .x-dashboard-hero h2 {
+    color: #ffffff !important;
+}
+
+.app-content .cfg-banner p,
+.app-content .cfg-banner-copy p,
+.app-content .cfg-banner-compact p {
+    color: rgba(255, 255, 255, 0.9) !important;
+}
+
+/* Buscadores con icono interno: evitar superposición de texto */
+.app-content .bj-search-box .bj-inp,
+.app-content .bj-search-box input[type="text"],
+.app-content .bj-search-box input[type="search"] {
+    padding-left: 36px !important;
+}
+
+/* Tablas y modales responsivos compartidos en Legal */
+.app-content .resp-table-wrap,
+.app-content .cfg-table-wrap,
+.app-content .ctr-table-wrap,
+.app-content .sol-table-wrap,
+.app-content .tar-table-wrap,
+.app-content .cli-table-wrap,
+.app-content .soc-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.app-content .resp-modal-backdrop {
+    z-index: 10050 !important;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+.app-content .resp-modal {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+}
+
+@media (max-width: 768px) {
+    .app-content .legal-container,
+    .app-content .cal-wrap,
+    .app-content .cfg-scope,
+    .app-content .ctr-wrap,
+    .app-content .soc-wrap,
+    .app-content .bj-wrap {
+        padding: 12px !important;
+    }
+}
+
+/* Cobertura Dark Mode unificada para el módulo Legal */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cal-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-scope,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .ctr-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .soc-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .bj-wrap {
+    background: #0b1220 !important;
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-topbar h1,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-cat-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-sec-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-card-head h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-app-card-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-conn-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .resp-modal h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-topbar-left h1,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content h1,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content h3 {
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-banner h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-banner-copy h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-banner-compact h2 {
+    color: #ffffff !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-topbar p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-nav-sub,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-app-card-desc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-conn-desc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-topbar-left p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .resp-field label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .aud-lbl,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .aud-pager-info {
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-nav-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-app-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-themis-users,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .resp-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-bell-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-topbar .select-filter,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .dl-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .kpi-card:not(.kpi-card--green),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-popover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-profile-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-profile-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-cselect-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .legal-cselect-list {
+    background: #111c2e !important;
+    border-color: #23324a !important;
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-nav-item {
+    color: #cbd5e1;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-nav-item:hover {
+    background: #162338;
+    color: #f8fafc;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-nav-item.active {
+    background: rgba(23, 105, 194, 0.22);
+    color: #93c5fd;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-nav-item.active .cfg-nav-ico,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-nav-item.active .cfg-nav-sub {
+    color: #93c5fd;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-search-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .resp-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .aud-inp {
+    background: #0f172a !important;
+    border-color: #2b3b54 !important;
+    color: #f1f5f9 !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-search-inp {
+    background: transparent !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-card-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-app-card-foot,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-conn-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .resp-table td {
+    border-color: #1e293b !important;
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .resp-table th,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .aud-pager {
+    background: #162338 !important;
+    border-color: #23324a !important;
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .pill-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .p-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .c-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .soc-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .bj-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .sol-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .tar-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .ficha-tab-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .scope-pills-wrap button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-btn-outline,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-btn-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-row-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .aud-btn--sec,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .aud-pg-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .btn-cancel-legal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content select.filter-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .asuntos-row-filters select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .c-toolbar select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .bj-toolbar select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cli-filters select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .soc-toolbar select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .sol-filters select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .tar-filters select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .p-toolbar-inline select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .md-toolbar select {
+    background: #162338 !important;
+    background-color: #162338 !important;
+    border-color: #2b3b54 !important;
+    color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .pill-item.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .p-tab.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .c-tab.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .soc-tab.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .bj-tab.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .sol-tab.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .tar-tab.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .ficha-tab-btn.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .scope-pills-wrap button.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .aud-pg-btn.active {
+    background: #1769c2 !important;
+    border-color: #1769c2 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-badge--ok {
+    background: rgba(22, 163, 74, 0.22);
+    color: #86efac;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-badge--warn {
+    background: rgba(217, 119, 6, 0.22);
+    color: #fcd34d;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-badge--muted {
+    background: #1e293b;
+    color: #94a3b8;
 }
