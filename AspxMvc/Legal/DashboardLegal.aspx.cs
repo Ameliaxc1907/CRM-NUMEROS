@@ -55,6 +55,133 @@ namespace AspxMvc.Legal
         protected string PeriodoActual = "semana";
         protected string PeriodoEtiqueta = "Esta semana";
 
+        protected sealed class DashUserCtx
+        {
+            public string UsuarioLogin = "";
+            public bool EsAdmin = false;
+            public List<int> ResponsableIds = new List<int>();
+            public List<string> Nombres = new List<string>();
+            public List<string> Correos = new List<string>();
+        }
+
+        protected DashUserCtx ResolverContextoUsuarioLegal(SqlConnection con)
+        {
+            var ctx = new DashUserCtx();
+            string u = Session != null ? Convert.ToString(Session["userName"] ?? Session["usuario"] ?? "").Trim() : "";
+            ctx.UsuarioLogin = u;
+            if (string.IsNullOrEmpty(u)) return ctx;
+
+            var nombresSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { u };
+            var correosSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var respIds = new HashSet<int>();
+
+            if (string.Equals(u, "ADMIN", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(u, "ADMIN_LEGAL", StringComparison.OrdinalIgnoreCase))
+                ctx.EsAdmin = true;
+
+            try
+            {
+                var csCrm = System.Configuration.ConfigurationManager.ConnectionStrings["TFacturacionConnectionString1"];
+                if (csCrm != null && !string.IsNullOrWhiteSpace(csCrm.ConnectionString))
+                {
+                    using (var conCrm = new SqlConnection(csCrm.ConnectionString))
+                    {
+                        conCrm.Open();
+                        using (var cmdU = new SqlCommand(@"
+                            SELECT TOP 1 ISNULL(u.usu_nombre,''), ISNULL(t.descripcion,'')
+                            FROM dbo.Usuario u
+                            LEFT JOIN dbo.USUARIOTIPO t ON t.idTipoUsuario = u.idTipoUsuario
+                            WHERE UPPER(LTRIM(RTRIM(u.usu_userName))) = UPPER(@U)", conCrm))
+                        {
+                            cmdU.Parameters.AddWithValue("@U", u);
+                            using (var r = cmdU.ExecuteReader())
+                            {
+                                if (r.Read())
+                                {
+                                    string nom = Convert.ToString(r[0]).Trim();
+                                    string td = Convert.ToString(r[1]).Trim().ToUpperInvariant();
+                                    if (!string.IsNullOrEmpty(nom)) nombresSet.Add(nom);
+                                    if (td.Contains("ADMIN")) ctx.EsAdmin = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            try
+            {
+                using (var cmdP = new SqlCommand("IF OBJECT_ID('dbo.LegalPerfilesUsuario','U') IS NOT NULL SELECT TOP 1 ISNULL(NombreVisible,'') FROM dbo.LegalPerfilesUsuario WHERE UsuarioLogin = @U", con))
+                {
+                    cmdP.Parameters.AddWithValue("@U", u);
+                    object v = cmdP.ExecuteScalar();
+                    string nv = v != null && v != DBNull.Value ? Convert.ToString(v).Trim() : "";
+                    if (!string.IsNullOrEmpty(nv)) nombresSet.Add(nv);
+                }
+            }
+            catch { }
+
+            try
+            {
+                using (var cmdO = new SqlCommand("IF OBJECT_ID('dbo.LegalCuentasOAuth','U') IS NOT NULL SELECT ISNULL(CorreoVinculado,''), ISNULL(NombreVinculado,'') FROM dbo.LegalCuentasOAuth WHERE UsuarioLogin = @U AND ISNULL(Activo,0) = 1", con))
+                {
+                    cmdO.Parameters.AddWithValue("@U", u);
+                    using (var r = cmdO.ExecuteReader())
+                    {
+                        while (r.Read())
+                        {
+                            string c = Convert.ToString(r[0]).Trim();
+                            string n = Convert.ToString(r[1]).Trim();
+                            if (!string.IsNullOrEmpty(c)) correosSet.Add(c);
+                            if (!string.IsNullOrEmpty(n)) nombresSet.Add(n);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            try
+            {
+                using (var cmdR = new SqlCommand("IF OBJECT_ID('dbo.LegalResponsables','U') IS NOT NULL SELECT ResponsableId, LTRIM(RTRIM(ISNULL(Nombre,''))), LTRIM(RTRIM(ISNULL(Correo,''))) FROM dbo.LegalResponsables WHERE ISNULL(Activo,1) = 1", con))
+                using (var r = cmdR.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        string rnom = r.GetString(1);
+                        string rcor = r.GetString(2);
+                        if ((!string.IsNullOrEmpty(rnom) && nombresSet.Contains(rnom)) ||
+                            (!string.IsNullOrEmpty(rcor) && correosSet.Contains(rcor)))
+                        {
+                            respIds.Add(r.GetInt32(0));
+                            if (!string.IsNullOrEmpty(rnom)) nombresSet.Add(rnom);
+                            if (!string.IsNullOrEmpty(rcor)) correosSet.Add(rcor);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            ctx.ResponsableIds.AddRange(respIds);
+            ctx.Nombres.AddRange(nombresSet);
+            ctx.Correos.AddRange(correosSet);
+            return ctx;
+        }
+
+        protected static string ConstruirInParametrizado(SqlCommand cmd, string prefix, IEnumerable<string> valores, string colExpr)
+        {
+            var list = valores != null ? valores.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList() : new List<string>();
+            if (list.Count == 0) return "1=0";
+            var pars = new List<string>();
+            for (int i = 0; i < list.Count; i++)
+            {
+                string pn = "@" + prefix + i;
+                pars.Add(pn);
+                cmd.Parameters.AddWithValue(pn, list[i].Trim().ToUpperInvariant());
+            }
+            return "UPPER(LTRIM(RTRIM(ISNULL(" + colExpr + ",'')))) IN (" + string.Join(",", pars) + ")";
+        }
+
         private static string ObtenerInicialesAbogada(string nombre)
         {
             if (string.IsNullOrWhiteSpace(nombre)) return "NA";
@@ -83,56 +210,126 @@ namespace AspxMvc.Legal
         private void CargarDatosDashboard()
         {
             string pReq = Request != null ? Convert.ToString(Request.QueryString["periodo"] ?? "").Trim().ToLowerInvariant() : "";
-            string condFecha = "FechaApertura >= DATEADD(day, -7, CAST(GETDATE() AS DATE))";
-            string condFechaAlias = "e.FechaApertura >= DATEADD(day, -7, CAST(GETDATE() AS DATE))";
+            DateTime hoy = DateTime.UtcNow.AddHours(-5).Date;
+            int offsetSem = ((int)hoy.DayOfWeek + 6) % 7;
+            DateTime iniPeriodo = hoy.AddDays(-offsetSem);
+            DateTime finPeriodo = iniPeriodo.AddDays(7);
             PeriodoActual = "semana";
             PeriodoEtiqueta = "Esta semana";
             if (pReq == "mes")
             {
                 PeriodoActual = "mes";
                 PeriodoEtiqueta = "Este mes";
-                condFecha = "FechaApertura >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)";
-                condFechaAlias = "e.FechaApertura >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)";
+                iniPeriodo = new DateTime(hoy.Year, hoy.Month, 1);
+                finPeriodo = iniPeriodo.AddMonths(1);
             }
             else if (pReq == "anio")
             {
                 PeriodoActual = "anio";
                 PeriodoEtiqueta = "Este año";
-                condFecha = "FechaApertura >= DATEFROMPARTS(YEAR(GETDATE()), 1, 1)";
-                condFechaAlias = "e.FechaApertura >= DATEFROMPARTS(YEAR(GETDATE()), 1, 1)";
+                iniPeriodo = new DateTime(hoy.Year, 1, 1);
+                finPeriodo = iniPeriodo.AddYears(1);
             }
+
+            string condFecha = "FechaApertura >= @IniPer AND FechaApertura < @FinPer";
+            string condFechaAlias = "e.FechaApertura >= @IniPer AND e.FechaApertura < @FinPer";
 
             try
             {
                 using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
                 {
                     con.Open();
+                    var uCtx = ResolverContextoUsuarioLegal(con);
 
-                    // 1. KPIs reales desde LegalExpedientes filtrados por período
-                    string queryKpis = @"
-                        SELECT
-                            ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) = 'ACTIVO' THEN 1 ELSE 0 END), 0) AS Activos,
-                            ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) = 'ACTIVO' AND FechaApertura >= DATEADD(day, -30, GETDATE()) THEN 1 ELSE 0 END), 0) AS ActivosMes,
-                            ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) LIKE '%PEND%' OR UPPER(ISNULL(Estado,'')) LIKE '%PROCESO%' THEN 1 ELSE 0 END), 0) AS Pendientes,
-                            ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) LIKE '%URGEN%' THEN 1 ELSE 0 END), 0) AS Urgentes,
-                            ISNULL(SUM(CASE WHEN FechaCierre IS NOT NULL AND FechaCierre < CAST(GETDATE() AS DATE) AND UPPER(ISNULL(Estado,'')) NOT IN ('CERRADO','FINALIZADO') THEN 1 ELSE 0 END), 0) AS Vencidas,
-                            ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) LIKE '%REVIS%' THEN 1 ELSE 0 END), 0) AS EnRevision,
-                            COUNT(*) AS Total
-                        FROM LegalExpedientes
-                        WHERE " + condFecha;
-
-                    using (SqlCommand cmd = new SqlCommand(queryKpis, con))
-                    using (SqlDataReader r = cmd.ExecuteReader())
+                    // 1. KPIs independientes (Asuntos activos, Vencimientos sin resolver) + En revisión (temporal) + Pendientes coherentes con el listado
+                    DateTime iniMes = new DateTime(hoy.Year, hoy.Month, 1);
+                    DateTime finMes = iniMes.AddMonths(1);
+                    using (var cmdAct = new SqlCommand())
                     {
-                        if (r.Read())
+                        cmdAct.Connection = con;
+                        string filtroExp = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdAct, "ea", uCtx.Nombres, "AbogadaResponsable"));
+                        cmdAct.CommandText = @"
+                            SELECT
+                                ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) NOT IN ('CERRADO','FINALIZADO','ARCHIVADO') THEN 1 ELSE 0 END), 0) AS Activos,
+                                ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) NOT IN ('CERRADO','FINALIZADO','ARCHIVADO') AND FechaApertura >= @IniMes AND FechaApertura < @FinMes THEN 1 ELSE 0 END), 0) AS ActivosMes,
+                                ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) LIKE '%REVIS%' AND FechaApertura >= @IniPer AND FechaApertura < @FinPer THEN 1 ELSE 0 END), 0) AS EnRevisionPeriod,
+                                COUNT(*) AS Total
+                            FROM dbo.LegalExpedientes
+                            WHERE 1=1 " + filtroExp;
+                        cmdAct.Parameters.AddWithValue("@IniMes", iniMes);
+                        cmdAct.Parameters.AddWithValue("@FinMes", finMes);
+                        cmdAct.Parameters.AddWithValue("@IniPer", iniPeriodo);
+                        cmdAct.Parameters.AddWithValue("@FinPer", finPeriodo);
+                        using (var r = cmdAct.ExecuteReader())
                         {
-                            KpiActivos = Convert.ToInt32(r["Activos"]);
-                            KpiActivosMes = Convert.ToInt32(r["ActivosMes"]);
-                            KpiPendientes = Convert.ToInt32(r["Pendientes"]);
-                            KpiUrgentes = Convert.ToInt32(r["Urgentes"]);
-                            KpiVencidas = Convert.ToInt32(r["Vencidas"]);
-                            KpiEnRevision = Convert.ToInt32(r["EnRevision"]);
-                            TotalExpedientes = Convert.ToInt32(r["Total"]);
+                            if (r.Read())
+                            {
+                                KpiActivos = Convert.ToInt32(r["Activos"]);
+                                KpiActivosMes = Convert.ToInt32(r["ActivosMes"]);
+                                KpiEnRevision = Convert.ToInt32(r["EnRevisionPeriod"]);
+                                TotalExpedientes = Convert.ToInt32(r["Total"]);
+                            }
+                        }
+                    }
+
+                    // Contratos en revisión dentro del período seleccionado
+                    using (var cmdCtrRev = new SqlCommand())
+                    {
+                        cmdCtrRev.Connection = con;
+                        bool hasCtrResp = Convert.ToInt32(new SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.LegalContratos','Responsable') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
+                        string filtroCtr = (!uCtx.EsAdmin && hasCtrResp) ? (" AND " + ConstruirInParametrizado(cmdCtrRev, "cr", uCtx.Nombres, "Responsable")) : "";
+                        cmdCtrRev.CommandText = @"
+                            SELECT COUNT(*)
+                            FROM dbo.LegalContratos
+                            WHERE UPPER(ISNULL(EtapaActual,'')) LIKE '%REVIS%'
+                              AND ISNULL(FechaCreacion, FechaVencimiento) >= @IniPer
+                              AND ISNULL(FechaCreacion, FechaVencimiento) < @FinPer" + filtroCtr;
+                        cmdCtrRev.Parameters.AddWithValue("@IniPer", iniPeriodo);
+                        cmdCtrRev.Parameters.AddWithValue("@FinPer", finPeriodo);
+                        try { KpiEnRevision += Convert.ToInt32(cmdCtrRev.ExecuteScalar()); } catch { }
+                    }
+
+                    // Pendientes, Urgentes y Vencidas sin resolver (coherentes entre sí y con el listado Pendientes y vencimientos)
+                    using (var cmdPend = new SqlCommand())
+                    {
+                        cmdPend.Connection = con;
+                        string fTar = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdPend, "pt", uCtx.Nombres, "t.Responsable"));
+                        string fExp = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdPend, "pe", uCtx.Nombres, "e.AbogadaResponsable"));
+                        bool hasCtrResp = Convert.ToInt32(new SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.LegalContratos','Responsable') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
+                        string fCtr = (!uCtx.EsAdmin && hasCtrResp) ? (" AND " + ConstruirInParametrizado(cmdPend, "pc", uCtx.Nombres, "c.Responsable")) : "";
+
+                        cmdPend.CommandText = @"
+                            SELECT
+                                COUNT(*) AS TotalPendientes,
+                                ISNULL(SUM(EsUrgente), 0) AS TotalUrgentes,
+                                ISNULL(SUM(CASE WHEN FechaRef IS NOT NULL AND FechaRef < @Hoy THEN 1 ELSE 0 END), 0) AS TotalVencidas
+                            FROM (
+                                SELECT COALESCE(t.FechaVencimiento, t.FechaLimite) AS FechaRef,
+                                       CASE WHEN UPPER(ISNULL(t.Prioridad,'')) = 'URGENTE' THEN 1 ELSE 0 END AS EsUrgente
+                                FROM dbo.LegalTareas t
+                                WHERE UPPER(ISNULL(t.Estado,'')) NOT IN ('COMPLETADA','CERRADA','CANCELADA')" + fTar + @"
+                                UNION ALL
+                                SELECT c.FechaVencimiento AS FechaRef,
+                                       0 AS EsUrgente
+                                FROM dbo.LegalContratos c
+                                WHERE c.FechaVencimiento IS NOT NULL
+                                  AND UPPER(ISNULL(c.EtapaActual,'')) NOT IN ('ARCHIVO','RESCINDIDO','ANULADO')" + fCtr + @"
+                                UNION ALL
+                                SELECT COALESCE(e.FechaLimite, e.FechaCierre) AS FechaRef,
+                                       CASE WHEN UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%' THEN 1 ELSE 0 END AS EsUrgente
+                                FROM dbo.LegalExpedientes e
+                                WHERE UPPER(ISNULL(e.Estado,'')) NOT IN ('CERRADO','FINALIZADO','ARCHIVADO')
+                                  AND (COALESCE(e.FechaLimite, e.FechaCierre) IS NOT NULL OR UPPER(ISNULL(e.Estado,'')) LIKE '%PEND%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%PROCESO%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%')" + fExp + @"
+                            ) x";
+                        cmdPend.Parameters.AddWithValue("@Hoy", hoy);
+                        using (var rp = cmdPend.ExecuteReader())
+                        {
+                            if (rp.Read())
+                            {
+                                KpiPendientes = Convert.ToInt32(rp["TotalPendientes"]);
+                                KpiUrgentes = Convert.ToInt32(rp["TotalUrgentes"]);
+                                KpiVencidas = Convert.ToInt32(rp["TotalVencidas"]);
+                            }
                         }
                     }
 
@@ -176,21 +373,25 @@ namespace AspxMvc.Legal
                     var paises = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, int>>();
                     int otrosTotal = 0;
                     using (SqlCommand cmd = new SqlCommand(queryPaises, con))
-                    using (SqlDataReader r = cmd.ExecuteReader())
                     {
-                        int idx = 0;
-                        while (r.Read())
+                        cmd.Parameters.AddWithValue("@IniPer", iniPeriodo);
+                        cmd.Parameters.AddWithValue("@FinPer", finPeriodo);
+                        using (SqlDataReader r = cmd.ExecuteReader())
                         {
-                            string nombrePais = r["Pais"].ToString();
-                            int cant = Convert.ToInt32(r["Total"]);
-                            if (idx < 8 && !nombrePais.Equals("Otros", StringComparison.OrdinalIgnoreCase))
+                            int idx = 0;
+                            while (r.Read())
                             {
-                                paises.Add(new System.Collections.Generic.KeyValuePair<string, int>(nombrePais, cant));
-                                idx++;
-                            }
-                            else
-                            {
-                                otrosTotal += cant;
+                                string nombrePais = r["Pais"].ToString();
+                                int cant = Convert.ToInt32(r["Total"]);
+                                if (idx < 8 && !nombrePais.Equals("Otros", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    paises.Add(new System.Collections.Generic.KeyValuePair<string, int>(nombrePais, cant));
+                                    idx++;
+                                }
+                                else
+                                {
+                                    otrosTotal += cant;
+                                }
                             }
                         }
                     }
@@ -284,15 +485,19 @@ namespace AspxMvc.Legal
 
                     var cargas = new System.Collections.Generic.List<Tuple<string, int, bool>>();
                     using (SqlCommand cmd = new SqlCommand(queryCarga, con))
-                    using (SqlDataReader r = cmd.ExecuteReader())
                     {
-                        while (r.Read())
+                        cmd.Parameters.AddWithValue("@IniPer", iniPeriodo);
+                        cmd.Parameters.AddWithValue("@FinPer", finPeriodo);
+                        using (SqlDataReader r = cmd.ExecuteReader())
                         {
-                            cargas.Add(Tuple.Create(
-                                r["Abogada"].ToString(),
-                                Convert.ToInt32(r["Total"]),
-                                Convert.ToInt32(r["TieneAlerta"]) > 0
-                            ));
+                            while (r.Read())
+                            {
+                                cargas.Add(Tuple.Create(
+                                    r["Abogada"].ToString(),
+                                    Convert.ToInt32(r["Total"]),
+                                    Convert.ToInt32(r["TieneAlerta"]) > 0
+                                ));
+                            }
                         }
                     }
 
@@ -454,6 +659,8 @@ namespace AspxMvc.Legal
                 {
                     using (SqlCommand cmd = new SqlCommand(queryAsuntos, con))
                     {
+                        cmd.Parameters.AddWithValue("@IniPer", iniPeriodo);
+                        cmd.Parameters.AddWithValue("@FinPer", finPeriodo);
                         using (SqlDataAdapter da = new SqlDataAdapter(cmd))
                         {
                             da.Fill(dt);

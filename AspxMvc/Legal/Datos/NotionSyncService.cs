@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 namespace AspxMvc.Legal.Datos
 {
     /// <summary>
-    /// Servicio de sincronización unidireccional (Números One -> Notion).
+    /// Servicio de sincronización unidireccional (Números - Asesoría Legal y Tributaria -> Notion).
     /// Inspecciona dinámicamente el esquema de la base de datos en Notion y
     /// sincroniza Asuntos, Tareas y Reuniones/Eventos en segundo plano.
     /// </summary>
@@ -321,7 +321,7 @@ namespace AspxMvc.Legal.Datos
 
         /// <summary>
         /// Importa tareas y reuniones creadas/modificadas en Notion (incluyendo las generadas por Claude)
-        /// hacia Números One, evitando duplicados mediante NotionPageId.
+        /// hacia Números - Asesoría Legal y Tributaria, evitando duplicados mediante NotionPageId.
         /// </summary>
         public static void ImportarDesdeNotionSiCorresponde(int cooldownSegundos = 15, int esperaMaxMs = 4000)
         {

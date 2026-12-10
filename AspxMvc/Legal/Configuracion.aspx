@@ -9,10 +9,8 @@
     protected string HtmlFilasResponsables = "";
     protected string ResponsablesActivosJson = "[]";
     protected string HtmlFilasAuditoria = "";
-    protected string CfgZoomAccountId = "", CfgZoomClientId = "", CfgZoomClientSecret = "";
-    protected string CfgTeamsTenantId = "", CfgTeamsClientId = "", CfgTeamsClientSecret = "", CfgTeamsOrg = "";
-    protected bool NotionConfigurado = false, OpenAiConfigurado = false;
-    protected string NotionDbMask = "", NotionReuMask = "", OpenAiModelo = "";
+    protected bool NotionConfigurado = false, OpenAiConfigurado = false, GoogleConfigurado = false, MicrosoftConfigurado = false, SatjeConfigurado = false, ZoomConfigurado = false, TeamsConfigurado = false;
+    protected string CfgSatjeCasillero = "", CfgSatjeCorreo = "";
 
     protected override void OnPreInit(EventArgs e)
     {
@@ -23,49 +21,169 @@
     protected void Page_Load(object sender, EventArgs e)
     {
         string op = (Request["op"] ?? "").Trim().ToLowerInvariant();
-        if (op == "guardar_integraciones")
+        if (op == "guardar_satje")
         {
-            GuardarIntegracionesVideo();
+            GuardarConfigSatje();
             return;
         }
         CargarEstadoAppSettings();
         CargarResponsables();
         CargarIntegracionesVideo();
+        CargarConfigSatje();
         CargarAuditoria();
+    }
+
+    private string ObtenerUsuarioSesionCfg()
+    {
+        object ses = (Session != null) ? (Session["userName"] ?? Session["usuario"] ?? Session["userId"]) : null;
+        return Convert.ToString(ses ?? "").Trim();
+    }
+
+    private bool PuedeAdministrarConfiguracion()
+    {
+        string u = ObtenerUsuarioSesionCfg();
+        if (string.IsNullOrWhiteSpace(u)) return false;
+        if (User != null && User.Identity != null && User.Identity.IsAuthenticated)
+        {
+            if (User.IsInRole("SoloLectura") || User.IsInRole("ReadOnly")) return false;
+        }
+        return true;
+    }
+
+    private void RegistrarAuditoriaCfg(SqlConnection con, string accion, string entidad, string detalle)
+    {
+        try
+        {
+            string u = ObtenerUsuarioSesionCfg();
+            if (string.IsNullOrEmpty(u)) u = "SISTEMA";
+            string ip = (Request != null ? (Request.UserHostAddress ?? "") : "");
+            using (SqlCommand cmd = new SqlCommand("INSERT INTO dbo.LegalAuditoria (Usuario, Accion, Entidad, RegistroId, Detalle, IpCliente) VALUES (@U, @A, @E, NULL, @D, @IP);", con))
+            {
+                cmd.Parameters.AddWithValue("@U", u);
+                cmd.Parameters.AddWithValue("@A", accion);
+                cmd.Parameters.AddWithValue("@E", entidad);
+                cmd.Parameters.AddWithValue("@D", detalle ?? "");
+                cmd.Parameters.AddWithValue("@IP", ip);
+                cmd.ExecuteNonQuery();
+            }
+        }
+        catch { }
     }
 
     private void CargarEstadoAppSettings()
     {
         string nTok = (ConfigurationManager.AppSettings["Notion:ApiToken"] ?? "").Trim();
         string nDb = (ConfigurationManager.AppSettings["Notion:DatabaseId"] ?? "").Trim();
-        string nReu = (ConfigurationManager.AppSettings["Notion:ReunionesDatabaseId"] ?? "").Trim();
         NotionConfigurado = !string.IsNullOrEmpty(nTok) && !string.IsNullOrEmpty(nDb);
-        NotionDbMask = nDb.Length > 8 ? (nDb.Substring(0, 8) + "...") : (string.IsNullOrEmpty(nDb) ? "Sin configurar" : nDb);
-        NotionReuMask = nReu.Length > 8 ? (nReu.Substring(0, 8) + "...") : (string.IsNullOrEmpty(nReu) ? "Sin configurar" : nReu);
+
+        string gId = (ConfigurationManager.AppSettings["OAuth:GoogleClientId"] ?? "").Trim();
+        string gSec = (ConfigurationManager.AppSettings["OAuth:GoogleClientSecret"] ?? "").Trim();
+        GoogleConfigurado = !string.IsNullOrEmpty(gId) && !string.IsNullOrEmpty(gSec);
+
+        string mId = (ConfigurationManager.AppSettings["OAuth:MicrosoftClientId"] ?? "").Trim();
+        string mSec = (ConfigurationManager.AppSettings["OAuth:MicrosoftClientSecret"] ?? "").Trim();
+        MicrosoftConfigurado = !string.IsNullOrEmpty(mId) && !string.IsNullOrEmpty(mSec);
 
         string oKey = (ConfigurationManager.AppSettings["OpenAI:ApiKey"] ?? "").Trim();
         OpenAiConfigurado = !string.IsNullOrEmpty(oKey) && !oKey.Contains("aqui va");
-        OpenAiModelo = (ConfigurationManager.AppSettings["OpenAI:Model"] ?? "gpt-4.1-mini").Trim();
     }
 
-    private void AsegurarTablaVideo(SqlConnection con)
+    private void AsegurarTablaSatje(SqlConnection con)
     {
         using (SqlCommand cmd = new SqlCommand(@"
-            IF OBJECT_ID('dbo.LegalConfigVideo', 'U') IS NULL
+            IF OBJECT_ID('dbo.LegalConfigSatje', 'U') IS NULL
             BEGIN
-                CREATE TABLE dbo.LegalConfigVideo (
+                CREATE TABLE dbo.LegalConfigSatje (
                     ConfigId INT PRIMARY KEY,
-                    ZoomAccountId NVARCHAR(150) NULL,
-                    ZoomClientId NVARCHAR(150) NULL,
-                    ZoomClientSecret NVARCHAR(250) NULL,
-                    TeamsTenantId NVARCHAR(150) NULL,
-                    TeamsClientId NVARCHAR(150) NULL,
-                    TeamsClientSecret NVARCHAR(250) NULL,
-                    TeamsOrganizerUser NVARCHAR(150) NULL,
+                    CasilleroNumero NVARCHAR(80) NULL,
+                    CorreoNotificaciones NVARCHAR(180) NULL,
+                    Activo BIT NOT NULL DEFAULT 0,
                     FechaActualizacion DATETIME NOT NULL DEFAULT GETDATE()
                 );
             END", con))
             cmd.ExecuteNonQuery();
+    }
+
+    private void CargarConfigSatje()
+    {
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                AsegurarTablaSatje(con);
+                using (SqlCommand cmd = new SqlCommand(@"
+                    IF COL_LENGTH('dbo.LegalConfigSatje','AccessTokenCifrado') IS NULL ALTER TABLE dbo.LegalConfigSatje ADD AccessTokenCifrado NVARCHAR(MAX) NULL;
+                    IF COL_LENGTH('dbo.LegalConfigSatje','ClaveCifradaCorp') IS NULL ALTER TABLE dbo.LegalConfigSatje ADD ClaveCifradaCorp NVARCHAR(MAX) NULL;
+                    IF COL_LENGTH('dbo.LegalConfigSatje','SyncAutomatica') IS NULL ALTER TABLE dbo.LegalConfigSatje ADD SyncAutomatica BIT NOT NULL DEFAULT 1;
+                    SELECT TOP 1 CasilleroNumero, CorreoNotificaciones, Activo, ISNULL(AccessTokenCifrado,'') AS Tok, ISNULL(ClaveCifradaCorp,'') AS TokCorp FROM dbo.LegalConfigSatje WHERE ConfigId = 1;", con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    if (r.Read())
+                    {
+                        CfgSatjeCasillero = Convert.ToString(r["CasilleroNumero"] ?? "");
+                        CfgSatjeCorreo = Convert.ToString(r["CorreoNotificaciones"] ?? "");
+                        string tok = Convert.ToString(r["Tok"] ?? "");
+                        string tokCorp = Convert.ToString(r["TokCorp"] ?? "");
+                        SatjeConfigurado = (!string.IsNullOrWhiteSpace(tok) || !string.IsNullOrWhiteSpace(tokCorp)) && Convert.ToBoolean(r["Activo"]);
+                    }
+                }
+            }
+        }
+        catch { }
+    }
+
+    private void GuardarConfigSatje()
+    {
+        var js = new System.Web.Script.Serialization.JavaScriptSerializer();
+        Response.Clear();
+        Response.ContentType = "application/json; charset=utf-8";
+        try
+        {
+            if (Request.HttpMethod != "POST" || !PuedeAdministrarConfiguracion())
+                throw new UnauthorizedAccessException("No autorizado para modificar la configuración de SATJE.");
+
+            string cas = (Request.Form["casillero"] ?? "").Trim();
+            string cor = (Request.Form["correo"] ?? "").Trim();
+            bool syncAuto = (Request.Form["syncAuto"] ?? "1") == "1";
+            if (!string.IsNullOrEmpty(cor) && !cor.Contains("@"))
+                throw new InvalidOperationException("Ingresa un correo electrónico válido.");
+
+            bool tieneToken = false;
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                AsegurarTablaSatje(con);
+                using (SqlCommand cmdCol = new SqlCommand(@"
+                    IF COL_LENGTH('dbo.LegalConfigSatje','AccessTokenCifrado') IS NULL ALTER TABLE dbo.LegalConfigSatje ADD AccessTokenCifrado NVARCHAR(MAX) NULL;
+                    IF COL_LENGTH('dbo.LegalConfigSatje','SyncAutomatica') IS NULL ALTER TABLE dbo.LegalConfigSatje ADD SyncAutomatica BIT NOT NULL DEFAULT 1;", con))
+                    cmdCol.ExecuteNonQuery();
+
+                object tokObj = new SqlCommand("SELECT TOP 1 ISNULL(AccessTokenCifrado,'') FROM dbo.LegalConfigSatje WHERE ConfigId = 1", con).ExecuteScalar();
+                tieneToken = tokObj != null && tokObj != DBNull.Value && !string.IsNullOrWhiteSpace(Convert.ToString(tokObj));
+
+                string sql = @"
+                    IF EXISTS (SELECT 1 FROM dbo.LegalConfigSatje WHERE ConfigId = 1)
+                        UPDATE dbo.LegalConfigSatje SET CasilleroNumero=@C, CorreoNotificaciones=@M, SyncAutomatica=@S, Activo=@A, FechaActualizacion=GETDATE() WHERE ConfigId = 1;
+                    ELSE
+                        INSERT INTO dbo.LegalConfigSatje (ConfigId, CasilleroNumero, CorreoNotificaciones, SyncAutomatica, Activo) VALUES (1, @C, @M, @S, @A);";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@C", string.IsNullOrEmpty(cas) ? (object)DBNull.Value : cas);
+                    cmd.Parameters.AddWithValue("@M", string.IsNullOrEmpty(cor) ? (object)DBNull.Value : cor);
+                    cmd.Parameters.AddWithValue("@S", syncAuto ? 1 : 0);
+                    cmd.Parameters.AddWithValue("@A", tieneToken ? 1 : 0);
+                    cmd.ExecuteNonQuery();
+                }
+                RegistrarAuditoriaCfg(con, "ACTUALIZAR", "SATJE", "Casillero judicial actualizado");
+            }
+            Response.Write(js.Serialize(new { success = true, configurado = tieneToken }));
+        }
+        catch (Exception ex)
+        {
+            Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+        Response.End();
     }
 
     private void CargarIntegracionesVideo()
@@ -75,67 +193,22 @@
             using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
             {
                 con.Open();
-                AsegurarTablaVideo(con);
-                using (SqlCommand cmd = new SqlCommand("SELECT TOP 1 * FROM dbo.LegalConfigVideo WHERE ConfigId = 1", con))
+                using (SqlCommand cmd = new SqlCommand("IF OBJECT_ID('dbo.LegalConfigVideo', 'U') IS NOT NULL SELECT TOP 1 ZoomAccountId, ZoomClientId, ZoomClientSecret, TeamsTenantId, TeamsClientId, TeamsClientSecret FROM dbo.LegalConfigVideo WHERE ConfigId = 1", con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
                     if (r.Read())
                     {
-                        CfgZoomAccountId = Convert.ToString(r["ZoomAccountId"] ?? "");
-                        CfgZoomClientId = Convert.ToString(r["ZoomClientId"] ?? "");
-                        CfgZoomClientSecret = Convert.ToString(r["ZoomClientSecret"] ?? "");
-                        CfgTeamsTenantId = Convert.ToString(r["TeamsTenantId"] ?? "");
-                        CfgTeamsClientId = Convert.ToString(r["TeamsClientId"] ?? "");
-                        CfgTeamsClientSecret = Convert.ToString(r["TeamsClientSecret"] ?? "");
-                        CfgTeamsOrg = Convert.ToString(r["TeamsOrganizerUser"] ?? "");
+                        ZoomConfigurado = !string.IsNullOrWhiteSpace(Convert.ToString(r["ZoomAccountId"] ?? "")) &&
+                                          !string.IsNullOrWhiteSpace(Convert.ToString(r["ZoomClientId"] ?? "")) &&
+                                          !string.IsNullOrWhiteSpace(Convert.ToString(r["ZoomClientSecret"] ?? ""));
+                        TeamsConfigurado = !string.IsNullOrWhiteSpace(Convert.ToString(r["TeamsTenantId"] ?? "")) &&
+                                           !string.IsNullOrWhiteSpace(Convert.ToString(r["TeamsClientId"] ?? "")) &&
+                                           !string.IsNullOrWhiteSpace(Convert.ToString(r["TeamsClientSecret"] ?? ""));
                     }
                 }
             }
         }
         catch { }
-    }
-
-    private void GuardarIntegracionesVideo()
-    {
-        var js = new System.Web.Script.Serialization.JavaScriptSerializer();
-        Response.Clear();
-        Response.ContentType = "application/json; charset=utf-8";
-        try
-        {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
-            {
-                con.Open();
-                AsegurarTablaVideo(con);
-                string sql = @"
-                    IF EXISTS (SELECT 1 FROM dbo.LegalConfigVideo WHERE ConfigId = 1)
-                        UPDATE dbo.LegalConfigVideo
-                        SET ZoomAccountId=@ZA, ZoomClientId=@ZC, ZoomClientSecret=@ZS,
-                            TeamsTenantId=@TT, TeamsClientId=@TC, TeamsClientSecret=@TS, TeamsOrganizerUser=@TO,
-                            FechaActualizacion=GETDATE()
-                        WHERE ConfigId = 1;
-                    ELSE
-                        INSERT INTO dbo.LegalConfigVideo (ConfigId, ZoomAccountId, ZoomClientId, ZoomClientSecret, TeamsTenantId, TeamsClientId, TeamsClientSecret, TeamsOrganizerUser)
-                        VALUES (1, @ZA, @ZC, @ZS, @TT, @TC, @TS, @TO);";
-                using (SqlCommand cmd = new SqlCommand(sql, con))
-                {
-                    Func<string, object> p = k => { string v = (Request.Form[k] ?? "").Trim(); return string.IsNullOrEmpty(v) ? (object)DBNull.Value : v; };
-                    cmd.Parameters.AddWithValue("@ZA", p("zoomAccountId"));
-                    cmd.Parameters.AddWithValue("@ZC", p("zoomClientId"));
-                    cmd.Parameters.AddWithValue("@ZS", p("zoomClientSecret"));
-                    cmd.Parameters.AddWithValue("@TT", p("teamsTenantId"));
-                    cmd.Parameters.AddWithValue("@TC", p("teamsClientId"));
-                    cmd.Parameters.AddWithValue("@TS", p("teamsClientSecret"));
-                    cmd.Parameters.AddWithValue("@TO", p("teamsOrganizerUser"));
-                    cmd.ExecuteNonQuery();
-                }
-            }
-            Response.Write(js.Serialize(new { success = true }));
-        }
-        catch (Exception ex)
-        {
-            Response.Write(js.Serialize(new { success = false, error = ex.Message }));
-        }
-        Response.End();
     }
 
     private void CargarResponsables()
@@ -307,29 +380,37 @@
             flex-wrap: wrap;
             margin-bottom: 22px;
         }
-        .cfg-topbar-left { display: flex; align-items: center; gap: 14px; }
+        .cfg-topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
         .cfg-gear-circle {
             width: 46px; height: 46px; border-radius: 9999px;
             background: #E8F2FF; color: #1769C2;
             display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
-        .cfg-topbar h1 { margin: 0; font-size: 22px; font-weight: 800; color: #0B315B; letter-spacing: -.02em; }
-        .cfg-topbar p { margin: 2px 0 0; font-size: 13.5px; color: #718096; }
+        .cfg-topbar h1 { margin: 0; font-size: 22px; font-weight: 800; color: #0B315B; letter-spacing: -.02em; line-height: 1.2; }
+        .cfg-topbar p { margin: 3px 0 0; font-size: 13.5px; color: #718096; line-height: 1.35; }
 
-        .cfg-search-wrap { position: relative; width: 280px; max-width: 100%; }
+        .cfg-search-wrap {
+            display: flex; align-items: center; gap: 8px;
+            width: 280px; max-width: 100%; height: 40px; padding: 0 12px;
+            border: 1px solid #E2E8F0; border-radius: 10px;
+            background: #FFFFFF; box-shadow: 0 2px 6px rgba(11, 49, 91, .03);
+            transition: border-color .15s;
+        }
+        .cfg-search-wrap:focus-within { border-color: #1769C2; }
         .cfg-search-ico {
-            position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
-            color: #718096; pointer-events: none; display: flex;
+            color: #718096; pointer-events: none;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
         .cfg-search-inp {
-            width: 100% !important; height: 40px !important; min-height: 40px !important;
-            padding: 0 14px 0 38px !important;
-            border: 1px solid #E2E8F0 !important; border-radius: 10px !important;
-            background: #FFFFFF !important; background-image: none !important;
+            flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important;
+            height: 100% !important; min-height: 0 !important;
+            padding: 0 !important; border: none !important; border-radius: 0 !important;
+            background: transparent !important; background-image: none !important;
             color: #0B315B !important; font-size: 13px !important; font-weight: 500 !important;
-            box-shadow: 0 2px 6px rgba(11, 49, 91, .03) !important; margin: 0 !important; outline: none !important;
+            box-shadow: none !important; margin: 0 !important; outline: none !important;
         }
-        .cfg-search-inp:focus { border-color: #1769C2 !important; }
+        .cfg-search-inp:focus { border: none !important; box-shadow: none !important; }
+        @media (max-width: 720px) { .cfg-search-wrap { width: 100%; } }
 
         /* LAYOUT 2 COLUMNAS: MENU SECUNDARIO + PANEL DERECHO */
         .cfg-layout {
@@ -402,8 +483,8 @@
         @media (max-width: 720px) { .cfg-banner { flex-direction: column; text-align: center; } }
         .cfg-banner-illus { flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
         .cfg-banner-copy { flex: 1; }
-        .cfg-banner-copy h2 { margin: 0 0 6px; font-size: 21px; font-weight: 800; color: #FFFFFF; letter-spacing: -.015em; }
-        .cfg-banner-copy p { margin: 0 0 16px; font-size: 13.5px; color: rgba(255, 255, 255, .88); line-height: 1.45; max-width: 440px; }
+        .cfg-banner-copy h2 { margin: 0 0 6px; font-size: 21px; font-weight: 800; color: #FFFFFF !important; letter-spacing: -.015em; }
+        .cfg-banner-copy p { margin: 0 0 16px; font-size: 13.5px; color: rgba(255, 255, 255, .9) !important; line-height: 1.45; max-width: 440px; }
         .cfg-btn-white {
             display: inline-flex; align-items: center; gap: 8px;
             background: #FFFFFF; color: #0B315B;
@@ -413,7 +494,80 @@
         }
         .cfg-btn-white:hover { transform: translateY(-1px); }
 
-        /* TARJETAS Y CONEXIONES */
+        /* TARJETAS Y CONEXIONES (DISEÑO CORPORATIVO EN TARJETAS AGRUPADAS) */
+        .cfg-banner-compact {
+            background: linear-gradient(135deg, #0D3566 0%, #144A86 100%);
+            border-radius: 14px;
+            padding: 18px 22px;
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(11, 49, 91, .14);
+        }
+        .cfg-banner-ico {
+            width: 44px; height: 44px; border-radius: 11px;
+            background: rgba(255, 255, 255, .14);
+            border: 1px solid rgba(255, 255, 255, .18);
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .cfg-banner-compact h2 { margin: 0 0 3px; font-size: 18px; font-weight: 800; color: #FFFFFF !important; letter-spacing: -.015em; }
+        .cfg-banner-compact p { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .9) !important; }
+        .cfg-cat-title { margin: 18px 0 10px; font-size: 14px; font-weight: 800; color: #0B315B; letter-spacing: -.01em; }
+        .cfg-cat-title:first-of-type { margin-top: 0; }
+        .cfg-app-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 16px 18px;
+            box-shadow: 0 2px 10px rgba(11, 49, 91, .035);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .cfg-app-card:hover { border-color: #CBD5E1; box-shadow: 0 4px 14px rgba(11, 49, 91, .06); }
+        .cfg-app-card-top { display: flex; align-items: center; gap: 12px; }
+        .cfg-app-card-ico {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: #F1F5F9; border: 1px solid #E2E8F0;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .cfg-app-card-ico--blue { background: #EFF6FF; border-color: #DBEAFE; color: #1769C2; }
+        .cfg-app-card-title { font-size: 14px; font-weight: 700; color: #0B315B; margin: 0; }
+        .cfg-app-card-desc { font-size: 12.5px; color: #64748B; margin: 0; line-height: 1.4; }
+        .cfg-app-card-foot {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding-top: 10px; border-top: 1px solid #F1F5F9;
+        }
+        .cfg-app-card-foot--stack { flex-direction: column; align-items: stretch; gap: 8px; }
+        .cfg-app-status { font-size: 12px; font-weight: 600; color: #64748B; }
+        .cfg-app-status--ok { color: #15803D; }
+        .cfg-app-status--warn { color: #B45309; }
+        .cfg-btn-card {
+            display: inline-flex; align-items: center; justify-content: center;
+            height: 32px; padding: 0 14px; border-radius: 8px;
+            border: 1px solid #E2E8F0; background: #FFFFFF; color: #1769C2;
+            font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none;
+            transition: all .15s; text-decoration: none;
+        }
+        .cfg-btn-card:hover { border-color: #1769C2; background: #E8F2FF; color: #0B315B; }
+        .cfg-btn-link {
+            font-size: 12.5px; font-weight: 600; color: #1769C2; cursor: pointer; user-select: none;
+        }
+        .cfg-btn-link:hover { color: #0B315B; text-decoration: underline; }
+        .cfg-themis-users {
+            background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px;
+            padding: 16px 18px; margin-top: 12px; box-shadow: 0 2px 10px rgba(11, 49, 91, .035);
+        }
+        .cfg-themis-users-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .cfg-themis-users-head h4 { margin: 0; font-size: 13.5px; font-weight: 700; color: #0B315B; }
+        .cfg-themis-users-head p { margin: 2px 0 0; font-size: 12px; color: #64748B; }
         .cfg-sec-title { margin: 0 0 12px; font-size: 16px; font-weight: 800; color: #0B315B; }
         .cfg-card {
             background: #FFFFFF;
@@ -634,147 +788,127 @@
             <main>
                 <!-- SECCION: INTEGRACIONES (PRINCIPAL) -->
                 <section id="pane-integraciones" class="cfg-pane active">
-                    <div class="cfg-banner">
-                        <div class="cfg-banner-illus" aria-hidden="true">
-                            <svg width="210" height="122" viewBox="0 0 210 122" fill="none">
-                                <line x1="105" y1="84" x2="54" y2="42" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
-                                <line x1="105" y1="84" x2="105" y2="28" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
-                                <line x1="105" y1="84" x2="156" y2="42" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
-                                <line x1="105" y1="84" x2="40" y2="88" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
-                                <circle cx="105" cy="84" r="22" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
-                                <path d="M98 81a8 8 0 0 1 13-3m1 9a8 8 0 0 1-13 3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-                                <rect x="87" y="10" width="36" height="36" rx="10" fill="#FFFFFF"/>
-                                <text x="105" y="34" text-anchor="middle" font-size="18" font-weight="800" fill="#1769C2">G</text>
-                                <rect x="34" y="24" width="34" height="34" rx="9" fill="#FFFFFF"/>
-                                <rect x="42" y="32" width="18" height="18" rx="3" fill="#0078D4"/>
-                                <text x="51" y="45" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">O</text>
-                                <rect x="140" y="24" width="36" height="36" rx="9" fill="#FFFFFF"/>
-                                <text x="158" y="48" text-anchor="middle" font-size="17" font-weight="800" fill="#0B315B">N</text>
-                                <rect x="20" y="70" width="34" height="34" rx="9" fill="#FFFFFF"/>
-                                <rect x="27" y="79" width="20" height="16" rx="4" fill="#2D8CFF"/>
-                            </svg>
+                    <div class="cfg-banner-compact">
+                        <div class="cfg-banner-ico" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
                         </div>
-                        <div class="cfg-banner-copy">
+                        <div>
                             <h2>Integraciones y servicios</h2>
-                            <p>Conecta tus aplicaciones favoritas y sincroniza tu trabajo en un solo lugar.</p>
-                            <span role="button" tabindex="0" class="cfg-btn-white" onclick="document.getElementById('secConexiones').scrollIntoView({behavior:'smooth'});">
-                                Gestionar conexiones
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                            </span>
+                            <p>Gestiona las herramientas institucionales del equipo jurídico.</p>
                         </div>
                     </div>
 
-                    <h3 class="cfg-sec-title" id="secConexiones">Tus conexiones</h3>
-                    <div class="cfg-card">
-                        <!-- GOOGLE WORKSPACE -->
-                        <div class="cfg-conn-row" data-search="google workspace gmail calendar">
-                            <div class="cfg-conn-left">
-                                <div class="cfg-app-ico">
-                                    <svg width="22" height="22" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.48 0-.72-.06-1.41-.19-2.08H12z"/><path fill="#4285F4" d="M21.8 12.2c0-.72-.06-1.41-.19-2.08H12v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.3 3.04-7.4z"/><path fill="#FBBC05" d="M5.27 14.29A5.99 5.99 0 0 1 4.95 12c0-.8.14-1.57.32-2.29L1.97 7.15A9.97 9.97 0 0 0 1 12c0 1.61.39 3.14 1.07 4.49l3.2-2.2z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.3-2.56c-.9.6-2.04.96-3.32.96-2.55 0-4.71-1.72-5.48-4.04l-3.25 2.51C4.92 19.69 8.21 22 12 22z"/></svg>
+                    <h3 class="cfg-cat-title">Comunicaciones y seguimiento judicial</h3>
+                    <div class="cfg-grid-2">
+                        <div class="cfg-app-card" data-search="correo institucional smtp alertas recordatorios">
+                            <div class="cfg-app-card-top">
+                                <div class="cfg-app-card-ico cfg-app-card-ico--blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                                 </div>
-                                <div>
-                                    <div class="cfg-conn-name">Google Workspace</div>
-                                    <div class="cfg-conn-desc" id="descGoogleConn">Gmail · Google Calendar</div>
-                                </div>
+                                <div class="cfg-app-card-title">Correo institucional</div>
                             </div>
-                            <div class="cfg-conn-right">
-                                <span id="badgeGoogleConn" class="cfg-badge cfg-badge--muted">Verificando...</span>
-                                <span id="btnGoogleConn" role="button" tabindex="0" class="cfg-btn-outline" onclick="accionGoogleOAuth()">Conectar</span>
+                            <p class="cfg-app-card-desc">Alertas y recordatorios automáticos.</p>
+                            <div class="cfg-app-card-foot cfg-app-card-foot--stack">
+                                <span id="lblSmtpEstado" class="cfg-app-status">Verificando...</span>
+                                <span role="button" tabindex="0" class="cfg-btn-card" onclick="abrirModalSmtp()">Administrar</span>
                             </div>
                         </div>
 
-                        <!-- MICROSOFT 365 -->
-                        <div class="cfg-conn-row" data-search="microsoft 365 outlook teams calendario">
-                            <div class="cfg-conn-left">
-                                <div class="cfg-app-ico">
-                                    <svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" fill="#F25022"/><rect x="13" y="2" width="9" height="9" fill="#7FBA00"/><rect x="2" y="13" width="9" height="9" fill="#00A4EF"/><rect x="13" y="13" width="9" height="9" fill="#FFB900"/></svg>
+                        <div class="cfg-app-card" data-search="casillero judicial satje notificaciones">
+                            <div class="cfg-app-card-top">
+                                <div class="cfg-app-card-ico cfg-app-card-ico--blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10"/><path d="M19 21V10"/><path d="M9 21V10"/><path d="M15 21V10"/><path d="M2 10l10-7 10 7"/></svg>
                                 </div>
-                                <div>
-                                    <div class="cfg-conn-name">Microsoft 365</div>
-                                    <div class="cfg-conn-desc" id="descMicrosoftConn">Outlook · Teams · Calendario</div>
-                                </div>
+                                <div class="cfg-app-card-title">Casillero judicial</div>
                             </div>
-                            <div class="cfg-conn-right">
-                                <span id="badgeMicrosoftConn" class="cfg-badge cfg-badge--muted">Verificando...</span>
-                                <span id="btnMicrosoftConn" role="button" tabindex="0" class="cfg-btn-outline" onclick="accionMicrosoftConn()">Conectar</span>
-                            </div>
-                        </div>
-
-                        <!-- NOTION -->
-                        <div class="cfg-conn-row" data-search="notion documentacion bases de datos espacios">
-                            <div class="cfg-conn-left">
-                                <div class="cfg-app-ico">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="#0B315B" stroke-width="2"/><path d="M8 17V7l8 10V7" stroke="#0B315B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                </div>
-                                <div>
-                                    <div class="cfg-conn-name">Notion</div>
-                                    <div class="cfg-conn-desc">Documentación · Bases de datos · Espacios de trabajo</div>
-                                </div>
-                            </div>
-                            <div class="cfg-conn-right">
-                                <span class="cfg-badge <%= NotionConfigurado ? "cfg-badge--ok" : "cfg-badge--muted" %>"><%= NotionConfigurado ? "Conectado" : "No conectado" %></span>
-                                <span role="button" tabindex="0" class="cfg-btn-outline" onclick="administrarNotion()"><%= NotionConfigurado ? "Administrar ›" : "Conectar" %></span>
-                            </div>
-                        </div>
-
-                        <!-- ZOOM -->
-                        <div class="cfg-conn-row" data-search="zoom reuniones virtuales video">
-                            <div class="cfg-conn-left">
-                                <div class="cfg-app-ico" style="background:#EFF6FF;border-color:#BFDBFE;">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2D8CFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-                                </div>
-                                <div>
-                                    <div class="cfg-conn-name">Zoom</div>
-                                    <div class="cfg-conn-desc">Reuniones virtuales</div>
-                                </div>
-                            </div>
-                            <div class="cfg-conn-right">
-                                <% bool zoomOk = !string.IsNullOrEmpty(CfgZoomAccountId) && !string.IsNullOrEmpty(CfgZoomClientId) && !string.IsNullOrEmpty(CfgZoomClientSecret); %>
-                                <span id="badgeZoomConn" class="cfg-badge <%= zoomOk ? "cfg-badge--ok" : "cfg-badge--muted" %>"><%= zoomOk ? "Conectado" : "No conectado" %></span>
-                                <span role="button" tabindex="0" class="cfg-btn-outline" onclick="abrirModalVideo('ZOOM')"><%= zoomOk ? "Administrar ›" : "Conectar" %></span>
+                            <p class="cfg-app-card-desc">Notificaciones judiciales SATJE.</p>
+                            <div class="cfg-app-card-foot cfg-app-card-foot--stack">
+                                <span id="lblSatjeEstado" class="cfg-app-status <%= SatjeConfigurado ? "cfg-app-status--ok" : "cfg-app-status--warn" %>"><%= SatjeConfigurado ? "Configurado" : "Pendiente de integración" %></span>
+                                <span role="button" tabindex="0" class="cfg-btn-card" onclick="abrirModalSatje()">Administrar</span>
                             </div>
                         </div>
                     </div>
 
-                    <h3 class="cfg-sec-title">Asistentes de Inteligencia Artificial</h3>
-                    <div class="cfg-card">
-                        <div class="cfg-conn-row" data-search="openai chatgpt ia asistente">
-                            <div class="cfg-conn-left">
-                                <div class="cfg-app-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B315B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v2h2a4 4 0 0 1 0 8h-2v2a4 4 0 0 1-8 0v-2H6a4 4 0 0 1 0-8h2V6a4 4 0 0 1 4-4z"/></svg></div>
-                                <div>
-                                    <div class="cfg-conn-name">ChatGPT (OpenAI)</div>
-                                    <div class="cfg-conn-desc">Modelo activo: <%= Server.HtmlEncode(OpenAiModelo) %> · Análisis y redacción en Themis IA</div>
+                    <h3 class="cfg-cat-title">Aplicaciones corporativas</h3>
+                    <div class="cfg-grid-2">
+                        <div class="cfg-app-card" data-search="google workspace gmail calendar">
+                            <div class="cfg-app-card-top">
+                                <div class="cfg-app-card-ico">
+                                    <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.48 0-.72-.06-1.41-.19-2.08H12z"/><path fill="#4285F4" d="M21.8 12.2c0-.72-.06-1.41-.19-2.08H12v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.3 3.04-7.4z"/><path fill="#FBBC05" d="M5.27 14.29A5.99 5.99 0 0 1 4.95 12c0-.8.14-1.57.32-2.29L1.97 7.15A9.97 9.97 0 0 0 1 12c0 1.61.39 3.14 1.07 4.49l3.2-2.2z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.3-2.56c-.9.6-2.04.96-3.32.96-2.55 0-4.71-1.72-5.48-4.04l-3.25 2.51C4.92 19.69 8.21 22 12 22z"/></svg>
                                 </div>
+                                <div class="cfg-app-card-title">Google Workspace</div>
                             </div>
-                            <div class="cfg-conn-right">
-                                <span class="cfg-badge <%= OpenAiConfigurado ? "cfg-badge--ok" : "cfg-badge--muted" %>"><%= OpenAiConfigurado ? "Conectado" : "No conectado" %></span>
-                                <span role="button" tabindex="0" class="cfg-btn-outline" onclick="mostrarInfoIa('OpenAI / ChatGPT', '<%= OpenAiConfigurado ? "Conectado con modelo " + HttpUtility.JavaScriptStringEncode(OpenAiModelo) + " en Web.config." : "Sin API Key configurada en Web.config." %> La búsqueda automática se desactiva con Legal:Themis:WebHabilitada=false. Las operaciones requieren el rol configurado en Legal:Themis:RolOperaciones.')">Administrar ›</span>
+                            <p class="cfg-app-card-desc">Gmail y Google Calendar.</p>
+                            <div class="cfg-app-card-foot">
+                                <span id="lblGoogleCorpEstado" class="cfg-app-status <%= GoogleConfigurado ? "cfg-app-status--ok" : "" %>"><%= GoogleConfigurado ? "Disponible" : "Sin configurar" %></span>
                             </div>
                         </div>
-                        <div class="cfg-conn-row" data-search="claude anthropic ia">
-                            <div class="cfg-conn-left">
-                                <div class="cfg-app-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#718096" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg></div>
-                                <div>
-                                    <div class="cfg-conn-name">Claude (Anthropic)</div>
-                                    <div class="cfg-conn-desc">Revisión avanzada de contratos (requiere API Key de Anthropic)</div>
+
+                        <div class="cfg-app-card" data-search="microsoft 365 outlook teams calendario">
+                            <div class="cfg-app-card-top">
+                                <div class="cfg-app-card-ico">
+                                    <svg width="18" height="18" viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" fill="#F25022"/><rect x="13" y="2" width="9" height="9" fill="#7FBA00"/><rect x="2" y="13" width="9" height="9" fill="#00A4EF"/><rect x="13" y="13" width="9" height="9" fill="#FFB900"/></svg>
                                 </div>
+                                <div class="cfg-app-card-title">Microsoft 365</div>
                             </div>
-                            <div class="cfg-conn-right">
-                                <span class="cfg-badge cfg-badge--muted">No conectado</span>
-                                <span role="button" tabindex="0" class="cfg-btn-outline" onclick="mostrarInfoIa('Claude (Anthropic)', 'Disponible para activar en Fase 2 agregando una API Key de Anthropic en el servidor.')">Conectar</span>
+                            <p class="cfg-app-card-desc">Outlook, Teams y calendario.</p>
+                            <div class="cfg-app-card-foot">
+                                <span id="lblMicrosoftCorpEstado" class="cfg-app-status <%= (MicrosoftConfigurado || TeamsConfigurado) ? "cfg-app-status--ok" : "" %>"><%= (MicrosoftConfigurado || TeamsConfigurado) ? "Disponible" : "No disponible" %></span>
                             </div>
                         </div>
-                        <div class="cfg-conn-row" data-search="gemini google ia">
-                            <div class="cfg-conn-left">
-                                <div class="cfg-app-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#718096" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/></svg></div>
-                                <div>
-                                    <div class="cfg-conn-name">Gemini (Google AI)</div>
-                                    <div class="cfg-conn-desc">Asistente documental multimodal (requiere API Key de Google AI)</div>
+
+                        <div class="cfg-app-card" data-search="notion documentacion bases de datos espacios">
+                            <div class="cfg-app-card-top">
+                                <div class="cfg-app-card-ico">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="#0B315B" stroke-width="2"/><path d="M8 17V7l8 10V7" stroke="#0B315B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                 </div>
+                                <div class="cfg-app-card-title">Notion</div>
                             </div>
-                            <div class="cfg-conn-right">
-                                <span class="cfg-badge cfg-badge--muted">No conectado</span>
-                                <span role="button" tabindex="0" class="cfg-btn-outline" onclick="mostrarInfoIa('Gemini (Google AI)', 'Disponible para activar en Fase 2 agregando una API Key de Google AI Studio en el servidor.')">Conectar</span>
+                            <p class="cfg-app-card-desc">Documentación y espacios de trabajo.</p>
+                            <div class="cfg-app-card-foot">
+                                <span class="cfg-app-status <%= NotionConfigurado ? "cfg-app-status--ok" : "" %>"><%= NotionConfigurado ? "Conectado" : "Sin configurar" %></span>
+                            </div>
+                        </div>
+
+                        <div class="cfg-app-card" data-search="zoom reuniones virtuales video">
+                            <div class="cfg-app-card-top">
+                                <div class="cfg-app-card-ico cfg-app-card-ico--blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D8CFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                </div>
+                                <div class="cfg-app-card-title">Zoom</div>
+                            </div>
+                            <p class="cfg-app-card-desc">Reuniones virtuales.</p>
+                            <div class="cfg-app-card-foot">
+                                <span id="badgeZoomConn" class="cfg-app-status <%= ZoomConfigurado ? "cfg-app-status--ok" : "" %>"><%= ZoomConfigurado ? "Conectado" : "Sin configurar" %></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 class="cfg-cat-title">Inteligencia artificial · Themis</h3>
+                    <div class="cfg-grid-2">
+                        <div class="cfg-app-card" data-search="openai chatgpt themis ia">
+                            <div class="cfg-app-card-top">
+                                <div class="cfg-app-card-ico">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B315B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v2h2a4 4 0 0 1 0 8h-2v2a4 4 0 0 1-8 0v-2H6a4 4 0 0 1 0-8h2V6a4 4 0 0 1 4-4z"/></svg>
+                                </div>
+                                <div class="cfg-app-card-title">OpenAI</div>
+                            </div>
+                            <p class="cfg-app-card-desc">Análisis y redacción jurídica.</p>
+                            <div class="cfg-app-card-foot">
+                                <span class="cfg-app-status <%= OpenAiConfigurado ? "cfg-app-status--ok" : "" %>"><%= OpenAiConfigurado ? "Conectado" : "Sin configurar" %></span>
+                            </div>
+                        </div>
+
+                        <div class="cfg-app-card" data-search="claude anthropic themis ia">
+                            <div class="cfg-app-card-top">
+                                <div class="cfg-app-card-ico" style="background:#FFF7ED;border-color:#FED7AA;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5.6 5.6l12.8 12.8M3 12h18M5.6 18.4 18.4 5.6"/></svg>
+                                </div>
+                                <div class="cfg-app-card-title">Claude</div>
+                            </div>
+                            <p class="cfg-app-card-desc">Asistencia jurídica autorizada.</p>
+                            <div class="cfg-app-card-foot">
+                                <span class="cfg-app-status">No disponible</span>
                             </div>
                         </div>
                     </div>
@@ -790,7 +924,7 @@
                             <div class="cfg-grid-2">
                                 <div>
                                     <div style="font-size:11.5px;font-weight:700;color:#718096;text-transform:uppercase;">Espacio de trabajo</div>
-                                    <div style="font-size:14.5px;font-weight:700;color:#0B315B;margin-top:4px;">Números One · Área Legal</div>
+                                    <div style="font-size:14.5px;font-weight:700;color:#0B315B;margin-top:4px;">Números - Asesoría Legal y Tributaria</div>
                                 </div>
                                 <div>
                                     <div style="font-size:11.5px;font-weight:700;color:#718096;text-transform:uppercase;">Zona horaria operativa</div>
@@ -800,25 +934,6 @@
                         </div>
                     </div>
 
-                    <div class="cfg-card">
-                        <div class="cfg-card-head">
-                            <h2>Correo institucional de respaldo (SMTP)</h2>
-                            <span id="badgeSmtpEstado" class="cfg-badge cfg-badge--muted">Verificando...</span>
-                        </div>
-                        <div class="cfg-card-body">
-                            <p style="font-size:13px;color:#718096;margin:0 0 14px;">Se utiliza cuando una abogada no tiene vinculada su cuenta personal de Gmail o Microsoft 365.</p>
-                            <div class="cfg-grid-2">
-                                <div class="resp-field"><label for="smtpHost">Servidor SMTP</label><input id="smtpHost" class="resp-input" placeholder="smtp.gmail.com" /></div>
-                                <div class="resp-field"><label for="smtpPuerto">Puerto</label><input id="smtpPuerto" type="number" class="resp-input" placeholder="587" /></div>
-                                <div class="resp-field"><label for="smtpCorreo">Correo remitente</label><input id="smtpCorreo" type="email" class="resp-input" placeholder="notificaciones@firma.com" /></div>
-                                <div class="resp-field"><label for="smtpNombre">Nombre visible</label><input id="smtpNombre" class="resp-input" placeholder="Números One - Área Legal" /></div>
-                                <div class="resp-field" style="grid-column:1 / -1;"><label for="smtpClave">Clave de aplicación / SMTP</label><input id="smtpClave" type="password" class="resp-input" placeholder="Dejar vacío para conservar la clave actual" /></div>
-                            </div>
-                            <div style="display:flex;justify-content:flex-end;margin-top:8px;">
-                                <span role="button" tabindex="0" class="cfg-btn-pri" onclick="guardarSmtpConfig()">Guardar configuración SMTP</span>
-                            </div>
-                        </div>
-                    </div>
                 </section>
 
                 <!-- SECCION: USUARIOS Y ROLES (RESPONSABLES CONSERVADO) -->
@@ -962,24 +1077,103 @@
         </div>
     </div>
 
-    <!-- MODAL CREDENCIALES VIDEO (ZOOM / MICROSOFT TEAMS) -->
-    <div id="modalVideoCfg" class="resp-modal-backdrop" onclick="if(event.target===this)cerrarModalVideo();">
-        <div class="resp-modal">
-            <h3 id="modalVideoTit">Configurar integración</h3>
-            <div id="grpZoomFields">
-                <div class="resp-field"><label for="cfgZoomAcc">Zoom Account ID</label><input type="text" id="cfgZoomAcc" class="resp-input" value="<%= HttpUtility.HtmlAttributeEncode(CfgZoomAccountId) %>" placeholder="Account ID de Zoom Server-to-Server" /></div>
-                <div class="resp-field"><label for="cfgZoomCli">Zoom Client ID</label><input type="text" id="cfgZoomCli" class="resp-input" value="<%= HttpUtility.HtmlAttributeEncode(CfgZoomClientId) %>" placeholder="Client ID" /></div>
-                <div class="resp-field"><label for="cfgZoomSec">Zoom Client Secret</label><input type="password" id="cfgZoomSec" class="resp-input" value="<%= HttpUtility.HtmlAttributeEncode(CfgZoomClientSecret) %>" placeholder="Client Secret" /></div>
+    <!-- MODAL CORREO INSTITUCIONAL (OAUTH) -->
+    <div id="modalSmtpCfg" class="resp-modal-backdrop" onclick="if(event.target===this)cerrarModalSmtp();">
+        <div class="resp-modal" style="max-width:480px;">
+            <h3>Correo institucional</h3>
+            <p style="font-size:12.5px;color:#64748B;margin:-6px 0 14px;">Autoriza la cuenta institucional para enviar alertas y recordatorios automáticos del área legal.</p>
+            <div class="resp-field">
+                <label for="mSmtpNombre">Nombre visible del remitente</label>
+                <input id="mSmtpNombre" class="resp-input" placeholder="Números - Asesoría Legal y Tributaria" />
             </div>
-            <div id="grpTeamsFields">
-                <div class="resp-field"><label for="cfgTeamsTen">Tenant ID (Microsoft Entra)</label><input type="text" id="cfgTeamsTen" class="resp-input" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsTenantId) %>" placeholder="Directory (tenant) ID" /></div>
-                <div class="resp-field"><label for="cfgTeamsCli">Client ID (Application)</label><input type="text" id="cfgTeamsCli" class="resp-input" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsClientId) %>" placeholder="Application (client) ID" /></div>
-                <div class="resp-field"><label for="cfgTeamsSec">Client Secret</label><input type="password" id="cfgTeamsSec" class="resp-input" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsClientSecret) %>" placeholder="Client Secret" /></div>
-                <div class="resp-field"><label for="cfgTeamsOrg">Correo organizador Teams (opcional)</label><input type="email" id="cfgTeamsOrg" class="resp-input" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsOrg) %>" placeholder="abogada@firma.com" /></div>
+            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                    <strong style="font-size:12.5px;color:#0B315B;">Cuenta conectada</strong>
+                    <span id="correoOAuthBadge" class="cfg-badge cfg-badge--muted">Verificando...</span>
+                </div>
+                <div id="correoOAuthDetalle" style="font-size:12px;color:#64748B;margin-bottom:10px;">Selecciona Google o Microsoft para autorizar el correo institucional.</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <span role="button" tabindex="0" class="cfg-btn-outline" onclick="iniciarOAuthCorreoInst('GOOGLE')">Conectar Google</span>
+                    <span role="button" tabindex="0" class="cfg-btn-outline" onclick="iniciarOAuthCorreoInst('MICROSOFT')">Conectar Microsoft</span>
+                    <span role="button" tabindex="0" class="cfg-btn-outline" onclick="conectarCorreoCorpInst()">Correo corporativo</span>
+                    <span id="btnProbarCorreoInst" role="button" tabindex="0" class="cfg-btn-outline" style="display:none;" onclick="probarCorreoInst()">Probar conexión</span>
+                    <span id="btnDesvincularCorreoInst" role="button" tabindex="0" class="cfg-btn-outline" style="display:none;color:#DC2626;border-color:#FECACA;" onclick="desvincularCorreoInst()">Desvincular</span>
+                </div>
+                <div id="boxInstCorpForm" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #E2E8F0;">
+                    <div class="resp-field" style="margin-bottom:8px;">
+                        <label for="instCorpEmail">Correo corporativo</label>
+                        <input id="instCorpEmail" name="inst_corp_email_nc" type="email" class="resp-input" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="notificaciones@numerosasesores.com" />
+                    </div>
+                    <div class="resp-field" style="margin-bottom:10px;">
+                        <label for="instCorpPass">Contraseña</label>
+                        <input id="instCorpPass" name="inst_corp_pass_nc" type="password" class="resp-input" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Contraseña del correo" />
+                    </div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;">
+                        <span role="button" tabindex="0" class="btn-cancel-legal" onclick="ocultarCorreoCorpInst()">Cancelar</span>
+                        <span role="button" tabindex="0" class="cfg-btn-pri" onclick="enviarCorreoCorpInst()">Validar y conectar</span>
+                    </div>
+                </div>
             </div>
             <div class="resp-modal-actions">
-                <span role="button" tabindex="0" class="btn-cancel-legal" onclick="cerrarModalVideo()">Cancelar</span>
-                <span role="button" tabindex="0" class="cfg-btn-pri" onclick="guardarIntegracionesVideo()">Guardar credenciales</span>
+                <span role="button" tabindex="0" class="btn-cancel-legal" onclick="cerrarModalSmtp()">Cerrar</span>
+                <span role="button" tabindex="0" class="cfg-btn-pri" onclick="guardarSmtpConfig(true)">Guardar nombre</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CASILLERO JUDICIAL SATJE -->
+    <div id="modalSatjeCfg" class="resp-modal-backdrop" onclick="if(event.target===this)cerrarModalSatje();">
+        <div class="resp-modal" style="max-width:520px;">
+            <h3>Casillero judicial (SATJE)</h3>
+            <p style="font-size:12.5px;color:#64748B;margin:-6px 0 14px;">Autoriza el buzón institucional donde llegan los avisos SATJE. Esta conexión es independiente de tus cuentas personales.</p>
+            <div class="cfg-grid-2">
+                <div class="resp-field">
+                    <label for="cfgSatjeCasillero">Número de casillero judicial</label>
+                    <input type="text" id="cfgSatjeCasillero" class="resp-input" value="<%= HttpUtility.HtmlAttributeEncode(CfgSatjeCasillero) %>" placeholder="Ej. 1700123456" />
+                </div>
+                <div class="resp-field">
+                    <label for="cfgSatjeCorreo">Correo receptor de avisos</label>
+                    <input type="email" id="cfgSatjeCorreo" class="resp-input" value="<%= HttpUtility.HtmlAttributeEncode(CfgSatjeCorreo) %>" placeholder="casillero@firma.com" />
+                </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#334155;font-weight:600;margin-bottom:14px;cursor:pointer;">
+                <input type="checkbox" id="chkSatjeSyncAuto" checked="checked" />
+                <span>Sincronización periódica automática cada 15 minutos</span>
+            </label>
+
+            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                    <strong style="font-size:12.5px;color:#0B315B;">Autorización del buzón institucional</strong>
+                    <span id="satjeOAuthBadge" class="cfg-badge cfg-badge--muted">Verificando...</span>
+                </div>
+                <div id="satjeOAuthDetalle" style="font-size:12px;color:#64748B;margin-bottom:10px;">Conecta el buzón corporativo en modo solo lectura para detectar notificaciones SATJE.</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <span role="button" tabindex="0" class="cfg-btn-outline" onclick="iniciarOAuthSatje('GOOGLE')">Conectar Google</span>
+                    <span role="button" tabindex="0" class="cfg-btn-outline" onclick="iniciarOAuthSatje('MICROSOFT')">Conectar Microsoft</span>
+                    <span role="button" tabindex="0" class="cfg-btn-outline" onclick="conectarCorreoCorpSatje()">Correo corporativo</span>
+                    <span id="btnProbarSatje" role="button" tabindex="0" class="cfg-btn-outline" style="display:none;" onclick="probarConexionSatje()">Probar conexión</span>
+                    <span id="btnSyncSatje" role="button" tabindex="0" class="cfg-btn-outline" style="display:none;" onclick="sincronizarSatjeAhora()">Sincronizar</span>
+                    <span id="btnDesvincularSatje" role="button" tabindex="0" class="cfg-btn-outline" style="display:none;color:#DC2626;border-color:#FECACA;" onclick="desvincularSatje()">Desvincular</span>
+                </div>
+                <div id="boxSatjeCorpForm" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #E2E8F0;">
+                    <div class="resp-field" style="margin-bottom:8px;">
+                        <label for="satjeCorpEmail">Correo corporativo receptor</label>
+                        <input id="satjeCorpEmail" name="satje_corp_email_nc" type="email" class="resp-input" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="casillero@numerosasesores.com" />
+                    </div>
+                    <div class="resp-field" style="margin-bottom:10px;">
+                        <label for="satjeCorpPass">Contraseña</label>
+                        <input id="satjeCorpPass" name="satje_corp_pass_nc" type="password" class="resp-input" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Contraseña del correo" />
+                    </div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;">
+                        <span role="button" tabindex="0" class="btn-cancel-legal" onclick="ocultarCorreoCorpSatje()">Cancelar</span>
+                        <span role="button" tabindex="0" class="cfg-btn-pri" onclick="enviarCorreoCorpSatje()">Validar y conectar</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="resp-modal-actions">
+                <span role="button" tabindex="0" class="btn-cancel-legal" onclick="cerrarModalSatje()">Cancelar</span>
+                <span role="button" tabindex="0" class="cfg-btn-pri" onclick="guardarSatjeConfig()">Guardar</span>
             </div>
         </div>
     </div>
@@ -1000,16 +1194,16 @@
         function buscarEnConfiguracion(q) {
             var txt = (q || '').trim().toLowerCase();
             if (!txt) {
-                document.querySelectorAll('.cfg-conn-row, #tbodyRespLegal tr').forEach(function (r) { r.style.display = ''; });
+                document.querySelectorAll('.cfg-app-card, .cfg-themis-users, #tbodyRespLegal tr').forEach(function (r) { r.style.display = ''; });
                 return;
             }
-            if ('general preferencias sistema smtp correo'.indexOf(txt) >= 0) cambiarSeccionCfg('general', document.querySelector('[data-sec="general"]'));
+            if ('general preferencias sistema'.indexOf(txt) >= 0) cambiarSeccionCfg('general', document.querySelector('[data-sec="general"]'));
             else if ('usuarios roles responsables abogadas'.indexOf(txt) >= 0) cambiarSeccionCfg('usuarios', document.querySelector('[data-sec="usuarios"]'));
             else if ('notificaciones alertas avisos resumen'.indexOf(txt) >= 0) cambiarSeccionCfg('notificaciones', document.querySelector('[data-sec="notificaciones"]'));
             else if ('seguridad auditoria logs excel'.indexOf(txt) >= 0) cambiarSeccionCfg('seguridad', document.querySelector('[data-sec="seguridad"]'));
-            else if ('integraciones google gmail calendar microsoft outlook teams notion zoom'.indexOf(txt) >= 0) cambiarSeccionCfg('integraciones', document.querySelector('[data-sec="integraciones"]'));
+            else if ('integraciones correo satje google gmail calendar microsoft outlook teams notion zoom themis openai claude'.indexOf(txt) >= 0) cambiarSeccionCfg('integraciones', document.querySelector('[data-sec="integraciones"]'));
 
-            document.querySelectorAll('#pane-integraciones .cfg-conn-row').forEach(function (r) {
+            document.querySelectorAll('#pane-integraciones .cfg-app-card, #pane-integraciones .cfg-themis-users').forEach(function (r) {
                 var ds = (r.getAttribute('data-search') || r.textContent || '').toLowerCase();
                 r.style.display = ds.indexOf(txt) >= 0 ? '' : 'none';
             });
@@ -1035,197 +1229,152 @@
         }
 
         function pintarEstadoGoogle(g) {
-            var b = document.getElementById('badgeGoogleConn');
-            var btn = document.getElementById('btnGoogleConn');
-            var desc = document.getElementById('descGoogleConn');
-            if (!b || !btn) return;
-            if (g.conectado) {
-                b.className = 'cfg-badge cfg-badge--ok';
-                b.textContent = 'Conectado';
-                desc.textContent = 'Gmail · Google Calendar (' + (g.correo || 'Cuenta vinculada') + ')';
-                btn.textContent = 'Administrar ›';
-            } else if (g.appConfigurada) {
-                b.className = 'cfg-badge cfg-badge--muted';
-                b.textContent = 'No conectado';
-                desc.textContent = 'Gmail · Google Calendar';
-                btn.textContent = 'Conectar';
+            var lbl = document.getElementById('lblGoogleCorpEstado');
+            if (!lbl) return;
+            if (g.conectado || g.appConfigurada) {
+                lbl.className = 'cfg-app-status cfg-app-status--ok';
+                lbl.textContent = g.conectado ? 'Conectado' : 'Disponible';
             } else {
-                b.className = 'cfg-badge cfg-badge--warn';
-                b.textContent = 'Pendiente';
-                desc.textContent = 'Gmail · Google Calendar (falta Client ID / Secret)';
-                btn.textContent = 'Conectar';
+                lbl.className = 'cfg-app-status';
+                lbl.textContent = 'Por verificar';
             }
         }
 
         function pintarEstadoMicrosoft(m) {
-            var b = document.getElementById('badgeMicrosoftConn');
-            var btn = document.getElementById('btnMicrosoftConn');
-            var desc = document.getElementById('descMicrosoftConn');
-            if (!b || !btn) return;
-            if (m.conectado) {
-                b.className = 'cfg-badge cfg-badge--ok';
-                b.textContent = 'Conectado';
-                desc.textContent = 'Outlook · Teams · Calendario (' + (m.correo || 'Cuenta vinculada') + ')';
-                btn.textContent = 'Administrar ›';
-            } else if (m.appConfigurada) {
-                b.className = 'cfg-badge cfg-badge--warn';
-                b.textContent = 'Pendiente';
-                desc.textContent = 'Outlook · Teams · Calendario (listo para vincular)';
-                btn.textContent = 'Conectar';
+            var lbl = document.getElementById('lblMicrosoftCorpEstado');
+            if (!lbl) return;
+            var teamsCorp = <%= TeamsConfigurado ? "true" : "false" %>;
+            if (m.conectado || m.appConfigurada || teamsCorp) {
+                lbl.className = 'cfg-app-status cfg-app-status--ok';
+                lbl.textContent = (m.conectado || teamsCorp) ? 'Conectado' : 'Disponible';
             } else {
-                b.className = 'cfg-badge cfg-badge--warn';
-                b.textContent = 'Pendiente';
-                desc.textContent = 'Outlook · Teams · Calendario';
-                btn.textContent = 'Conectar';
+                lbl.className = 'cfg-app-status';
+                lbl.textContent = 'No disponible';
             }
         }
 
-        function abrirPopupOAuthCfg(prov) {
-            var w = 520, h = 640;
-            var left = Math.max(0, (screen.width - w) / 2), top = Math.max(0, (screen.height - h) / 2);
-            window.open('VincularCuentaOAuth.ashx?op=iniciar&prov=' + encodeURIComponent(prov), 'legalOAuthCfg',
-                'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
+        function abrirModalSmtp() {
+            ocultarCorreoCorpInst();
+            cargarSmtpConfig();
+            document.getElementById('modalSmtpCfg').classList.add('open');
+        }
+        function cerrarModalSmtp() {
+            ocultarCorreoCorpInst();
+            document.getElementById('modalSmtpCfg').classList.remove('open');
         }
 
+        function abrirModalSatje() {
+            ocultarCorreoCorpSatje();
+            document.getElementById('modalSatjeCfg').classList.add('open');
+            cargarEstadoSatje();
+        }
+        function cerrarModalSatje() {
+            ocultarCorreoCorpSatje();
+            document.getElementById('modalSatjeCfg').classList.remove('open');
+        }
+        function cargarEstadoSatje() {
+            fetch('SatjeOperacion.ashx?op=estado&_=' + Date.now(), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) return;
+                    if (res.casillero && !document.getElementById('cfgSatjeCasillero').value) document.getElementById('cfgSatjeCasillero').value = res.casillero;
+                    if (res.correoConfigurado && !document.getElementById('cfgSatjeCorreo').value) document.getElementById('cfgSatjeCorreo').value = res.correoConfigurado;
+                    var chk = document.getElementById('chkSatjeSyncAuto');
+                    if (chk) chk.checked = res.syncAutomatica !== false;
+
+                    var badge = document.getElementById('satjeOAuthBadge');
+                    var det = document.getElementById('satjeOAuthDetalle');
+                    var lblCard = document.getElementById('lblSatjeEstado');
+                    var ok = !!res.conectado;
+                    if (badge) {
+                        badge.className = 'cfg-badge ' + (ok ? 'cfg-badge--ok' : 'cfg-badge--warn');
+                        badge.textContent = ok ? 'Conectado' : 'Pendiente de vinculación';
+                    }
+                    if (det) {
+                        det.textContent = ok
+                            ? ('Buzón vinculado (' + res.proveedor + '): ' + res.correoVinculado + (res.ultimaSincronizacion ? ' · Última sincronización: ' + res.ultimaSincronizacion : ''))
+                            : 'Autoriza el buzón institucional en modo solo lectura para detectar notificaciones SATJE.';
+                    }
+                    if (lblCard) {
+                        lblCard.className = 'cfg-app-status ' + (ok ? 'cfg-app-status--ok' : 'cfg-app-status--warn');
+                        lblCard.textContent = ok ? ('Conectado · ' + res.correoVinculado) : 'Pendiente de integración';
+                    }
+                    ['btnProbarSatje', 'btnSyncSatje', 'btnDesvincularSatje'].forEach(function (id) {
+                        var el = document.getElementById(id);
+                        if (el) el.style.display = ok ? 'inline-flex' : 'none';
+                    });
+                }).catch(function () { });
+        }
+        function iniciarOAuthSatje(prov) {
+            var w = 520, h = 640;
+            var left = Math.max(0, (screen.width - w) / 2), top = Math.max(0, (screen.height - h) / 2);
+            window.open('SatjeOperacion.ashx?op=iniciar&prov=' + encodeURIComponent(prov), 'legalSatjeOAuth',
+                'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
+        }
         window.addEventListener('message', function (ev) {
             if (ev.origin !== window.location.origin) return;
             var d = ev.data;
-            if (!d || d.type !== 'legal-oauth-done') return;
-            cargarEstadoIntegraciones();
-            Swal.fire({ icon: d.ok ? 'success' : 'warning', title: d.ok ? 'Cuenta vinculada' : 'Aviso', text: d.mensaje || '' });
+            if (!d || d.type !== 'legal-satje-oauth-done') return;
+            cargarEstadoSatje();
+            Swal.fire({ icon: d.ok ? 'success' : 'warning', title: d.ok ? 'Buzón SATJE vinculado' : 'Aviso', text: d.mensaje || '' });
         });
-
-        function accionGoogleOAuth() {
-            var g = (OAUTH_ESTADO && OAUTH_ESTADO.google) || {};
-            if (!g.conectado) {
-                if (!g.appConfigurada) {
-                    Swal.fire({ icon: 'info', title: 'Credenciales requeridas', text: 'Configura OAuth:GoogleClientId y OAuth:GoogleClientSecret en Web.config para conectar Google Workspace.' });
-                    return;
-                }
-                abrirPopupOAuthCfg('GOOGLE');
-                return;
-            }
-            Swal.fire({
-                title: 'Google Workspace',
-                html: '<div style="text-align:left;font-size:13.5px;color:#334155;line-height:1.6;">' +
-                      '<div><strong>Cuenta conectada:</strong> ' + escAudHtml(g.correo || '-') + '</div>' +
-                      '<div><strong>Fecha de vinculación:</strong> ' + escAudHtml(g.fecha || '-') + '</div>' +
-                      '<div><strong>Servicios autorizados:</strong> Gmail (envío/lectura) y Google Calendar</div></div>',
-                showCancelButton: true,
-                showDenyButton: true,
-                confirmButtonText: 'Reautorizar',
-                denyButtonText: 'Desconectar',
-                cancelButtonText: 'Cerrar',
-                confirmButtonColor: '#1769C2',
-                denyButtonColor: '#dc2626'
-            }).then(function (r) {
-                if (r.isConfirmed) abrirPopupOAuthCfg('GOOGLE');
-                else if (r.isDenied) desvincularOAuthCfg('GOOGLE');
-            });
-        }
-
-        function accionMicrosoftConn() {
-            var m = (OAUTH_ESTADO && OAUTH_ESTADO.microsoft) || {};
-            if (m.conectado) {
-                Swal.fire({
-                    title: 'Microsoft 365',
-                    html: '<div style="text-align:left;font-size:13.5px;color:#334155;line-height:1.6;">' +
-                          '<div><strong>Cuenta conectada:</strong> ' + escAudHtml(m.correo || '-') + '</div>' +
-                          '<div><strong>Fecha de vinculación:</strong> ' + escAudHtml(m.fecha || '-') + '</div>' +
-                          '<div><strong>Servicios:</strong> Outlook, Microsoft Teams y Calendario</div></div>',
-                    showCancelButton: true,
-                    showDenyButton: true,
-                    confirmButtonText: 'Configurar App M365',
-                    denyButtonText: 'Desconectar',
-                    cancelButtonText: 'Cerrar',
-                    confirmButtonColor: '#1769C2',
-                    denyButtonColor: '#dc2626'
-                }).then(function (r) {
-                    if (r.isConfirmed) abrirModalVideo('TEAMS');
-                    else if (r.isDenied) desvincularOAuthCfg('MICROSOFT');
+        function probarConexionSatje() {
+            fetch('SatjeOperacion.ashx?op=probar', { method: 'POST', credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    Swal.fire({ icon: (res && res.success) ? 'success' : 'error', title: (res && res.success) ? 'Conexión verificada' : 'Error', text: (res && (res.mensaje || res.error)) || 'No se pudo verificar.' });
                 });
-                return;
-            }
-            if (m.appConfigurada) {
-                abrirPopupOAuthCfg('MICROSOFT');
-            } else {
-                abrirModalVideo('TEAMS');
-            }
         }
-
-        function desvincularOAuthCfg(prov) {
+        function sincronizarSatjeAhora() {
+            fetch('SatjeOperacion.ashx?op=sincronizar', { method: 'POST', credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    cargarEstadoSatje();
+                    if (res && res.success) {
+                        Swal.fire({ icon: 'success', title: 'Sincronización completada', text: 'Nuevas notificaciones detectadas: ' + (res.nuevos || 0) });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'No se pudo sincronizar.' });
+                    }
+                });
+        }
+        function desvincularSatje() {
             Swal.fire({
-                icon: 'warning',
-                title: '¿Desconectar integración?',
-                text: 'Se revocará el enlace de esta cuenta en Números One.',
-                showCancelButton: true,
-                confirmButtonText: 'Sí, desconectar',
-                cancelButtonText: 'Cancelar',
-                confirmButtonColor: '#dc2626'
+                icon: 'warning', title: '¿Desvincular buzón SATJE?',
+                text: 'Se detendrá la lectura automática hasta volver a autorizar.',
+                showCancelButton: true, confirmButtonText: 'Sí, desvincular', cancelButtonText: 'Cancelar', confirmButtonColor: '#dc2626'
             }).then(function (r) {
                 if (!r.isConfirmed) return;
-                fetch('VincularCuentaOAuth.ashx?op=desvincular&prov=' + encodeURIComponent(prov), { method: 'POST', credentials: 'same-origin' })
+                fetch('SatjeOperacion.ashx?op=desvincular', { method: 'POST', credentials: 'same-origin' })
                     .then(function (resp) { return resp.json(); })
                     .then(function (res) {
                         if (res && res.success) {
-                            cargarEstadoIntegraciones();
-                            Swal.fire({ icon: 'success', title: 'Desconectado', timer: 1400, showConfirmButton: false });
-                        } else {
-                            Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'No se pudo desconectar.' });
+                            cargarEstadoSatje();
+                            Swal.fire({ icon: 'success', title: 'Desvinculado', timer: 1300, showConfirmButton: false });
                         }
                     });
             });
         }
-
-        function administrarNotion() {
-            var ok = <%= NotionConfigurado ? "true" : "false" %>;
-            Swal.fire({
-                icon: ok ? 'info' : 'warning',
-                title: 'Notion',
-                html: ok
-                    ? '<div style="text-align:left;font-size:13.5px;color:#334155;line-height:1.6;">' +
-                      '<div><strong>Estado:</strong> Conectado al espacio de la firma</div>' +
-                      '<div><strong>Base Asuntos/Tareas:</strong> <%= HttpUtility.JavaScriptStringEncode(NotionDbMask) %></div>' +
-                      '<div><strong>Base Reuniones:</strong> <%= HttpUtility.JavaScriptStringEncode(NotionReuMask) %></div></div>'
-                    : 'Configura <code>Notion:ApiToken</code> y <code>Notion:DatabaseId</code> en Web.config para activar Notion.',
-                confirmButtonColor: '#1769C2'
-            });
-        }
-
-        function mostrarInfoIa(nombre, msg) {
-            Swal.fire({ icon: 'info', title: nombre, text: msg, confirmButtonColor: '#1769C2' });
-        }
-
-        function abrirModalVideo(modo) {
-            document.getElementById('modalVideoTit').textContent = modo === 'ZOOM' ? 'Configurar Zoom corporativo' : 'Configurar Microsoft 365 / Teams';
-            document.getElementById('grpZoomFields').style.display = modo === 'ZOOM' ? 'block' : 'none';
-            document.getElementById('grpTeamsFields').style.display = modo === 'TEAMS' ? 'block' : 'none';
-            document.getElementById('modalVideoCfg').classList.add('open');
-        }
-        function cerrarModalVideo() {
-            document.getElementById('modalVideoCfg').classList.remove('open');
-        }
-        function guardarIntegracionesVideo() {
-            var body = new URLSearchParams({
-                zoomAccountId: (document.getElementById('cfgZoomAcc').value || '').trim(),
-                zoomClientId: (document.getElementById('cfgZoomCli').value || '').trim(),
-                zoomClientSecret: (document.getElementById('cfgZoomSec').value || '').trim(),
-                teamsTenantId: (document.getElementById('cfgTeamsTen').value || '').trim(),
-                teamsClientId: (document.getElementById('cfgTeamsCli').value || '').trim(),
-                teamsClientSecret: (document.getElementById('cfgTeamsSec').value || '').trim(),
-                teamsOrganizerUser: (document.getElementById('cfgTeamsOrg').value || '').trim()
-            });
-            fetch('Configuracion?op=guardar_integraciones', {
+        function guardarSatjeConfig() {
+            var cas = (document.getElementById('cfgSatjeCasillero').value || '').trim();
+            var cor = (document.getElementById('cfgSatjeCorreo').value || '').trim();
+            var syncAuto = document.getElementById('chkSatjeSyncAuto') && document.getElementById('chkSatjeSyncAuto').checked ? '1' : '0';
+            if (cor && cor.indexOf('@') < 0) {
+                Swal.fire({ icon: 'warning', title: 'Correo inválido', text: 'Ingresa un correo electrónico válido para recibir las notificaciones SATJE.' });
+                return;
+            }
+            var body = new URLSearchParams({ casillero: cas, correo: cor, syncAuto: syncAuto });
+            fetch('Configuracion?op=guardar_satje', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-                body: body.toString()
+                body: body.toString(),
+                credentials: 'same-origin'
             }).then(function (r) { return r.json(); }).then(function (res) {
                 if (res && res.success) {
-                    cerrarModalVideo();
-                    Swal.fire({ icon: 'success', title: 'Credenciales guardadas', text: 'La configuración se actualizó correctamente.', timer: 1600, showConfirmButton: false });
-                    setTimeout(function () { window.location.reload(); }, 1000);
+                    cerrarModalSatje();
+                    cargarEstadoSatje();
+                    Swal.fire({ icon: 'success', title: 'Casillero judicial guardado', timer: 1500, showConfirmButton: false });
                 } else {
-                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo guardar.' });
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'No se pudo guardar.' });
                 }
             }).catch(function () {
                 Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'No se pudo guardar en este momento.' });
@@ -1233,43 +1382,189 @@
         }
 
         function cargarSmtpConfig() {
-            fetch('GuardarSmtp.ashx?accion=obtener', { credentials: 'same-origin' })
+            fetch('GuardarSmtp.ashx?op=estado&_=' + Date.now(), { credentials: 'same-origin' })
                 .then(function (r) { return r.json(); })
                 .then(function (res) {
                     if (!res || !res.success) return;
-                    document.getElementById('smtpHost').value = res.host || 'smtp.gmail.com';
-                    document.getElementById('smtpPuerto').value = res.puerto || 587;
-                    document.getElementById('smtpCorreo').value = res.correo || '';
-                    document.getElementById('smtpNombre').value = res.nombre || '';
-                    var b = document.getElementById('badgeSmtpEstado');
-                    if (b) {
-                        b.className = 'cfg-badge ' + (res.correo && res.tieneClave ? 'cfg-badge--ok' : 'cfg-badge--muted');
-                        b.textContent = (res.correo && res.tieneClave) ? 'Configurado' : 'Sin configurar';
+                    if (document.getElementById('mSmtpNombre')) document.getElementById('mSmtpNombre').value = res.nombre || '';
+                    var ok = !!(res.conectado || res.oauthConectado || res.corpConectado);
+                    var lbl = document.getElementById('lblSmtpEstado');
+                    if (lbl) {
+                        lbl.className = 'cfg-app-status ' + (ok ? 'cfg-app-status--ok' : '');
+                        lbl.textContent = ok ? ('Conectado' + (res.correo ? (' · ' + res.correo) : '')) : 'Sin configurar';
                     }
+                    var badge = document.getElementById('correoOAuthBadge');
+                    var det = document.getElementById('correoOAuthDetalle');
+                    if (badge) {
+                        badge.className = 'cfg-badge ' + (ok ? 'cfg-badge--ok' : 'cfg-badge--muted');
+                        badge.textContent = ok ? 'Conectado' : 'Sin configurar';
+                    }
+                    var provLbl = res.proveedorOAuth === 'GOOGLE' ? 'Google'
+                        : (res.proveedorOAuth === 'MICROSOFT' ? 'Microsoft'
+                        : (res.proveedorOAuth === 'CORPORATIVO_IMAP' ? 'Correo corporativo' : (res.proveedorOAuth || '')));
+                    if (det) {
+                        det.textContent = ok
+                            ? ((provLbl ? (provLbl + ' · ') : '') + (res.correo || 'Cuenta institucional'))
+                            : 'Autoriza una cuenta institucional de Google, Microsoft o correo corporativo para alertas y recordatorios.';
+                    }
+                    ['btnProbarCorreoInst', 'btnDesvincularCorreoInst'].forEach(function (id) {
+                        var el = document.getElementById(id);
+                        if (el) el.style.display = ok ? 'inline-flex' : 'none';
+                    });
                 }).catch(function () { });
         }
 
-        function guardarSmtpConfig() {
-            var host = (document.getElementById('smtpHost').value || '').trim();
-            var puerto = parseInt(document.getElementById('smtpPuerto').value, 10) || 587;
-            var correo = (document.getElementById('smtpCorreo').value || '').trim();
-            var nombre = (document.getElementById('smtpNombre').value || '').trim();
-            var clave = document.getElementById('smtpClave').value || '';
-            if (!host || !correo) {
-                Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Ingresa el servidor SMTP y el correo remitente.' });
+        function iniciarOAuthCorreoInst(prov) {
+            var w = 520, h = 640;
+            var left = Math.max(0, (screen.width - w) / 2), top = Math.max(0, (screen.height - h) / 2);
+            window.open('GuardarSmtp.ashx?op=iniciar&prov=' + encodeURIComponent(prov), 'legalCorreoOAuth',
+                'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
+        }
+
+        window.addEventListener('message', function (ev) {
+            if (ev.origin !== window.location.origin) return;
+            var d = ev.data;
+            if (!d || d.type !== 'legal-correo-oauth-done') return;
+            cargarSmtpConfig();
+            Swal.fire({ icon: d.ok ? 'success' : 'warning', title: d.ok ? 'Correo institucional conectado' : 'Aviso', text: d.mensaje || '' });
+        });
+
+        function probarCorreoInst() {
+            fetch('GuardarSmtp.ashx?op=probar', { method: 'POST', credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    Swal.fire({ icon: (res && res.success) ? 'success' : 'error', title: (res && res.success) ? 'Conexión verificada' : 'Error', text: (res && (res.mensaje || res.error)) || 'No se pudo verificar.' });
+                });
+        }
+
+        function ocultarCorreoCorpInst() {
+            var box = document.getElementById('boxInstCorpForm');
+            var em = document.getElementById('instCorpEmail');
+            var pw = document.getElementById('instCorpPass');
+            if (em) em.value = '';
+            if (pw) pw.value = '';
+            if (box) box.style.display = 'none';
+        }
+
+        function conectarCorreoCorpInst() {
+            var box = document.getElementById('boxInstCorpForm');
+            var em = document.getElementById('instCorpEmail');
+            var pw = document.getElementById('instCorpPass');
+            if (!box) return;
+            var visible = box.style.display !== 'none';
+            if (visible) { ocultarCorreoCorpInst(); return; }
+            if (em) { em.value = ''; em.setAttribute('readonly', 'readonly'); }
+            if (pw) { pw.value = ''; pw.setAttribute('readonly', 'readonly'); }
+            box.style.display = 'block';
+        }
+
+        function enviarCorreoCorpInst() {
+            var c = (document.getElementById('instCorpEmail') ? document.getElementById('instCorpEmail').value : '').trim();
+            var p = (document.getElementById('instCorpPass') ? document.getElementById('instCorpPass').value : '');
+            if (!c || !p) {
+                Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Ingresa el correo corporativo y la contraseña.' });
                 return;
             }
-            fetch('GuardarSmtp.ashx', {
+            var nom = (document.getElementById('mSmtpNombre') ? document.getElementById('mSmtpNombre').value : '').trim();
+            var fd = new FormData();
+            fd.append('op', 'vincular_corp');
+            fd.append('correo', c);
+            fd.append('clave', p);
+            fd.append('nombre', nom);
+            fetch('GuardarSmtp.ashx', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (resp) { return resp.json(); })
+                .then(function (res) {
+                    if (res && res.success) {
+                        ocultarCorreoCorpInst();
+                        cargarSmtpConfig();
+                        Swal.fire({ icon: 'success', title: 'Correo corporativo conectado', timer: 1400, showConfirmButton: false });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'No se pudo conectar', text: (res && res.error) || 'Verifica el correo y contraseña.' });
+                    }
+                }).catch(function () {
+                    Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo validar el correo en este momento.' });
+                });
+        }
+
+        function ocultarCorreoCorpSatje() {
+            var box = document.getElementById('boxSatjeCorpForm');
+            var em = document.getElementById('satjeCorpEmail');
+            var pw = document.getElementById('satjeCorpPass');
+            if (em) em.value = '';
+            if (pw) pw.value = '';
+            if (box) box.style.display = 'none';
+        }
+
+        function conectarCorreoCorpSatje() {
+            var box = document.getElementById('boxSatjeCorpForm');
+            var em = document.getElementById('satjeCorpEmail');
+            var pw = document.getElementById('satjeCorpPass');
+            if (!box) return;
+            var visible = box.style.display !== 'none';
+            if (visible) { ocultarCorreoCorpSatje(); return; }
+            if (em) { em.value = ''; em.setAttribute('readonly', 'readonly'); }
+            if (pw) { pw.value = ''; pw.setAttribute('readonly', 'readonly'); }
+            box.style.display = 'block';
+        }
+
+        function enviarCorreoCorpSatje() {
+            var c = (document.getElementById('satjeCorpEmail') ? document.getElementById('satjeCorpEmail').value : '').trim();
+            var p = (document.getElementById('satjeCorpPass') ? document.getElementById('satjeCorpPass').value : '');
+            if (!c || !p) {
+                Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Ingresa el correo corporativo y la contraseña.' });
+                return;
+            }
+            var fd = new FormData();
+            fd.append('op', 'vincular_corp');
+            fd.append('correo', c);
+            fd.append('clave', p);
+            fetch('SatjeOperacion.ashx', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (resp) { return resp.json(); })
+                .then(function (res) {
+                    if (res && res.success) {
+                        ocultarCorreoCorpSatje();
+                        cargarEstadoSatje();
+                        Swal.fire({ icon: 'success', title: 'Buzón SATJE conectado', timer: 1400, showConfirmButton: false });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'No se pudo conectar', text: (res && res.error) || 'Verifica el correo y contraseña.' });
+                    }
+                }).catch(function () {
+                    Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo validar el buzón en este momento.' });
+                });
+        }
+
+        function desvincularCorreoInst() {
+            Swal.fire({
+                icon: 'warning', title: '¿Desvincular correo institucional?',
+                text: 'Se dejarán de enviar recordatorios automáticos desde esta cuenta.',
+                showCancelButton: true, confirmButtonText: 'Sí, desvincular', cancelButtonText: 'Cancelar', confirmButtonColor: '#dc2626'
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+                fetch('GuardarSmtp.ashx?op=desvincular', { method: 'POST', credentials: 'same-origin' })
+                    .then(function (resp) { return resp.json(); })
+                    .then(function (res) {
+                        if (res && res.success) {
+                            cargarSmtpConfig();
+                            Swal.fire({ icon: 'success', title: 'Desvinculado', timer: 1300, showConfirmButton: false });
+                        }
+                    });
+            });
+        }
+
+        function guardarSmtpConfig() {
+            var nombre = (document.getElementById('mSmtpNombre').value || '').trim();
+            fetch('GuardarSmtp.ashx?op=guardar_nombre', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ host: host, puerto: puerto, correo: correo, nombre: nombre, clave: clave, usarSsl: true })
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: new URLSearchParams({ nombre: nombre }).toString(),
+                credentials: 'same-origin'
             }).then(function (r) { return r.json(); }).then(function (res) {
                 if (res && res.success) {
-                    document.getElementById('smtpClave').value = '';
+                    cerrarModalSmtp();
                     cargarSmtpConfig();
-                    Swal.fire({ icon: 'success', title: 'SMTP guardado', timer: 1500, showConfirmButton: false });
+                    Swal.fire({ icon: 'success', title: 'Nombre actualizado', timer: 1300, showConfirmButton: false });
                 } else {
-                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'No se pudo guardar SMTP.' });
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'No se pudo guardar.' });
                 }
             });
         }
@@ -1508,6 +1803,7 @@
 
         paginarAuditoriaLegal(1);
         cargarEstadoIntegraciones();
+        cargarEstadoSatje();
         cargarSmtpConfig();
     </script>
 </asp:Content>

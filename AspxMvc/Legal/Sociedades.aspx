@@ -997,7 +997,8 @@
             document.getElementById('tabCntAct').textContent = (SOC_DATA.actas || []).length;
 
             var cat = SOC_DATA.catalogos || {};
-            var PAISES_ESTUDIO = ['Ecuador', 'Brasil', 'Colombia', 'Perú', 'Argentina', 'Chile', 'Costa Rica', 'Paraguay', 'México', 'Portugal', 'Otro país'];
+            var PAISES_ESTUDIO = (cat.paises && cat.paises.length) ? cat.paises.slice() : ['Ecuador', 'Brasil', 'Colombia', 'Perú', 'Argentina', 'Chile', 'Costa Rica', 'Paraguay', 'México', 'Portugal'];
+            if (PAISES_ESTUDIO.indexOf('Otro país') < 0) PAISES_ESTUDIO.push('Otro país');
             var selP = document.getElementById('filPaisSoc');
             var curP = selP.value;
             var optsP = '<option value="">Todos los países</option>';
@@ -1849,7 +1850,8 @@
             document.getElementById('lblModalSocTit').textContent = s ? ('Editar Sociedad · ' + s.codigo) : 'Nueva Sociedad';
 
             var cat = SOC_DATA.catalogos || {};
-            var paises = ['Ecuador', 'Brasil', 'Colombia', 'Perú', 'Argentina', 'Chile', 'Costa Rica', 'Paraguay', 'México', 'Portugal', 'Otro país'];
+            var paises = (cat.paises && cat.paises.length) ? cat.paises.slice() : ['Ecuador', 'Brasil', 'Colombia', 'Perú', 'Argentina', 'Chile', 'Costa Rica', 'Paraguay', 'México', 'Portugal'];
+            if (paises.indexOf('Otro país') < 0) paises.push('Otro país');
             if (s && s.pais && paises.indexOf(s.pais) < 0) paises.push(s.pais);
             document.getElementById('socPais').innerHTML = paises.map(function (p) {
                 return '<option value="' + escS(p) + '">' + escS(p) + '</option>';

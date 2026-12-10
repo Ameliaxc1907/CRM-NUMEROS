@@ -1,4 +1,4 @@
-﻿<%@ WebHandler Language="C#" Class="CorreoExpediente" %>
+<%@ WebHandler Language="C#" Class="CorreoExpediente" %>
 
 using System;
 using System.Collections.Generic;
@@ -42,17 +42,18 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
             IF OBJECT_ID('dbo.LegalConfigSmtp', 'U') IS NULL
             CREATE TABLE dbo.LegalConfigSmtp (
                 ConfigId           INT PRIMARY KEY DEFAULT 1,
-                Host               NVARCHAR(150) NOT NULL,
+                Host               NVARCHAR(150) NOT NULL DEFAULT '',
                 Puerto             INT NOT NULL DEFAULT 587,
-                CorreoRemitente    NVARCHAR(150) NOT NULL,
-                NombreRemitente    NVARCHAR(150) NOT NULL DEFAULT 'Numeros-Asesoría Legal y Tributaria',
-                ClaveApp           NVARCHAR(250) NOT NULL,
+                CorreoRemitente    NVARCHAR(150) NOT NULL DEFAULT '',
+                NombreRemitente    NVARCHAR(150) NOT NULL DEFAULT 'Números - Asesoría Legal y Tributaria',
+                ClaveApp           NVARCHAR(250) NOT NULL DEFAULT '',
                 UsarSsl            BIT NOT NULL DEFAULT 1,
                 FechaActualizacion DATETIME NOT NULL DEFAULT GETDATE()
             );
-            IF NOT EXISTS (SELECT 1 FROM dbo.LegalConfigSmtp WHERE ConfigId = 1)
-                INSERT INTO dbo.LegalConfigSmtp (ConfigId, Host, Puerto, CorreoRemitente, NombreRemitente, ClaveApp, UsarSsl)
-                VALUES (1, 'smtp.gmail.com', 587, 'abgnumber7@gmail.com', N'Numeros-Asesoría Legal y Tributaria', 'jdxawdrxgqbrwhzu', 1);
+            IF COL_LENGTH('dbo.LegalConfigSmtp','ProveedorOAuth') IS NULL ALTER TABLE dbo.LegalConfigSmtp ADD ProveedorOAuth NVARCHAR(20) NULL;
+            IF COL_LENGTH('dbo.LegalConfigSmtp','AccessTokenCifrado') IS NULL ALTER TABLE dbo.LegalConfigSmtp ADD AccessTokenCifrado NVARCHAR(MAX) NULL;
+            IF COL_LENGTH('dbo.LegalConfigSmtp','RefreshTokenCifrado') IS NULL ALTER TABLE dbo.LegalConfigSmtp ADD RefreshTokenCifrado NVARCHAR(MAX) NULL;
+            IF COL_LENGTH('dbo.LegalConfigSmtp','ExpiraUtc') IS NULL ALTER TABLE dbo.LegalConfigSmtp ADD ExpiraUtc DATETIME NULL;
             IF OBJECT_ID('dbo.LegalCorreos', 'U') IS NULL
             BEGIN
                 CREATE TABLE dbo.LegalCorreos (
@@ -554,6 +555,9 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                     int puerto = 587;
                     bool usarSsl = true;
 
+                    if (oauthCta == null)
+                        oauthCta = ObtenerCuentaInstitucionalOAuth(con);
+
                     if (oauthCta != null && !string.IsNullOrWhiteSpace(oauthCta.Correo))
                     {
                         remCorreo = oauthCta.Correo;
@@ -651,13 +655,12 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                         }
                         else
                         {
-                            bool esPersonalDev = remCorreo.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase)
-                                || remCorreo.EndsWith("@hotmail.com", StringComparison.OrdinalIgnoreCase)
-                                || remCorreo.EndsWith("@outlook.com", StringComparison.OrdinalIgnoreCase)
-                                || remCorreo.EndsWith("@yahoo.com", StringComparison.OrdinalIgnoreCase);
+                            if (string.Equals(remCorreo.Trim(), "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase))
+                                throw new InvalidOperationException("El correo de prueba no está permitido. Autoriza el correo institucional o personal por OAuth.");
+
                             bool esDev = context.Request.IsLocal || context.IsDebuggingEnabled;
-                            if (esPersonalDev && !esDev)
-                                throw new InvalidOperationException("El correo personal configurado solo puede utilizarse en DEV. Conecta tu cuenta en «Mis conexiones».");
+                            if (!esDev)
+                                throw new InvalidOperationException("En producción el envío requiere correo autorizado por OAuth (personal o institucional).");
 
                             using (var smtp = new SmtpClient(host, puerto))
                             {
@@ -749,9 +752,136 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
         public string AccessToken { get; set; }
         public string RefreshToken { get; set; }
         public DateTime ExpiraUtc { get; set; }
+        public bool EsInstitucional { get; set; }
     }
 
     private static readonly HttpClient HttpOAuth = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+
+    private static string ProtegerToken(string plain, string purpose)
+    {
+        if (string.IsNullOrEmpty(plain)) return "";
+        byte[] prot = System.Web.Security.MachineKey.Protect(Encoding.UTF8.GetBytes(plain), purpose);
+        return HttpServerUtility.UrlTokenEncode(prot);
+    }
+
+    private static string DesprotegerTokenPersonal(string val)
+    {
+        if (string.IsNullOrEmpty(val)) return "";
+        if (!val.StartsWith("ENC:", StringComparison.Ordinal)) return val;
+        try
+        {
+            byte[] prot = HttpServerUtility.UrlTokenDecode(val.Substring(4));
+            if (prot == null || prot.Length == 0) return "";
+            return Encoding.UTF8.GetString(System.Web.Security.MachineKey.Unprotect(prot, "Legal.Personal.OAuthToken"));
+        }
+        catch { return ""; }
+    }
+
+    private static string DesprotegerTokenInst(string val)
+    {
+        if (string.IsNullOrEmpty(val)) return "";
+        try
+        {
+            byte[] prot = HttpServerUtility.UrlTokenDecode(val);
+            if (prot == null || prot.Length == 0) return "";
+            return Encoding.UTF8.GetString(System.Web.Security.MachineKey.Unprotect(prot, "Legal.CorreoInst.OAuthToken"));
+        }
+        catch { return ""; }
+    }
+
+    private static string DesprotegerCredencialCorp(string cipher)
+    {
+        if (string.IsNullOrEmpty(cipher) || !cipher.StartsWith("CORP_AES:", StringComparison.Ordinal)) return "";
+        try
+        {
+            byte[] buf = Convert.FromBase64String(cipher.Substring(9));
+            if (buf.Length < 49) return "";
+            string decHex = "", valHex = "";
+            try
+            {
+                var cfg = System.Web.Configuration.WebConfigurationManager.OpenWebConfiguration("~");
+                var mk = cfg.GetSection("system.web/machineKey") as System.Web.Configuration.MachineKeySection;
+                if (mk != null) { decHex = mk.DecryptionKey ?? ""; valHex = mk.ValidationKey ?? ""; }
+            }
+            catch { }
+            byte[] aesKey, hmacKey;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                aesKey = sha.ComputeHash(Encoding.UTF8.GetBytes("Legal.CorpMail.AES|" + decHex));
+                hmacKey = sha.ComputeHash(Encoding.UTF8.GetBytes("Legal.CorpMail.HMAC|" + valHex));
+            }
+            int dataLen = buf.Length - 32;
+            byte[] combined = new byte[dataLen];
+            Buffer.BlockCopy(buf, 0, combined, 0, dataLen);
+            byte[] tag;
+            using (var hmac = new System.Security.Cryptography.HMACSHA256(hmacKey))
+                tag = hmac.ComputeHash(combined);
+            int diff = 0;
+            for (int i = 0; i < 32; i++) diff |= (tag[i] ^ buf[dataLen + i]);
+            if (diff != 0) return "";
+            using (var aes = System.Security.Cryptography.Aes.Create())
+            {
+                aes.Key = aesKey;
+                byte[] iv = new byte[16];
+                Buffer.BlockCopy(combined, 0, iv, 0, 16);
+                aes.IV = iv;
+                using (var dec = aes.CreateDecryptor())
+                    return Encoding.UTF8.GetString(dec.TransformFinalBlock(combined, 16, combined.Length - 16));
+            }
+        }
+        catch { return ""; }
+    }
+
+    private static CuentaOAuthInfo ObtenerCuentaInstitucionalOAuth(SqlConnection con)
+    {
+        try
+        {
+            if (new SqlCommand("SELECT OBJECT_ID('dbo.LegalConfigSmtp','U')", con).ExecuteScalar() == DBNull.Value)
+                return null;
+            using (var cmd = new SqlCommand(@"
+                IF COL_LENGTH('dbo.LegalConfigSmtp','ClaveCifradaCorp') IS NULL ALTER TABLE dbo.LegalConfigSmtp ADD ClaveCifradaCorp NVARCHAR(MAX) NULL;
+                SELECT TOP 1 ISNULL(ProveedorOAuth,''), ISNULL(CorreoRemitente,''), ISNULL(NombreRemitente,''),
+                       ISNULL(AccessTokenCifrado,''), ISNULL(RefreshTokenCifrado,''), ISNULL(ExpiraUtc,'2000-01-01'),
+                       ISNULL(ClaveCifradaCorp,'')
+                FROM dbo.LegalConfigSmtp
+                WHERE ConfigId = 1 AND ISNULL(ProveedorOAuth,'') <> ''", con))
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) return null;
+                string prov = r.GetString(0).Trim().ToUpperInvariant();
+                if (prov == "CORPORATIVO_IMAP")
+                {
+                    string claveCorp = DesprotegerCredencialCorp(r.GetString(6).Trim());
+                    if (string.IsNullOrEmpty(claveCorp)) return null;
+                    return new CuentaOAuthInfo
+                    {
+                        UsuarioLogin = "INSTITUCIONAL",
+                        Proveedor = "CORPORATIVO_IMAP",
+                        Correo = r.GetString(1).Trim(),
+                        Nombre = r.GetString(2).Trim(),
+                        AccessToken = claveCorp,
+                        RefreshToken = "",
+                        ExpiraUtc = DateTime.MaxValue,
+                        EsInstitucional = true
+                    };
+                }
+                string acc = DesprotegerTokenInst(r.GetString(3));
+                if (string.IsNullOrEmpty(acc)) return null;
+                return new CuentaOAuthInfo
+                {
+                    UsuarioLogin = "INSTITUCIONAL",
+                    Proveedor = prov,
+                    Correo = r.GetString(1).Trim(),
+                    Nombre = r.GetString(2).Trim(),
+                    AccessToken = acc,
+                    RefreshToken = DesprotegerTokenInst(r.GetString(4)),
+                    ExpiraUtc = r.GetDateTime(5),
+                    EsInstitucional = true
+                };
+            }
+        }
+        catch { return null; }
+    }
 
     private static CuentaOAuthInfo ObtenerCuentaOAuthActiva(SqlConnection con, string usuario)
     {
@@ -771,15 +901,20 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                 using (var r = cmd.ExecuteReader())
                 {
                     if (!r.Read()) return null;
+                    string prov = r.GetString(1).Trim().ToUpperInvariant();
+                    string rawAcc = r.GetString(4);
+                    string acc = prov == "CORPORATIVO_IMAP" ? DesprotegerCredencialCorp(rawAcc) : DesprotegerTokenPersonal(rawAcc);
+                    if (string.IsNullOrEmpty(acc)) return null;
                     return new CuentaOAuthInfo
                     {
                         UsuarioLogin = r.GetString(0),
-                        Proveedor = r.GetString(1).ToUpperInvariant(),
+                        Proveedor = prov,
                         Correo = r.GetString(2),
                         Nombre = r.GetString(3),
-                        AccessToken = r.GetString(4),
-                        RefreshToken = r.GetString(5),
-                        ExpiraUtc = r.GetDateTime(6)
+                        AccessToken = acc,
+                        RefreshToken = prov == "CORPORATIVO_IMAP" ? "" : DesprotegerTokenPersonal(r.GetString(5)),
+                        ExpiraUtc = r.GetDateTime(6),
+                        EsInstitucional = false
                     };
                 }
             }
@@ -789,6 +924,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
 
     private static string AsegurarTokenOAuth(SqlConnection con, CuentaOAuthInfo cta, JavaScriptSerializer js)
     {
+        if (cta.Proveedor == "CORPORATIVO_IMAP") return cta.AccessToken;
         if (cta.ExpiraUtc > DateTime.UtcNow.AddMinutes(2)) return cta.AccessToken;
         if (string.IsNullOrWhiteSpace(cta.RefreshToken)) return cta.AccessToken;
 
@@ -824,13 +960,25 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
         cta.AccessToken = Convert.ToString(tok["access_token"]);
         int exp = tok.ContainsKey("expires_in") ? Convert.ToInt32(tok["expires_in"]) : 3600;
         cta.ExpiraUtc = DateTime.UtcNow.AddSeconds(Math.Max(60, exp));
-        using (var cmd = new SqlCommand("UPDATE dbo.LegalCuentasOAuth SET AccessToken = @A, ExpiraUtc = @E WHERE UsuarioLogin = @U AND Proveedor = @P", con))
+        if (cta.EsInstitucional)
         {
-            cmd.Parameters.AddWithValue("@A", cta.AccessToken);
-            cmd.Parameters.AddWithValue("@E", cta.ExpiraUtc);
-            cmd.Parameters.AddWithValue("@U", cta.UsuarioLogin);
-            cmd.Parameters.AddWithValue("@P", cta.Proveedor);
-            cmd.ExecuteNonQuery();
+            using (var cmd = new SqlCommand("UPDATE dbo.LegalConfigSmtp SET AccessTokenCifrado = @A, ExpiraUtc = @E WHERE ConfigId = 1", con))
+            {
+                cmd.Parameters.AddWithValue("@A", ProtegerToken(cta.AccessToken, "Legal.CorreoInst.OAuthToken"));
+                cmd.Parameters.AddWithValue("@E", cta.ExpiraUtc);
+                cmd.ExecuteNonQuery();
+            }
+        }
+        else
+        {
+            using (var cmd = new SqlCommand("UPDATE dbo.LegalCuentasOAuth SET AccessToken = @A, ExpiraUtc = @E WHERE UsuarioLogin = @U AND Proveedor = @P", con))
+            {
+                cmd.Parameters.AddWithValue("@A", "ENC:" + ProtegerToken(cta.AccessToken, "Legal.Personal.OAuthToken"));
+                cmd.Parameters.AddWithValue("@E", cta.ExpiraUtc);
+                cmd.Parameters.AddWithValue("@U", cta.UsuarioLogin);
+                cmd.Parameters.AddWithValue("@P", cta.Proveedor);
+                cmd.ExecuteNonQuery();
+            }
         }
         return cta.AccessToken;
     }
@@ -840,7 +988,24 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         string token = AsegurarTokenOAuth(con, cta, js);
 
-        if (cta.Proveedor == "GOOGLE")
+        if (cta.Proveedor == "CORPORATIVO_IMAP")
+        {
+            string smtpHost = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+            int smtpPort = 465;
+            int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out smtpPort);
+            var mime = MimeMessage.CreateFromMailMessage(mail);
+            using (var smtp = new MailKit.Net.Smtp.SmtpClient())
+            {
+                smtp.Timeout = 20000;
+                smtp.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
+                var secOpt = (smtpPort == 587) ? MailKit.Security.SecureSocketOptions.StartTls : MailKit.Security.SecureSocketOptions.SslOnConnect;
+                smtp.Connect(smtpHost, smtpPort > 0 ? smtpPort : 465, secOpt);
+                smtp.Authenticate(cta.Correo, token);
+                smtp.Send(mime);
+                smtp.Disconnect(true);
+            }
+        }
+        else if (cta.Proveedor == "GOOGLE")
         {
             var mime = MimeMessage.CreateFromMailMessage(mail);
             byte[] rawBytes;
@@ -918,7 +1083,57 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
         }
 
         int nuevos = 0;
-        if (cta.Proveedor == "GOOGLE")
+        if (cta.Proveedor == "CORPORATIVO_IMAP")
+        {
+            string imapHost = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+            int imapPort = 993;
+            int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out imapPort);
+            using (var imap = new MailKit.Net.Imap.ImapClient())
+            {
+                imap.Timeout = 20000;
+                imap.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
+                var secOpt = (imapPort == 143) ? MailKit.Security.SecureSocketOptions.StartTls : MailKit.Security.SecureSocketOptions.SslOnConnect;
+                imap.Connect(imapHost, imapPort > 0 ? imapPort : 993, secOpt);
+                imap.Authenticate(cta.Correo, token);
+                var inbox = imap.Inbox;
+                inbox.Open(MailKit.FolderAccess.ReadOnly);
+                var uids = inbox.Search(MailKit.Search.SearchQuery.SubjectContains(codigoExp));
+                int start = Math.Max(0, uids.Count - 10);
+                for (int i = uids.Count - 1; i >= start; i--)
+                {
+                    var mime = inbox.GetMessage(uids[i]);
+                    string msgId = !string.IsNullOrEmpty(mime.MessageId) ? mime.MessageId : uids[i].Id.ToString();
+                    string uidKey = "IMAP-" + msgId;
+                    if (existentes.Contains(uidKey)) continue;
+                    string deAddr = mime.From != null ? mime.From.ToString() : "";
+                    if (deAddr.IndexOf(cta.Correo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                    string cuerpoTxt = !string.IsNullOrWhiteSpace(mime.TextBody) ? mime.TextBody : "(Mensaje recibido)";
+                    string asuTxt = mime.Subject ?? "(Sin asunto)";
+                    DateTime fEnv = mime.Date != DateTimeOffset.MinValue ? mime.Date.UtcDateTime.AddHours(-5) : DateTime.UtcNow.AddHours(-5);
+
+                    using (var cmdIns = new SqlCommand(@"
+                        INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
+                        OUTPUT INSERTED.CorreoId
+                        VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, '[]', 1, @Fec, @Uid)", con))
+                    {
+                        cmdIns.Parameters.AddWithValue("@E", expedienteId);
+                        cmdIns.Parameters.AddWithValue("@De", deAddr);
+                        cmdIns.Parameters.AddWithValue("@Para", cta.Correo);
+                        cmdIns.Parameters.AddWithValue("@Asu", asuTxt);
+                        cmdIns.Parameters.AddWithValue("@Cue", cuerpoTxt);
+                        cmdIns.Parameters.AddWithValue("@Fec", fEnv);
+                        cmdIns.Parameters.AddWithValue("@Uid", uidKey);
+                        int newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
+                        RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, asuTxt);
+                    }
+                    existentes.Add(uidKey);
+                    nuevos++;
+                }
+                imap.Disconnect(true);
+            }
+        }
+        else if (cta.Proveedor == "GOOGLE")
         {
             string listUrl = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&q=" + Uri.EscapeDataString("subject:" + codigoExp);
             string listJson;

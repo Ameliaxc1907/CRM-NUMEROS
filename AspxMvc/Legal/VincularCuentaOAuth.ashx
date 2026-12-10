@@ -39,7 +39,7 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
         {
             if (op == "iniciar" || op == "callback")
             {
-                EscribirHtmlPopup(context, false, "", "", "", "Tu sesión en Números One expiró. Inicia sesión nuevamente.");
+                EscribirHtmlPopup(context, false, "", "", "", "Tu sesión en Números - Asesoría Legal y Tributaria expiró. Inicia sesión nuevamente.");
                 return;
             }
             context.Response.ContentType = "application/json; charset=utf-8";
@@ -63,6 +63,8 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                     context.Response.ContentType = "application/json; charset=utf-8";
                     var ms = LeerEstadoCuenta(con, usuario, "MICROSOFT");
                     var gg = LeerEstadoCuenta(con, usuario, "GOOGLE");
+                    var cp = LeerEstadoCuenta(con, usuario, "CORPORATIVO_IMAP");
+                    string imapHost = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
                     context.Response.Write(js.Serialize(new
                     {
                         success = true,
@@ -82,6 +84,14 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                             nombre = gg.Nombre,
                             fecha = gg.Fecha,
                             appConfigurada = !string.IsNullOrEmpty(ggClientId) && !string.IsNullOrEmpty(ggClientSecret)
+                        },
+                        corporativo = new
+                        {
+                            conectado = cp.Conectado,
+                            correo = cp.Correo,
+                            nombre = cp.Nombre,
+                            fecha = cp.Fecha,
+                            appConfigurada = !string.IsNullOrEmpty(imapHost)
                         }
                     }));
                     return;
@@ -207,6 +217,49 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                     return;
                 }
 
+                if (op == "vincular_corp")
+                {
+                    context.Response.ContentType = "application/json; charset=utf-8";
+                    if (!string.Equals(context.Request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Response.StatusCode = 405;
+                        context.Response.Write(js.Serialize(new { success = false, error = "Método no permitido." }));
+                        return;
+                    }
+                    if (context.User != null && context.User.Identity != null && context.User.Identity.IsAuthenticated &&
+                        (context.User.IsInRole("SoloLectura") || context.User.IsInRole("ReadOnly")))
+                        throw new UnauthorizedAccessException("Tu rol no tiene permisos para vincular cuentas.");
+
+                    string correo = (context.Request.Form["correo"] ?? "").Trim();
+                    string clave = (context.Request.Form["clave"] ?? "");
+                    if (string.IsNullOrWhiteSpace(correo) || string.IsNullOrWhiteSpace(clave))
+                        throw new InvalidOperationException("Ingresa tu correo corporativo y contraseña.");
+
+                    ValidarCorreoCorporativo(correo);
+                    ProbarAutenticacionCorporativa(correo, clave);
+
+                    string enc = ProtegerCredencialCorp(clave);
+                    using (var cmd = new SqlCommand(@"
+                        IF EXISTS (SELECT 1 FROM dbo.LegalCuentasOAuth WHERE UsuarioLogin = @U AND Proveedor = 'CORPORATIVO_IMAP')
+                            UPDATE dbo.LegalCuentasOAuth
+                            SET CorreoVinculado = @C, NombreVinculado = @N, AccessToken = @A, RefreshToken = '',
+                                ExpiraUtc = '2099-12-31', FechaVinculacion = GETUTCDATE(), Activo = 1
+                            WHERE UsuarioLogin = @U AND Proveedor = 'CORPORATIVO_IMAP';
+                        ELSE
+                            INSERT INTO dbo.LegalCuentasOAuth (UsuarioLogin, Proveedor, CorreoVinculado, NombreVinculado, AccessToken, RefreshToken, ExpiraUtc, Activo)
+                            VALUES (@U, 'CORPORATIVO_IMAP', @C, @N, @A, '', '2099-12-31', 1);", con))
+                    {
+                        cmd.Parameters.AddWithValue("@U", usuario);
+                        cmd.Parameters.AddWithValue("@C", correo);
+                        cmd.Parameters.AddWithValue("@N", usuario);
+                        cmd.Parameters.AddWithValue("@A", enc);
+                        cmd.ExecuteNonQuery();
+                    }
+                    RegistrarAuditoria(con, context, usuario, "CORP_VINCULAR", "CORPORATIVO_IMAP · " + correo);
+                    context.Response.Write(js.Serialize(new { success = true, correo = correo }));
+                    return;
+                }
+
                 if (op == "desvincular")
                 {
                     context.Response.ContentType = "application/json; charset=utf-8";
@@ -217,7 +270,7 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                         return;
                     }
                     string prov = (context.Request["prov"] ?? "").Trim().ToUpperInvariant();
-                    if (prov != "MICROSOFT" && prov != "GOOGLE")
+                    if (prov != "MICROSOFT" && prov != "GOOGLE" && prov != "CORPORATIVO_IMAP")
                         throw new InvalidOperationException("Proveedor inválido.");
 
                     using (var cmd = new SqlCommand(@"
@@ -258,6 +311,8 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
         public string Fecha = "";
     }
 
+    private static volatile bool _tokensMigrados = false;
+
     private static void AsegurarTabla(SqlConnection con)
     {
         using (var cmd = new SqlCommand(@"
@@ -280,6 +335,53 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
         {
             cmd.ExecuteNonQuery();
         }
+        if (!_tokensMigrados)
+        {
+            MigrarTokensPlanosSiExisten(con);
+            _tokensMigrados = true;
+        }
+    }
+
+    private static void MigrarTokensPlanosSiExisten(SqlConnection con)
+    {
+        try
+        {
+            var pendientes = new List<Tuple<int, string, string>>();
+            using (var cmd = new SqlCommand(@"
+                SELECT CuentaId, ISNULL(AccessToken,''), ISNULL(RefreshToken,'')
+                FROM dbo.LegalCuentasOAuth
+                WHERE Proveedor <> 'CORPORATIVO_IMAP'
+                  AND ((ISNULL(AccessToken,'') <> '' AND AccessToken NOT LIKE 'ENC:%' AND AccessToken NOT LIKE 'CORP_AES:%')
+                    OR (ISNULL(RefreshToken,'') <> '' AND RefreshToken NOT LIKE 'ENC:%' AND RefreshToken NOT LIKE 'CORP_AES:%'))", con))
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                    pendientes.Add(Tuple.Create(r.GetInt32(0), r.GetString(1), r.GetString(2)));
+            }
+            foreach (var p in pendientes)
+            {
+                string encA = (!string.IsNullOrEmpty(p.Item2) && !p.Item2.StartsWith("ENC:", StringComparison.Ordinal))
+                    ? ProtegerTokenPersonal(p.Item2) : p.Item2;
+                string encR = (!string.IsNullOrEmpty(p.Item3) && !p.Item3.StartsWith("ENC:", StringComparison.Ordinal))
+                    ? ProtegerTokenPersonal(p.Item3) : p.Item3;
+                using (var upd = new SqlCommand("UPDATE dbo.LegalCuentasOAuth SET AccessToken = @A, RefreshToken = @R WHERE CuentaId = @Id", con))
+                {
+                    upd.Parameters.AddWithValue("@A", encA);
+                    upd.Parameters.AddWithValue("@R", encR);
+                    upd.Parameters.AddWithValue("@Id", p.Item1);
+                    upd.ExecuteNonQuery();
+                }
+            }
+            if (pendientes.Count > 0)
+            {
+                using (var aud = new SqlCommand("INSERT INTO dbo.LegalAuditoria (Usuario, Modulo, Accion, Entidad, RegistroId, Detalle, IpCliente) VALUES ('SISTEMA', 'LEGAL', 'MIGRAR_CIFRADO_TOKENS', 'LegalCuentasOAuth', @C, 'Tokens personales migrados a cifrado', '127.0.0.1')", con))
+                {
+                    aud.Parameters.AddWithValue("@C", pendientes.Count);
+                    aud.ExecuteNonQuery();
+                }
+            }
+        }
+        catch { }
     }
 
     private static void CargarCredencialesApp(SqlConnection con, out string msTenant, out string msClientId, out string msClientSecret, out string ggClientId, out string ggClientSecret)
@@ -428,9 +530,18 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
         }
     }
 
+    private static string ProtegerTokenPersonal(string plain)
+    {
+        if (string.IsNullOrEmpty(plain)) return "";
+        byte[] prot = System.Web.Security.MachineKey.Protect(Encoding.UTF8.GetBytes(plain), "Legal.Personal.OAuthToken");
+        return "ENC:" + HttpServerUtility.UrlTokenEncode(prot);
+    }
+
     private static void GuardarVinculacion(SqlConnection con, string usuario, string prov, string correo, string nombre, string accessToken, string refreshToken, int expiresIn)
     {
         DateTime expiraUtc = DateTime.UtcNow.AddSeconds(Math.Max(60, expiresIn));
+        string encAccess = ProtegerTokenPersonal(accessToken);
+        string encRefresh = ProtegerTokenPersonal(refreshToken);
         using (var cmd = new SqlCommand(@"
             IF EXISTS (SELECT 1 FROM dbo.LegalCuentasOAuth WHERE UsuarioLogin = @U AND Proveedor = @P)
             BEGIN
@@ -454,10 +565,89 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
             cmd.Parameters.AddWithValue("@P", prov);
             cmd.Parameters.AddWithValue("@C", correo ?? "");
             cmd.Parameters.AddWithValue("@N", nombre ?? "");
-            cmd.Parameters.AddWithValue("@A", accessToken ?? "");
-            cmd.Parameters.AddWithValue("@R", refreshToken ?? "");
+            cmd.Parameters.AddWithValue("@A", encAccess);
+            cmd.Parameters.AddWithValue("@R", encRefresh);
             cmd.Parameters.AddWithValue("@E", expiraUtc);
             cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void ValidarCorreoCorporativo(string correo)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(correo ?? "", @"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"))
+            throw new InvalidOperationException("Ingresa un correo corporativo válido.");
+        if (string.Equals(correo.Trim(), "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("No se permiten cuentas de prueba.");
+        string dom = (ConfigurationManager.AppSettings["CorreoCorp:DominioPermitido"] ?? "").Trim();
+        if (!string.IsNullOrEmpty(dom) && !correo.Trim().EndsWith("@" + dom, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Utiliza tu correo corporativo @" + dom + ".");
+    }
+
+    private static void ProbarAutenticacionCorporativa(string correo, string clave)
+    {
+        string imapHost = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+        int imapPort = 993;
+        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out imapPort);
+        string smtpHost = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? imapHost).Trim();
+        int smtpPort = 465;
+        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out smtpPort);
+        if (string.IsNullOrEmpty(imapHost) || string.IsNullOrEmpty(smtpHost))
+            throw new InvalidOperationException("El servidor de correo corporativo no está configurado en el servidor.");
+
+        using (var imap = new MailKit.Net.Imap.ImapClient())
+        {
+            imap.Timeout = 15000;
+            imap.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
+            imap.Connect(imapHost, imapPort > 0 ? imapPort : 993, MailKit.Security.SecureSocketOptions.SslOnConnect);
+            imap.Authenticate(correo, clave);
+            imap.Disconnect(true);
+        }
+        using (var smtp = new MailKit.Net.Smtp.SmtpClient())
+        {
+            smtp.Timeout = 15000;
+            smtp.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
+            var secOpt = (smtpPort == 587) ? MailKit.Security.SecureSocketOptions.StartTls : MailKit.Security.SecureSocketOptions.SslOnConnect;
+            smtp.Connect(smtpHost, smtpPort > 0 ? smtpPort : 465, secOpt);
+            smtp.Authenticate(correo, clave);
+            smtp.Disconnect(true);
+        }
+    }
+
+    private static string ProtegerCredencialCorp(string plain)
+    {
+        if (string.IsNullOrEmpty(plain)) return "";
+        string decHex = "", valHex = "";
+        try
+        {
+            var cfg = System.Web.Configuration.WebConfigurationManager.OpenWebConfiguration("~");
+            var mk = cfg.GetSection("system.web/machineKey") as System.Web.Configuration.MachineKeySection;
+            if (mk != null) { decHex = mk.DecryptionKey ?? ""; valHex = mk.ValidationKey ?? ""; }
+        }
+        catch { }
+        byte[] aesKey, hmacKey;
+        using (var sha = SHA256.Create())
+        {
+            aesKey = sha.ComputeHash(Encoding.UTF8.GetBytes("Legal.CorpMail.AES|" + decHex));
+            hmacKey = sha.ComputeHash(Encoding.UTF8.GetBytes("Legal.CorpMail.HMAC|" + valHex));
+        }
+        using (var aes = Aes.Create())
+        {
+            aes.Key = aesKey;
+            aes.GenerateIV();
+            byte[] plainBytes = Encoding.UTF8.GetBytes(plain);
+            byte[] cipherBytes;
+            using (var enc = aes.CreateEncryptor())
+                cipherBytes = enc.TransformFinalBlock(plainBytes, 0, plainBytes.Length);
+            byte[] combined = new byte[aes.IV.Length + cipherBytes.Length];
+            Buffer.BlockCopy(aes.IV, 0, combined, 0, aes.IV.Length);
+            Buffer.BlockCopy(cipherBytes, 0, combined, aes.IV.Length, cipherBytes.Length);
+            byte[] tag;
+            using (var hmac = new HMACSHA256(hmacKey))
+                tag = hmac.ComputeHash(combined);
+            byte[] finalBuf = new byte[combined.Length + tag.Length];
+            Buffer.BlockCopy(combined, 0, finalBuf, 0, combined.Length);
+            Buffer.BlockCopy(tag, 0, finalBuf, combined.Length, tag.Length);
+            return "CORP_AES:" + Convert.ToBase64String(finalBuf);
         }
     }
 

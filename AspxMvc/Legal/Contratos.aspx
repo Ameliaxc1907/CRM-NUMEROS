@@ -49,26 +49,26 @@
                     { "Portugal", "PT", "Código Civil Português", "Centro de Arbitragem Comercial (Lisboa)", "Portugués", "EUR (€)", "IVA 23% · Retenção na Fonte IRC", "Assinatura Digital Qualificada (eIDAS) / Apostila" },
                     { "Japón", "JP", "Minpō (Código Civil de Japón)", "JCAA (Japan Commercial Arbitration) / Tokio", "Japonés / Inglés", "JPY (¥) / USD", "Consumption Tax 10% · WHT 20.42%", "Hanko / Firma electrónica certificada + Apostilla" }
                 };
-                for (int i = 0; i < seedPaises.GetLength(0); i++)
+                int totalPaisesExistentes = Convert.ToInt32(new SqlCommand("SELECT COUNT(1) FROM dbo.LegalPaises", con).ExecuteScalar());
+                if (totalPaisesExistentes == 0)
                 {
-                    using (SqlCommand cmdP = new SqlCommand(@"
-                        IF EXISTS (SELECT 1 FROM dbo.LegalPaises WHERE Nombre = @N)
-                            UPDATE dbo.LegalPaises SET LeyAplicableDefault = ISNULL(NULLIF(LeyAplicableDefault,''), @L), JurisdiccionDefault = ISNULL(NULLIF(JurisdiccionDefault,''), @J),
-                            IdiomaDefault = ISNULL(NULLIF(IdiomaDefault,''), @I), MonedaDefault = ISNULL(NULLIF(MonedaDefault,''), @M),
-                            ImpuestosDefault = ISNULL(NULLIF(ImpuestosDefault,''), @Im), RequisitosFirmaDefault = ISNULL(NULLIF(RequisitosFirmaDefault,''), @R) WHERE Nombre = @N;
-                        ELSE
-                            INSERT INTO dbo.LegalPaises (Nombre, CodigoISO, EsLocal, LeyAplicableDefault, JurisdiccionDefault, IdiomaDefault, MonedaDefault, ImpuestosDefault, RequisitosFirmaDefault)
-                            VALUES (@N, @ISO, CASE WHEN @N = 'Ecuador' THEN 1 ELSE 0 END, @L, @J, @I, @M, @Im, @R);", con))
+                    for (int i = 0; i < seedPaises.GetLength(0); i++)
                     {
-                        cmdP.Parameters.AddWithValue("@N", seedPaises[i, 0]);
-                        cmdP.Parameters.AddWithValue("@ISO", seedPaises[i, 1]);
-                        cmdP.Parameters.AddWithValue("@L", seedPaises[i, 2]);
-                        cmdP.Parameters.AddWithValue("@J", seedPaises[i, 3]);
-                        cmdP.Parameters.AddWithValue("@I", seedPaises[i, 4]);
-                        cmdP.Parameters.AddWithValue("@M", seedPaises[i, 5]);
-                        cmdP.Parameters.AddWithValue("@Im", seedPaises[i, 6]);
-                        cmdP.Parameters.AddWithValue("@R", seedPaises[i, 7]);
-                        cmdP.ExecuteNonQuery();
+                        using (SqlCommand cmdP = new SqlCommand(@"
+                            IF NOT EXISTS (SELECT 1 FROM dbo.LegalPaises WHERE UPPER(Nombre) = UPPER(@N) OR UPPER(ISNULL(CodigoISO,'')) = UPPER(@ISO))
+                                INSERT INTO dbo.LegalPaises (Nombre, CodigoISO, EsLocal, LeyAplicableDefault, JurisdiccionDefault, IdiomaDefault, MonedaDefault, ImpuestosDefault, RequisitosFirmaDefault, Activo)
+                                VALUES (@N, @ISO, CASE WHEN @N = 'Ecuador' THEN 1 ELSE 0 END, @L, @J, @I, @M, @Im, @R, 1);", con))
+                        {
+                            cmdP.Parameters.AddWithValue("@N", seedPaises[i, 0]);
+                            cmdP.Parameters.AddWithValue("@ISO", seedPaises[i, 1]);
+                            cmdP.Parameters.AddWithValue("@L", seedPaises[i, 2]);
+                            cmdP.Parameters.AddWithValue("@J", seedPaises[i, 3]);
+                            cmdP.Parameters.AddWithValue("@I", seedPaises[i, 4]);
+                            cmdP.Parameters.AddWithValue("@M", seedPaises[i, 5]);
+                            cmdP.Parameters.AddWithValue("@Im", seedPaises[i, 6]);
+                            cmdP.Parameters.AddWithValue("@R", seedPaises[i, 7]);
+                            cmdP.ExecuteNonQuery();
+                        }
                     }
                 }
 
@@ -80,7 +80,7 @@
                 using (SqlDataReader r = cmd.ExecuteReader())
                     while (r.Read()) responsables.Add(Convert.ToString(r["Nombre"]));
 
-                using (SqlCommand cmd = new SqlCommand("SELECT Nombre, ISNULL(LeyAplicableDefault,'') AS Ley, ISNULL(JurisdiccionDefault,'') AS Jur, ISNULL(IdiomaDefault,'') AS Idi, ISNULL(MonedaDefault,'') AS Mon, ISNULL(ImpuestosDefault,'') AS Imp, ISNULL(RequisitosFirmaDefault,'') AS Req FROM dbo.LegalPaises ORDER BY Nombre", con))
+                using (SqlCommand cmd = new SqlCommand("SELECT Nombre, ISNULL(LeyAplicableDefault,'') AS Ley, ISNULL(JurisdiccionDefault,'') AS Jur, ISNULL(IdiomaDefault,'') AS Idi, ISNULL(MonedaDefault,'') AS Mon, ISNULL(ImpuestosDefault,'') AS Imp, ISNULL(RequisitosFirmaDefault,'') AS Req FROM dbo.LegalPaises WHERE ISNULL(Activo, 1) = 1 ORDER BY Nombre", con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
                     while (r.Read())

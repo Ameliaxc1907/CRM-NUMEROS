@@ -69,6 +69,30 @@
         .p-drw-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 11px; }
         .p-drw-foot { padding: 13px 20px; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; gap: 8px; }
         .p-lbl { display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+
+        .p-mod-bg { position: fixed; inset: 0; background: rgba(15,23,42,.55); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); z-index: 10050; display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+        .p-mod-bg.open { display: flex; }
+        .p-mod { width: 100%; max-width: 900px; max-height: 90vh; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(15,23,42,.26); display: flex; flex-direction: column; overflow: hidden; }
+        .p-mod-head { padding: 15px 20px; background: linear-gradient(135deg,#0B315B 0%,#1769C2 100%) !important; color: #FFFFFF !important; display: flex; justify-content: space-between; align-items: center; }
+        #modalAdminPaises .p-mod-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: #FFFFFF !important; background: transparent !important; text-shadow: none !important; }
+        .p-mod-body { padding: 18px 20px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+        .p-mod-form { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px; display: grid; grid-template-columns: 2.2fr 0.8fr 0.9fr auto; gap: 10px; align-items: end; }
+        @media (max-width: 720px) { .p-mod-form { grid-template-columns: 1fr; } }
+        .p-pred-wrap { position: relative; width: 100%; }
+        .p-pred-ghost { position: absolute; inset: 0; padding: 7px 11px; font-size: 12.5px; color: #94A3B8; pointer-events: none; white-space: nowrap; overflow: hidden; border: 1px solid transparent; box-sizing: border-box; }
+        .p-pred-wrap input.p-inp { position: relative; background: transparent !important; width: 100%; z-index: 2; }
+        .p-sug-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 10px; box-shadow: 0 12px 26px rgba(15,23,42,.16); max-height: 210px; overflow-y: auto; z-index: 40; display: none; }
+        .p-sug-list.open { display: block; }
+        .p-sug-item { padding: 8px 11px; font-size: 12.5px; color: #0F172A; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; border-bottom: 1px solid #F1F5F9; }
+        .p-sug-item:last-child { border-bottom: none; }
+        .p-sug-item:hover { background: #EFF6FF; color: #0A54A9; }
+        .p-sug-meta { font-size: 11px; font-weight: 700; color: #64748B; }
+        .p-act-btn { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; color: #0F315F; font-size: 11.5px; font-weight: 600; cursor: pointer; user-select: none; }
+        .p-act-btn:hover { border-color: #1769C2; color: #1769C2; background: #EFF6FF; }
+        .p-act-btn--warn { color: #B45309; border-color: #FDE68A; background: #FFFBEB; }
+        .p-act-btn--ok { color: #047857; border-color: #A7F3D0; background: #ECFDF5; }
+        .p-act-btn--del { color: #DC2626; border-color: #FECACA; background: #FEF2F2; }
+        .swal2-container { z-index: 20000 !important; }
     </style>
 </asp:Content>
 
@@ -76,10 +100,11 @@
     <div class="p-wrap">
         <div class="p-head">
             <div>
-                <h1>Seguimiento Internacional y Honorarios (Nipponflex)</h1>
+                <h1>Seguimiento Internacional y Honorarios</h1>
                 <p>Control por país (qué está haciendo, último avance, siguiente paso), alertas de inactividad, directorio de corresponsales y presupuestos externos</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <span role="button" tabindex="0" class="p-btn-sec" onclick="abrirModalAdminPaises()">Administrar países</span>
                 <span role="button" tabindex="0" class="p-btn-sec" onclick="abrirDrawerCorresponsal(0)">+ Nuevo Profesional</span>
                 <span role="button" tabindex="0" class="p-btn-sec" onclick="abrirDrawerHonorario(0)">+ Registrar Honorario</span>
                 <span role="button" tabindex="0" class="p-btn-hero" onclick="abrirDrawerSeguimiento(0)">+ Nuevo Seguimiento País</span>
@@ -228,6 +253,60 @@
             <div id="pDrwBody" class="p-drw-body"></div>
             <div id="pDrwFoot" class="p-drw-foot"></div>
         </aside>
+    </div>
+
+    <div id="modalAdminPaises" class="p-mod-bg" onclick="if(event.target===this)cerrarModalAdminPaises()">
+        <div class="p-mod">
+            <div class="p-mod-head">
+                <h3>Administrar países</h3>
+                <span role="button" tabindex="0" onclick="cerrarModalAdminPaises()" style="width:28px;height:28px;border-radius:9999px;background:rgba(255,255,255,.16);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;">&#10005;</span>
+            </div>
+            <div class="p-mod-body">
+                <input type="hidden" id="hdAdmPaisId" value="0" />
+                <div class="p-mod-form">
+                    <div>
+                        <label class="p-lbl" for="admPaisNombre">Nombre del país (Tab para autocompletar)</label>
+                        <div class="p-pred-wrap">
+                            <span id="admPaisGhost" class="p-pred-ghost"></span>
+                            <input type="text" id="admPaisNombre" class="p-inp" maxlength="80" placeholder="Ej. España, Uruguay, Panamá..." autocomplete="off" oninput="actualizarPredictorPais()" onkeydown="manejarTabPais(event)" onfocus="actualizarPredictorPais()" onblur="setTimeout(cerrarSugerenciasPais, 160)" />
+                            <div id="admPaisSugBox" class="p-sug-list"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="p-lbl" for="admPaisIso">Código ISO</label>
+                        <input type="text" id="admPaisIso" class="p-inp" maxlength="3" placeholder="EC" style="width:100%;text-transform:uppercase;" />
+                    </div>
+                    <div>
+                        <label class="p-lbl" for="admPaisMoneda">Moneda</label>
+                        <input type="text" id="admPaisMoneda" class="p-inp" maxlength="40" placeholder="USD" style="width:100%;text-transform:uppercase;" />
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                        <span id="btnGuardarAdmPais" role="button" tabindex="0" class="p-btn-hero" onclick="guardarPaisAdmin()">Agregar</span>
+                        <span id="btnCancelarEditPais" role="button" tabindex="0" class="p-btn-sec" style="display:none;" onclick="limpiarFormPaisAdmin()">Cancelar</span>
+                    </div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span style="font-size:12.5px;font-weight:700;color:#0F315F;">Catálogo centralizado de países (<span id="lblAdmPaisesCnt">0</span>)</span>
+                    <input type="search" id="txtBusAdmPais" class="p-inp" style="min-width:220px;" placeholder="Buscar por nombre, ISO o moneda..." oninput="renderTablaAdminPaises()" />
+                </div>
+
+                <div style="overflow:auto;max-height:360px;border:1px solid #E2E8F0;border-radius:12px;">
+                    <table class="p-table">
+                        <thead>
+                            <tr>
+                                <th>País</th>
+                                <th>ISO</th>
+                                <th>Moneda</th>
+                                <th>Estado</th>
+                                <th style="text-align:right;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbAdminPaises"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -460,7 +539,9 @@
         function cerrarPDrawer() { document.getElementById('pDrawerBg').classList.remove('open'); }
 
         function optsPais(sel) {
-            return (P_DATA.paises || []).map(function (p) { return '<option value="' + escP(p) + '"' + (p === sel ? ' selected' : '') + '>' + escP(p) + '</option>'; }).join('');
+            var lista = (P_DATA.paises || []).slice();
+            if (sel && lista.indexOf(sel) < 0) lista.unshift(sel);
+            return lista.map(function (p) { return '<option value="' + escP(p) + '"' + (p === sel ? ' selected' : '') + '>' + escP(p) + '</option>'; }).join('');
         }
         function optsExp(sel) {
             return '<option value="0">-- Opcional: vincular expediente --</option>' + (P_DATA.expedientes || []).map(function (e) {
@@ -698,6 +779,265 @@
         function eliminarHon(id) {
             Swal.fire({ icon: 'warning', title: '¿Eliminar registro de honorarios?', showCancelButton: true, confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar', confirmButtonColor: '#DC2626' })
                 .then(function (r) { if (r.isConfirmed) fetch('PaisOperacion.ashx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'eliminarhonorario', id: id }) }).then(function () { cargarDatosPaises(); }); });
+        }
+
+        var CATALOGO_PAISES_STD = [
+            { nombre: 'Ecuador', iso: 'EC', moneda: 'USD' },
+            { nombre: 'Colombia', iso: 'CO', moneda: 'COP' },
+            { nombre: 'Perú', iso: 'PE', moneda: 'PEN' },
+            { nombre: 'Argentina', iso: 'AR', moneda: 'ARS' },
+            { nombre: 'Chile', iso: 'CL', moneda: 'CLP' },
+            { nombre: 'Brasil', iso: 'BR', moneda: 'BRL' },
+            { nombre: 'México', iso: 'MX', moneda: 'MXN' },
+            { nombre: 'Costa Rica', iso: 'CR', moneda: 'CRC' },
+            { nombre: 'Paraguay', iso: 'PY', moneda: 'PYG' },
+            { nombre: 'Uruguay', iso: 'UY', moneda: 'UYU' },
+            { nombre: 'Bolivia', iso: 'BO', moneda: 'BOB' },
+            { nombre: 'Panamá', iso: 'PA', moneda: 'USD' },
+            { nombre: 'Guatemala', iso: 'GT', moneda: 'GTQ' },
+            { nombre: 'Honduras', iso: 'HN', moneda: 'HNL' },
+            { nombre: 'El Salvador', iso: 'SV', moneda: 'USD' },
+            { nombre: 'Nicaragua', iso: 'NI', moneda: 'NIO' },
+            { nombre: 'República Dominicana', iso: 'DO', moneda: 'DOP' },
+            { nombre: 'Venezuela', iso: 'VE', moneda: 'VES' },
+            { nombre: 'Estados Unidos', iso: 'US', moneda: 'USD' },
+            { nombre: 'Canadá', iso: 'CA', moneda: 'CAD' },
+            { nombre: 'España', iso: 'ES', moneda: 'EUR' },
+            { nombre: 'Portugal', iso: 'PT', moneda: 'EUR' },
+            { nombre: 'Francia', iso: 'FR', moneda: 'EUR' },
+            { nombre: 'Alemania', iso: 'DE', moneda: 'EUR' },
+            { nombre: 'Italia', iso: 'IT', moneda: 'EUR' },
+            { nombre: 'Reino Unido', iso: 'GB', moneda: 'GBP' },
+            { nombre: 'Suiza', iso: 'CH', moneda: 'CHF' },
+            { nombre: 'Países Bajos', iso: 'NL', moneda: 'EUR' },
+            { nombre: 'Japón', iso: 'JP', moneda: 'JPY' },
+            { nombre: 'China', iso: 'CN', moneda: 'CNY' }
+        ];
+        var ADM_PAISES = [];
+        var admPaisSugerencia = null;
+
+        function normTxtPais(s) {
+            return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        }
+
+        function actualizarPredictorPais() {
+            var inp = document.getElementById('admPaisNombre');
+            var ghost = document.getElementById('admPaisGhost');
+            var box = document.getElementById('admPaisSugBox');
+            if (!inp || !ghost) return;
+            var val = inp.value || '';
+            var nv = normTxtPais(val);
+            admPaisSugerencia = null;
+            if (!nv) {
+                ghost.textContent = '';
+                if (box) { box.innerHTML = ''; box.classList.remove('open'); }
+                return;
+            }
+            var matches = [];
+            for (var i = 0; i < CATALOGO_PAISES_STD.length; i++) {
+                var item = CATALOGO_PAISES_STD[i];
+                var nm = normTxtPais(item.nombre);
+                if (nm.indexOf(nv) === 0 && !admPaisSugerencia && item.nombre.length > val.length) {
+                    admPaisSugerencia = item;
+                }
+                if (nm.indexOf(nv) >= 0 || normTxtPais(item.iso).indexOf(nv) === 0) {
+                    matches.push({ idx: i, item: item });
+                }
+            }
+            ghost.textContent = admPaisSugerencia ? (val + admPaisSugerencia.nombre.substring(val.length)) : '';
+            if (box) {
+                if (matches.length) {
+                    box.innerHTML = matches.slice(0, 8).map(function (m) {
+                        return '<div class="p-sug-item" onmousedown="seleccionarSugerenciaPais(' + m.idx + ')">' +
+                            '<strong>' + escP(m.item.nombre) + '</strong>' +
+                            '<span class="p-sug-meta">' + escP(m.item.iso) + ' · ' + escP(m.item.moneda) + '</span></div>';
+                    }).join('');
+                    box.classList.add('open');
+                } else {
+                    box.innerHTML = '';
+                    box.classList.remove('open');
+                }
+            }
+        }
+
+        function seleccionarSugerenciaPais(idx) {
+            var item = CATALOGO_PAISES_STD[idx];
+            if (!item) return;
+            document.getElementById('admPaisNombre').value = item.nombre;
+            document.getElementById('admPaisGhost').textContent = '';
+            document.getElementById('admPaisIso').value = item.iso;
+            document.getElementById('admPaisMoneda').value = item.moneda;
+            admPaisSugerencia = null;
+            cerrarSugerenciasPais();
+        }
+
+        function cerrarSugerenciasPais() {
+            var box = document.getElementById('admPaisSugBox');
+            if (box) box.classList.remove('open');
+            autocompletarCatalogoPais();
+        }
+
+        function manejarTabPais(e) {
+            if (e.key === 'Tab' && admPaisSugerencia) {
+                e.preventDefault();
+                document.getElementById('admPaisNombre').value = admPaisSugerencia.nombre;
+                document.getElementById('admPaisGhost').textContent = '';
+                document.getElementById('admPaisIso').value = admPaisSugerencia.iso;
+                document.getElementById('admPaisMoneda').value = admPaisSugerencia.moneda;
+                admPaisSugerencia = null;
+                var box = document.getElementById('admPaisSugBox');
+                if (box) box.classList.remove('open');
+            }
+        }
+
+        function autocompletarCatalogoPais() {
+            var val = normTxtPais(document.getElementById('admPaisNombre').value);
+            if (!val) return;
+            for (var i = 0; i < CATALOGO_PAISES_STD.length; i++) {
+                if (normTxtPais(CATALOGO_PAISES_STD[i].nombre) === val) {
+                    if (!document.getElementById('admPaisIso').value.trim()) document.getElementById('admPaisIso').value = CATALOGO_PAISES_STD[i].iso;
+                    if (!document.getElementById('admPaisMoneda').value.trim()) document.getElementById('admPaisMoneda').value = CATALOGO_PAISES_STD[i].moneda;
+                    break;
+                }
+            }
+        }
+
+        function abrirModalAdminPaises() {
+            limpiarFormPaisAdmin();
+            document.getElementById('modalAdminPaises').classList.add('open');
+            cargarCatalogoPaisesAdmin();
+        }
+        function cerrarModalAdminPaises() {
+            document.getElementById('modalAdminPaises').classList.remove('open');
+        }
+        function limpiarFormPaisAdmin() {
+            document.getElementById('hdAdmPaisId').value = '0';
+            document.getElementById('admPaisNombre').value = '';
+            document.getElementById('admPaisGhost').textContent = '';
+            document.getElementById('admPaisIso').value = '';
+            document.getElementById('admPaisMoneda').value = '';
+            document.getElementById('btnGuardarAdmPais').textContent = 'Agregar';
+            document.getElementById('btnCancelarEditPais').style.display = 'none';
+            admPaisSugerencia = null;
+        }
+        function cargarCatalogoPaisesAdmin() {
+            fetch('PaisOperacion.ashx?accion=listar_paises&_=' + Date.now(), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) return;
+                    ADM_PAISES = res.paises || [];
+                    renderTablaAdminPaises();
+                });
+        }
+        function renderTablaAdminPaises() {
+            var tb = document.getElementById('tbAdminPaises');
+            var q = normTxtPais(document.getElementById('txtBusAdmPais').value);
+            var rows = ADM_PAISES.filter(function (p) {
+                return !q || normTxtPais(p.nombre + ' ' + p.iso + ' ' + p.moneda).indexOf(q) >= 0;
+            });
+            document.getElementById('lblAdmPaisesCnt').textContent = rows.length;
+            if (!rows.length) {
+                tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748B;padding:18px;">Sin países registrados.</td></tr>';
+                return;
+            }
+            tb.innerHTML = rows.map(function (p) {
+                var estPill = p.activo
+                    ? '<span class="p-pill p-pill--green">Activo</span>'
+                    : '<span class="p-pill p-pill--amber">Inactivo</span>';
+                var btnToggle = p.activo
+                    ? '<span role="button" tabindex="0" class="p-act-btn p-act-btn--warn" onclick="togglePaisAdmin(' + p.id + ')">Desactivar</span>'
+                    : '<span role="button" tabindex="0" class="p-act-btn p-act-btn--ok" onclick="togglePaisAdmin(' + p.id + ')">Activar</span>';
+                var btnDel = p.enUso === 0
+                    ? ' <span role="button" tabindex="0" class="p-act-btn p-act-btn--del" onclick="eliminarPaisAdmin(' + p.id + ', \'' + escP(p.nombre).replace(/'/g, "\\'") + '\')">Eliminar</span>'
+                    : '';
+                return '<tr>' +
+                    '<td><strong>' + escP(p.nombre) + '</strong>' + (p.enUso > 0 ? ' <span style="font-size:11px;color:#64748B;">(' + p.enUso + ' reg.)</span>' : '') + '</td>' +
+                    '<td>' + escP(p.iso || '-') + '</td>' +
+                    '<td>' + escP(p.moneda || '-') + '</td>' +
+                    '<td>' + estPill + '</td>' +
+                    '<td style="text-align:right;white-space:nowrap;">' +
+                        '<span role="button" tabindex="0" class="p-act-btn" onclick="editarPaisAdmin(' + p.id + ')">Editar</span> ' +
+                        btnToggle + btnDel +
+                    '</td></tr>';
+            }).join('');
+        }
+        function editarPaisAdmin(id) {
+            var p = ADM_PAISES.find(function (x) { return x.id === id; });
+            if (!p) return;
+            document.getElementById('hdAdmPaisId').value = p.id;
+            document.getElementById('admPaisNombre').value = p.nombre || '';
+            document.getElementById('admPaisGhost').textContent = '';
+            document.getElementById('admPaisIso').value = p.iso || '';
+            document.getElementById('admPaisMoneda').value = p.moneda || '';
+            document.getElementById('btnGuardarAdmPais').textContent = 'Guardar';
+            document.getElementById('btnCancelarEditPais').style.display = 'inline-flex';
+        }
+        function guardarPaisAdmin() {
+            var id = parseInt(document.getElementById('hdAdmPaisId').value || '0', 10) || 0;
+            var nombre = (document.getElementById('admPaisNombre').value || '').trim();
+            var iso = (document.getElementById('admPaisIso').value || '').trim().toUpperCase();
+            var moneda = (document.getElementById('admPaisMoneda').value || '').trim().toUpperCase();
+            if (!nombre || !iso || !moneda) {
+                Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Completa nombre, código ISO y moneda predeterminada.' });
+                return;
+            }
+            var existente = ADM_PAISES.find(function (x) { return x.id === id; });
+            fetch('PaisOperacion.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ accion: 'guardarpais', id: id, nombre: nombre, iso: iso, moneda: moneda, activo: existente ? existente.activo : true })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) {
+                    limpiarFormPaisAdmin();
+                    cargarCatalogoPaisesAdmin();
+                    cargarDatosPaises();
+                    Swal.fire({ icon: 'success', title: id > 0 ? 'País actualizado' : 'País agregado', timer: 1300, showConfirmButton: false });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: (res && res.error) || 'Verifica los datos ingresados.' });
+                }
+            });
+        }
+        function togglePaisAdmin(id) {
+            fetch('PaisOperacion.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ accion: 'togglepais', id: id })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) {
+                    cargarCatalogoPaisesAdmin();
+                    cargarDatosPaises();
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'No se pudo actualizar el estado.' });
+                }
+            });
+        }
+        function eliminarPaisAdmin(id, nombre) {
+            Swal.fire({
+                icon: 'warning',
+                title: '¿Eliminar país?',
+                text: 'Se eliminará "' + nombre + '" porque no tiene registros asociados.',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#DC2626'
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+                fetch('PaisOperacion.ashx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ accion: 'eliminarpais', id: id })
+                }).then(function (resp) { return resp.json(); }).then(function (res) {
+                    if (res && res.success) {
+                        cargarCatalogoPaisesAdmin();
+                        cargarDatosPaises();
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'No permitido', text: (res && res.error) || 'No se pudo eliminar.' });
+                    }
+                });
+            });
         }
 
         cargarDatosPaises();

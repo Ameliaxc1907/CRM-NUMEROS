@@ -123,7 +123,13 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                     FechaRegistro       DATETIME NOT NULL DEFAULT DATEADD(hour, -5, GETUTCDATE())
                 );
                 CREATE INDEX IX_LegalHonorarios_Pais ON dbo.LegalHonorarios (Pais);
-            END", con))
+            END
+            IF COL_LENGTH('dbo.LegalPaises','CodigoISO') IS NULL
+                ALTER TABLE dbo.LegalPaises ADD CodigoISO NVARCHAR(10) NULL;
+            IF COL_LENGTH('dbo.LegalPaises','MonedaDefault') IS NULL
+                ALTER TABLE dbo.LegalPaises ADD MonedaDefault NVARCHAR(40) NULL;
+            IF COL_LENGTH('dbo.LegalPaises','Activo') IS NULL
+                ALTER TABLE dbo.LegalPaises ADD Activo BIT NOT NULL DEFAULT 1;", con))
         {
             cmd.ExecuteNonQuery();
         }
@@ -194,11 +200,47 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                 string usr = UsuarioActual(context);
 
                 string qAcc = (context.Request.QueryString["accion"] ?? "").Trim().ToLowerInvariant();
+                if (qAcc == "listar_paises")
+                {
+                    var listaPaises = new List<object>();
+                    using (SqlCommand cmdLp = new SqlCommand(@"
+                        SELECT p.PaisId, p.Nombre, ISNULL(p.CodigoISO,'') AS CodigoISO, ISNULL(p.MonedaDefault,'') AS MonedaDefault,
+                               ISNULL(p.EsLocal, 0) AS EsLocal, ISNULL(p.Activo, 1) AS Activo,
+                               (SELECT COUNT(1) FROM dbo.LegalExpedientes e WHERE e.PaisId = p.PaisId) +
+                               (SELECT COUNT(1) FROM dbo.LegalClientes c WHERE c.PaisId = p.PaisId) +
+                               (SELECT COUNT(1) FROM dbo.LegalSolicitudes s WHERE s.PaisId = p.PaisId) +
+                               (SELECT COUNT(1) FROM dbo.LegalSeguimientoPais sp WHERE UPPER(sp.Pais) = UPPER(p.Nombre)) +
+                               (SELECT COUNT(1) FROM dbo.LegalHonorarios h WHERE UPPER(h.Pais) = UPPER(p.Nombre)) +
+                               (SELECT COUNT(1) FROM dbo.LegalCorresponsalesPais cp WHERE UPPER(cp.Pais) = UPPER(p.Nombre)) +
+                               (SELECT COUNT(1) FROM dbo.LegalContratos ct WHERE UPPER(ISNULL(ct.Pais,'')) = UPPER(p.Nombre)) +
+                               (SELECT COUNT(1) FROM dbo.LegalSociedades so WHERE UPPER(ISNULL(so.Pais,'')) = UPPER(p.Nombre)) AS EnUso
+                        FROM dbo.LegalPaises p
+                        ORDER BY ISNULL(p.Activo, 1) DESC, CASE WHEN UPPER(p.Nombre)='ECUADOR' THEN 0 ELSE 1 END, p.Nombre", con))
+                    using (SqlDataReader rlp = cmdLp.ExecuteReader())
+                    {
+                        while (rlp.Read())
+                        {
+                            listaPaises.Add(new
+                            {
+                                id = Convert.ToInt32(rlp["PaisId"]),
+                                nombre = Convert.ToString(rlp["Nombre"]),
+                                iso = Convert.ToString(rlp["CodigoISO"]),
+                                moneda = Convert.ToString(rlp["MonedaDefault"]),
+                                esLocal = Convert.ToBoolean(rlp["EsLocal"]),
+                                activo = Convert.ToBoolean(rlp["Activo"]),
+                                enUso = Convert.ToInt32(rlp["EnUso"])
+                            });
+                        }
+                    }
+                    context.Response.Write(js.Serialize(new { success = true, paises = listaPaises }));
+                    return;
+                }
+
                 if (qAcc == "listar")
                 {
                     var paises = new List<string>();
                     var paisesMonedas = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    using (SqlCommand cmdP = new SqlCommand("SELECT Nombre, ISNULL(MonedaDefault,'') AS MonedaDefault FROM dbo.LegalPaises ORDER BY Nombre", con))
+                    using (SqlCommand cmdP = new SqlCommand("SELECT Nombre, ISNULL(MonedaDefault,'') AS MonedaDefault FROM dbo.LegalPaises WHERE ISNULL(Activo, 1) = 1 ORDER BY Nombre", con))
                     using (SqlDataReader rp = cmdP.ExecuteReader())
                     {
                         while (rp.Read())
@@ -785,6 +827,178 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                         cmd.Parameters.AddWithValue("@Id", id);
                         cmd.ExecuteNonQuery();
                     }
+                    context.Response.Write(js.Serialize(new { success = true }));
+                    return;
+                }
+
+                if (accion == "guardarpais")
+                {
+                    int id = IntVal(data, "id");
+                    string nombre = Str(data, "nombre");
+                    string iso = Str(data, "iso").ToUpperInvariant();
+                    string moneda = Str(data, "moneda").ToUpperInvariant();
+                    bool activo = true;
+                    if (data != null && data.ContainsKey("activo") && data["activo"] != null)
+                    {
+                        bool b;
+                        if (bool.TryParse(Convert.ToString(data["activo"]), out b)) activo = b;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(nombre) || nombre.Length > 80)
+                        throw new InvalidOperationException("Ingresa un nombre de país válido (máximo 80 caracteres).");
+                    if (string.IsNullOrWhiteSpace(iso) || !System.Text.RegularExpressions.Regex.IsMatch(iso, @"^[A-Z]{2,3}$"))
+                        throw new InvalidOperationException("Ingresa un código ISO válido de 2 o 3 letras (ej. EC, CO, ES).");
+                    if (string.IsNullOrWhiteSpace(moneda) || moneda.Length > 40)
+                        throw new InvalidOperationException("Ingresa la moneda predeterminada (ej. USD, EUR, COP).");
+
+                    using (SqlCommand cmdDup = new SqlCommand(@"
+                        SELECT COUNT(1)
+                        FROM dbo.LegalPaises
+                        WHERE PaisId <> @Id
+                          AND (UPPER(LTRIM(RTRIM(Nombre))) = UPPER(@N)
+                               OR (NULLIF(LTRIM(RTRIM(ISNULL(CodigoISO,''))), '') IS NOT NULL AND UPPER(LTRIM(RTRIM(CodigoISO))) = UPPER(@ISO)))", con))
+                    {
+                        cmdDup.Parameters.AddWithValue("@Id", id);
+                        cmdDup.Parameters.AddWithValue("@N", nombre);
+                        cmdDup.Parameters.AddWithValue("@ISO", iso);
+                        if (Convert.ToInt32(cmdDup.ExecuteScalar()) > 0)
+                            throw new InvalidOperationException("Ya existe un país registrado con ese nombre o código ISO.");
+                    }
+
+                    using (SqlTransaction tx = con.BeginTransaction())
+                    {
+                        try
+                        {
+                            if (id > 0)
+                            {
+                                string nombreAnterior = "";
+                                using (SqlCommand cmdOld = new SqlCommand("SELECT Nombre FROM dbo.LegalPaises WHERE PaisId = @Id", con, tx))
+                                {
+                                    cmdOld.Parameters.AddWithValue("@Id", id);
+                                    object o = cmdOld.ExecuteScalar();
+                                    if (o == null || o == DBNull.Value)
+                                        throw new InvalidOperationException("El país indicado no existe.");
+                                    nombreAnterior = Convert.ToString(o).Trim();
+                                }
+
+                                using (SqlCommand cmdUpd = new SqlCommand(@"
+                                    UPDATE dbo.LegalPaises
+                                    SET Nombre = @N, CodigoISO = @ISO, MonedaDefault = @M, Activo = @A
+                                    WHERE PaisId = @Id", con, tx))
+                                {
+                                    cmdUpd.Parameters.AddWithValue("@N", nombre);
+                                    cmdUpd.Parameters.AddWithValue("@ISO", iso);
+                                    cmdUpd.Parameters.AddWithValue("@M", moneda);
+                                    cmdUpd.Parameters.AddWithValue("@A", activo ? 1 : 0);
+                                    cmdUpd.Parameters.AddWithValue("@Id", id);
+                                    cmdUpd.ExecuteNonQuery();
+                                }
+
+                                if (!string.Equals(nombreAnterior, nombre, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    string sqlRen = @"
+                                        UPDATE dbo.LegalSeguimientoPais SET Pais = @N WHERE UPPER(Pais) = UPPER(@Old);
+                                        UPDATE dbo.LegalHonorarios SET Pais = @N WHERE UPPER(Pais) = UPPER(@Old);
+                                        UPDATE dbo.LegalCorresponsalesPais SET Pais = @N WHERE UPPER(Pais) = UPPER(@Old);
+                                        IF OBJECT_ID('dbo.LegalContratos','U') IS NOT NULL AND COL_LENGTH('dbo.LegalContratos','Pais') IS NOT NULL
+                                            UPDATE dbo.LegalContratos SET Pais = @N WHERE UPPER(Pais) = UPPER(@Old);
+                                        IF OBJECT_ID('dbo.LegalSociedades','U') IS NOT NULL AND COL_LENGTH('dbo.LegalSociedades','Pais') IS NOT NULL
+                                            UPDATE dbo.LegalSociedades SET Pais = @N WHERE UPPER(Pais) = UPPER(@Old);";
+                                    using (SqlCommand cmdRen = new SqlCommand(sqlRen, con, tx))
+                                    {
+                                        cmdRen.Parameters.AddWithValue("@N", nombre);
+                                        cmdRen.Parameters.AddWithValue("@Old", nombreAnterior);
+                                        cmdRen.ExecuteNonQuery();
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                using (SqlCommand cmdIns = new SqlCommand(@"
+                                    INSERT INTO dbo.LegalPaises (Nombre, CodigoISO, EsLocal, MonedaDefault, Activo)
+                                    OUTPUT INSERTED.PaisId
+                                    VALUES (@N, @ISO, CASE WHEN UPPER(@ISO) = 'EC' OR UPPER(@N) = 'ECUADOR' THEN 1 ELSE 0 END, @M, @A)", con, tx))
+                                {
+                                    cmdIns.Parameters.AddWithValue("@N", nombre);
+                                    cmdIns.Parameters.AddWithValue("@ISO", iso);
+                                    cmdIns.Parameters.AddWithValue("@M", moneda);
+                                    cmdIns.Parameters.AddWithValue("@A", activo ? 1 : 0);
+                                    id = Convert.ToInt32(cmdIns.ExecuteScalar());
+                                }
+                            }
+                            tx.Commit();
+                        }
+                        catch
+                        {
+                            tx.Rollback();
+                            throw;
+                        }
+                    }
+
+                    RegistrarAuditoria(con, context, usr, id > 0 ? "GUARDAR_PAIS" : "CREAR_PAIS", "LegalPaises", id, nombre + " (" + iso + " · " + moneda + ")");
+                    context.Response.Write(js.Serialize(new { success = true, id = id }));
+                    return;
+                }
+
+                if (accion == "togglepais")
+                {
+                    int id = IntVal(data, "id");
+                    if (id <= 0) throw new InvalidOperationException("País inválido.");
+                    bool nuevoEstado = false;
+                    string nombre = "";
+                    using (SqlCommand cmd = new SqlCommand(@"
+                        UPDATE dbo.LegalPaises
+                        SET Activo = CASE WHEN ISNULL(Activo, 1) = 1 THEN 0 ELSE 1 END
+                        OUTPUT INSERTED.Activo, INSERTED.Nombre
+                        WHERE PaisId = @Id", con))
+                    {
+                        cmd.Parameters.AddWithValue("@Id", id);
+                        using (SqlDataReader r = cmd.ExecuteReader())
+                        {
+                            if (!r.Read()) throw new InvalidOperationException("No se encontró el país.");
+                            nuevoEstado = Convert.ToBoolean(r.GetValue(0));
+                            nombre = Convert.ToString(r.GetValue(1));
+                        }
+                    }
+                    RegistrarAuditoria(con, context, usr, nuevoEstado ? "ACTIVAR_PAIS" : "DESACTIVAR_PAIS", "LegalPaises", id, nombre);
+                    context.Response.Write(js.Serialize(new { success = true, activo = nuevoEstado }));
+                    return;
+                }
+
+                if (accion == "eliminarpais")
+                {
+                    int id = IntVal(data, "id");
+                    if (id <= 0) throw new InvalidOperationException("País inválido.");
+                    string nombre = "";
+                    using (SqlCommand cmdN = new SqlCommand("SELECT Nombre FROM dbo.LegalPaises WHERE PaisId = @Id", con))
+                    {
+                        cmdN.Parameters.AddWithValue("@Id", id);
+                        object o = cmdN.ExecuteScalar();
+                        if (o == null || o == DBNull.Value) throw new InvalidOperationException("El país no existe.");
+                        nombre = Convert.ToString(o);
+                    }
+                    using (SqlCommand cmdRef = new SqlCommand(@"
+                        SELECT
+                            (SELECT COUNT(1) FROM dbo.LegalExpedientes WHERE PaisId = @Id) +
+                            (SELECT COUNT(1) FROM dbo.LegalClientes WHERE PaisId = @Id) +
+                            (SELECT COUNT(1) FROM dbo.LegalSolicitudes WHERE PaisId = @Id) +
+                            (SELECT COUNT(1) FROM dbo.LegalSeguimientoPais WHERE UPPER(Pais) = UPPER(@N)) +
+                            (SELECT COUNT(1) FROM dbo.LegalHonorarios WHERE UPPER(Pais) = UPPER(@N)) +
+                            (SELECT COUNT(1) FROM dbo.LegalCorresponsalesPais WHERE UPPER(Pais) = UPPER(@N)) +
+                            (SELECT COUNT(1) FROM dbo.LegalContratos WHERE UPPER(ISNULL(Pais,'')) = UPPER(@N)) +
+                            (SELECT COUNT(1) FROM dbo.LegalSociedades WHERE UPPER(ISNULL(Pais,'')) = UPPER(@N))", con))
+                    {
+                        cmdRef.Parameters.AddWithValue("@Id", id);
+                        cmdRef.Parameters.AddWithValue("@N", nombre);
+                        if (Convert.ToInt32(cmdRef.ExecuteScalar()) > 0)
+                            throw new InvalidOperationException("No se puede eliminar físicamente un país con registros asociados. Puedes desactivarlo.");
+                    }
+                    using (SqlCommand cmdDel = new SqlCommand("DELETE FROM dbo.LegalPaises WHERE PaisId = @Id", con))
+                    {
+                        cmdDel.Parameters.AddWithValue("@Id", id);
+                        cmdDel.ExecuteNonQuery();
+                    }
+                    RegistrarAuditoria(con, context, usr, "ELIMINAR_PAIS", "LegalPaises", id, nombre);
                     context.Response.Write(js.Serialize(new { success = true }));
                     return;
                 }

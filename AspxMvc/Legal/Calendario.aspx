@@ -1069,6 +1069,7 @@
                 '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
                     '<button type="button" id="btnRefrescarQr" style="background:#fff !important;background-image:none !important;color:#0d2744 !important;border:1px solid #cbd5e1 !important;border-radius:9999px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;">🔄 Refrescar</button>' +
                     '<button type="button" id="btnCopiarIcsLink" style="background:#fff !important;background-image:none !important;color:#0f4c81 !important;border:1px solid #cbd5e1 !important;border-radius:9999px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;">📋 Copiar enlace</button>' +
+                    '<button type="button" id="btnRevocarQr" style="background:#fff !important;background-image:none !important;color:#b42318 !important;border:1px solid #fecaca !important;border-radius:9999px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;">Revocar enlace</button>' +
                 '</div>';
 
             var btnCopy = document.getElementById('btnCopiarIcsLink');
@@ -1086,6 +1087,40 @@
             if (btnRef) {
                 btnRef.onclick = function () { generarQrSeleccionado(true); };
             }
+            var btnRev = document.getElementById('btnRevocarQr');
+            if (btnRev) {
+                btnRev.onclick = function () { revocarQrSuscripcion(); };
+            }
+        }
+
+        function revocarQrSuscripcion() {
+            Swal.fire({
+                title: '¿Revocar suscripción?',
+                text: 'El enlace actual dejará de sincronizar eventos en tu teléfono y no se generará uno nuevo automáticamente.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, revocar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#b42318'
+            }).then(function (ans) {
+                if (!ans.isConfirmed) return;
+                fetch('AgendaMovilIcs.ashx?op=revocar_link', { method: 'POST', credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.success) {
+                            Swal.fire('No se pudo revocar', (res && res.error) || 'Intenta nuevamente.', 'error');
+                            return;
+                        }
+                        _qrDataCache = null;
+                        var box = document.getElementById('boxQrResultado');
+                        if (box) {
+                            box.innerHTML = '<div style="font-size:12.5px;color:#b42318;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;">Suscripción revocada. El enlace anterior quedó deshabilitado; puedes pulsar <strong>Generar QR</strong> cuando desees crear uno nuevo.</div>';
+                        }
+                    })
+                    .catch(function () {
+                        Swal.fire('Error de conexión', 'No se pudo revocar la suscripción.', 'error');
+                    });
+            });
         }
 
         var SVG_GLOBE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
