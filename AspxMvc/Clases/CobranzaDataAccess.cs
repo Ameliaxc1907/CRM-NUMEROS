@@ -3915,10 +3915,11 @@ AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO');", connection, 
                 string nombreCliente = Convert.ToString(EjecutarEscalar(connection, transaction, ConsultaNombreClienteCobranza,
                     CrearParametros(new SqlParameter("@IdCliente", pagoGlobalBase.IdCliente))));
                 EjecutarNonQuery(connection, transaction, @"
-INSERT INTO dbo.GTPAGOS (fecha, nombre, origen, numComprobante, idUser, estado, tipo, valor, IdValidacionOrigen)
-VALUES (@fecha, @nombre, 'COBRANZA_GLOBAL', @numComprobante, @idUser, 'CREADO', @tipo, @valor, @IdValidacionOrigen);",
+INSERT INTO dbo.GTPAGOS (fecha, idCliente, nombre, origen, numComprobante, idUser, estado, tipo, valor, IdValidacionOrigen)
+VALUES (@fecha, @idCliente, @nombre, 'COBRANZA_GLOBAL', @numComprobante, @idUser, 'CREADO', @tipo, @valor, @IdValidacionOrigen);",
                     CrearParametros(
                         new SqlParameter("@fecha", pagoGlobalBase.FechaPago),
+                        new SqlParameter("@idCliente", pagoGlobalBase.IdCliente),
                         new SqlParameter("@nombre", string.IsNullOrWhiteSpace(nombreCliente) ? "DESCONOCIDO" : nombreCliente),
                         new SqlParameter("@numComprobante", string.IsNullOrWhiteSpace(pagoGlobalBase.Referencia) ? (object)DBNull.Value : pagoGlobalBase.Referencia),
                         new SqlParameter("@idUser", pagoGlobalBase.UsuarioRegistro),
