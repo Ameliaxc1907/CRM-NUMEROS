@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vista previa de Asuntos · Legal</title>
+    <link rel="stylesheet" href="LegalTypography.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #e7eef3; color: #14263a; font: 15px/1.5 system-ui, sans-serif; }
+        body.dark { background: #0d151d; color: #f0f6fb; }
+        main, .preview-nav { width: min(1080px, calc(100% - 32px)); margin-inline: auto; }
+        .preview-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-block: 20px; }
+        .preview-nav strong { margin-inline-end: auto; }
+        a { color: inherit; }
+        button, select, input { font: inherit; }
+        button, select, input { min-height: 38px; border-radius: 9px; padding: 6px 12px; }
+        .preview-nav button { color: inherit; background: transparent; border: 1px solid currentColor; cursor: pointer; }
+        .preview-note { font-size: .875rem; margin: 0 0 12px; }
+        .crm-pilot-cases, .crm-pilot-case { padding: clamp(12px, 2vw, 22px); margin-bottom: 22px; }
+        .asuntos-topbar, .ficha-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 14px; }
+        .asuntos-topbar-right, .scope-pills-wrap, .asuntos-row-filters, .ficha-actions, .ficha-tabs-nav { display: flex; gap: 8px; }
+        .asuntos-topbar-right, .scope-pills-wrap, .ficha-actions, .ficha-tabs-nav { flex-wrap: wrap; }
+        h1, h2, p { margin: 0; }
+        .ficha-subtitle { margin-top: 6px; }
+        .asuntos-toolbar { display: grid; gap: 8px; margin-bottom: 14px; }
+        .search-input-field { width: 100%; }
+        .asuntos-table { border-collapse: collapse; width: 100%; text-align: left; }
+        .asuntos-table th, .asuntos-table td { padding: 12px 14px; border-bottom: 1px solid var(--crm-pilot-line); }
+        .asuntos-table td a { color: var(--crm-pilot-accent); font-weight: 650; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+        .status { display: inline-block; border-radius: 99px; padding: 2px 9px; background: var(--crm-pilot-subtle); color: var(--crm-pilot-ink); }
+        .ficha-tabs-nav { border: 1px solid var(--crm-pilot-line); padding: 8px; margin-bottom: 14px; }
+        .ficha-main-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .panel-card { padding: 16px; }
+        .panel-card h2 { font-size: 1rem; margin-bottom: 8px; }
+        .panel-card dt { color: var(--crm-pilot-muted); }
+        .panel-card dd { font-weight: 650; margin: 0 0 8px; }
+        .btn-new-asunto, .ficha-tab-btn, .pill-item, .ficha-actions button { border: 1px solid var(--crm-pilot-line); background: var(--crm-pilot-surface); color: var(--crm-pilot-ink); }
+        @media (max-width: 640px) { .ficha-main-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body class="app-body">
+    <nav class="preview-nav" aria-label="Vista previa">
+        <strong>Legal · Piloto de Asuntos</strong>
+        <a href="#asuntos">Listado</a>
+        <a href="#ficha">Ficha</a>
+        <button type="button" id="tema" aria-pressed="false">Modo oscuro</button>
+    </nav>
+    <main>
+        <p class="preview-note">Vista estática con datos ficticios. Los controles de negocio son ilustrativos.</p>
+        <section id="asuntos" class="crm-pilot-cases" aria-labelledby="titulo-asuntos">
+            <header class="asuntos-topbar">
+                <h1 id="titulo-asuntos">Asuntos</h1>
+                <div class="asuntos-topbar-right">
+                    <button type="button" class="btn-new-asunto crm-pilot-secondary" disabled>Importar</button>
+                    <button type="button" class="btn-new-asunto" disabled>＋ Nuevo asunto</button>
+                </div>
+            </header>
+            <div class="asuntos-toolbar">
+                <div class="asuntos-row-filters">
+                    <div class="scope-pills-wrap">
+                        <button type="button" class="pill-item active" disabled>Todos</button>
+                        <button type="button" class="pill-item" disabled>Local (Ecuador)</button>
+                        <button type="button" class="pill-item" disabled>Internacional</button>
+                    </div>
+                    <select class="filter-select" aria-label="País" disabled><option>País: Todos</option></select>
+                    <select class="filter-select" aria-label="Cliente" disabled><option>Cliente: Todos</option></select>
+                </div>
+                <div class="asuntos-row-filters">
+                    <select class="filter-select" aria-label="Tipo de asunto" disabled><option>Tipo: Todos</option></select>
+                    <select class="filter-select" aria-label="Estado" disabled><option>Estado: Todos</option></select>
+                    <div class="search-box-wrap"><input class="search-input-field" placeholder="Buscar por asunto, cliente o número…" aria-label="Buscar asuntos" disabled></div>
+                </div>
+            </div>
+            <div class="asuntos-card" role="region" aria-label="Listado de asuntos de ejemplo" tabindex="0">
+                <table class="asuntos-table">
+                    <thead><tr><th scope="col">Código</th><th scope="col">Asunto</th><th scope="col">Materia</th><th scope="col">Estado</th></tr></thead>
+                    <tbody>
+                        <tr><td>DEMO-001</td><td><a href="#ficha">Revisión de contrato de servicios</a></td><td>Contratos</td><td><span class="status">En revisión</span></td></tr>
+                        <tr><td>DEMO-002</td><td>Actualización de acta societaria</td><td>Societario</td><td><span class="status">En proceso</span></td></tr>
+                        <tr><td>DEMO-003</td><td>Informe de obligaciones documentales</td><td>Tributario</td><td><span class="status">Pendiente</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section id="ficha" class="crm-pilot-case" aria-labelledby="titulo-ficha">
+            <header class="ficha-header">
+                <div class="ficha-title-wrap">
+                    <h1 id="titulo-ficha" class="ficha-title">Revisión de contrato de servicios</h1>
+                    <p class="ficha-subtitle">DEMO-001 · Local, Ecuador · En revisión</p>
+                </div>
+                <div class="ficha-actions"><button type="button" disabled>Exportar ZIP</button><button type="button" disabled>Editar</button></div>
+            </header>
+            <div class="ficha-tabs-nav">
+                <button class="ficha-tab-btn active" disabled>Resumen</button>
+                <button class="ficha-tab-btn" disabled>Documentos</button>
+                <button class="ficha-tab-btn" disabled>Tareas</button>
+                <button class="ficha-tab-btn" disabled>Bitácora</button>
+                <button class="ficha-tab-btn" disabled>Correos</button>
+            </div>
+            <div class="ficha-main-grid">
+                <article class="panel-card"><h2>Información general</h2><dl><dt>Materia</dt><dd>Contratos</dd><dt>Ámbito</dt><dd>Local, Ecuador</dd></dl></article>
+                <article class="panel-card"><h2>Última actividad y vencimiento</h2><dl><dt>Actividad</dt><dd>Revisión inicial del documento</dd><dt>Vencimiento</dt><dd>Pendiente de confirmar</dd></dl></article>
+            </div>
+        </section>
+    </main>
+    <script>
+        document.getElementById('tema').addEventListener('click', function () {
+            var oscuro = document.body.classList.toggle('dark');
+            document.documentElement.dataset.theme = oscuro ? 'dark' : 'light';
+            this.setAttribute('aria-pressed', String(oscuro));
+        });
+    </script>
+</body>
+</html>

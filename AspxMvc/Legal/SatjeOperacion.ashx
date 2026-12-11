@@ -739,9 +739,12 @@ public class SatjeOperacion : IHttpHandler, IRequiresSessionState
 
     private static void ProbarImapSatjeCorp(string correo, string clave)
     {
-        string imapHost = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
-        int imapPort = 993;
-        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out imapPort);
+        string defImap = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+        int defImapPort = 993;
+        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out defImapPort);
+        string imapHost, dummySmtp;
+        int imapPort, dummySmtpPort;
+        LegalConexion.ResolverServidorCorreo(correo, defImap, defImapPort, defImap, 465, out imapHost, out imapPort, out dummySmtp, out dummySmtpPort);
         if (string.IsNullOrEmpty(imapHost))
             throw new InvalidOperationException("El servidor de correo corporativo no está configurado en el servidor.");
 
@@ -767,9 +770,12 @@ public class SatjeOperacion : IHttpHandler, IRequiresSessionState
         int nuevos = 0;
         if (cfg.Proveedor == "CORPORATIVO_IMAP")
         {
-            string imapHost = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
-            int imapPort = 993;
-            int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out imapPort);
+            string defImap = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+            int defImapPort = 993;
+            int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out defImapPort);
+            string imapHost, dummySmtp;
+            int imapPort, dummySmtpPort;
+            LegalConexion.ResolverServidorCorreo(cfg.CorreoVinculado, defImap, defImapPort, defImap, 465, out imapHost, out imapPort, out dummySmtp, out dummySmtpPort);
             using (var imap = new MailKit.Net.Imap.ImapClient())
             {
                 imap.Timeout = 20000;

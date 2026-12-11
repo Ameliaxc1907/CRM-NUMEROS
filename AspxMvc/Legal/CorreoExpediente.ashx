@@ -114,6 +114,8 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
     public void ProcessRequest(HttpContext context)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
+        context.Response.TrySkipIisCustomErrors = true;
+        context.Response.SuppressFormsAuthenticationRedirect = true;
         var js = new JavaScriptSerializer();
 
         bool autenticado = (context.User != null && context.User.Identity != null && context.User.Identity.IsAuthenticated) ||
@@ -140,16 +142,27 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
 
                     string remCorreo = "", remNombre = "Numeros-Asesoría Legal y Tributaria";
                     bool smtpOk = false;
-                    if (new SqlCommand("SELECT OBJECT_ID('dbo.LegalConfigSmtp','U')", con).ExecuteScalar() != DBNull.Value)
+                    var cuentaEnvio = ObtenerCuentaInstitucionalOAuth(con) ?? ObtenerCuentaOAuthActiva(con, UsuarioActual(context));
+                    if (cuentaEnvio != null && !string.IsNullOrWhiteSpace(cuentaEnvio.Correo))
                     {
-                        using (SqlCommand cmdS = new SqlCommand("SELECT TOP 1 CorreoRemitente, NombreRemitente, ClaveApp FROM dbo.LegalConfigSmtp WHERE ConfigId = 1", con))
+                        remCorreo = cuentaEnvio.Correo;
+                        remNombre = cuentaEnvio.Nombre;
+                        smtpOk = true;
+                    }
+                    else if (context.Request.IsLocal && context.IsDebuggingEnabled && new SqlCommand("SELECT OBJECT_ID('dbo.LegalConfigSmtp','U')", con).ExecuteScalar() != DBNull.Value)
+                    {
+                        using (SqlCommand cmdS = new SqlCommand("SELECT TOP 1 CorreoRemitente, NombreRemitente, ClaveApp, Host FROM dbo.LegalConfigSmtp WHERE ConfigId = 1", con))
                         using (SqlDataReader rs = cmdS.ExecuteReader())
                         {
                             if (rs.Read())
                             {
                                 remCorreo = Convert.ToString(rs["CorreoRemitente"]);
                                 remNombre = Convert.ToString(rs["NombreRemitente"]);
-                                smtpOk = !string.IsNullOrWhiteSpace(remCorreo) && !string.IsNullOrWhiteSpace(Convert.ToString(rs["ClaveApp"]));
+                                smtpOk = !string.IsNullOrWhiteSpace(remCorreo) &&
+                                    !string.Equals(remCorreo.Trim(), "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase) &&
+                                    !string.IsNullOrWhiteSpace(Convert.ToString(rs["ClaveApp"])) &&
+                                    !string.IsNullOrWhiteSpace(Convert.ToString(rs["Host"]));
+                                if (!smtpOk) remCorreo = "";
                             }
                         }
                     }
@@ -404,7 +417,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                     string codigoExp = data != null && data.ContainsKey("codigo") ? Convert.ToString(data["codigo"] ?? "").Trim() : "";
                     if (string.IsNullOrWhiteSpace(codigoExp)) codigoExp = "EXP-" + expedienteId;
 
-                    var oauthCta = ObtenerCuentaOAuthActiva(con, UsuarioActual(context));
+                    var oauthCta = ObtenerCuentaInstitucionalOAuth(con) ?? ObtenerCuentaOAuthActiva(con, UsuarioActual(context));
                     if (oauthCta != null)
                     {
                         int nuevosOauth = SincronizarCorreosOAuth(con, context, oauthCta, expedienteId, codigoExp, js);
@@ -548,13 +561,10 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                 {
                     if (string.IsNullOrWhiteSpace(para)) throw new InvalidOperationException("Ingresa al menos un destinatario.");
 
-                    var oauthCta = ObtenerCuentaOAuthActiva(con, UsuarioActual(context));
+                    var oauthCta = ObtenerCuentaInstitucionalOAuth(con) ?? ObtenerCuentaOAuthActiva(con, UsuarioActual(context));
                     string host = "", remCorreo = "", remNombre = "Numeros-Asesoría Legal y Tributaria", clave = "";
                     int puerto = 587;
                     bool usarSsl = true;
-
-                    if (oauthCta == null)
-                        oauthCta = ObtenerCuentaInstitucionalOAuth(con);
 
                     if (oauthCta != null && !string.IsNullOrWhiteSpace(oauthCta.Correo))
                     {
@@ -580,7 +590,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                             }
                         }
                         if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(remCorreo) || string.IsNullOrWhiteSpace(clave))
-                            throw new InvalidOperationException("Vincula tu cuenta personal (Google / M365) o configura el correo en Configuración Legal.");
+                            throw new InvalidOperationException("No hay un remitente corporativo habilitado. En Legal → Configuración → Integraciones → Correo institucional, vincula el correo corporativo y prueba la conexión.");
                     }
 
                     deFinal = remNombre + " <" + remCorreo + ">";
@@ -654,11 +664,11 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                         else
                         {
                             if (string.Equals(remCorreo.Trim(), "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase))
-                                throw new InvalidOperationException("El correo de prueba no está permitido. Autoriza el correo institucional o personal por OAuth.");
+                                throw new InvalidOperationException("La cuenta de prueba no puede enviar desde Legal. Vincula el correo corporativo en Configuración.");
 
-                            bool esDev = context.Request.IsLocal || context.IsDebuggingEnabled;
+                            bool esDev = context.Request.IsLocal && context.IsDebuggingEnabled;
                             if (!esDev)
-                                throw new InvalidOperationException("En producción el envío requiere correo autorizado por OAuth (personal o institucional).");
+                                throw new InvalidOperationException("En producción, vincula el correo corporativo en Configuración Legal para enviar.");
 
                             using (var smtp = new SmtpClient(host, puerto))
                             {
@@ -842,7 +852,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                        ISNULL(AccessTokenCifrado,''), ISNULL(RefreshTokenCifrado,''), ISNULL(ExpiraUtc,'2000-01-01'),
                        ISNULL(ClaveCifradaCorp,'')
                 FROM dbo.LegalConfigSmtp
-                WHERE ConfigId = 1 AND ISNULL(ProveedorOAuth,'') <> ''", con))
+                WHERE ConfigId = 1 AND ProveedorOAuth = 'CORPORATIVO_IMAP'", con))
             using (var r = cmd.ExecuteReader())
             {
                 if (!r.Read()) return null;
@@ -892,7 +902,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                 SELECT TOP 1 UsuarioLogin, Proveedor, ISNULL(CorreoVinculado,''), ISNULL(NombreVinculado,''),
                        ISNULL(AccessToken,''), ISNULL(RefreshToken,''), ISNULL(ExpiraUtc, '2000-01-01')
                 FROM dbo.LegalCuentasOAuth
-                WHERE UsuarioLogin = @U AND ISNULL(Activo,0) = 1 AND ISNULL(AccessToken,'') <> ''
+                WHERE UsuarioLogin = @U AND Proveedor = 'CORPORATIVO_IMAP' AND ISNULL(Activo,0) = 1 AND ISNULL(AccessToken,'') <> ''
                 ORDER BY FechaVinculacion DESC", con))
             {
                 cmd.Parameters.AddWithValue("@U", usuario);
@@ -988,9 +998,12 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
 
         if (cta.Proveedor == "CORPORATIVO_IMAP")
         {
-            string smtpHost = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
-            int smtpPort = 465;
-            int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out smtpPort);
+            string defSmtp = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+            int defSmtpPort = 465;
+            int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out defSmtpPort);
+            string dummyImap, smtpHost;
+            int dummyImapPort, smtpPort;
+            LegalConexion.ResolverServidorCorreo(cta.Correo, defSmtp, 993, defSmtp, defSmtpPort, out dummyImap, out dummyImapPort, out smtpHost, out smtpPort);
             var mime = MimeMessage.CreateFromMailMessage(mail);
             using (var smtp = new MailKit.Net.Smtp.SmtpClient())
             {
@@ -1083,9 +1096,12 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
         int nuevos = 0;
         if (cta.Proveedor == "CORPORATIVO_IMAP")
         {
-            string imapHost = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
-            int imapPort = 993;
-            int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out imapPort);
+            string defImap = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+            int defImapPort = 993;
+            int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out defImapPort);
+            string imapHost, dummySmtp;
+            int imapPort, dummySmtpPort;
+            LegalConexion.ResolverServidorCorreo(cta.Correo, defImap, defImapPort, defImap, 465, out imapHost, out imapPort, out dummySmtp, out dummySmtpPort);
             using (var imap = new MailKit.Net.Imap.ImapClient())
             {
                 imap.Timeout = 20000;

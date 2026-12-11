@@ -842,18 +842,6 @@
                             </div>
                         </div>
 
-                        <div class="cfg-app-card" data-search="microsoft 365 outlook teams calendario">
-                            <div class="cfg-app-card-top">
-                                <div class="cfg-app-card-ico">
-                                    <svg width="18" height="18" viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" fill="#F25022"/><rect x="13" y="2" width="9" height="9" fill="#7FBA00"/><rect x="2" y="13" width="9" height="9" fill="#00A4EF"/><rect x="13" y="13" width="9" height="9" fill="#FFB900"/></svg>
-                                </div>
-                                <div class="cfg-app-card-title">Microsoft 365</div>
-                            </div>
-                            <p class="cfg-app-card-desc">Outlook, Teams y calendario.</p>
-                            <div class="cfg-app-card-foot">
-                                <span id="lblMicrosoftCorpEstado" class="cfg-app-status <%= (MicrosoftConfigurado || TeamsConfigurado) ? "cfg-app-status--ok" : "" %>"><%= (MicrosoftConfigurado || TeamsConfigurado) ? "Disponible" : "No disponible" %></span>
-                            </div>
-                        </div>
 
                         <div class="cfg-app-card" data-search="notion documentacion bases de datos espacios">
                             <div class="cfg-app-card-top">
@@ -1089,10 +1077,8 @@
                     <strong style="font-size:12.5px;color:#0B315B;">Cuenta conectada</strong>
                     <span id="correoOAuthBadge" class="cfg-badge cfg-badge--muted">Verificando...</span>
                 </div>
-                <div id="correoOAuthDetalle" style="font-size:12px;color:#64748B;margin-bottom:10px;">Selecciona Google o Microsoft para autorizar el correo institucional.</div>
+                <div id="correoOAuthDetalle" style="font-size:12px;color:#64748B;margin-bottom:10px;">Vincula el correo corporativo para enviar desde los expedientes.</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <span role="button" tabindex="0" class="cfg-btn-outline" onclick="iniciarOAuthCorreoInst('GOOGLE')">Conectar Google</span>
-                    <span role="button" tabindex="0" class="cfg-btn-outline" onclick="iniciarOAuthCorreoInst('MICROSOFT')">Conectar Microsoft</span>
                     <span role="button" tabindex="0" class="cfg-btn-outline" onclick="conectarCorreoCorpInst()">Correo corporativo</span>
                     <span id="btnProbarCorreoInst" role="button" tabindex="0" class="cfg-btn-outline" style="display:none;" onclick="probarCorreoInst()">Probar conexión</span>
                     <span id="btnDesvincularCorreoInst" role="button" tabindex="0" class="cfg-btn-outline" style="display:none;color:#DC2626;border-color:#FECACA;" onclick="desvincularCorreoInst()">Desvincular</span>
@@ -1100,11 +1086,11 @@
                 <div id="boxInstCorpForm" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #E2E8F0;">
                     <div class="resp-field" style="margin-bottom:8px;">
                         <label for="instCorpEmail">Correo corporativo</label>
-                        <input id="instCorpEmail" name="inst_corp_email_nc" type="email" class="resp-input" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="notificaciones@numerosasesores.com" />
+                        <input id="instCorpEmail" name="inst_corp_email_nc" type="email" class="resp-input" autocomplete="off" placeholder="notificaciones@numerosasesores.com" />
                     </div>
                     <div class="resp-field" style="margin-bottom:10px;">
                         <label for="instCorpPass">Contraseña</label>
-                        <input id="instCorpPass" name="inst_corp_pass_nc" type="password" class="resp-input" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Contraseña del correo" />
+                        <input id="instCorpPass" name="inst_corp_pass_nc" type="password" class="resp-input" autocomplete="new-password" placeholder="Contraseña del correo" />
                     </div>
                     <div style="display:flex;gap:8px;justify-content:flex-end;">
                         <span role="button" tabindex="0" class="btn-cancel-legal" onclick="ocultarCorreoCorpInst()">Cancelar</span>
@@ -1147,7 +1133,6 @@
                 <div id="satjeOAuthDetalle" style="font-size:12px;color:#64748B;margin-bottom:10px;">Conecta el buzón corporativo en modo solo lectura para detectar notificaciones SATJE.</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <span role="button" tabindex="0" class="cfg-btn-outline" onclick="iniciarOAuthSatje('GOOGLE')">Conectar Google</span>
-                    <span role="button" tabindex="0" class="cfg-btn-outline" onclick="iniciarOAuthSatje('MICROSOFT')">Conectar Microsoft</span>
                     <span role="button" tabindex="0" class="cfg-btn-outline" onclick="conectarCorreoCorpSatje()">Correo corporativo</span>
                     <span id="btnProbarSatje" role="button" tabindex="0" class="cfg-btn-outline" style="display:none;" onclick="probarConexionSatje()">Probar conexión</span>
                     <span id="btnSyncSatje" role="button" tabindex="0" class="cfg-btn-outline" style="display:none;" onclick="sincronizarSatjeAhora()">Sincronizar</span>
@@ -1156,11 +1141,11 @@
                 <div id="boxSatjeCorpForm" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #E2E8F0;">
                     <div class="resp-field" style="margin-bottom:8px;">
                         <label for="satjeCorpEmail">Correo corporativo receptor</label>
-                        <input id="satjeCorpEmail" name="satje_corp_email_nc" type="email" class="resp-input" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="casillero@numerosasesores.com" />
+                        <input id="satjeCorpEmail" name="satje_corp_email_nc" type="email" class="resp-input" autocomplete="off" placeholder="casillero@numerosasesores.com" />
                     </div>
                     <div class="resp-field" style="margin-bottom:10px;">
                         <label for="satjeCorpPass">Contraseña</label>
-                        <input id="satjeCorpPass" name="satje_corp_pass_nc" type="password" class="resp-input" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Contraseña del correo" />
+                        <input id="satjeCorpPass" name="satje_corp_pass_nc" type="password" class="resp-input" autocomplete="new-password" placeholder="Contraseña del correo" />
                     </div>
                     <div style="display:flex;gap:8px;justify-content:flex-end;">
                         <span role="button" tabindex="0" class="btn-cancel-legal" onclick="ocultarCorreoCorpSatje()">Cancelar</span>
@@ -1385,17 +1370,19 @@
                 .then(function (res) {
                     if (!res || !res.success) return;
                     if (document.getElementById('mSmtpNombre')) document.getElementById('mSmtpNombre').value = res.nombre || '';
-                    var ok = !!(res.conectado || res.oauthConectado || res.corpConectado);
+                    var ok = !!res.corpConectado;
+                    var conexionAnterior = !ok && !!res.oauthConectado;
+                    var estadoCorreo = ok ? 'Correo corporativo vinculado' : (conexionAnterior ? 'Requiere vinculación corporativa' : 'Sin configurar');
                     var lbl = document.getElementById('lblSmtpEstado');
                     if (lbl) {
                         lbl.className = 'cfg-app-status ' + (ok ? 'cfg-app-status--ok' : '');
-                        lbl.textContent = ok ? ('Conectado' + (res.correo ? (' · ' + res.correo) : '')) : 'Sin configurar';
+                        lbl.textContent = estadoCorreo + (ok && res.correo ? ' · ' + res.correo : '');
                     }
                     var badge = document.getElementById('correoOAuthBadge');
                     var det = document.getElementById('correoOAuthDetalle');
                     if (badge) {
                         badge.className = 'cfg-badge ' + (ok ? 'cfg-badge--ok' : 'cfg-badge--muted');
-                        badge.textContent = ok ? 'Conectado' : 'Sin configurar';
+                        badge.textContent = estadoCorreo;
                     }
                     var provLbl = res.proveedorOAuth === 'GOOGLE' ? 'Google'
                         : (res.proveedorOAuth === 'MICROSOFT' ? 'Microsoft'
@@ -1403,7 +1390,7 @@
                     if (det) {
                         det.textContent = ok
                             ? ((provLbl ? (provLbl + ' · ') : '') + (res.correo || 'Cuenta institucional'))
-                            : 'Autoriza una cuenta institucional de Google, Microsoft o correo corporativo para alertas y recordatorios.';
+                            : 'Vincula el correo corporativo y usa Probar conexión antes de enviar desde un expediente.';
                     }
                     ['btnProbarCorreoInst', 'btnDesvincularCorreoInst'].forEach(function (id) {
                         var el = document.getElementById(id);
@@ -1412,12 +1399,6 @@
                 }).catch(function () { });
         }
 
-        function iniciarOAuthCorreoInst(prov) {
-            var w = 520, h = 640;
-            var left = Math.max(0, (screen.width - w) / 2), top = Math.max(0, (screen.height - h) / 2);
-            window.open('GuardarSmtp.ashx?op=iniciar&prov=' + encodeURIComponent(prov), 'legalCorreoOAuth',
-                'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
-        }
 
         window.addEventListener('message', function (ev) {
             if (ev.origin !== window.location.origin) return;
@@ -1451,9 +1432,10 @@
             if (!box) return;
             var visible = box.style.display !== 'none';
             if (visible) { ocultarCorreoCorpInst(); return; }
-            if (em) { em.value = ''; em.setAttribute('readonly', 'readonly'); }
-            if (pw) { pw.value = ''; pw.setAttribute('readonly', 'readonly'); }
+            if (em) { em.value = ''; em.removeAttribute('readonly'); }
+            if (pw) { pw.value = ''; pw.removeAttribute('readonly'); }
             box.style.display = 'block';
+            if (em) em.focus();
         }
 
         function enviarCorreoCorpInst() {
@@ -1500,9 +1482,10 @@
             if (!box) return;
             var visible = box.style.display !== 'none';
             if (visible) { ocultarCorreoCorpSatje(); return; }
-            if (em) { em.value = ''; em.setAttribute('readonly', 'readonly'); }
-            if (pw) { pw.value = ''; pw.setAttribute('readonly', 'readonly'); }
+            if (em) { em.value = ''; em.removeAttribute('readonly'); }
+            if (pw) { pw.value = ''; pw.removeAttribute('readonly'); }
             box.style.display = 'block';
+            if (em) em.focus();
         }
 
         function enviarCorreoCorpSatje() {

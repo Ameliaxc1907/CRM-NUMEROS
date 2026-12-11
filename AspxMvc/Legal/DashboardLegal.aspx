@@ -1993,10 +1993,8 @@
         }
 
         var gBorder = _connProvSel === 'GOOGLE' ? '1.5px solid #1769C2' : '1px solid #E2E8F0';
-        var mBorder = _connProvSel === 'MICROSOFT' ? '1.5px solid #1769C2' : '1px solid #E2E8F0';
         var cBorder = _connProvSel === 'CORPORATIVO_IMAP' ? '1.5px solid #1769C2' : '1px solid #E2E8F0';
         var gSub = g.conectado ? ('Conectado: ' + (g.correo || 'Cuenta Google')) : 'Gmail y Google Calendar';
-        var mSub = m.conectado ? ('Conectado: ' + (m.correo || 'Cuenta Microsoft')) : 'Outlook, Teams y Microsoft 365';
         var cSub = cp.conectado ? ('Conectado: ' + (cp.correo || 'Correo corporativo')) : 'Cuenta de correo de la firma';
 
         var corpFormHtml = '';
@@ -2039,13 +2037,7 @@
                         '</div>' +
                         radioIco(_connProvSel === 'GOOGLE') +
                     '</div>' +
-                    '<div onclick="selProvConexion(\'MICROSOFT\')" style="border:' + mBorder + ';border-radius:11px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;background:#fff;">' +
-                        '<div style="display:flex;align-items:center;gap:12px;">' +
-                            '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" fill="#F25022"/><rect x="13" y="2" width="9" height="9" fill="#7FBA00"/><rect x="2" y="13" width="9" height="9" fill="#00A4EF"/><rect x="13" y="13" width="9" height="9" fill="#FFB900"/></svg>' +
-                            '<div><div style="font-size:13.5px;font-weight:700;color:#0F172A;">Microsoft</div><div style="font-size:12px;color:#64748B;">' + escOAuthHtml(mSub) + '</div></div>' +
-                        '</div>' +
-                        radioIco(_connProvSel === 'MICROSOFT') +
-                    '</div>' +
+
                     '<div onclick="selProvConexion(\'CORPORATIVO_IMAP\')" style="border:' + cBorder + ';border-radius:11px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;background:#fff;">' +
                         '<div style="display:flex;align-items:center;gap:12px;">' +
                             '<span style="width:24px;height:24px;border-radius:6px;background:#EFF6FF;color:#0B315B;display:inline-flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>' +
@@ -2098,8 +2090,7 @@
                     return;
                 }
                 _connEstado = res;
-                if (res.corporativo && res.corporativo.conectado && !(res.google && res.google.conectado) && !(res.microsoft && res.microsoft.conectado)) _connProvSel = 'CORPORATIVO_IMAP';
-                else if (res.microsoft && res.microsoft.conectado && !(res.google && res.google.conectado)) _connProvSel = 'MICROSOFT';
+                if (res.corporativo && res.corporativo.conectado && !(res.google && res.google.conectado)) _connProvSel = 'CORPORATIVO_IMAP';
                 renderModalConexiones();
             })
             .catch(function () {

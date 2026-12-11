@@ -96,6 +96,8 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                 return;
             }
             context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.TrySkipIisCustomErrors = true;
+            context.Response.SuppressFormsAuthenticationRedirect = true;
             context.Response.StatusCode = 401;
             context.Response.Write(js.Serialize(new { success = false, error = "Sesión no iniciada o expirada." }));
             return;
@@ -203,7 +205,7 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                                CASE WHEN LEN(ISNULL(ClaveApp,'')) > 0 THEN 1 ELSE 0 END AS TieneClave,
                                ISNULL(UsarSsl,1), ISNULL(ProveedorOAuth,''),
                                CASE WHEN LEN(ISNULL(AccessTokenCifrado,'')) > 0 THEN 1 ELSE 0 END AS TieneOAuth,
-                               CASE WHEN LEN(ISNULL(ClaveCifradaCorp,'')) > 0 THEN 1 ELSE 0 END AS TieneCorp
+                               ISNULL(ClaveCifradaCorp,'') AS ClaveCifradaCorp
                         FROM dbo.LegalConfigSmtp WHERE ConfigId = 1", con))
                     using (SqlDataReader r = cmd.ExecuteReader())
                     {
@@ -211,7 +213,9 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                         {
                             string prov = Convert.ToString(r[6]).Trim().ToUpperInvariant();
                             bool tieneOAuth = Convert.ToInt32(r[7]) == 1 && (prov == "GOOGLE" || prov == "MICROSOFT");
-                            bool tieneCorp = Convert.ToInt32(r[8]) == 1 && prov == "CORPORATIVO_IMAP";
+                            bool tieneCorp = prov == "CORPORATIVO_IMAP" &&
+                                !string.IsNullOrWhiteSpace(Convert.ToString(r[2])) &&
+                                !string.IsNullOrWhiteSpace(DesprotegerCredencialCorp(Convert.ToString(r[8])));
                             bool tieneClave = Convert.ToInt32(r[4]) == 1;
                             string correo = Convert.ToString(r[2]).Trim();
                             bool esCorreoDev = string.Equals(correo, "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase);
@@ -395,6 +399,7 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                 return;
             }
             context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.TrySkipIisCustomErrors = true;
             context.Response.StatusCode = 400;
             context.Response.Write(js.Serialize(new { success = false, error = ex.Message }));
         }
@@ -577,12 +582,15 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
 
     private static void ProbarCredencialesCorpMailKit(string correo, string clave)
     {
-        string imapHost = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
-        int imapPort = 993;
-        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out imapPort);
-        string smtpHost = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? imapHost).Trim();
-        int smtpPort = 465;
-        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out smtpPort);
+        string defImap = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+        int defImapPort = 993;
+        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out defImapPort);
+        string defSmtp = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? defImap).Trim();
+        int defSmtpPort = 465;
+        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out defSmtpPort);
+        string imapHost, smtpHost;
+        int imapPort, smtpPort;
+        LegalConexion.ResolverServidorCorreo(correo, defImap, defImapPort, defSmtp, defSmtpPort, out imapHost, out imapPort, out smtpHost, out smtpPort);
         if (string.IsNullOrEmpty(imapHost) || string.IsNullOrEmpty(smtpHost))
             throw new InvalidOperationException("El servidor de correo corporativo no está configurado en el servidor.");
 

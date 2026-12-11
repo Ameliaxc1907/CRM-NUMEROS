@@ -583,12 +583,15 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
 
     private static void ProbarAutenticacionCorporativa(string correo, string clave)
     {
-        string imapHost = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
-        int imapPort = 993;
-        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out imapPort);
-        string smtpHost = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? imapHost).Trim();
-        int smtpPort = 465;
-        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out smtpPort);
+        string defImap = (ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+        int defImapPort = 993;
+        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:ImapPort"] ?? "993", out defImapPort);
+        string defSmtp = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? defImap).Trim();
+        int defSmtpPort = 465;
+        int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out defSmtpPort);
+        string imapHost, smtpHost;
+        int imapPort, smtpPort;
+        LegalConexion.ResolverServidorCorreo(correo, defImap, defImapPort, defSmtp, defSmtpPort, out imapHost, out imapPort, out smtpHost, out smtpPort);
         if (string.IsNullOrEmpty(imapHost) || string.IsNullOrEmpty(smtpHost))
             throw new InvalidOperationException("El servidor de correo corporativo no está configurado en el servidor.");
 

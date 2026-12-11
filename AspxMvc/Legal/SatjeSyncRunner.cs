@@ -340,6 +340,11 @@ namespace AspxMvc.Legal.Jobs
 
         private static int LeerEInsertarNotificacionesCorp(SqlConnection con, string correoCas, string claveCorp, string imapHost, int imapPort, DateTime desdeUtc)
         {
+            string resImap, dummySmtp;
+            int resPort, dummySmtpPort;
+            LegalConexion.ResolverServidorCorreo(correoCas, imapHost, imapPort, imapHost, 465, out resImap, out resPort, out dummySmtp, out dummySmtpPort);
+            imapHost = resImap;
+            imapPort = resPort;
             if (string.IsNullOrEmpty(imapHost))
                 throw new InvalidOperationException("No esta configurado CorreoCorp:ImapHost en Web.config.");
 

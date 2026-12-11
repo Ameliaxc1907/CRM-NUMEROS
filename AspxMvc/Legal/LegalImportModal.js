@@ -12,6 +12,16 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function nombreModulo(m) {
+        var map = {
+            SOLICITUDES: 'Solicitudes', SOCIEDADES: 'Sociedades', CLIENTES: 'Clientes',
+            ASUNTOS: 'Asuntos', CONTRATOS: 'Contratos', TAREAS: 'Tareas',
+            CALENDARIO: 'Calendario', BIBLIOTECA: 'Biblioteca Jurídica'
+        };
+        var k = String(m || '').toUpperCase().trim();
+        return map[k] || m || 'Área Legal';
+    }
+
     function ensureStyle() {
         if (document.getElementById(CSS_ID)) return;
         var st = document.createElement('style');
@@ -56,12 +66,17 @@
         bg.innerHTML =
             '<div class="lim-card">' +
                 '<div class="lim-head">' +
-                    '<h3 id="limTitle">Importación documental</h3>' +
-                    '<button type="button" class="lim-close" id="limBtnClose">✕</button>' +
+                    '<h3 id="limTitle">Importar información</h3>' +
+                    '<div style="display:flex;align-items:center;gap:8px;">' +
+                        '<button type="button" class="lim-btn" id="limBtnHistToggle" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.35);color:#fff;">Historial de archivos</button>' +
+                        '<button type="button" class="lim-close" id="limBtnClose">✕</button>' +
+                    '</div>' +
                 '</div>' +
                 '<div class="lim-body">' +
+                    '<div id="limHistWrap" style="display:none;flex-direction:column;gap:10px;"></div>' +
+                    '<div id="limMainWrap" style="display:flex;flex-direction:column;gap:12px;">' +
                     '<div class="lim-drop">' +
-                        '<div><strong>Selecciona archivo local</strong><div style="font-size:12px;color:#64748B;margin-top:2px;">Soporta Excel (.xlsx/.xls), CSV, Word (.docx), PDF e imágenes (OCR). Sin llamadas externas.</div></div>' +
+                        '<div><strong>Selecciona tu archivo</strong><div style="font-size:12px;color:#64748B;margin-top:2px;">Compatible con Excel, CSV, Word, PDF e imágenes escaneadas.</div></div>' +
                         '<div style="display:flex;gap:8px;align-items:center;">' +
                             '<input type="file" id="limFile" accept=".xlsx,.xls,.csv,.txt,.docx,.pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff" style="font-size:12px;" />' +
                             '<button type="button" class="lim-btn lim-btn-pri" id="limBtnPreview">Analizar y previsualizar</button>' +
@@ -75,10 +90,11 @@
                     '</div>' +
                     '<div id="limFreeWrap" style="display:none;flex-direction:column;gap:8px;">' +
                         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-                            '<strong style="font-size:13px;">Texto extraído localmente (sin tabla estructurada)</strong>' +
-                            '<button type="button" class="lim-btn" id="limBtnThemis">Asistir mapeo con Themis (opcional)</button>' +
+                            '<strong style="font-size:13px;">Texto leído del archivo</strong>' +
+                            '<button type="button" class="lim-btn" id="limBtnThemis">Organizar con Themis IA (opcional)</button>' +
                         '</div>' +
                         '<pre id="limFreeText" style="margin:0;padding:10px;border:1px solid #E2E8F0;border-radius:8px;background:#F8FAFC;max-height:220px;overflow:auto;font-size:12px;white-space:pre-wrap;"></pre>' +
+                    '</div>' +
                     '</div>' +
                 '</div>' +
                 '<div class="lim-foot">' +
@@ -96,7 +112,132 @@
         document.getElementById('limBtnPreview').onclick = previsualizar;
         document.getElementById('limBtnApprove').onclick = confirmar;
         document.getElementById('limBtnThemis').onclick = asistirThemis;
+        document.getElementById('limBtnHistToggle').onclick = toggleHistorial;
         return bg;
+    }
+
+    function toggleHistorial(forzarCerrar) {
+        var hist = document.getElementById('limHistWrap');
+        var main = document.getElementById('limMainWrap');
+        var btn = document.getElementById('limBtnHistToggle');
+        var foot = document.querySelector('#' + MODAL_ID + ' .lim-foot');
+        if (!hist || !main) return;
+        var abrir = (forzarCerrar === true) ? false : (hist.style.display === 'none');
+        hist.style.display = abrir ? 'flex' : 'none';
+        main.style.display = abrir ? 'none' : 'flex';
+        if (foot) foot.style.display = abrir ? 'none' : 'flex';
+        if (btn) btn.textContent = abrir ? 'Volver a importar' : 'Historial de archivos';
+        if (abrir) cargarHistorial();
+    }
+
+    function cargarHistorial() {
+        var hist = document.getElementById('limHistWrap');
+        if (!hist) return;
+        hist.innerHTML = '<div style="padding:16px;text-align:center;color:#64748B;font-size:12.5px;">Cargando historial de importaciones...</div>';
+        var fd = new FormData();
+        fd.append('op', 'listar_lotes');
+        fd.append('modulo', STATE.opts.modulo || 'SOCIEDADES');
+        fd.append('todos', '1');
+        fetch(HANDLER, { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res || !res.success) {
+                    hist.innerHTML = '<div style="padding:14px;color:#B91C1C;font-size:12.5px;">' + esc((res && res.error) || 'No se pudo cargar el historial.') + '</div>';
+                    return;
+                }
+                var lotes = res.lotes || [];
+                if (!lotes.length) {
+                    hist.innerHTML = '<div style="padding:20px;text-align:center;color:#64748B;font-size:12.5px;border:1px dashed #CBD5E1;border-radius:10px;">Aún no hay lotes registrados en el historial de importaciones.</div>';
+                    return;
+                }
+                var rows = lotes.map(function (l) {
+                    var esAct = l.estado === 'ACTIVO';
+                    var pill = esAct
+                        ? '<span class="lim-pill lim-pill-ok">Activo (' + l.totalItems + ')</span>'
+                        : '<span class="lim-pill lim-pill-warn">Revertido</span>';
+                    var acc = esAct
+                        ? '<button type="button" class="lim-btn" style="color:#B91C1C;border-color:#FECACA;padding:4px 10px;" data-rev-lote="' + l.loteId + '">Deshacer carga</button>'
+                        : '<span style="font-size:11px;color:#64748B;">Por ' + esc(l.usuarioReversion) + '<br/>' + esc(l.fechaReversion) + '</span>';
+                    return '<tr>' +
+                        '<td><strong>#' + l.loteId + '</strong></td>' +
+                        '<td><div style="font-weight:700;">' + esc(l.archivo) + '</div><div style="font-size:11px;color:#64748B;">' + esc(l.resumen) + '</div></td>' +
+                        '<td>' + esc(nombreModulo(l.modulo)) + '</td>' +
+                        '<td><div>' + esc(l.usuario) + '</div><div style="font-size:11px;color:#64748B;">' + esc(l.fechaImportacion) + '</div></td>' +
+                        '<td>' + pill + '</td>' +
+                        '<td>' + acc + '</td>' +
+                    '</tr>';
+                }).join('');
+                hist.innerHTML =
+                    '<div style="font-size:12px;color:#475569;">Solo se pueden deshacer cargas cuyos registros no hayan sido editados ni vinculados después.</div>' +
+                    '<div class="lim-tbl-wrap"><table class="lim-tbl"><thead><tr><th>Carga</th><th>Archivo / Resumen</th><th>Sección</th><th>Usuario / Fecha</th><th>Estado</th><th>Acción</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+                hist.querySelectorAll('[data-rev-lote]').forEach(function (b) {
+                    b.onclick = function () { solicitarReversion(parseInt(b.getAttribute('data-rev-lote'), 10)); };
+                });
+            })
+            .catch(function () {
+                hist.innerHTML = '<div style="padding:14px;color:#B91C1C;font-size:12.5px;">Error de conexión al consultar historial.</div>';
+            });
+    }
+
+    function solicitarReversion(loteId) {
+        var fd = new FormData();
+        fd.append('op', 'previsualizar_reversion');
+        fd.append('loteId', String(loteId));
+        fetch(HANDLER, { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('No permitido', (res && res.error) || 'No se pudo analizar el lote.', 'error');
+                    return;
+                }
+                if (!res.puedeRevertir) {
+                    var lista = (res.conflictos || []).slice(0, 6).map(function (c) { return '• ' + esc(c); }).join('<br/>');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Reversión bloqueada por seguridad',
+                        html: '<div style="text-align:left;font-size:12.5px;">No se puede revertir el lote #' + res.loteId + ' (' + esc(res.archivo) + '):<br/><br/>' +
+                              (lista || 'No hay registros activos por revertir.') + '</div>'
+                    });
+                    return;
+                }
+                Swal.fire({
+                    icon: 'warning',
+                    title: '¿Revertir lote #' + res.loteId + '?',
+                    html: '<div style="font-size:12.5px;color:#334155;">Se eliminarán <strong>' + res.eliminables + ' registro(s)</strong> creados por <strong>' + esc(res.archivo) + '</strong>. Indica el motivo de la reversión:</div>',
+                    input: 'text',
+                    inputPlaceholder: 'Ej. Archivo cargado con porcentajes incorrectos',
+                    showCancelButton: true,
+                    confirmButtonColor: '#DC2626',
+                    confirmButtonText: 'Sí, revertir lote',
+                    cancelButtonText: 'Cancelar',
+                    preConfirm: function (val) {
+                        var v = (val || '').trim();
+                        if (v.length < 5) { Swal.showValidationMessage('Ingresa un motivo de al menos 5 caracteres.'); return false; }
+                        return v;
+                    }
+                }).then(function (ans) {
+                    if (!ans.isConfirmed) return;
+                    fetch(HANDLER + '?op=revertir_lote', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ loteId: res.loteId, motivo: ans.value, confirmado: true })
+                    })
+                        .then(function (r2) { return r2.json(); })
+                        .then(function (res2) {
+                            if (!res2 || !res2.success) {
+                                Swal.fire('No se pudo revertir', (res2 && res2.error) || 'Error al revertir.', 'error');
+                                return;
+                            }
+                            cargarHistorial();
+                            Swal.fire('Lote revertido', res2.mensaje, 'success').then(function () {
+                                if (typeof STATE.opts.onSuccess === 'function') STATE.opts.onSuccess(res2);
+                            });
+                        })
+                        .catch(function () { Swal.fire('Error', 'Error de conexión al revertir.', 'error'); });
+                });
+            })
+            .catch(function () { Swal.fire('Error', 'No se pudo verificar el lote.', 'error'); });
     }
 
     function cerrar() {
@@ -170,11 +311,11 @@
 
         box.innerHTML =
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                '<strong style="font-size:12.5px;color:#0B2545;">Mapeo dinámico de columnas (' + esc(d.modulo) + ')</strong>' +
+                '<strong style="font-size:12.5px;color:#0B2545;">Relacionar columnas del archivo (' + esc(nombreModulo(d.modulo)) + ')</strong>' +
                 '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-                    (d._cfgSugerida ? '<button type="button" class="lim-btn" id="limBtnLoadCfg">Cargar configuración guardada</button>' : '') +
-                    '<button type="button" class="lim-btn" id="limBtnSaveCfg">Guardar configuración</button>' +
-                    '<button type="button" class="lim-btn lim-btn-pri" id="limBtnRemap">Aplicar mapeo</button>' +
+                    (d._cfgSugerida ? '<button type="button" class="lim-btn" id="limBtnLoadCfg">Usar columnas guardadas</button>' : '') +
+                    '<button type="button" class="lim-btn" id="limBtnSaveCfg">Recordar columnas</button>' +
+                    '<button type="button" class="lim-btn lim-btn-pri" id="limBtnRemap">Aplicar relación</button>' +
                 '</div>' +
             '</div>' +
             '<div class="lim-map-grid">' +
@@ -240,15 +381,15 @@
         var esGen = d.registrosGenericos && d.registrosGenericos.length;
 
         if (esCorp) {
-            sumEl.innerHTML = '<strong>Vista previa (' + esc(d.modulo) + '):</strong> ' +
+            sumEl.innerHTML = '<strong>Resumen del archivo (' + esc(nombreModulo(d.modulo)) + '):</strong> ' +
                 '<strong>' + (sum.sociedades || 0) + '</strong> sociedades · ' +
                 '<strong>' + (sum.accionistas || 0) + '</strong> accionistas · ' +
                 '<strong>' + (sum.locales || 0) + '</strong> locales/vencimientos · ' +
-                'Duplicados: <strong>' + (sum.duplicados || 0) + '</strong> · Errores: <strong>' + (sum.conErrores || 0) + '</strong>.';
+                'Repetidos: <strong>' + (sum.duplicados || 0) + '</strong> · Con observaciones: <strong>' + (sum.conErrores || 0) + '</strong>.';
         } else {
-            sumEl.innerHTML = '<strong>Vista previa (' + esc(d.modulo) + '):</strong> ' +
+            sumEl.innerHTML = '<strong>Resumen del archivo (' + esc(nombreModulo(d.modulo)) + '):</strong> ' +
                 '<strong>' + (sum.genericos || 0) + '</strong> registro(s) detectados · ' +
-                'Duplicados: <strong>' + (sum.duplicados || 0) + '</strong> · Errores: <strong>' + (sum.conErrores || 0) + '</strong>.';
+                'Repetidos: <strong>' + (sum.duplicados || 0) + '</strong> · Con observaciones: <strong>' + (sum.conErrores || 0) + '</strong>.';
         }
 
         renderMapeoManual();
@@ -437,7 +578,8 @@
             STATE.data = null;
             TAB_ACTIVA = 'SOC';
             var bg = ensureModal();
-            document.getElementById('limTitle').textContent = 'Importar en ' + (STATE.opts.modulo || 'Área Legal');
+            toggleHistorial(true);
+            document.getElementById('limTitle').textContent = 'Importar en ' + nombreModulo(STATE.opts.modulo);
             document.getElementById('limFile').value = '';
             document.getElementById('limSummary').style.display = 'none';
             document.getElementById('limMapBox').style.display = 'none';

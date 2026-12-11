@@ -59,7 +59,12 @@ namespace AspxMvc.Legal
         {
             var js = new JavaScriptSerializer();
 
-            bool tokenCronValido = (op == "enviar_resumen_diario" && string.Equals(Request["token"], "NUMEROS_LEGAL_2026", StringComparison.Ordinal));
+            Response.TrySkipIisCustomErrors = true;
+            Response.SuppressFormsAuthenticationRedirect = true;
+            string tokenProgramado = ConfigurationManager.AppSettings["Legal:Calendario:TokenResumenDiario"];
+            bool tokenCronValido = op == "enviar_resumen_diario" &&
+                !string.IsNullOrWhiteSpace(tokenProgramado) &&
+                string.Equals(Request.Headers["X-Legal-Job-Token"], tokenProgramado, StringComparison.Ordinal);
             bool autenticado = tokenCronValido ||
                                (Context.User != null && Context.User.Identity != null && Context.User.Identity.IsAuthenticated) ||
                                (Session != null && (Session["userName"] != null || Session["usuario"] != null));
@@ -557,6 +562,10 @@ namespace AspxMvc.Legal
             ParseHoraTexto(hFinTxt, Math.Min(23, hi + 1), out hf, out mf);
             DateTime dtStart = fecha.Date.AddHours(hi).AddMinutes(mi);
             DateTime dtEnd = fecha.Date.AddHours(hf).AddMinutes(mf);
+            if (dtEnd <= dtStart) dtEnd = dtStart.AddHours(1);
+            // La hora capturada es hora Ecuador (UTC-5, sin horario de verano); emitir en UTC ('Z') para que cada calendario muestre la hora local del participante.
+            DateTime dtStartUtc = dtStart.AddHours(5);
+            DateTime dtEndUtc = dtEnd.AddHours(5);
             string modLabel = modalidad == "ZOOM" ? "Videollamada Zoom"
                 : (modalidad == "TEAMS" ? "Videollamada Microsoft Teams"
                 : (modalidad == "PRESENCIAL" ? "Cita Presencial" : modalidad));
@@ -577,8 +586,8 @@ namespace AspxMvc.Legal
             sb.AppendLine("BEGIN:VEVENT");
             sb.AppendLine("UID:legal-evt-" + id + "@" + uidDomain);
             sb.AppendLine("DTSTAMP:" + DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ"));
-            sb.AppendLine("DTSTART:" + dtStart.ToString("yyyyMMddTHHmmss"));
-            sb.AppendLine("DTEND:" + dtEnd.ToString("yyyyMMddTHHmmss"));
+            sb.AppendLine("DTSTART:" + dtStartUtc.ToString("yyyyMMddTHHmmssZ"));
+            sb.AppendLine("DTEND:" + dtEndUtc.ToString("yyyyMMddTHHmmssZ"));
             if (!string.IsNullOrWhiteSpace(organizerEmail))
                 sb.AppendLine("ORGANIZER;CN=" + LimpiarIcs(organizerName ?? "Área Legal") + ":mailto:" + organizerEmail.Trim());
             if (!string.IsNullOrWhiteSpace(attendeeEmail))
@@ -645,7 +654,7 @@ namespace AspxMvc.Legal
                 }
             }
             bool usaCorp = (provOAuth == "CORPORATIVO_IMAP" && !string.IsNullOrEmpty(encCorp) && !string.IsNullOrEmpty(remCorreo));
-            bool usaOAuth = usaCorp || (!string.IsNullOrEmpty(provOAuth) && !string.IsNullOrEmpty(encAcc) && !string.IsNullOrEmpty(remCorreo));
+            bool usaOAuth = usaCorp;
             ValidarPoliticaEnvioCalendario(usaOAuth, remCorreo);
             if (!usaOAuth && (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(remCorreo) || string.IsNullOrWhiteSpace(clave)))
                 throw new InvalidOperationException("El correo institucional aún no está configurado en Configuración → Integraciones.");
@@ -889,7 +898,7 @@ namespace AspxMvc.Legal
                 }
             }
             bool usaCorp = (provOAuth == "CORPORATIVO_IMAP" && !string.IsNullOrEmpty(encCorp) && !string.IsNullOrEmpty(remCorreo));
-            bool usaOAuth = usaCorp || (!string.IsNullOrEmpty(provOAuth) && !string.IsNullOrEmpty(encAcc) && !string.IsNullOrEmpty(remCorreo));
+            bool usaOAuth = usaCorp;
             ValidarPoliticaEnvioCalendario(usaOAuth, remCorreo);
             if (!usaOAuth && (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(remCorreo) || string.IsNullOrWhiteSpace(clave)))
                 throw new InvalidOperationException("El correo institucional aún no está configurado en Configuración → Integraciones.");
@@ -1919,9 +1928,9 @@ namespace AspxMvc.Legal
                 throw new InvalidOperationException("El correo de prueba no está permitido. Autoriza el correo institucional en Configuración.");
             if (!usaOAuth)
             {
-                bool esDev = HttpContext.Current != null && (HttpContext.Current.Request.IsLocal || HttpContext.Current.IsDebuggingEnabled);
+                bool esDev = HttpContext.Current != null && HttpContext.Current.Request.IsLocal && HttpContext.Current.IsDebuggingEnabled;
                 if (!esDev)
-                    throw new InvalidOperationException("En producción el envío requiere correo institucional autorizado (OAuth o corporativo).");
+                    throw new InvalidOperationException("Vincula el correo corporativo institucional en Legal → Configuración → Integraciones para enviar desde el calendario.");
             }
         }
 
@@ -1934,9 +1943,12 @@ namespace AspxMvc.Legal
                 if (string.IsNullOrEmpty(claveCorp))
                     throw new InvalidOperationException("La credencial del correo corporativo no pudo descifrarse. Reconéctalo en Configuración.");
 
-                string smtpHost = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
-                int smtpPort = 465;
-                int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out smtpPort);
+                string defSmtp = (ConfigurationManager.AppSettings["CorreoCorp:SmtpHost"] ?? ConfigurationManager.AppSettings["CorreoCorp:ImapHost"] ?? "").Trim();
+                int defSmtpPort = 465;
+                int.TryParse(ConfigurationManager.AppSettings["CorreoCorp:SmtpPort"] ?? "465", out defSmtpPort);
+                string dummyImap, smtpHost;
+                int dummyImapPort, smtpPort;
+                LegalConexion.ResolverServidorCorreo(remCorreo, defSmtp, 993, defSmtp, defSmtpPort, out dummyImap, out dummyImapPort, out smtpHost, out smtpPort);
                 if (string.IsNullOrEmpty(smtpHost))
                     throw new InvalidOperationException("No está configurado CorreoCorp:SmtpHost en Web.config.");
 

@@ -183,10 +183,12 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
 
                 lote.Confirmado = true;
                 int insSoc = 0, insPod = 0, insAcc = 0, insCtr = 0, insCal = 0;
+                var itemsCreados = new List<ItemLoteTrack>();
 
                 using (var con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
+                    AsegurarTablasHistorial(con);
                     using (var tx = con.BeginTransaction())
                     {
                         try
@@ -227,14 +229,18 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                                             cmd.Parameters.AddWithValue("@Mon", MonedaPorPais(pais));
                                             socId = Convert.ToInt32(cmd.ExecuteScalar());
                                             insSoc++;
+                                            itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalSociedades", RegistroId = socId, OrdenBorrado = 30, HashInicial = HashItem(con, tx, "LegalSociedades", socId) });
                                         }
                                     }
                                     if (!string.IsNullOrEmpty(pais) && !socPorPais.ContainsKey(pais))
                                         socPorPais[pais] = socId;
 
-                                    insPod += InsertarPoderSiNoExiste(con, tx, socId, Str(s, "gerenteGeneral"), "Gerente General");
-                                    insPod += InsertarPoderSiNoExiste(con, tx, socId, Str(s, "presidente"), "Presidente");
-                                    insPod += InsertarPoderSiNoExiste(con, tx, socId, Str(s, "apoderado"), "Apoderado / Representante");
+                                    int podId1 = InsertarPoderSiNoExiste(con, tx, socId, Str(s, "gerenteGeneral"), "Gerente General");
+                                    if (podId1 > 0) { insPod++; itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalPoderes", RegistroId = podId1, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalPoderes", podId1) }); }
+                                    int podId2 = InsertarPoderSiNoExiste(con, tx, socId, Str(s, "presidente"), "Presidente");
+                                    if (podId2 > 0) { insPod++; itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalPoderes", RegistroId = podId2, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalPoderes", podId2) }); }
+                                    int podId3 = InsertarPoderSiNoExiste(con, tx, socId, Str(s, "apoderado"), "Apoderado / Representante");
+                                    if (podId3 > 0) { insPod++; itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalPoderes", RegistroId = podId3, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalPoderes", podId3) }); }
                                 }
                             }
 
@@ -290,7 +296,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                                     using (var cmd = new SqlCommand(@"
                                         INSERT INTO dbo.LegalAccionistas
                                             (SociedadId, NombreAccionista, Identificacion, TipoPersona, PorcentajeParticipacion, CapitalAportado, FechaIngreso)
-                                        VALUES (@Soc, @Nom, @Iden, 'Persona Natural', @Pct, @Cap, @Fec);", con, tx))
+                                        VALUES (@Soc, @Nom, @Iden, 'Persona Natural', @Pct, @Cap, @Fec);
+                                        SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                                     {
                                         cmd.Parameters.AddWithValue("@Soc", socId);
                                         cmd.Parameters.AddWithValue("@Nom", nombre);
@@ -298,8 +305,9 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                                         cmd.Parameters.AddWithValue("@Pct", pct);
                                         cmd.Parameters.AddWithValue("@Cap", cap);
                                         cmd.Parameters.AddWithValue("@Fec", hasF ? (object)fAdq.Date : DBNull.Value);
-                                        cmd.ExecuteNonQuery();
+                                        int accId = Convert.ToInt32(cmd.ExecuteScalar());
                                         insAcc++;
+                                        itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalAccionistas", RegistroId = accId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalAccionistas", accId) });
                                     }
 
                                     if (cap > 0m)
@@ -308,15 +316,45 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
 
                                 foreach (var kv in capAgregadoPorSoc)
                                 {
-                                    using (var cmdCap = new SqlCommand(@"
-                                        UPDATE dbo.LegalSociedades
-                                        SET CapitalSuscrito = CASE WHEN ISNULL(CapitalSuscrito,0) = 0 THEN @C ELSE CapitalSuscrito END,
-                                            CapitalPagado = CASE WHEN ISNULL(CapitalPagado,0) = 0 THEN @C ELSE CapitalPagado END
-                                        WHERE Id = @S", con, tx))
+                                    decimal capSusAnt = 0m, capPagAnt = 0m;
+                                    using (var cmdPre = new SqlCommand("SELECT ISNULL(CapitalSuscrito,0), ISNULL(CapitalPagado,0) FROM dbo.LegalSociedades WHERE Id = @S", con, tx))
                                     {
-                                        cmdCap.Parameters.AddWithValue("@C", kv.Value);
-                                        cmdCap.Parameters.AddWithValue("@S", kv.Key);
-                                        cmdCap.ExecuteNonQuery();
+                                        cmdPre.Parameters.AddWithValue("@S", kv.Key);
+                                        using (var rp = cmdPre.ExecuteReader())
+                                        {
+                                            if (rp.Read()) { capSusAnt = Convert.ToDecimal(rp[0]); capPagAnt = Convert.ToDecimal(rp[1]); }
+                                        }
+                                    }
+                                    if (capSusAnt == 0m || capPagAnt == 0m)
+                                    {
+                                        decimal capSusPost = capSusAnt == 0m ? kv.Value : capSusAnt;
+                                        decimal capPagPost = capPagAnt == 0m ? kv.Value : capPagAnt;
+                                        using (var cmdCap = new SqlCommand(@"
+                                            UPDATE dbo.LegalSociedades
+                                            SET CapitalSuscrito = @CS,
+                                                CapitalPagado = @CP
+                                            WHERE Id = @S", con, tx))
+                                        {
+                                            cmdCap.Parameters.AddWithValue("@CS", capSusPost);
+                                            cmdCap.Parameters.AddWithValue("@CP", capPagPost);
+                                            cmdCap.Parameters.AddWithValue("@S", kv.Key);
+                                            cmdCap.ExecuteNonQuery();
+                                        }
+                                        bool socCreadaEnLote = itemsCreados.Any(x => x.Tabla == "LegalSociedades" && x.RegistroId == kv.Key);
+                                        if (!socCreadaEnLote)
+                                        {
+                                            itemsCreados.Add(new ItemLoteTrack
+                                            {
+                                                Tabla = "LegalSociedades_CapitalUpdate",
+                                                RegistroId = kv.Key,
+                                                OrdenBorrado = 40,
+                                                HashInicial = HashItem(con, tx, "LegalSociedades_CapitalUpdate", kv.Key),
+                                                DatosPrevios = string.Format(CultureInfo.InvariantCulture, "{0:0.00}|{1:0.00}", capSusAnt, capPagAnt)
+                                            });
+                                        }
+                                        RegistrarAuditoria(con, tx, context, usuario, lote.Modulo, "IMPORTACION_CAPITAL_SOCIEDAD",
+                                            string.Format("Sociedad #{0}: CapitalSuscrito {1:0.##}->{2:0.##}, CapitalPagado {3:0.##}->{4:0.##}",
+                                                kv.Key, capSusAnt, capSusPost, capPagAnt, capPagPost));
                                     }
                                 }
                             }
@@ -358,7 +396,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                                              DesdeCuando, FechaVencimiento, Vigencia, Moneda, Obligaciones, IaHabilitada)
                                         VALUES
                                             (@Cod, @Tit, @Cli, @Amb, @Pais, 'ACTIVO', @Usr,
-                                             GETDATE(), @FecV, @Vig, @Mon, @Obl, 1);", con, tx))
+                                             DATEADD(hour, -5, GETUTCDATE()), @FecV, @Vig, @Mon, @Obl, 1);
+                                        SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                                     {
                                         cmd.Parameters.AddWithValue("@Cod", codCtr);
                                         cmd.Parameters.AddWithValue("@Tit", Trunc(titulo, 200));
@@ -370,8 +409,9 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                                         cmd.Parameters.AddWithValue("@Vig", DbStr(Str(l, "vigenciaTexto")));
                                         cmd.Parameters.AddWithValue("@Mon", DbStr(Trunc(Str(l, "moneda"), 20)));
                                         cmd.Parameters.AddWithValue("@Obl", DbStr(obl));
-                                        cmd.ExecuteNonQuery();
+                                        int ctrId = Convert.ToInt32(cmd.ExecuteScalar());
                                         insCtr++;
+                                        itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalContratos", RegistroId = ctrId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalContratos", ctrId) });
                                     }
 
                                     if (hasVenc)
@@ -383,7 +423,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                                                  IdResponsableTitular, IdResponsableSuplente, Modalidad, EstadoEvento)
                                             VALUES
                                                 (@Cod, @Tit, 'VENCIMIENTO', @CodP, 'America/Guayaquil', @Fec,
-                                                 9, 10, '09:00', '10:00', 0, @TitId, @SupId, 'PRESENCIAL', 'PENDIENTE');", con, tx))
+                                                 9, 10, '09:00', '10:00', 0, @TitId, @SupId, 'PRESENCIAL', 'PENDIENTE');
+                                            SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                                         {
                                             cmdEv.Parameters.AddWithValue("@Cod", codCtr);
                                             cmdEv.Parameters.AddWithValue("@Tit", Trunc("Vencimiento " + titulo, 200));
@@ -391,8 +432,9 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                                             cmdEv.Parameters.AddWithValue("@Fec", fVenc.Date);
                                             cmdEv.Parameters.AddWithValue("@TitId", defTit);
                                             cmdEv.Parameters.AddWithValue("@SupId", defSup);
-                                            cmdEv.ExecuteNonQuery();
+                                            int evId = Convert.ToInt32(cmdEv.ExecuteScalar());
                                             insCal++;
+                                            itemsCreados.Add(new ItemLoteTrack { Tabla = "Legal_CalendarioEventos", RegistroId = evId, OrdenBorrado = 10, HashInicial = HashItem(con, tx, "Legal_CalendarioEventos", evId) });
                                         }
                                     }
                                 }
@@ -402,12 +444,18 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                             var listaGen = reqObj.ContainsKey("registros") ? reqObj["registros"] as System.Collections.IList : null;
                             if (listaGen != null && listaGen.Count > 0)
                             {
-                                insGen = InsertarRegistrosGenericos(con, tx, lote.Modulo, usuario, listaGen);
+                                insGen = InsertarRegistrosGenericos(con, tx, lote.Modulo, usuario, listaGen, itemsCreados);
                             }
 
+                            string resumenTxt = insGen > 0
+                                ? string.Format("Archivo: {0} | Genéricos ({1}): {2}", lote.Archivo, lote.Modulo, insGen)
+                                : string.Format("Archivo: {0} | Sociedades: {1}, Poderes: {2}, Accionistas: {3}, Contratos: {4}, Vencimientos: {5}",
+                                    lote.Archivo, insSoc, insPod, insAcc, insCtr, insCal);
+
+                            int loteDbId = GuardarLoteHistorial(con, tx, lote.Modulo, lote.Archivo, usuario, resumenTxt, itemsCreados);
+
                             RegistrarAuditoria(con, tx, context, usuario, lote.Modulo, "IMPORTACION_DOCUMENTAL",
-                                string.Format("Archivo: {0} | Sociedades: {1}, Poderes: {2}, Accionistas: {3}, Contratos: {4}, Vencimientos: {5}, Genéricos ({6}): {7}",
-                                    lote.Archivo, insSoc, insPod, insAcc, insCtr, insCal, lote.Modulo, insGen));
+                                string.Format("Lote #{0} | {1}", loteDbId, resumenTxt));
 
                             tx.Commit();
                             context.Session.Remove("LegalImportBatch_" + batchId);
@@ -427,6 +475,162 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                         {
                             tx.Rollback();
                             lote.Confirmado = false;
+                            throw;
+                        }
+                    }
+                }
+            }
+
+            if (op == "listar_lotes")
+            {
+                string mod = NormalizarModulo(context.Request["modulo"]);
+                if (!TienePermisoModulo(context, usuario, mod, false))
+                    throw new UnauthorizedAccessException("No tienes permiso para ver el historial de importaciones.");
+                using (var con = LegalConexion.ObtenerConexion())
+                {
+                    con.Open();
+                    AsegurarTablasHistorial(con);
+                    var lotes = new List<object>();
+                    using (var cmd = new SqlCommand(@"
+                        SELECT TOP 30 l.LoteId, l.Modulo, l.NombreArchivo, l.Usuario, l.FechaImportacion, l.Estado,
+                               ISNULL(l.ResumenTexto,'') AS ResumenTexto, ISNULL(l.UsuarioReversion,'') AS UsuarioReversion,
+                               l.FechaReversion, ISNULL(l.MotivoReversion,'') AS MotivoReversion,
+                               (SELECT COUNT(*) FROM dbo.LegalImportacionLoteItems i WHERE i.LoteId = l.LoteId) AS TotalItems
+                        FROM dbo.LegalImportacionLotes l
+                        WHERE (@Todos = 1 OR UPPER(l.Modulo) = UPPER(@Mod))
+                        ORDER BY l.LoteId DESC;", con))
+                    {
+                        cmd.Parameters.AddWithValue("@Todos", (context.Request["todos"] ?? "") == "1" ? 1 : 0);
+                        cmd.Parameters.AddWithValue("@Mod", mod);
+                        using (var r = cmd.ExecuteReader())
+                        {
+                            while (r.Read())
+                            {
+                                lotes.Add(new
+                                {
+                                    loteId = Convert.ToInt32(r["LoteId"]),
+                                    modulo = Convert.ToString(r["Modulo"]),
+                                    archivo = Convert.ToString(r["NombreArchivo"]),
+                                    usuario = Convert.ToString(r["Usuario"]),
+                                    fechaImportacion = Convert.ToDateTime(r["FechaImportacion"]).ToString("dd/MM/yyyy HH:mm"),
+                                    estado = Convert.ToString(r["Estado"]),
+                                    resumen = Convert.ToString(r["ResumenTexto"]),
+                                    usuarioReversion = Convert.ToString(r["UsuarioReversion"]),
+                                    fechaReversion = r["FechaReversion"] == DBNull.Value ? "" : Convert.ToDateTime(r["FechaReversion"]).ToString("dd/MM/yyyy HH:mm"),
+                                    motivoReversion = Convert.ToString(r["MotivoReversion"]),
+                                    totalItems = Convert.ToInt32(r["TotalItems"])
+                                });
+                            }
+                        }
+                    }
+                    context.Response.Write(js.Serialize(new { success = true, lotes = lotes }));
+                    return;
+                }
+            }
+
+            if (op == "previsualizar_reversion")
+            {
+                int loteId = 0;
+                int.TryParse(context.Request["loteId"] ?? "0", out loteId);
+                if (loteId <= 0) throw new InvalidOperationException("Lote inválido.");
+                using (var con = LegalConexion.ObtenerConexion())
+                {
+                    con.Open();
+                    AsegurarTablasHistorial(con);
+                    string modLote = "", estLote = "", archLote = "";
+                    using (var cmdL = new SqlCommand("SELECT Modulo, Estado, NombreArchivo FROM dbo.LegalImportacionLotes WHERE LoteId=@L", con))
+                    {
+                        cmdL.Parameters.AddWithValue("@L", loteId);
+                        using (var r = cmdL.ExecuteReader())
+                        {
+                            if (!r.Read()) throw new InvalidOperationException("Lote no encontrado.");
+                            modLote = Convert.ToString(r[0]); estLote = Convert.ToString(r[1]); archLote = Convert.ToString(r[2]);
+                        }
+                    }
+                    if (!TienePermisoModulo(context, usuario, modLote, true))
+                        throw new UnauthorizedAccessException("No tienes permiso para revertir importaciones en " + modLote + ".");
+                    if (!string.Equals(estLote, "ACTIVO", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("Este lote ya fue revertido anteriormente.");
+
+                    List<string> conflictos;
+                    int totalItems, eliminables;
+                    AnalizarConflictosReversion(con, null, loteId, out totalItems, out eliminables, out conflictos);
+                    context.Response.Write(js.Serialize(new
+                    {
+                        success = true,
+                        loteId = loteId,
+                        archivo = archLote,
+                        modulo = modLote,
+                        totalItems = totalItems,
+                        eliminables = eliminables,
+                        puedeRevertir = conflictos.Count == 0 && totalItems > 0,
+                        conflictos = conflictos
+                    }));
+                    return;
+                }
+            }
+
+            if (op == "revertir_lote")
+            {
+                string rawBody;
+                using (var sr = new StreamReader(context.Request.InputStream, Encoding.UTF8))
+                    rawBody = sr.ReadToEnd();
+                var reqObj = js.Deserialize<Dictionary<string, object>>(rawBody) ?? new Dictionary<string, object>();
+                int loteId = 0;
+                if (reqObj.ContainsKey("loteId")) int.TryParse(Convert.ToString(reqObj["loteId"]), out loteId);
+                string motivo = Str(reqObj, "motivo");
+                bool confirmado = BoolVal(reqObj, "confirmado");
+                if (loteId <= 0) throw new InvalidOperationException("Lote inválido.");
+                if (!confirmado) throw new InvalidOperationException("Se requiere confirmación explícita para revertir el lote.");
+                if (string.IsNullOrWhiteSpace(motivo) || motivo.Length < 5)
+                    throw new InvalidOperationException("Indica un motivo de reversión (mínimo 5 caracteres).");
+
+                using (var con = LegalConexion.ObtenerConexion())
+                {
+                    con.Open();
+                    AsegurarTablasHistorial(con);
+                    using (var tx = con.BeginTransaction(IsolationLevel.Serializable))
+                    {
+                        try
+                        {
+                            string modLote = "", estLote = "", archLote = "";
+                            using (var cmdL = new SqlCommand("SELECT Modulo, Estado, NombreArchivo FROM dbo.LegalImportacionLotes WITH (UPDLOCK, HOLDLOCK) WHERE LoteId=@L", con, tx))
+                            {
+                                cmdL.Parameters.AddWithValue("@L", loteId);
+                                using (var r = cmdL.ExecuteReader())
+                                {
+                                    if (!r.Read()) throw new InvalidOperationException("Lote no encontrado.");
+                                    modLote = Convert.ToString(r[0]); estLote = Convert.ToString(r[1]); archLote = Convert.ToString(r[2]);
+                                }
+                            }
+                            if (!TienePermisoModulo(context, usuario, modLote, true))
+                                throw new UnauthorizedAccessException("No tienes permiso para revertir importaciones en " + modLote + ".");
+                            if (!string.Equals(estLote, "ACTIVO", StringComparison.OrdinalIgnoreCase))
+                                throw new InvalidOperationException("Este lote ya fue revertido anteriormente.");
+
+                            List<string> conflictos;
+                            int totalItems, eliminables;
+                            AnalizarConflictosReversion(con, tx, loteId, out totalItems, out eliminables, out conflictos);
+                            if (conflictos.Count > 0)
+                                throw new InvalidOperationException("Reversión bloqueada por seguridad: " + string.Join(" | ", conflictos.Take(3)));
+
+                            int eliminados = RevertirLoteTransaccional(con, tx, loteId, usuario, motivo);
+                            RegistrarAuditoria(con, tx, context, usuario, modLote, "REVERTIR_IMPORTACION",
+                                string.Format("Lote #{0} ({1}) revertido | Eliminados: {2} | Motivo: {3}", loteId, archLote, eliminados, Trunc(motivo, 180)));
+
+                            tx.Commit();
+                            context.Response.Write(js.Serialize(new
+                            {
+                                success = true,
+                                loteId = loteId,
+                                eliminados = eliminados,
+                                mensaje = string.Format("Lote #{0} revertido correctamente ({1} registro(s) eliminado(s)).", loteId, eliminados)
+                            }));
+                            return;
+                        }
+                        catch
+                        {
+                            tx.Rollback();
                             throw;
                         }
                     }
@@ -1186,13 +1390,13 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
         }
         using (var cmd = new SqlCommand(@"
             INSERT INTO dbo.LegalPoderes (SociedadId, Apoderado, TipoInstrumento, CargoTipoPoder, FechaOtorgamiento, Estado)
-            VALUES (@S, @A, 'Nombramiento Estatutario', @C, CAST(GETDATE() AS DATE), 'Vigente');", con, tx))
+            VALUES (@S, @A, 'Nombramiento Estatutario', @C, CAST(DATEADD(hour, -5, GETUTCDATE()) AS DATE), 'Vigente');
+            SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
         {
             cmd.Parameters.AddWithValue("@S", socId);
             cmd.Parameters.AddWithValue("@A", Trunc(apoderado, 150));
             cmd.Parameters.AddWithValue("@C", cargo);
-            cmd.ExecuteNonQuery();
-            return 1;
+            return Convert.ToInt32(cmd.ExecuteScalar());
         }
     }
 
@@ -1556,7 +1760,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
         }
     }
 
-    private static int InsertarRegistrosGenericos(SqlConnection con, SqlTransaction tx, string modulo, string usuario, System.Collections.IList regs)
+    private static int InsertarRegistrosGenericos(SqlConnection con, SqlTransaction tx, string modulo, string usuario, System.Collections.IList regs, List<ItemLoteTrack> itemsCreados)
     {
         int ins = 0;
         foreach (Dictionary<string, object> r in regs)
@@ -1572,7 +1776,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 if (!string.IsNullOrEmpty(idn) && !ValidarIdentificacionPorPais(pais, idn))
                     throw new InvalidOperationException("Identificación tributaria inválida para " + nom);
                 using (var cmd = new SqlCommand(@"INSERT INTO dbo.LegalClientes (NombreRazonSocial, Identificacion, TipoCliente, Email, Telefono, Direccion, Activo)
-                    VALUES (@N, @I, @T, @E, @Tel, @D, 1)", con, tx))
+                    VALUES (@N, @I, @T, @E, @Tel, @D, 1); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
                     cmd.Parameters.AddWithValue("@N", Trunc(nom, 200));
                     cmd.Parameters.AddWithValue("@I", DbStr(Trunc(idn, 50)));
@@ -1580,7 +1784,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@E", DbStr(Str(c, "email")));
                     cmd.Parameters.AddWithValue("@Tel", DbStr(Str(c, "telefono")));
                     cmd.Parameters.AddWithValue("@D", DbStr(Str(c, "direccion")));
-                    cmd.ExecuteNonQuery(); ins++;
+                    int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
+                    itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalClientes", RegistroId = newId, OrdenBorrado = 30, HashInicial = HashItem(con, tx, "LegalClientes", newId) });
                 }
             }
             else if (modulo == "SOLICITUDES")
@@ -1590,7 +1795,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 int n = Convert.ToInt32(new SqlCommand("SELECT ISNULL(MAX(SolicitudId),0)+1 FROM dbo.LegalSolicitudes", con, tx).ExecuteScalar());
                 DateTime fe; bool hasF = FechaIso(Str(c, "fechaEntrega"), out fe);
                 using (var cmd = new SqlCommand(@"INSERT INTO dbo.LegalSolicitudes (CodigoSolicitud, Titulo, Descripcion, CanalOrigen, SolicitanteTexto, Ambito, Materia, Prioridad, Estado, ResponsableAsignado, FechaEntrega, UsuarioRegistro)
-                    VALUES (@Cod, @Tit, @Desc, 'IMPORTACION', @Sol, 'LOCAL', @Mat, @Prio, 'RECIBIDA', @Resp, @Fec, @Usr)", con, tx))
+                    VALUES (@Cod, @Tit, @Desc, 'IMPORTACION', @Sol, 'LOCAL', @Mat, @Prio, 'RECIBIDA', @Resp, @Fec, @Usr); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
                     cmd.Parameters.AddWithValue("@Cod", string.Format("SOL-{0}-{1:D3}", DateTime.UtcNow.AddHours(-5).Year, n));
                     cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 200));
@@ -1601,7 +1806,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@Resp", DbStr(Str(c, "responsable")));
                     cmd.Parameters.AddWithValue("@Fec", hasF ? (object)fe.Date : DateTime.UtcNow.AddHours(-5).Date.AddDays(5));
                     cmd.Parameters.AddWithValue("@Usr", usuario);
-                    cmd.ExecuteNonQuery(); ins++;
+                    int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
+                    itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalSolicitudes", RegistroId = newId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalSolicitudes", newId) });
                 }
             }
             else if (modulo == "ASUNTOS")
@@ -1612,7 +1818,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 DateTime fc; bool hasF = FechaIso(Str(c, "fechaCierre"), out fc);
                 string pais = NormalizarPais(Str(c, "pais"));
                 using (var cmd = new SqlCommand(@"INSERT INTO dbo.LegalExpedientes (CodigoIdentificador, Titulo, ClienteId, PaisId, Ambito, Materia, Estado, AbogadaResponsable, FechaApertura, FechaCierre, IaHabilitada)
-                    VALUES (@Cod, @Tit, 1, 1, @Amb, @Mat, @Est, @Resp, GETDATE(), @Fec, 1)", con, tx))
+                    VALUES (@Cod, @Tit, 1, 1, @Amb, @Mat, @Est, @Resp, DATEADD(hour, -5, GETUTCDATE()), @Fec, 1); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
                     cmd.Parameters.AddWithValue("@Cod", string.Format("EXP-EC-{0}-{1:D3}", DateTime.UtcNow.AddHours(-5).Year, n));
                     cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 200));
@@ -1621,7 +1827,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@Est", string.IsNullOrEmpty(Str(c, "estado")) ? "ACTIVO" : Str(c, "estado").ToUpperInvariant());
                     cmd.Parameters.AddWithValue("@Resp", string.IsNullOrEmpty(Str(c, "responsable")) ? usuario : Str(c, "responsable"));
                     cmd.Parameters.AddWithValue("@Fec", hasF ? (object)fc.Date : DBNull.Value);
-                    cmd.ExecuteNonQuery(); ins++;
+                    int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
+                    itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalExpedientes", RegistroId = newId, OrdenBorrado = 30, HashInicial = HashItem(con, tx, "LegalExpedientes", newId) });
                 }
             }
             else if (modulo == "CONTRATOS")
@@ -1632,7 +1839,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 DateTime fv; bool hasF = FechaIso(Str(c, "fechaVencimiento"), out fv);
                 string pais = NormalizarPais(Str(c, "pais"));
                 using (var cmd = new SqlCommand(@"INSERT INTO dbo.LegalContratos (CodigoContrato, Titulo, ClienteNombre, Ambito, Pais, EtapaActual, QuienLoTiene, DesdeCuando, FechaVencimiento, Moneda, Obligaciones, IaHabilitada)
-                    VALUES (@Cod, @Tit, @Cli, @Amb, @Pais, @Est, @Usr, GETDATE(), @Fec, @Mon, @Obl, 1)", con, tx))
+                    VALUES (@Cod, @Tit, @Cli, @Amb, @Pais, @Est, @Usr, DATEADD(hour, -5, GETUTCDATE()), @Fec, @Mon, @Obl, 1); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
                     cmd.Parameters.AddWithValue("@Cod", cod);
                     cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 200));
@@ -1644,7 +1851,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@Fec", hasF ? (object)fv.Date : DBNull.Value);
                     cmd.Parameters.AddWithValue("@Mon", DbStr(Str(c, "moneda")));
                     cmd.Parameters.AddWithValue("@Obl", DbStr(Str(c, "obligaciones")));
-                    cmd.ExecuteNonQuery(); ins++;
+                    int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
+                    itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalContratos", RegistroId = newId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalContratos", newId) });
                 }
             }
             else if (modulo == "TAREAS")
@@ -1653,7 +1861,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 if (string.IsNullOrWhiteSpace(tit)) throw new InvalidOperationException("Tarea sin título.");
                 DateTime fl; bool hasF = FechaIso(Str(c, "fechaLimite"), out fl);
                 using (var cmd = new SqlCommand(@"INSERT INTO dbo.LegalTareas (Titulo, Responsable, Prioridad, Estado, PorcentajeAvance, FechaLimite, UsuarioRegistro)
-                    VALUES (@Tit, @Resp, @Prio, @Est, 0, @Lim, @Usr)", con, tx))
+                    VALUES (@Tit, @Resp, @Prio, @Est, 0, @Lim, @Usr); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
                     cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 200));
                     cmd.Parameters.AddWithValue("@Resp", string.IsNullOrEmpty(Str(c, "responsable")) ? usuario : Str(c, "responsable"));
@@ -1661,7 +1869,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@Est", string.IsNullOrEmpty(Str(c, "estado")) ? "PENDIENTE" : Str(c, "estado").ToUpperInvariant());
                     cmd.Parameters.AddWithValue("@Lim", hasF ? (object)fl.Date : DBNull.Value);
                     cmd.Parameters.AddWithValue("@Usr", usuario);
-                    cmd.ExecuteNonQuery(); ins++;
+                    int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
+                    itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalTareas", RegistroId = newId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalTareas", newId) });
                 }
             }
             else if (modulo == "CALENDARIO")
@@ -1671,7 +1880,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 if (string.IsNullOrWhiteSpace(tit) || !FechaIso(Str(c, "fecha"), out fev))
                     throw new InvalidOperationException("Todo evento de calendario requiere título y fecha válida (YYYY-MM-DD).");
                 using (var cmd = new SqlCommand(@"INSERT INTO dbo.Legal_CalendarioEventos (Titulo, TipoActuacion, CodigoPais, ZonaHoraria, FechaEvento, HoraInicio, HoraFin, HoraInicioTexto, HoraFinTexto, ConfirmadoPorAbogada, IdResponsableTitular, IdResponsableSuplente, Modalidad, EstadoEvento)
-                    VALUES (@Tit, @Tip, @CP, 'America/Guayaquil', @Fec, 9, 10, @HIni, '10:00', 0, 1, 2, @Mod, 'PENDIENTE')", con, tx))
+                    VALUES (@Tit, @Tip, @CP, 'America/Guayaquil', @Fec, 9, 10, @HIni, '10:00', 0, 1, 2, @Mod, 'PENDIENTE'); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
                     cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 200));
                     cmd.Parameters.AddWithValue("@Tip", string.IsNullOrEmpty(Str(c, "tipo")) ? "REUNION" : Str(c, "tipo").ToUpperInvariant());
@@ -1679,7 +1888,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@Fec", fev.Date);
                     cmd.Parameters.AddWithValue("@HIni", string.IsNullOrEmpty(Str(c, "hora")) ? "09:00" : Trunc(Str(c, "hora"), 5));
                     cmd.Parameters.AddWithValue("@Mod", string.IsNullOrEmpty(Str(c, "modalidad")) ? "PRESENCIAL" : Str(c, "modalidad").ToUpperInvariant());
-                    cmd.ExecuteNonQuery(); ins++;
+                    int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
+                    itemsCreados.Add(new ItemLoteTrack { Tabla = "Legal_CalendarioEventos", RegistroId = newId, OrdenBorrado = 10, HashInicial = HashItem(con, tx, "Legal_CalendarioEventos", newId) });
                 }
             }
             else if (modulo == "BIBLIOTECA")
@@ -1687,7 +1897,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 string tit = Str(c, "titulo");
                 if (string.IsNullOrWhiteSpace(tit)) throw new InvalidOperationException("Documento de biblioteca sin título.");
                 using (var cmd = new SqlCommand(@"INSERT INTO dbo.LegalBibliotecaDocumentos (Pais, Categoria, Titulo, Resumen, Estado, FuenteTipo, FuenteDetalle, UrlExterna)
-                    VALUES (@P, @Cat, @Tit, @Res, 'PENDIENTE', 'NORMATIVA', @Fte, @Url)", con, tx))
+                    VALUES (@P, @Cat, @Tit, @Res, 'PENDIENTE', 'NORMATIVA', @Fte, @Url); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
                     cmd.Parameters.AddWithValue("@P", string.IsNullOrEmpty(Str(c, "pais")) ? "Ecuador" : NormalizarPais(Str(c, "pais")));
                     cmd.Parameters.AddWithValue("@Cat", string.IsNullOrEmpty(Str(c, "categoria")) ? "General" : Str(c, "categoria"));
@@ -1695,7 +1905,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@Res", DbStr(Str(c, "resumen")));
                     cmd.Parameters.AddWithValue("@Fte", DbStr(Str(c, "fuente")));
                     cmd.Parameters.AddWithValue("@Url", DbStr(Str(c, "url")));
-                    cmd.ExecuteNonQuery(); ins++;
+                    int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
+                    itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalBibliotecaDocumentos", RegistroId = newId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalBibliotecaDocumentos", newId) });
                 }
             }
         }
@@ -1933,6 +2144,309 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
 
     private static object DbStr(string s) { return string.IsNullOrWhiteSpace(s) ? (object)DBNull.Value : s; }
     private static string Trunc(string s, int max) { return (s != null && s.Length > max) ? s.Substring(0, max) : (s ?? ""); }
+
+    private sealed class ItemLoteTrack
+    {
+        public string Tabla;
+        public int RegistroId;
+        public int OrdenBorrado;
+        public string HashInicial;
+        public string DatosPrevios;
+    }
+
+    private static void AsegurarTablasHistorial(SqlConnection con)
+    {
+        using (var cmd = new SqlCommand(@"
+            IF OBJECT_ID('dbo.LegalImportacionLotes', 'U') IS NULL
+            CREATE TABLE dbo.LegalImportacionLotes (
+                LoteId INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                Modulo NVARCHAR(40) NOT NULL,
+                NombreArchivo NVARCHAR(260) NOT NULL,
+                Usuario NVARCHAR(120) NOT NULL,
+                FechaImportacion DATETIME NOT NULL DEFAULT (DATEADD(hour, -5, GETUTCDATE())),
+                Estado NVARCHAR(20) NOT NULL DEFAULT ('ACTIVO'),
+                ResumenTexto NVARCHAR(500) NULL,
+                UsuarioReversion NVARCHAR(120) NULL,
+                FechaReversion DATETIME NULL,
+                MotivoReversion NVARCHAR(400) NULL
+            );
+            IF OBJECT_ID('dbo.LegalImportacionLoteItems', 'U') IS NULL
+            CREATE TABLE dbo.LegalImportacionLoteItems (
+                ItemId INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                LoteId INT NOT NULL,
+                TablaDestino NVARCHAR(80) NOT NULL,
+                RegistroId INT NOT NULL,
+                HashInicial NVARCHAR(64) NOT NULL,
+                DatosPrevios NVARCHAR(200) NULL,
+                OrdenBorrado INT NOT NULL DEFAULT (10),
+                FechaCreacion DATETIME NOT NULL DEFAULT (DATEADD(hour, -5, GETUTCDATE())),
+                CONSTRAINT FK_LegalImpItems_Lote FOREIGN KEY (LoteId) REFERENCES dbo.LegalImportacionLotes(LoteId)
+            );
+            IF COL_LENGTH('dbo.LegalImportacionLoteItems', 'DatosPrevios') IS NULL
+                ALTER TABLE dbo.LegalImportacionLoteItems ADD DatosPrevios NVARCHAR(200) NULL;", con))
+        {
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static int GuardarLoteHistorial(SqlConnection con, SqlTransaction tx, string modulo, string archivo, string usuario, string resumen, List<ItemLoteTrack> items)
+    {
+        int loteId = 0;
+        using (var cmd = new SqlCommand(@"
+            INSERT INTO dbo.LegalImportacionLotes (Modulo, NombreArchivo, Usuario, FechaImportacion, Estado, ResumenTexto)
+            VALUES (@M, @A, @U, DATEADD(hour, -5, GETUTCDATE()), 'ACTIVO', @R);
+            SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
+        {
+            cmd.Parameters.AddWithValue("@M", Trunc(modulo, 40));
+            cmd.Parameters.AddWithValue("@A", Trunc(archivo, 260));
+            cmd.Parameters.AddWithValue("@U", Trunc(usuario, 120));
+            cmd.Parameters.AddWithValue("@R", Trunc(resumen, 500));
+            loteId = Convert.ToInt32(cmd.ExecuteScalar());
+        }
+        if (items != null)
+        {
+            foreach (var it in items)
+            {
+                using (var cmdI = new SqlCommand(@"
+                    INSERT INTO dbo.LegalImportacionLoteItems (LoteId, TablaDestino, RegistroId, HashInicial, DatosPrevios, OrdenBorrado, FechaCreacion)
+                    VALUES (@L, @T, @R, @H, @DP, @O, DATEADD(hour, -5, GETUTCDATE()));", con, tx))
+                {
+                    cmdI.Parameters.AddWithValue("@L", loteId);
+                    cmdI.Parameters.AddWithValue("@T", it.Tabla);
+                    cmdI.Parameters.AddWithValue("@R", it.RegistroId);
+                    cmdI.Parameters.AddWithValue("@H", it.HashInicial ?? "");
+                    cmdI.Parameters.AddWithValue("@DP", string.IsNullOrEmpty(it.DatosPrevios) ? (object)DBNull.Value : it.DatosPrevios);
+                    cmdI.Parameters.AddWithValue("@O", it.OrdenBorrado);
+                    cmdI.ExecuteNonQuery();
+                }
+            }
+        }
+        return loteId;
+    }
+
+    private static string HashItem(SqlConnection con, SqlTransaction tx, string tabla, int id)
+    {
+        string sql = null;
+        if (tabla == "LegalSociedades") sql = "SELECT ISNULL(Codigo,'') + '|' + ISNULL(RazonSocial,'') + '|' + ISNULL(RucTaxId,'') + '|' + ISNULL(Pais,'') + '|' + ISNULL(Estado,'') FROM dbo.LegalSociedades WHERE Id=@Id";
+        else if (tabla == "LegalSociedades_CapitalUpdate") sql = "SELECT CONVERT(VARCHAR(40), CAST(ISNULL(CapitalSuscrito,0) AS DECIMAL(18,2))) + '|' + CONVERT(VARCHAR(40), CAST(ISNULL(CapitalPagado,0) AS DECIMAL(18,2))) FROM dbo.LegalSociedades WHERE Id=@Id";
+        else if (tabla == "LegalPoderes") sql = "SELECT CAST(SociedadId AS VARCHAR(20)) + '|' + ISNULL(Apoderado,'') + '|' + ISNULL(CargoTipoPoder,'') + '|' + ISNULL(Estado,'') FROM dbo.LegalPoderes WHERE Id=@Id";
+        else if (tabla == "LegalAccionistas") sql = "SELECT CAST(SociedadId AS VARCHAR(20)) + '|' + ISNULL(NombreAccionista,'') + '|' + CAST(PorcentajeParticipacion AS VARCHAR(30)) + '|' + CAST(ISNULL(CapitalAportado,0) AS VARCHAR(30)) FROM dbo.LegalAccionistas WHERE Id=@Id";
+        else if (tabla == "LegalContratos") sql = "SELECT ISNULL(CodigoContrato,'') + '|' + ISNULL(Titulo,'') + '|' + ISNULL(Pais,'') + '|' + ISNULL(EtapaActual,'') + '|' + ISNULL(CONVERT(VARCHAR(10),FechaVencimiento,23),'') FROM dbo.LegalContratos WHERE ContratoId=@Id";
+        else if (tabla == "Legal_CalendarioEventos") sql = "SELECT ISNULL(CodigoExpediente,'') + '|' + ISNULL(Titulo,'') + '|' + CONVERT(VARCHAR(10),FechaEvento,23) + '|' + ISNULL(EstadoEvento,'') FROM dbo.Legal_CalendarioEventos WHERE IdEvento=@Id";
+        else if (tabla == "LegalClientes") sql = "SELECT ISNULL(NombreRazonSocial,'') + '|' + ISNULL(Identificacion,'') + '|' + CAST(ISNULL(Activo,1) AS VARCHAR(5)) FROM dbo.LegalClientes WHERE ClienteId=@Id";
+        else if (tabla == "LegalSolicitudes") sql = "SELECT ISNULL(CodigoSolicitud,'') + '|' + ISNULL(Titulo,'') + '|' + ISNULL(Estado,'') FROM dbo.LegalSolicitudes WHERE SolicitudId=@Id";
+        else if (tabla == "LegalExpedientes") sql = "SELECT ISNULL(CodigoIdentificador,'') + '|' + ISNULL(Titulo,'') + '|' + ISNULL(Estado,'') + '|' + ISNULL(AbogadaResponsable,'') FROM dbo.LegalExpedientes WHERE ExpedienteId=@Id";
+        else if (tabla == "LegalTareas") sql = "SELECT ISNULL(Titulo,'') + '|' + ISNULL(Responsable,'') + '|' + ISNULL(Estado,'') + '|' + CAST(ISNULL(PorcentajeAvance,0) AS VARCHAR(10)) FROM dbo.LegalTareas WHERE TareaId=@Id";
+        else if (tabla == "LegalBibliotecaDocumentos") sql = "SELECT ISNULL(Pais,'') + '|' + ISNULL(Categoria,'') + '|' + ISNULL(Titulo,'') + '|' + ISNULL(Estado,'') FROM dbo.LegalBibliotecaDocumentos WHERE Id=@Id";
+        if (sql == null) return "";
+        object val;
+        using (var cmd = new SqlCommand(sql, con, tx))
+        {
+            cmd.Parameters.AddWithValue("@Id", id);
+            val = cmd.ExecuteScalar();
+        }
+        if (val == null || val == DBNull.Value) return "__MISSING__";
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+        {
+            byte[] b = sha.ComputeHash(Encoding.UTF8.GetBytes(Convert.ToString(val)));
+            var sb = new StringBuilder(b.Length * 2);
+            foreach (byte x in b) sb.Append(x.ToString("x2"));
+            return sb.ToString();
+        }
+    }
+
+    private static void AnalizarConflictosReversion(SqlConnection con, SqlTransaction tx, int loteId, out int totalItems, out int eliminables, out List<string> conflictos)
+    {
+        conflictos = new List<string>();
+        var items = new List<ItemLoteTrack>();
+        using (var cmd = new SqlCommand("SELECT TablaDestino, RegistroId, HashInicial, ISNULL(DatosPrevios,''), OrdenBorrado FROM dbo.LegalImportacionLoteItems WHERE LoteId=@L ORDER BY OrdenBorrado ASC, ItemId DESC", con, tx))
+        {
+            cmd.Parameters.AddWithValue("@L", loteId);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                    items.Add(new ItemLoteTrack { Tabla = Convert.ToString(r[0]), RegistroId = Convert.ToInt32(r[1]), HashInicial = Convert.ToString(r[2]), DatosPrevios = Convert.ToString(r[3]), OrdenBorrado = Convert.ToInt32(r[4]) });
+            }
+        }
+        totalItems = items.Count;
+        eliminables = 0;
+        var enLote = new HashSet<string>(items.Select(x => x.Tabla + ":" + x.RegistroId), StringComparer.OrdinalIgnoreCase);
+
+        foreach (var it in items)
+        {
+            string hAct = HashItem(con, tx, it.Tabla, it.RegistroId);
+            if (it.Tabla == "LegalSociedades_CapitalUpdate")
+            {
+                decimal sAnt, pAnt;
+                string[] parts = (it.DatosPrevios ?? "").Split('|');
+                if (hAct == "__MISSING__")
+                {
+                    conflictos.Add("Sociedad #" + it.RegistroId + " ya no existe para restaurar su capital.");
+                    continue;
+                }
+                if (parts.Length != 2 || !decimal.TryParse(parts[0], NumberStyles.Any, CultureInfo.InvariantCulture, out sAnt) || !decimal.TryParse(parts[1], NumberStyles.Any, CultureInfo.InvariantCulture, out pAnt))
+                {
+                    conflictos.Add("No se dispone de los valores previos válidos de capital para la Sociedad #" + it.RegistroId + ".");
+                    continue;
+                }
+                if (!string.IsNullOrEmpty(it.HashInicial) && !string.Equals(hAct, it.HashInicial, StringComparison.Ordinal))
+                {
+                    conflictos.Add("El capital de la Sociedad #" + it.RegistroId + " fue modificado después de la importación.");
+                    continue;
+                }
+                eliminables++;
+                continue;
+            }
+            if (hAct == "__MISSING__") continue;
+            if (!string.IsNullOrEmpty(it.HashInicial) && !string.Equals(hAct, it.HashInicial, StringComparison.Ordinal))
+            {
+                conflictos.Add(it.Tabla + " #" + it.RegistroId + " fue modificado después de la importación.");
+                continue;
+            }
+            if (it.Tabla == "LegalSociedades")
+            {
+                if (TieneHijosExternos(con, tx, "SELECT Id FROM dbo.LegalAccionistas WHERE SociedadId=@Id", "LegalAccionistas", it.RegistroId, enLote)
+                    || TieneHijosExternos(con, tx, "SELECT Id FROM dbo.LegalPoderes WHERE SociedadId=@Id", "LegalPoderes", it.RegistroId, enLote)
+                    || TieneHijosExternos(con, tx, "SELECT Id FROM dbo.LegalLocales WHERE SociedadId=@Id", "LegalLocales", it.RegistroId, enLote)
+                    || TieneHijosExternos(con, tx, "SELECT Id FROM dbo.LegalActasJuntas WHERE SociedadId=@Id", "LegalActasJuntas", it.RegistroId, enLote))
+                {
+                    conflictos.Add("Sociedad #" + it.RegistroId + " tiene accionistas, poderes, locales o actas agregados posteriormente.");
+                    continue;
+                }
+            }
+            else if (it.Tabla == "LegalExpedientes")
+            {
+                if (TieneConteo(con, tx, "SELECT COUNT(*) FROM dbo.LegalTareas WHERE ExpedienteId=@Id", it.RegistroId) > 0
+                    || TieneConteo(con, tx, "SELECT COUNT(*) FROM dbo.LegalExpedienteDocumentos WHERE ExpedienteId=@Id", it.RegistroId) > 0
+                    || TieneConteo(con, tx, "SELECT COUNT(*) FROM dbo.LegalExpedienteBitacora WHERE ExpedienteId=@Id", it.RegistroId) > 0
+                    || TieneConteo(con, tx, "SELECT COUNT(*) FROM dbo.LegalExpedienteCorreos WHERE ExpedienteId=@Id", it.RegistroId) > 0)
+                {
+                    conflictos.Add("Expediente #" + it.RegistroId + " tiene tareas, documentos, bitácora o correos vinculados.");
+                    continue;
+                }
+            }
+            else if (it.Tabla == "LegalClientes")
+            {
+                if (TieneHijosExternos(con, tx, "SELECT ExpedienteId FROM dbo.LegalExpedientes WHERE ClienteId=@Id", "LegalExpedientes", it.RegistroId, enLote))
+                {
+                    conflictos.Add("Cliente #" + it.RegistroId + " tiene expedientes vinculados.");
+                    continue;
+                }
+            }
+            else if (it.Tabla == "LegalContratos")
+            {
+                if (TieneConteo(con, tx, "SELECT COUNT(*) FROM dbo.LegalContratoVersiones WHERE ContratoId=@Id", it.RegistroId) > 0)
+                {
+                    conflictos.Add("Contrato #" + it.RegistroId + " tiene versiones o documentos cargados posteriormente.");
+                    continue;
+                }
+            }
+            eliminables++;
+        }
+    }
+
+    private static bool TieneHijosExternos(SqlConnection con, SqlTransaction tx, string sql, string tablaHijo, int parentId, HashSet<string> enLote)
+    {
+        try
+        {
+            using (var cmd = new SqlCommand(sql, con, tx))
+            {
+                cmd.Parameters.AddWithValue("@Id", parentId);
+                using (var r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        if (!enLote.Contains(tablaHijo + ":" + Convert.ToInt32(r[0]))) return true;
+                    }
+                }
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    private static int TieneConteo(SqlConnection con, SqlTransaction tx, string sql, int id)
+    {
+        try
+        {
+            using (var cmd = new SqlCommand(sql, con, tx))
+            {
+                cmd.Parameters.AddWithValue("@Id", id);
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+        catch { return 0; }
+    }
+
+    private static int RevertirLoteTransaccional(SqlConnection con, SqlTransaction tx, int loteId, string usuario, string motivo)
+    {
+        var items = new List<ItemLoteTrack>();
+        using (var cmd = new SqlCommand("SELECT TablaDestino, RegistroId, ISNULL(DatosPrevios,''), OrdenBorrado FROM dbo.LegalImportacionLoteItems WHERE LoteId=@L ORDER BY OrdenBorrado ASC, ItemId DESC", con, tx))
+        {
+            cmd.Parameters.AddWithValue("@L", loteId);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                    items.Add(new ItemLoteTrack { Tabla = Convert.ToString(r[0]), RegistroId = Convert.ToInt32(r[1]), DatosPrevios = Convert.ToString(r[2]), OrdenBorrado = Convert.ToInt32(r[3]) });
+            }
+        }
+
+        int eliminados = 0;
+        foreach (var it in items)
+        {
+            if (it.Tabla == "LegalSociedades_CapitalUpdate")
+            {
+                string[] parts = (it.DatosPrevios ?? "").Split('|');
+                decimal sAnt, pAnt;
+                if (parts.Length == 2 && decimal.TryParse(parts[0], NumberStyles.Any, CultureInfo.InvariantCulture, out sAnt) && decimal.TryParse(parts[1], NumberStyles.Any, CultureInfo.InvariantCulture, out pAnt))
+                {
+                    using (var cmdRest = new SqlCommand("UPDATE dbo.LegalSociedades SET CapitalSuscrito=@CS, CapitalPagado=@CP WHERE Id=@Id", con, tx))
+                    {
+                        cmdRest.Parameters.AddWithValue("@CS", sAnt);
+                        cmdRest.Parameters.AddWithValue("@CP", pAnt);
+                        cmdRest.Parameters.AddWithValue("@Id", it.RegistroId);
+                        eliminados += cmdRest.ExecuteNonQuery();
+                    }
+                }
+                continue;
+            }
+            string delSql = null;
+            if (it.Tabla == "Legal_CalendarioEventos")
+            {
+                using (var cmdAl = new SqlCommand("IF OBJECT_ID('dbo.Legal_EventoAlertas','U') IS NOT NULL DELETE FROM dbo.Legal_EventoAlertas WHERE IdEvento=@Id", con, tx))
+                { cmdAl.Parameters.AddWithValue("@Id", it.RegistroId); cmdAl.ExecuteNonQuery(); }
+                delSql = "DELETE FROM dbo.Legal_CalendarioEventos WHERE IdEvento=@Id";
+            }
+            else if (it.Tabla == "LegalAccionistas") delSql = "DELETE FROM dbo.LegalAccionistas WHERE Id=@Id";
+            else if (it.Tabla == "LegalPoderes") delSql = "DELETE FROM dbo.LegalPoderes WHERE Id=@Id";
+            else if (it.Tabla == "LegalContratos") delSql = "DELETE FROM dbo.LegalContratos WHERE ContratoId=@Id";
+            else if (it.Tabla == "LegalSociedades") delSql = "DELETE FROM dbo.LegalSociedades WHERE Id=@Id";
+            else if (it.Tabla == "LegalClientes") delSql = "DELETE FROM dbo.LegalClientes WHERE ClienteId=@Id";
+            else if (it.Tabla == "LegalSolicitudes") delSql = "DELETE FROM dbo.LegalSolicitudes WHERE SolicitudId=@Id";
+            else if (it.Tabla == "LegalExpedientes") delSql = "DELETE FROM dbo.LegalExpedientes WHERE ExpedienteId=@Id";
+            else if (it.Tabla == "LegalTareas") delSql = "DELETE FROM dbo.LegalTareas WHERE TareaId=@Id";
+            else if (it.Tabla == "LegalBibliotecaDocumentos") delSql = "DELETE FROM dbo.LegalBibliotecaDocumentos WHERE Id=@Id";
+            if (delSql == null) continue;
+
+            using (var cmdD = new SqlCommand(delSql, con, tx))
+            {
+                cmdD.Parameters.AddWithValue("@Id", it.RegistroId);
+                eliminados += cmdD.ExecuteNonQuery();
+            }
+        }
+
+        using (var cmdU = new SqlCommand(@"
+            UPDATE dbo.LegalImportacionLotes
+            SET Estado = 'REVERTIDO', UsuarioReversion = @U, FechaReversion = DATEADD(hour, -5, GETUTCDATE()), MotivoReversion = @M
+            WHERE LoteId = @L;", con, tx))
+        {
+            cmdU.Parameters.AddWithValue("@U", Trunc(usuario, 120));
+            cmdU.Parameters.AddWithValue("@M", Trunc(motivo, 400));
+            cmdU.Parameters.AddWithValue("@L", loteId);
+            cmdU.ExecuteNonQuery();
+        }
+        return eliminados;
+    }
 
     public bool IsReusable { get { return false; } }
 }

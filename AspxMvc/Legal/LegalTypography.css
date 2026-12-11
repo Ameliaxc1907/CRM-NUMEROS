@@ -39,8 +39,8 @@ h1, h2, h3,
     font-variant-numeric: tabular-nums;
 }
 
-.swal2-container {
-    z-index: 20000 !important;
+html body > .swal2-container {
+    z-index: 2147483000 !important;
 }
 
 #appGlobalLoader,
@@ -423,4 +423,143 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-badge--wa
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_) .app-content .cfg-badge--muted {
     background: #1e293b;
     color: #94a3b8;
+}
+
+
+/* Piloto visual de Asuntos y su ficha */
+.app-body .crm-pilot-case .ficha-selector-asunto {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+    min-width: 0;
+}
+.app-body .crm-pilot-case .ficha-selector-asunto select { width: min(100%, 36rem) !important; min-width: 0; max-width: 100% !important; }
+.app-body .crm-pilot-case .ficha-plazo {
+    margin-bottom: 10px;
+    padding: 12px 16px;
+    border-inline-start: 4px solid var(--crm-pilot-accent) !important;
+}
+.app-body .crm-pilot-case .ficha-plazo[hidden] { display: none !important; }
+.app-body .crm-pilot-case .ficha-plazo h2 { margin: 0 0 6px; font-size: 1rem; }
+.app-body .crm-pilot-case .ficha-plazo :is(strong, span, a) { display: block; }
+.app-body .crm-pilot-case .ficha-pendientes-link { align-self: flex-start; margin-bottom: 10px; }
+
+.app-body :is(.crm-pilot-cases, .crm-pilot-case) {
+    --crm-pilot-canvas: #f1f5f8;
+    --crm-pilot-surface: #ffffff;
+    --crm-pilot-subtle: #f4f7fa;
+    --crm-pilot-ink: #14263a;
+    --crm-pilot-muted: #4b6175;
+    --crm-pilot-line: #d6e0e8;
+    --crm-pilot-accent: #075e77;
+    --crm-pilot-on-accent: #ffffff;
+    --crm-pilot-radius: 14px;
+}
+
+html[data-theme="dark"] .app-body :is(.crm-pilot-cases, .crm-pilot-case) {
+    --crm-pilot-canvas: #101820;
+    --crm-pilot-surface: #17232f;
+    --crm-pilot-subtle: #202f3c;
+    --crm-pilot-ink: #f0f6fb;
+    --crm-pilot-muted: #b0c3d2;
+    --crm-pilot-line: #394c5c;
+    --crm-pilot-accent: #8cdbeb;
+    --crm-pilot-on-accent: #102531;
+}
+
+.app-body :is(.crm-pilot-cases, .crm-pilot-case) {
+    background: var(--crm-pilot-canvas) !important;
+    color: var(--crm-pilot-ink);
+    border-radius: var(--crm-pilot-radius);
+}
+
+.app-body :is(.crm-pilot-cases .asuntos-topbar, .crm-pilot-case .ficha-header) {
+    background: var(--crm-pilot-surface) !important;
+    border: 1px solid var(--crm-pilot-line) !important;
+    border-radius: var(--crm-pilot-radius) !important;
+    box-shadow: none !important;
+    padding: clamp(16px, 2.6vw, 28px) !important;
+}
+
+.app-body :is(.crm-pilot-cases .asuntos-topbar h1, .crm-pilot-case .ficha-title) {
+    color: var(--crm-pilot-ink) !important;
+    font-size: clamp(1.35rem, 2.5vw, 2rem) !important;
+    letter-spacing: -.025em;
+    line-height: 1.2;
+}
+
+.app-body .crm-pilot-case .ficha-subtitle {
+    color: var(--crm-pilot-muted) !important;
+}
+
+.app-body :is(.crm-pilot-cases .asuntos-card, .crm-pilot-case .panel-card) {
+    background: var(--crm-pilot-surface) !important;
+    border: 1px solid var(--crm-pilot-line) !important;
+    border-radius: var(--crm-pilot-radius) !important;
+    box-shadow: none !important;
+}
+
+.app-body :is(.crm-pilot-cases .asuntos-table thead th, .crm-pilot-case .ficha-tabs-nav) {
+    background: var(--crm-pilot-subtle) !important;
+    color: var(--crm-pilot-ink) !important;
+    border-color: var(--crm-pilot-line) !important;
+    box-shadow: none !important;
+}
+
+.app-body .crm-pilot-cases .asuntos-toolbar {
+    background: var(--crm-pilot-surface) !important;
+    border: 1px solid var(--crm-pilot-line) !important;
+    border-radius: var(--crm-pilot-radius) !important;
+    padding: 12px !important;
+}
+
+.app-body .crm-pilot-cases .asuntos-row-filters { flex-wrap: wrap; gap: 8px; }
+.app-body .crm-pilot-cases .search-box-wrap { flex: 1 1 240px; min-width: 0; }
+.app-body .crm-pilot-cases .asuntos-card { overflow-x: auto; }
+.app-body .crm-pilot-cases .asuntos-table { min-width: 680px; }
+.app-body .crm-pilot-cases .asuntos-table td {
+    border-color: var(--crm-pilot-line);
+    color: var(--crm-pilot-ink);
+}
+
+.app-body .crm-pilot-cases .asuntos-table tbody tr:hover td {
+    background: var(--crm-pilot-subtle) !important;
+}
+
+.app-body .crm-pilot-cases :is(.filter-select, .search-input-field, .crm-pilot-secondary, .btn-more-dots) {
+    background: var(--crm-pilot-surface) !important;
+    color: var(--crm-pilot-ink) !important;
+    border: 1px solid var(--crm-pilot-line) !important;
+    box-shadow: none !important;
+}
+
+.app-body .crm-pilot-cases :is(.btn-new-asunto:not(.crm-pilot-secondary), .pill-item.active),
+.app-body .crm-pilot-case .ficha-tab-btn.active {
+    background: var(--crm-pilot-accent) !important;
+    color: var(--crm-pilot-on-accent) !important;
+    box-shadow: none !important;
+}
+
+.app-body .crm-pilot-case .ficha-tab-btn.active svg { stroke: currentColor; fill: none; }
+.app-body .crm-pilot-case .ficha-tabs-nav {
+    border-radius: var(--crm-pilot-radius);
+    row-gap: 8px;
+}
+
+.app-body .crm-pilot-case .ficha-title-wrap,
+.app-body .crm-pilot-case .ficha-title { min-width: 0; }
+.app-body .crm-pilot-case .ficha-title { overflow-wrap: anywhere; }
+.app-body :is(.crm-pilot-cases, .crm-pilot-case) :focus-visible {
+    outline: 2px solid var(--crm-pilot-accent) !important;
+    outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+    .app-body .crm-pilot-cases .asuntos-topbar,
+    .app-body .crm-pilot-case .ficha-header { flex-wrap: wrap; gap: 12px; }
+    .app-body .crm-pilot-cases .asuntos-topbar-right,
+    .app-body .crm-pilot-cases .scope-pills-wrap,
+    .app-body .crm-pilot-case .ficha-title-row,
+    .app-body .crm-pilot-case .ficha-actions { flex-wrap: wrap; }
+    .app-body .crm-pilot-cases .search-box-wrap { flex-basis: 100%; }
 }

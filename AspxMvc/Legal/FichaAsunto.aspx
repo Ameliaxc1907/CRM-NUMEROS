@@ -191,6 +191,7 @@
                 }
 
                 var reunionesPorCodigo = new Dictionary<string, List<object>>(StringComparer.OrdinalIgnoreCase);
+                var plazosPorCodigo = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
                 if (new SqlCommand("SELECT OBJECT_ID('dbo.Legal_CalendarioEventos','U')", con).ExecuteScalar() != DBNull.Value)
                 {
                     using (SqlCommand cmdReu = new SqlCommand(@"
@@ -225,6 +226,33 @@
                                 estadoClass = pasada ? "badge-proceso" : "badge-activo",
                                 enlace = enl
                             });
+                        }
+                    }
+                    using (var plazos = new SqlCommand(@"
+                        SELECT e.IdEvento, e.CodigoExpediente, e.Titulo, e.FechaEvento, e.ConfirmadoPorAbogada,
+                               titular.Nombre AS Titular, suplente.Nombre AS Suplente
+                        FROM dbo.Legal_CalendarioEventos e
+                        LEFT JOIN dbo.LegalResponsables titular ON titular.ResponsableId = e.IdResponsableTitular
+                        LEFT JOIN dbo.LegalResponsables suplente ON suplente.ResponsableId = e.IdResponsableSuplente
+                        WHERE e.TipoActuacion = 'PLAZO' AND ISNULL(e.EstadoEvento,'PENDIENTE') = 'PENDIENTE'
+                          AND NULLIF(LTRIM(RTRIM(e.CodigoExpediente)), '') IS NOT NULL
+                        ORDER BY e.FechaEvento, e.HoraInicio, e.IdEvento", con))
+                    using (var filas = plazos.ExecuteReader())
+                    {
+                        while (filas.Read())
+                        {
+                            string codigoPlazo = Convert.ToString(filas["CodigoExpediente"]).Trim();
+                            if (plazosPorCodigo.ContainsKey(codigoPlazo)) continue;
+                            DateTime fecha = Convert.ToDateTime(filas["FechaEvento"]);
+                            plazosPorCodigo[codigoPlazo] = new
+                            {
+                                id = Convert.ToInt32(filas["IdEvento"]),
+                                titulo = Convert.ToString(filas["Titulo"]),
+                                fecha = fecha.ToString("dd/MM/yyyy"),
+                                confirmado = filas["ConfirmadoPorAbogada"] != DBNull.Value && Convert.ToBoolean(filas["ConfirmadoPorAbogada"]),
+                                titular = Convert.ToString(filas["Titular"]),
+                                suplente = Convert.ToString(filas["Suplente"])
+                            };
                         }
                     }
                 }
@@ -324,6 +352,7 @@
                             avatarColor = ambito == "Internacional" ? "#1e3a8a" : "#0f766e",
                             inicio = fAp.ToString("dd/MM/yyyy"),
                             limite = fLimite,
+                            plazoPendiente = plazosPorCodigo.ContainsKey(codigo) ? plazosPorCodigo[codigo] : null,
                             descripcion = string.Format("Expediente {0} ({1} · {2}) gestionado para {3}. Entidad/Judicatura: {4}.", codigo, ambito, pais, cliente, entidad),
                             contactos = contactos,
                             relacionados = relPorExp.ContainsKey(expId) ? relPorExp[expId].ToArray() : new object[0],
@@ -346,8 +375,7 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <link href="LegalTypography.css" rel="stylesheet" />
-    <script src="LegalSwalFix.js"></script>
+    <script src="LegalSwalFix.js?v=20261211-correo"></script>
     <style>
         .legal-container {
             padding: 20px 24px 32px;
@@ -1955,8 +1983,20 @@
                             (function (idx) {
                                 var ch = document.createElement('span');
                                 ch.className = 'mail-chip';
+                                ch.style.cursor = 'pointer';
+                                ch.title = 'Clic para editar';
                                 ch.innerHTML = escH(paraChipsArr[idx].email + (paraChipsArr[idx].etq ? ' (' + paraChipsArr[idx].etq + ')' : '')) +
                                     ' <span class="mail-chip-x">&#10005;</span>';
+                                ch.onclick = function (ev) {
+                                    ev.stopPropagation();
+                                    var item = paraChipsArr.splice(idx, 1)[0];
+                                    renderParaChips();
+                                    if (item) {
+                                        inp.value = item.email;
+                                        inp.focus();
+                                        try { inp.setSelectionRange(item.email.length, item.email.length); } catch (ex) { }
+                                    }
+                                };
                                 ch.querySelector('.mail-chip-x').onclick = function (ev) { ev.stopPropagation(); paraChipsArr.splice(idx, 1); renderParaChips(); };
                                 box.insertBefore(ch, inp);
                             })(j);
@@ -2668,7 +2708,7 @@
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-<div class="legal-container">
+<div class="legal-container crm-pilot-case">
 
     <!-- TOPBAR / CABECERA DEL ASUNTO DINÁMICO -->
     <div class="ficha-header">
@@ -2678,8 +2718,6 @@
                 <h1 class="ficha-title" id="lblTituloAsunto">A-008 - Escrito de contestación de demanda</h1>
                 <span class="badge-estado badge-urgente" id="lblBadgeEstado">Urgente</span>
                 <span class="badge-materia-top" id="lblBadgeMateriaTop">Materia: General</span>
-                <!-- Selector rápido para navegar entre asuntos -->
-                <select id="selCambiarAsunto" class="select-filter" style="font-size:0.78rem; padding:4px 8px; margin-left:6px;" title="Ver otro asunto directamente"></select>
             </div>
             <p class="ficha-subtitle" id="lblSubtituloAsunto">
                 <span>🇪🇨 <strong>Local · Ecuador</strong></span>
@@ -2688,6 +2726,10 @@
                 <span>•</span>
                 <span>N° Trámite / Proceso: <strong id="lblSubProceso">CIV-17304-2026-0881</strong></span>
             </p>
+            <div class="ficha-selector-asunto">
+                <label for="selCambiarAsunto">Cambiar de asunto</label>
+                <select id="selCambiarAsunto" class="select-filter"></select>
+            </div>
         </div>
         <div class="ficha-actions">
             <button type="button" class="btn-secondary-action" onclick="var k=window.CURRENT_ASUNTO_ID||'';var a=ASUNTOS_DB[k];window.location.href='Calendario.aspx?asunto='+encodeURIComponent(a?a.codigo:'')+'&abrir=MEETING';"><svg width="14" height="14" viewBox="0 0 24 24" fill="#DBEAFE" stroke="#0A54A9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Agendar Reunión / Plazo</button>
@@ -2773,6 +2815,22 @@
 
             <!-- COLUMNA DERECHA: CONTRAPARTES + ASUNTOS RELACIONADOS -->
             <div>
+                <section class="panel-card ficha-plazo" aria-labelledby="tituloPlazoAsunto">
+                    <h2 id="tituloPlazoAsunto">Vencimiento pendiente</h2>
+                    <strong id="fichaPlazoFecha"></strong>
+                    <span id="fichaPlazoDetalle"></span>
+                    <a id="fichaPlazoAgenda" href="Calendario.aspx">Ver en calendario</a>
+                </section>
+                <section class="panel-card ficha-plazo" id="fichaSeguimientoInternacional" hidden>
+                    <h2>Seguimiento internacional</h2>
+                    <strong id="fichaSeguimientoPais"></strong>
+                    <span id="fichaSeguimientoAvance"></span>
+                    <a href="Cumplimiento.aspx">Consultar trámites y corresponsales</a>
+                </section>
+                <button type="button" class="btn-secondary-action ficha-pendientes-link"
+                    onclick="document.querySelector('#fichaTabs [data-tab=tab-documentos]').click(); document.getElementById('containerPapelesPendientes').scrollIntoView({block:'center'});">
+                    Ver documentos pendientes de terceros
+                </button>
                 <!-- CONTRAPARTES Y CONTACTOS -->
                 <div class="panel-card">
                     <div class="panel-card-header">
@@ -3189,6 +3247,23 @@
         document.getElementById('valEstadoBox').innerHTML = '<span class="badge-estado ' + asunto.estadoClass + '">' + asunto.estado + '</span>';
         document.getElementById('valFechaInicio').textContent = asunto.inicio;
         document.getElementById('valFechaLimite').textContent = asunto.limite;
+        var plazo = asunto.plazoPendiente;
+        document.getElementById('fichaPlazoFecha').textContent = plazo ? plazo.fecha : asunto.limite;
+        document.getElementById('fichaPlazoDetalle').textContent = plazo
+            ? [plazo.titulo, plazo.confirmado ? 'Confirmado por abogada' : 'Pendiente de confirmación',
+                'Titular: ' + (plazo.titular || 'Sin asignar'), 'Suplente: ' + (plazo.suplente || 'Sin asignar')].join(' · ')
+            : 'Fecha de la ficha. No hay un plazo pendiente vinculado en el calendario.';
+        document.getElementById('tituloPlazoAsunto').textContent = plazo ? 'Plazo pendiente en calendario' : 'Fecha límite del asunto';
+        var enlacePlazo = document.getElementById('fichaPlazoAgenda');
+        enlacePlazo.textContent = plazo ? 'Abrir plazo agendado' : 'Agendar plazo';
+        enlacePlazo.href = plazo ? 'Calendario.aspx?evento=' + encodeURIComponent(plazo.id)
+            : 'Calendario.aspx?asunto=' + encodeURIComponent(asunto.codigo || '') + '&abrir=PLAZO';
+        document.getElementById('fichaSeguimientoInternacional').hidden = asunto.ambito !== 'Internacional';
+        document.getElementById('fichaSeguimientoPais').textContent = asunto.pais;
+        var avanceInternacional = asunto.bitacora && asunto.bitacora[0];
+        document.getElementById('fichaSeguimientoAvance').textContent = avanceInternacional
+            ? 'Última actuación registrada: ' + avanceInternacional.fecha + ' · ' + avanceInternacional.desc
+            : 'Sin actuaciones registradas en la bitácora.';
         document.getElementById('valDescripcion').textContent = asunto.descripcion;
 
         // Badges contadores de pestañas
@@ -3526,7 +3601,7 @@
         var countPublicas = 0;
         for (var i = 0; i < a.bitacora.length; i++) {
             var b = a.bitacora[i];
-            if (!b.visible) continue; // EXCLUIDO: Nota interna confidencial
+            if (b.visible !== true) continue; // Solo actuaciones autorizadas para el cliente.
             countPublicas++;
 
             var etiquetaLimpia = (b.badgeText || 'Actuación').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim();
@@ -5036,8 +5111,20 @@
                             (function (idx) {
                                 var ch = document.createElement('span');
                                 ch.className = 'mail-chip';
+                                ch.style.cursor = 'pointer';
+                                ch.title = 'Clic para editar';
                                 ch.innerHTML = escH(paraChipsArr[idx].email + (paraChipsArr[idx].etq ? ' (' + paraChipsArr[idx].etq + ')' : '')) +
                                     ' <span class="mail-chip-x">&#10005;</span>';
+                                ch.onclick = function (ev) {
+                                    ev.stopPropagation();
+                                    var item = paraChipsArr.splice(idx, 1)[0];
+                                    renderParaChips();
+                                    if (item) {
+                                        inp.value = item.email;
+                                        inp.focus();
+                                        try { inp.setSelectionRange(item.email.length, item.email.length); } catch (ex) { }
+                                    }
+                                };
                                 ch.querySelector('.mail-chip-x').onclick = function (ev) { ev.stopPropagation(); paraChipsArr.splice(idx, 1); renderParaChips(); };
                                 box.insertBefore(ch, inp);
                             })(j);
