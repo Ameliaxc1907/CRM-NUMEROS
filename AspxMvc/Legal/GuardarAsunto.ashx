@@ -12,9 +12,6 @@ using AspxMvc.Legal.Datos;
 
 public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public void ProcessRequest(HttpContext context)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
@@ -58,7 +55,7 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                     throw new Exception("El responsable origen y destino deben ser distintos.");
 
                 int actualizados = 0;
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     using (SqlCommand cmdChk = new SqlCommand("SELECT COUNT(*) FROM dbo.LegalResponsables WHERE Activo = 1 AND LTRIM(RTRIM(Nombre)) = @Dest", con))
@@ -104,7 +101,7 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
             if (!string.IsNullOrWhiteSpace(fechaCierreStr) && DateTime.TryParse(fechaCierreStr, out parsedDate))
                 fechaCierre = parsedDate;
 
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
 
@@ -311,7 +308,7 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
         sb.AppendLine("<th style=\"width:130px;\">Fecha Vencimiento</th>");
         sb.AppendLine("</tr>");
 
-        using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+        using (SqlConnection con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             string whereClause = idList.Count > 0 ? "WHERE e.ExpedienteId IN (" + string.Join(",", idList) + ")" : "";

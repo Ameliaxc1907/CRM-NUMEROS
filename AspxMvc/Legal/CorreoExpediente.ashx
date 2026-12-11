@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -20,9 +21,6 @@ using MimeKit;
 
 public class CorreoExpediente : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public bool IsReusable { get { return false; } }
 
     private static string UsuarioActual(HttpContext c)
@@ -129,7 +127,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
 
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 AsegurarTabla(con);

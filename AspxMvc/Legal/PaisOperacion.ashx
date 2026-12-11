@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.Globalization;
 using System.IO;
 using System.Web;
@@ -11,9 +12,6 @@ using System.Web.SessionState;
 
 public class PaisOperacion : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public bool IsReusable { get { return false; } }
 
     private static string UsuarioActual(HttpContext c)
@@ -192,7 +190,7 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
 
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 EnsureSchema(con);

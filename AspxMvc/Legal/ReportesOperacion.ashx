@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
@@ -18,9 +19,6 @@ using OfficeOpenXml.Style;
 
 public class ReportesOperacion : IHttpHandler, IReadOnlySessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public bool IsReusable { get { return false; } }
 
     public void ProcessRequest(HttpContext context)
@@ -46,7 +44,7 @@ public class ReportesOperacion : IHttpHandler, IReadOnlySessionState
 
         try
         {
-            using (var con = new SqlConnection(CadenaConexionLegal))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
 

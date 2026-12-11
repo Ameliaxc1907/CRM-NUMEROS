@@ -6,6 +6,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -20,9 +21,6 @@ using MimeKit;
 
 public class SatjeOperacion : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
 
     static SatjeOperacion()
@@ -55,7 +53,7 @@ public class SatjeOperacion : IHttpHandler, IRequiresSessionState
 
         try
         {
-            using (var con = new SqlConnection(CadenaConexionLegal))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 AsegurarTablasSatje(con);

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -12,9 +13,6 @@ using System.Web.SessionState;
 
 public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public bool IsReusable { get { return false; } }
 
     private static string UsuarioActual(HttpContext c)
@@ -172,7 +170,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
         var responsables = new List<string>();
         var materias = new List<string> { "SOCIETARIA", "TRIBUTARIA", "LABORAL", "REGULATORIA" };
 
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
 
@@ -309,7 +307,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
             return;
         }
 
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             using (var cmdDup = new SqlCommand(@"
@@ -425,7 +423,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
             return;
         }
 
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             DateTime? fechaVenc = null;
@@ -538,7 +536,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
         string fullPath = Path.Combine(dir, storedName);
         file.SaveAs(fullPath);
 
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             using (var cmdChk = new SqlCommand("SELECT Validada FROM dbo.LegalMatrizObligaciones WHERE ObligacionId = @Id", con))
@@ -584,7 +582,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
     {
         int id = 0;
         int.TryParse(c.Request["obligacionId"], out id);
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             using (var cmd = new SqlCommand("SELECT EvidenciaNombre, EvidenciaRuta, EvidenciaContentType FROM dbo.LegalMatrizObligaciones WHERE ObligacionId = @Id", con))
@@ -616,7 +614,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
     private static void ListarAvisos(HttpContext c)
     {
         var lista = new List<Dictionary<string, object>>();
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             string sql = @"
@@ -661,7 +659,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
             WriteJson(c, new { ok = false, mensaje = "Aviso inválido." }, 400);
             return;
         }
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             using (var cmd = new SqlCommand(@"
@@ -692,7 +690,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
 
         var tramites = new List<Dictionary<string, object>>();
         string siguienteCodigo = "";
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             int anio = DateTime.UtcNow.AddHours(-5).Year;
@@ -804,7 +802,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
         }
 
         string codigoInterno = "";
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             if (id <= 0)
@@ -939,7 +937,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
             f.SaveAs(archRuta);
         }
 
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             using (var cmd = new SqlCommand(@"
@@ -980,7 +978,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
         int tramiteId = 0;
         int.TryParse(c.Request["tramiteId"], out tramiteId);
         var lista = new List<Dictionary<string, object>>();
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             using (var cmd = new SqlCommand(@"
@@ -1015,7 +1013,7 @@ public class CumplimientoOperacion : IHttpHandler, IRequiresSessionState
     {
         int actId = 0;
         int.TryParse(c.Request["actuacionId"], out actId);
-        using (var con = new SqlConnection(CadenaConexionLegal))
+        using (var con = LegalConexion.ObtenerConexion())
         {
             con.Open();
             using (var cmd = new SqlCommand("SELECT ArchivoNombre, ArchivoRuta FROM dbo.LegalTramiteActuaciones WHERE ActuacionId = @Id", con))

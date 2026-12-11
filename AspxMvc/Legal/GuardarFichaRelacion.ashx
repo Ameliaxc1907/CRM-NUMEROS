@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.IO;
 using System.Web;
 using System.Web.Script.Serialization;
@@ -10,9 +11,6 @@ using System.Web.SessionState;
 
 public class GuardarFichaRelacionHandler : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     private static int ParseExpId(string key)
     {
         if (string.IsNullOrWhiteSpace(key)) return 0;
@@ -50,7 +48,7 @@ public class GuardarFichaRelacionHandler : IHttpHandler, IRequiresSessionState
             if (expId <= 0)
                 throw new Exception("Expediente inválido.");
 
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
 

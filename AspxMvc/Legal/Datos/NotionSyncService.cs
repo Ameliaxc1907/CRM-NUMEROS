@@ -21,8 +21,6 @@ namespace AspxMvc.Legal.Datos
     /// </summary>
     public static class NotionSyncService
     {
-        private static readonly string CadenaConexionLegal =
-            @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
         private static readonly HttpClient Http = CrearHttpClient();
         private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
 
@@ -289,7 +287,7 @@ namespace AspxMvc.Legal.Datos
 
         private static string ObtenerNotionPageId(string tabla, string pkCol, int id)
         {
-            using (var con = new SqlConnection(CadenaConexionLegal))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (var cmd = new SqlCommand("SELECT NotionPageId FROM " + tabla + " WHERE " + pkCol + " = @Id", con))
@@ -303,7 +301,7 @@ namespace AspxMvc.Legal.Datos
 
         private static void GuardarNotionPageId(string tabla, string pkCol, int id, string pageId)
         {
-            using (var con = new SqlConnection(CadenaConexionLegal))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (var cmd = new SqlCommand("UPDATE " + tabla + " SET NotionPageId = @Pid WHERE " + pkCol + " = @Id", con))
@@ -486,7 +484,7 @@ namespace AspxMvc.Legal.Datos
             ArrayList results = await ConsultarDatabaseNotionAsync(token, dbId).ConfigureAwait(false);
             if (results == null || results.Count == 0) return;
 
-            using (var con = new SqlConnection(CadenaConexionLegal))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 foreach (var item in results)
@@ -598,7 +596,7 @@ namespace AspxMvc.Legal.Datos
             ArrayList results = await ConsultarDatabaseNotionAsync(token, dbId).ConfigureAwait(false);
             if (results == null || results.Count == 0) return;
 
-            using (var con = new SqlConnection(CadenaConexionLegal))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 int defTit = 1, defSup = 2;

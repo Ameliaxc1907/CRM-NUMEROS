@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.IO;
 using System.Web;
 using System.Web.Script.Serialization;
@@ -10,9 +11,6 @@ using System.Web.SessionState;
 
 public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public bool IsReusable { get { return false; } }
 
     private static string UsuarioActual(HttpContext c)
@@ -96,7 +94,7 @@ public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
             int docId = 0;
             int.TryParse(context.Request.QueryString["documentoId"], out docId);
             if (docId <= 0) { context.Response.StatusCode = 400; return; }
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 AsegurarTabla(con);
@@ -128,7 +126,7 @@ public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
                 int expId = 0;
                 int.TryParse(context.Request.QueryString["expedienteId"], out expId);
                 var list = new List<object>();
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     AsegurarTabla(con);
@@ -176,7 +174,7 @@ public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
                 byte[] bytes;
                 using (var ms = new MemoryStream()) { file.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
 
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     AsegurarTabla(con);
@@ -207,7 +205,7 @@ public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
             int idDel = data != null && data.ContainsKey("documentoId") && data["documentoId"] != null ? Convert.ToInt32(data["documentoId"]) : 0;
             if (actJson == "eliminar" && idDel > 0)
             {
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     AsegurarTabla(con);

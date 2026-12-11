@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.IO;
 using System.Web;
 using System.Web.Script.Serialization;
@@ -10,9 +11,6 @@ using System.Web.SessionState;
 
 public class GuardarPlantilla : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public bool IsReusable { get { return false; } }
 
     public void ProcessRequest(HttpContext context)
@@ -40,7 +38,7 @@ public class GuardarPlantilla : IHttpHandler, IRequiresSessionState
             string nombre = data != null && data.ContainsKey("nombre") && data["nombre"] != null ? Convert.ToString(data["nombre"]).Trim() : "";
             string pasosJson = data != null && data.ContainsKey("pasosJson") && data["pasosJson"] != null ? Convert.ToString(data["pasosJson"]).Trim() : "[]";
 
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (SqlCommand cmdTbl = new SqlCommand(@"

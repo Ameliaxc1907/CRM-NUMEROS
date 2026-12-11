@@ -1,19 +1,17 @@
 <%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Import Namespace="AspxMvc.Legal.Datos" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
 <%@ Import Namespace="System.Collections.Generic" %>
 <%@ Import Namespace="System.Web.Services" %>
 <%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     protected string ObtenerResponsablesJson()
     {
         var lista = new List<string>();
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (SqlCommand cmd = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
@@ -35,7 +33,7 @@
         var responsables = new List<string>();
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (SqlCommand cmd = new SqlCommand("SELECT ClienteId, NombreRazonSocial FROM dbo.LegalClientes WHERE ISNULL(Activo, 1) = 1 ORDER BY NombreRazonSocial", con))
@@ -90,7 +88,7 @@
                 INSERT INTO LegalBitacora (ExpedienteId, TipoActuacion, Descripcion, EsNotaInterna, UsuarioResponsable, FechaActuacion, FechaRegistro)
                 VALUES (@ExpedienteId, @TipoActuacion, @Descripcion, @EsNotaInterna, @UsuarioResponsable, DATEADD(hour, -5, GETUTCDATE()), DATEADD(hour, -5, GETUTCDATE()))";
 
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (SqlCommand cmd = new SqlCommand(sql, con))
@@ -123,7 +121,7 @@
         var dict = new Dictionary<string, object>();
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 string sqlExp = @"
@@ -4358,7 +4356,7 @@
             if (bdgBit) bdgBit.textContent = ASUNTOS_DB[currentExpKey].bitacora.length;
         }
 
-        // Persistir en base de datos SQL Server SistemaJuridicoLocal
+        // Persistir en base de datos legal
         fetch('GuardarBitacora.ashx', {
             method: 'POST',
             headers: {
@@ -4406,7 +4404,7 @@
         });
     }
 
-    // Inyectar expedientes reales desde SistemaJuridicoLocal en ASUNTOS_DB
+    // Inyectar expedientes reales desde la base de datos legal en ASUNTOS_DB
     var EXPEDIENTES_SQL = <%= ObtenerExpedientesSqlJson() %>;
     if (EXPEDIENTES_SQL) {
         var selCambiar = document.getElementById('selCambiarAsunto');

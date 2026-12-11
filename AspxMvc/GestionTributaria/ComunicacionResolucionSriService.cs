@@ -101,9 +101,8 @@ WHERE r.VentaId=@venta AND r.Numero=@numero AND (@gestionar=1 OR r.VendedorId=@u
             {
                 try
                 {
-                    string cadena = ConfigurationManager.ConnectionStrings["CalendarioLegalConnectionString"]?.ConnectionString
-                        ?? Legal.Calendario.CadenaConexionLegal;
-                    using (var cn = new SqlConnection(cadena))
+                    string cadena = ConfigurationManager.ConnectionStrings["CalendarioLegalConnectionString"]?.ConnectionString;
+                    using (var cn = cadena == null ? Legal.Datos.LegalConexion.ObtenerConexion() : new SqlConnection(cadena))
                     using (var cmd = new SqlCommand(@"SELECT FechaFeriado FROM dbo.Legal_FeriadosPais
 WHERE CodigoPais='EC' AND Activo=1 AND FechaFeriado>@desde;", cn))
                     {

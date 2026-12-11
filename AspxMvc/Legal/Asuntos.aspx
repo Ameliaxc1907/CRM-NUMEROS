@@ -1,13 +1,11 @@
 <%@ Page Title="Asuntos - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Import Namespace="AspxMvc.Legal.Datos" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
 <%@ Import Namespace="System.Collections.Generic" %>
 <%@ Import Namespace="System.Text" %>
 <%@ Import Namespace="System.Web" %>
 <%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     protected int TotalAsuntosCount = 0;
 
     protected override void OnPreInit(EventArgs e)
@@ -21,7 +19,7 @@
         var sb = new StringBuilder();
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 var respCorreos = new Dictionary<int, int>();
@@ -123,7 +121,7 @@
         var responsables = new List<string>();
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (SqlCommand cmd = new SqlCommand("SELECT ClienteId, NombreRazonSocial FROM dbo.LegalClientes ORDER BY NombreRazonSocial", con))

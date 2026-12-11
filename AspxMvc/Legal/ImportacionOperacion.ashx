@@ -27,9 +27,6 @@ using UglyToad.PdfPig;
 
 public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public void ProcessRequest(HttpContext context)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
@@ -87,7 +84,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     throw new InvalidOperationException("No se pudo extraer contenido legible del archivo '" + file.FileName + "'.");
 
                 LoteImportacion lote = MapearLote(hojas, modulo, file.FileName);
-                using (var con = new SqlConnection(CadenaConexionLegal))
+                using (var con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     DetectarDuplicados(con, lote);
@@ -130,7 +127,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     }
                     lote.MapeoAplicado = nuevoMapeo;
                     AplicarMapeoGenerico(lote);
-                    using (var con = new SqlConnection(CadenaConexionLegal))
+                    using (var con = LegalConexion.ObtenerConexion())
                     {
                         con.Open();
                         DetectarDuplicadosGenericos(con, lote);
@@ -187,7 +184,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 lote.Confirmado = true;
                 int insSoc = 0, insPod = 0, insAcc = 0, insCtr = 0, insCal = 0;
 
-                using (var con = new SqlConnection(CadenaConexionLegal))
+                using (var con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     using (var tx = con.BeginTransaction())

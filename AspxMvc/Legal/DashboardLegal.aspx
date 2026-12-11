@@ -1,20 +1,13 @@
 ﻿<%@ Page Title="Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="DashboardLegal.aspx.cs" Inherits="AspxMvc.Legal.DashboardLegal" %>
+<%@ Import Namespace="AspxMvc.Legal.Datos" %>
 <script runat="server">
-    protected override void OnPreInit(EventArgs e)
-    {
-        Session["modulo"] = "LEGAL";
-        base.OnPreInit(e);
-    }
-
-    private const string CadenaLegalDash = @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     protected string ObtenerPendientesYVencimientosHtml()
     {
         var sb = new System.Text.StringBuilder();
         var items = new System.Collections.Generic.List<Tuple<DateTime?, string, string, string>>();
         try
         {
-            using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 var uCtx = ResolverContextoUsuarioLegal(con);
@@ -117,7 +110,7 @@
 
         try
         {
-            using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 var uCtx = ResolverContextoUsuarioLegal(con);
@@ -244,7 +237,7 @@
         var sb = new System.Text.StringBuilder();
         try
         {
-            using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 var uCtx = ResolverContextoUsuarioLegal(con);
@@ -309,15 +302,23 @@
         var notifs = new System.Collections.Generic.List<Dictionary<string, object>>();
         try
         {
-            using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (var cmd = new System.Data.SqlClient.SqlCommand(@"
                     IF OBJECT_ID('dbo.LegalConfigSatje', 'U') IS NOT NULL
                     BEGIN
-                        IF COL_LENGTH('dbo.LegalConfigSatje','ClaveCifradaCorp') IS NULL ALTER TABLE dbo.LegalConfigSatje ADD ClaveCifradaCorp NVARCHAR(MAX) NULL;
-                        SELECT TOP 1 ISNULL(CasilleroNumero,''), ISNULL(CorreoVinculado, ISNULL(CorreoNotificaciones,'')), ISNULL(Activo,0), ISNULL(AccessTokenCifrado,''), ISNULL(ClaveCifradaCorp,'')
-                        FROM dbo.LegalConfigSatje WHERE ConfigId = 1;
+                        DECLARE @hayClave nvarchar(150) = CASE
+                            WHEN COL_LENGTH('dbo.LegalConfigSatje','ClaveCifradaCorp') IS NULL THEN N'0 = 1'
+                            ELSE N'LEN(LTRIM(RTRIM(ISNULL(ClaveCifradaCorp, SPACE(0))))) > 0'
+                        END;
+                        DECLARE @consulta nvarchar(1000) = N'
+                            SELECT TOP 1 ISNULL(CasilleroNumero, SPACE(0)),
+                                ISNULL(CorreoVinculado, ISNULL(CorreoNotificaciones, SPACE(0))), ISNULL(Activo, 0),
+                                CASE WHEN LEN(LTRIM(RTRIM(ISNULL(AccessTokenCifrado, SPACE(0))))) > 0 OR ' + @hayClave + N'
+                                    THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END
+                            FROM dbo.LegalConfigSatje WHERE ConfigId = 1;';
+                        EXEC sys.sp_executesql @consulta;
                     END", con))
                 using (var r = cmd.ExecuteReader())
                 {
@@ -325,9 +326,7 @@
                     {
                         casillero = Convert.ToString(r[0] ?? "").Trim();
                         string correo = Convert.ToString(r[1] ?? "").Trim();
-                        string tok = Convert.ToString(r[3] ?? "").Trim();
-                        string tokCorp = Convert.ToString(r[4] ?? "").Trim();
-                        satjeActivo = Convert.ToBoolean(r[2]) && (!string.IsNullOrWhiteSpace(tok) || !string.IsNullOrWhiteSpace(tokCorp)) && !string.IsNullOrWhiteSpace(correo);
+                        satjeActivo = r.GetBoolean(2) && r.GetBoolean(3) && !string.IsNullOrWhiteSpace(correo);
                     }
                 }
 
@@ -1314,7 +1313,6 @@
 
     <!-- FILA PRINCIPAL -->
     <div class="legal-main-grid">
-        <asp:Literal ID="ltFilasPendientes" runat="server" Visible="false"></asp:Literal>
 
         <div class="dl-left-stack">
             <section class="dl-card">

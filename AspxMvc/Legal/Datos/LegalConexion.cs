@@ -5,19 +5,12 @@ using System.Data.SqlClient;
 
 namespace AspxMvc.Legal.Datos
 {
-    /// <summary>
-    /// Manejador de base de datos exclusivo y autónomo del Módulo Legal.
-    /// No depende ni modifica el Web.config general del proyecto.
-    /// </summary>
+    /// <summary>Conexión del módulo legal a la base de datos del CRM.</summary>
     public static class LegalConexion
     {
-        // Conexión real al servidor SQL Server donde creaste SistemaJuridicoLocal
-        private static readonly string CadenaLocal =
-            @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=30;";
-
         public static SqlConnection ObtenerConexion()
         {
-            return new SqlConnection(CadenaLocal);
+            return new SqlConnection(ConfigurationManager.ConnectionStrings["TFacturacionConnectionString1"].ConnectionString);
         }
 
         public static DataTable EjecutarConsulta(string querySql, SqlParameter[] parametros = null)

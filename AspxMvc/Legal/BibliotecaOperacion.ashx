@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -13,31 +14,7 @@ using System.Web.SessionState;
 
 public class BibliotecaOperacion : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
     private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
-
-    private static class LegalConexion
-    {
-        public static SqlConnection ObtenerConexion()
-        {
-            return new SqlConnection(CadenaConexionLegal);
-        }
-
-        public static DataTable EjecutarConsulta(string sql, SqlParameter[] parametros = null)
-        {
-            DataTable dt = new DataTable();
-            using (SqlConnection con = ObtenerConexion())
-            using (SqlCommand cmd = new SqlCommand(sql, con))
-            {
-                if (parametros != null && parametros.Length > 0)
-                    cmd.Parameters.AddRange(parametros);
-                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                    da.Fill(dt);
-            }
-            return dt;
-        }
-    }
 
     public bool IsReusable { get { return false; } }
 

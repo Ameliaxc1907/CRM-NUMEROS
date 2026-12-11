@@ -1,5 +1,4 @@
 <%@ Page Language="C#" AutoEventWireup="true" CodeBehind="IngresoSistema.aspx.cs" Inherits="AspxMvc.PaginasUsuarios.ingreso" ResponseEncoding="utf-8" %>
-<%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" lang="es" class="login-page">
@@ -803,16 +802,6 @@
 
             <!-- PANEL DERECHO: Tarjeta de acceso con presencia imponente (480px, inputs 52px) -->
             <form id="form1" runat="server" class="login-card tw-login-card">
-                <telerik:RadScriptManager ID="RadScriptManager1" runat="server">
-                    <Scripts>
-                        <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
-                        <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQuery.js" />
-                        <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQueryInclude.js" />
-                    </Scripts>
-                </telerik:RadScriptManager>
-                <telerik:RadSkinManager ID="RadSkinManager1" runat="server" Skin="Silk"></telerik:RadSkinManager>
-                <telerik:RadFormDecorator ID="RadFormDecorator1" runat="server" Skin="Silk" RenderMode="Lightweight" DecoratedControls="All" ControlsToSkip="Scrollbars" EnableRoundedCorners="true"></telerik:RadFormDecorator>
-
                 <div class="login-card-panel">
                     <div class="login-card-head">
                         <img src="../imagenes/LogoOneee.jpeg" alt="N&uacute;meros One" class="login-brand-logo" />

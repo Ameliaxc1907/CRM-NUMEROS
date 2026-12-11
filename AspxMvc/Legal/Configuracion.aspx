@@ -1,11 +1,9 @@
 <%@ Page Title="Configuración - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Import Namespace="AspxMvc.Legal.Datos" %>
 <%@ Import Namespace="System.Configuration" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
 <%@ Import Namespace="System.Text" %>
 <script runat="server">
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     protected string HtmlFilasResponsables = "";
     protected string ResponsablesActivosJson = "[]";
     protected string HtmlFilasAuditoria = "";
@@ -108,7 +106,7 @@
     {
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 AsegurarTablaSatje(con);
@@ -150,7 +148,7 @@
                 throw new InvalidOperationException("Ingresa un correo electrónico válido.");
 
             bool tieneToken = false;
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 AsegurarTablaSatje(con);
@@ -190,7 +188,7 @@
     {
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (SqlCommand cmd = new SqlCommand("IF OBJECT_ID('dbo.LegalConfigVideo', 'U') IS NOT NULL SELECT TOP 1 ZoomAccountId, ZoomClientId, ZoomClientSecret, TeamsTenantId, TeamsClientId, TeamsClientSecret FROM dbo.LegalConfigVideo WHERE ConfigId = 1", con))
@@ -217,7 +215,7 @@
         var activosList = new System.Collections.Generic.List<object>();
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 using (SqlCommand cmdCol = new SqlCommand("IF COL_LENGTH('dbo.LegalResponsables','FotoBase64') IS NULL ALTER TABLE dbo.LegalResponsables ADD FotoBase64 NVARCHAR(MAX) NULL;", con))
@@ -274,7 +272,7 @@
         var sb = new StringBuilder();
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 string sql = "SELECT TOP 45 Usuario, Accion, Entidad, RegistroId, ISNULL(Detalle,'') AS Detalle, ISNULL(IpCliente,'') AS IpCliente, FechaEvento FROM dbo.LegalAuditoria ORDER BY FechaEvento DESC, AuditoriaId DESC";

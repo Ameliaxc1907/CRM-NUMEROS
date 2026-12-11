@@ -16,9 +16,6 @@ using AspxMvc.Legal.Datos;
 
 public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public void ProcessRequest(HttpContext context)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
@@ -77,7 +74,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                 return;
             }
 
-            using (var con = new SqlConnection(CadenaConexionLegal))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
 

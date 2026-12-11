@@ -13,7 +13,7 @@ namespace AspxMvc
         {
             if(Session["userId"] is null)
             {
-                Response.Redirect("PaginasUsuarios/IngresoSistema.aspx");
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema");
             }
         }
     }

@@ -1,11 +1,9 @@
 <%@ Page Title="Contratos y Control de Versiones - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Import Namespace="AspxMvc.Legal.Datos" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
 <%@ Import Namespace="System.Collections.Generic" %>
 <%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     protected string JsonCatalogosCtr = "{}";
 
     protected override void OnPreInit(EventArgs e)
@@ -16,86 +14,50 @@
 
     protected void Page_Load(object sender, EventArgs e)
     {
+        if (Session["userName"] == null) return;
+
         var clientes = new List<string>();
         var responsables = new List<string>();
         var paises = new List<string>();
         var paisesParams = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
-                using (SqlCommand cmdCol = new SqlCommand(@"
-                    IF COL_LENGTH('dbo.LegalPaises','LeyAplicableDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD LeyAplicableDefault NVARCHAR(150) NULL;
-                    IF COL_LENGTH('dbo.LegalPaises','JurisdiccionDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD JurisdiccionDefault NVARCHAR(150) NULL;
-                    IF COL_LENGTH('dbo.LegalPaises','IdiomaDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD IdiomaDefault NVARCHAR(80) NULL;
-                    IF COL_LENGTH('dbo.LegalPaises','MonedaDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD MonedaDefault NVARCHAR(40) NULL;
-                    IF COL_LENGTH('dbo.LegalPaises','ImpuestosDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD ImpuestosDefault NVARCHAR(250) NULL;
-                    IF COL_LENGTH('dbo.LegalPaises','RequisitosFirmaDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD RequisitosFirmaDefault NVARCHAR(250) NULL;", con))
+                const string sql = @"SET NOCOUNT ON;
+                    SELECT NombreRazonSocial FROM dbo.LegalClientes WHERE Activo = 1 ORDER BY NombreRazonSocial;
+                    SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre;
+                    SELECT Nombre, ISNULL(LeyAplicableDefault,'') AS Ley, ISNULL(JurisdiccionDefault,'') AS Jur,
+                           ISNULL(IdiomaDefault,'') AS Idi, ISNULL(MonedaDefault,'') AS Mon,
+                           ISNULL(ImpuestosDefault,'') AS Imp, ISNULL(RequisitosFirmaDefault,'') AS Req
+                    FROM dbo.LegalPaises WHERE ISNULL(Activo, 1) = 1 ORDER BY Nombre;";
+                using (var cmd = new SqlCommand(sql, con))
                 {
-                    cmdCol.ExecuteNonQuery();
-                }
-
-                string[,] seedPaises = new string[,] {
-                    { "Ecuador", "EC", "Código Civil / Ley de Compañías (Ecuador)", "Jueces de Quito / Arbitraje CCQ", "Español", "USD ($)", "IVA 15% · Ret. Fuente SRI", "FirmaEC o firma física ante Notario" },
-                    { "Argentina", "AR", "Código Civil y Comercial de la Nación (Argentina)", "Tribunales Comerciales de Buenos Aires / Arbitraje CEMA", "Español", "ARS / USD", "IVA 21% · Retención Ganancias AFIP", "Firma Digital Argentina (Ley 25.506) / Apostilla de La Haya" },
-                    { "Perú", "PE", "Código Civil del Perú / Ley General de Sociedades", "Centro de Arbitraje Cámara de Comercio de Lima", "Español", "PEN / USD", "IGV 18% · WHT 30% no domiciliados", "Protocolización notarial / Firma Digital Indecopi" },
-                    { "Colombia", "CO", "Código de Comercio / Código Civil (Colombia)", "Centro de Arbitraje Cámara de Comercio de Bogotá", "Español", "COP / USD", "IVA 19% · Retefuente DIAN", "Firma electrónica / Apostilla de La Haya" },
-                    { "Chile", "CL", "Código Civil / Código de Comercio de Chile", "CAM Santiago (Cámara de Comercio de Santiago)", "Español", "CLP / USD", "IVA 19% · Impuesto Adicional SII", "Firma Electrónica Avanzada (FEA) / Notario" },
-                    { "Costa Rica", "CR", "Código Civil y de Comercio (Costa Rica)", "CICA / Tribunales de San José", "Español", "CRC / USD", "IVA 13% · Impuesto Remesas al Exterior", "Firma Digital BCCR / Protocolización + Apostilla" },
-                    { "México", "MX", "Código Civil Federal / Código de Comercio (México)", "CANACO / Tribunales CDMX", "Español", "MXN / USD", "IVA 16% · Retención ISR residentes extranjero", "e.firma (FIEL) o ratificación ante Fedatario" },
-                    { "Paraguay", "PY", "Código Civil Paraguayo (Ley 1183/85)", "CAMP / Tribunales de Asunción", "Español", "PYG / USD", "IVA 10% · INR no residentes", "Firma Electrónica Cualificada (Ley 6822) / Apostilla" },
-                    { "Brasil", "BR", "Código Civil Brasileiro (Lei 10.406/2002)", "CAM-CCBC São Paulo / Foro Central", "Portugués", "BRL / USD", "ISS / IRRF / CIDE remesas exterior", "ICP-Brasil / Firma electrónica + Apostilla" },
-                    { "Portugal", "PT", "Código Civil Português", "Centro de Arbitragem Comercial (Lisboa)", "Portugués", "EUR (€)", "IVA 23% · Retenção na Fonte IRC", "Assinatura Digital Qualificada (eIDAS) / Apostila" },
-                    { "Japón", "JP", "Minpō (Código Civil de Japón)", "JCAA (Japan Commercial Arbitration) / Tokio", "Japonés / Inglés", "JPY (¥) / USD", "Consumption Tax 10% · WHT 20.42%", "Hanko / Firma electrónica certificada + Apostilla" }
-                };
-                int totalPaisesExistentes = Convert.ToInt32(new SqlCommand("SELECT COUNT(1) FROM dbo.LegalPaises", con).ExecuteScalar());
-                if (totalPaisesExistentes == 0)
-                {
-                    for (int i = 0; i < seedPaises.GetLength(0); i++)
+                    cmd.CommandTimeout = 10;
+                    using (var r = cmd.ExecuteReader())
                     {
-                        using (SqlCommand cmdP = new SqlCommand(@"
-                            IF NOT EXISTS (SELECT 1 FROM dbo.LegalPaises WHERE UPPER(Nombre) = UPPER(@N) OR UPPER(ISNULL(CodigoISO,'')) = UPPER(@ISO))
-                                INSERT INTO dbo.LegalPaises (Nombre, CodigoISO, EsLocal, LeyAplicableDefault, JurisdiccionDefault, IdiomaDefault, MonedaDefault, ImpuestosDefault, RequisitosFirmaDefault, Activo)
-                                VALUES (@N, @ISO, CASE WHEN @N = 'Ecuador' THEN 1 ELSE 0 END, @L, @J, @I, @M, @Im, @R, 1);", con))
+                        while (r.Read()) clientes.Add(Convert.ToString(r[0]));
+                        r.NextResult();
+                        while (r.Read()) responsables.Add(Convert.ToString(r[0]));
+                        r.NextResult();
+                        while (r.Read())
                         {
-                            cmdP.Parameters.AddWithValue("@N", seedPaises[i, 0]);
-                            cmdP.Parameters.AddWithValue("@ISO", seedPaises[i, 1]);
-                            cmdP.Parameters.AddWithValue("@L", seedPaises[i, 2]);
-                            cmdP.Parameters.AddWithValue("@J", seedPaises[i, 3]);
-                            cmdP.Parameters.AddWithValue("@I", seedPaises[i, 4]);
-                            cmdP.Parameters.AddWithValue("@M", seedPaises[i, 5]);
-                            cmdP.Parameters.AddWithValue("@Im", seedPaises[i, 6]);
-                            cmdP.Parameters.AddWithValue("@R", seedPaises[i, 7]);
-                            cmdP.ExecuteNonQuery();
+                            string nombre = r.GetString(0);
+                            paises.Add(nombre);
+                            paisesParams[nombre] = new
+                            {
+                                ley = r.GetString(1), jur = r.GetString(2), idi = r.GetString(3),
+                                mon = r.GetString(4), imp = r.GetString(5), req = r.GetString(6)
+                            };
                         }
-                    }
-                }
-
-                using (SqlCommand cmd = new SqlCommand("SELECT NombreRazonSocial FROM dbo.LegalClientes WHERE Activo = 1 ORDER BY NombreRazonSocial", con))
-                using (SqlDataReader r = cmd.ExecuteReader())
-                    while (r.Read()) clientes.Add(Convert.ToString(r["NombreRazonSocial"]));
-
-                using (SqlCommand cmd = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
-                using (SqlDataReader r = cmd.ExecuteReader())
-                    while (r.Read()) responsables.Add(Convert.ToString(r["Nombre"]));
-
-                using (SqlCommand cmd = new SqlCommand("SELECT Nombre, ISNULL(LeyAplicableDefault,'') AS Ley, ISNULL(JurisdiccionDefault,'') AS Jur, ISNULL(IdiomaDefault,'') AS Idi, ISNULL(MonedaDefault,'') AS Mon, ISNULL(ImpuestosDefault,'') AS Imp, ISNULL(RequisitosFirmaDefault,'') AS Req FROM dbo.LegalPaises WHERE ISNULL(Activo, 1) = 1 ORDER BY Nombre", con))
-                using (SqlDataReader r = cmd.ExecuteReader())
-                {
-                    while (r.Read())
-                    {
-                        string np = Convert.ToString(r["Nombre"]);
-                        paises.Add(np);
-                        paisesParams[np] = new { ley = Convert.ToString(r["Ley"]), jur = Convert.ToString(r["Jur"]), idi = Convert.ToString(r["Idi"]), mon = Convert.ToString(r["Mon"]), imp = Convert.ToString(r["Imp"]), req = Convert.ToString(r["Req"]) };
                     }
                 }
             }
         }
-        catch (Exception)
+        catch (SqlException ex)
         {
-            JsonCatalogosCtr = new JavaScriptSerializer().Serialize(new { clientes = clientes, responsables = responsables, paises = paises, paisesParams = paisesParams });
-            return;
+            System.Diagnostics.Trace.TraceWarning("Catalogos de contratos no disponibles. Error SQL {0}.", ex.Number);
         }
         JsonCatalogosCtr = new JavaScriptSerializer().Serialize(new { clientes = clientes, responsables = responsables, paises = paises, paisesParams = paisesParams });
     }
@@ -214,6 +176,11 @@
             </div>
         </div>
 
+        <div id="ctrEstadoCarga" class="ctr-card" role="status" style="padding:16px;">
+            <span id="ctrMensajeCarga">Cargando contratos…</span>
+            <button id="ctrReintentar" type="button" class="ctr-btn-sec" onclick="cargarContratos()" style="display:none;">Reintentar</button>
+        </div>
+
         <div id="ctrEmptyState" class="ctr-card" style="display:none;padding:48px 24px;text-align:center;">
             <div style="font-size:16px;font-weight:800;color:#0F315F;margin-bottom:6px;">No hay contratos registrados en la firma todavía</div>
             <div style="font-size:13px;color:#64748B;margin-bottom:16px;">Crea el primer contrato desde un modelo institucional o sube su versión inicial v1.0.</div>
@@ -286,24 +253,53 @@
 
         function escC(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-        function cargarContratos() {
-            fetch('ContratoOperacion.ashx?accion=listar&_=' + Date.now())
-                .then(function (r) { return r.json(); })
-                .then(function (res) {
-                    if (!res || !res.success) return;
-                    CTR_LIST = res.items || [];
-                    actualizarKpisCtr();
-                    if (!CTR_LIST.length) {
-                        document.getElementById('ctrEmptyState').style.display = 'block';
-                        document.getElementById('ctrMainLayout').style.display = 'none';
-                        return;
-                    }
-                    document.getElementById('ctrEmptyState').style.display = 'none';
-                    document.getElementById('ctrMainLayout').style.display = 'grid';
-                    if (!CTR_SEL_ID) CTR_SEL_ID = CTR_LIST[0].id;
+        async function cargarContratos() {
+            var estado = document.getElementById('ctrEstadoCarga');
+            var mensaje = document.getElementById('ctrMensajeCarga');
+            var reintentar = document.getElementById('ctrReintentar');
+            var vacio = document.getElementById('ctrEmptyState');
+            var lista = document.getElementById('ctrMainLayout');
+
+            estado.style.display = 'block';
+            mensaje.textContent = 'Cargando contratos…';
+            reintentar.style.display = 'none';
+            vacio.style.display = 'none';
+
+            var abort = new AbortController();
+            var limite = setTimeout(function () { abort.abort(); }, 15000);
+            try {
+                var respuesta = await fetch('<%= ResolveUrl("~/Legal/ContratoOperacion.ashx") %>?accion=listar', {
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    signal: abort.signal
+                });
+                if (respuesta.status === 401 || respuesta.redirected) {
+                    mensaje.textContent = 'Tu sesión expiró. Vuelve a ingresar para consultar los contratos.';
+                    return;
+                }
+                if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+
+                var datos = await respuesta.json();
+                if (!datos.success || !Array.isArray(datos.items)) throw new Error('Listado no disponible');
+
+                CTR_LIST = datos.items;
+                actualizarKpisCtr();
+                if (CTR_LIST.length) {
+                    if (!CTR_LIST.some(function (contrato) { return contrato.id === CTR_SEL_ID; })) CTR_SEL_ID = CTR_LIST[0].id;
                     renderListaContratos();
                     renderDetalleContrato();
-                });
+                }
+                estado.style.display = 'none';
+                vacio.style.display = CTR_LIST.length ? 'none' : 'block';
+                lista.style.display = CTR_LIST.length ? 'grid' : 'none';
+            } catch (error) {
+                mensaje.textContent = error.name === 'AbortError'
+                    ? 'El listado tardó demasiado en responder.'
+                    : 'No se pudieron cargar los contratos.';
+                reintentar.style.display = 'inline-flex';
+            } finally {
+                clearTimeout(limite);
+            }
         }
 
         function actualizarKpisCtr() {

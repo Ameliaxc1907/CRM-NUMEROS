@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.Globalization;
 using System.IO;
 using System.Net;
@@ -19,9 +20,6 @@ namespace AspxMvc.Legal
 {
     public partial class Calendario : Page
     {
-        internal static readonly string CadenaConexionLegal =
-            @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
         private static bool _esquemaInicializado = false;
 
         protected string JsonInicial = "{}";
@@ -44,7 +42,7 @@ namespace AspxMvc.Legal
             try
             {
                 AspxMvc.Legal.Datos.NotionSyncService.ImportarDesdeNotionSiCorresponde(15, 4000);
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     AsegurarEsquemaYSemilla(con);
@@ -77,7 +75,7 @@ namespace AspxMvc.Legal
 
             try
             {
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     AsegurarEsquemaYSemilla(con);

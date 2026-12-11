@@ -1,12 +1,10 @@
 <%@ Page Title="Solicitudes Nuevas - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Import Namespace="AspxMvc.Legal.Datos" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
 <%@ Import Namespace="System.Collections.Generic" %>
 <%@ Import Namespace="System.Text" %>
 <%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     protected int CntRecibida = 0;
     protected int CntRevision = 0;
     protected int CntAsignada = 0;
@@ -88,7 +86,7 @@
 
         try
         {
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
 

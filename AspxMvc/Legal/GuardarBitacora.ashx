@@ -2,6 +2,7 @@
 
 using System;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.IO;
 using System.Web;
 using System.Web.Script.Serialization;
@@ -9,9 +10,6 @@ using System.Web.SessionState;
 
 public class GuardarBitacoraHandler : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public void ProcessRequest(HttpContext context)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
@@ -64,7 +62,7 @@ public class GuardarBitacoraHandler : IHttpHandler, IRequiresSessionState
                     expId = parsed;
             }
 
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 if (accion == "editar")

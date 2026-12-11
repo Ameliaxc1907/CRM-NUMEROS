@@ -493,18 +493,19 @@ namespace AspxMvc
             dt.Columns.Add("descripcion", typeof(string));
             dt.Columns.Add("url", typeof(string));
 
-            dt.Rows.Add(1, DBNull.Value, "Inicio", "~/Legal/DashboardLegal.aspx");
-            dt.Rows.Add(2, DBNull.Value, "Solicitudes", "~/Legal/Solicitudes.aspx");
-            dt.Rows.Add(3, DBNull.Value, "Asuntos", "~/Legal/Asuntos.aspx");
-            dt.Rows.Add(4, DBNull.Value, "Clientes", "~/Legal/Clientes.aspx");
-            dt.Rows.Add(5, DBNull.Value, "Contratos", "~/Legal/Contratos.aspx");
-            dt.Rows.Add(6, DBNull.Value, "Tareas", "~/Legal/Tareas.aspx");
-            dt.Rows.Add(7, DBNull.Value, "Calendario", "~/Legal/Calendario.aspx");
-            dt.Rows.Add(8, DBNull.Value, "Pa\u00EDses", "~/Legal/Paises.aspx");
-            dt.Rows.Add(9, DBNull.Value, "Biblioteca Jur\u00EDdica", "~/Legal/BibliotecaJuridica.aspx");
-            dt.Rows.Add(10, DBNull.Value, "Themis IA", "~/Legal/ThemisIA.aspx");
-            dt.Rows.Add(11, DBNull.Value, "Reportes", "~/Legal/Reportes.aspx");
-            dt.Rows.Add(12, DBNull.Value, "Configuraci\u00F3n", "~/Legal/Configuracion.aspx");
+            dt.Rows.Add(1, DBNull.Value, "Inicio", "~/Legal/DashboardLegal");
+            dt.Rows.Add(2, DBNull.Value, "Solicitudes", "~/Legal/Solicitudes");
+            dt.Rows.Add(3, DBNull.Value, "Asuntos", "~/Legal/Asuntos");
+            dt.Rows.Add(4, DBNull.Value, "Clientes", "~/Legal/Clientes");
+            dt.Rows.Add(5, DBNull.Value, "Contratos", "~/Legal/Contratos");
+            dt.Rows.Add(6, DBNull.Value, "Tareas", "~/Legal/Tareas");
+            dt.Rows.Add(7, DBNull.Value, "Calendario", "~/Legal/Calendario");
+            dt.Rows.Add(8, DBNull.Value, "Pa\u00EDses", "~/Legal/Paises");
+            dt.Rows.Add(13, DBNull.Value, "Sociedades", "~/Legal/Sociedades");
+            dt.Rows.Add(9, DBNull.Value, "Biblioteca Jur\u00EDdica", "~/Legal/BibliotecaJuridica");
+            dt.Rows.Add(10, DBNull.Value, "Themis IA", "~/Legal/ThemisIA");
+            dt.Rows.Add(11, DBNull.Value, "Reportes", "~/Legal/Reportes");
+            dt.Rows.Add(12, DBNull.Value, "Configuraci\u00F3n", "~/Legal/Configuracion");
             return dt;
         }
 

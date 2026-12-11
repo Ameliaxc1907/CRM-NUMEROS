@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -14,9 +15,6 @@ namespace AspxMvc.Legal
 {
     public partial class Sociedades : Page
     {
-        private static readonly string CadenaConexionLegal =
-            @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
         private static bool _esquemaInicializado = false;
 
         protected string JsonInicial = "{}";
@@ -38,7 +36,7 @@ namespace AspxMvc.Legal
 
             try
             {
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     AsegurarTablasYSemilla(con);
@@ -69,7 +67,7 @@ namespace AspxMvc.Legal
 
             try
             {
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     AsegurarTablasYSemilla(con);

@@ -11,8 +11,6 @@ namespace AspxMvc.PaginasUsuarios
 {
     public partial class ingreso : System.Web.UI.Page
     {
-        Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
-
         protected void Button1_Click(object sender, EventArgs e)
         {
             valida v = new valida();
@@ -20,55 +18,58 @@ namespace AspxMvc.PaginasUsuarios
             int userId = ingreso.datosLogin(userName.Text, password.Text);
             if (userId == 0)
             {
-                ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Usuario o clave invalidos');", true);
+                ClientScript.RegisterClientScriptBlock(GetType(), "mensaje", "alert('Usuario o clave invalidos');", true);
             }
             else
             {
-                try
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                 {
-                    Session["idBodega"] = db.PRODUCTOBODEGAS.Single(a => a.principal == true).idBodega;
-                }
-                catch
-                {
-                    Session["idBodega"] = 1;
-                }
-                Session["userName"] = userName.Text;
-                Session["userId"] = userId;
-                var emi = db.EMISOR.ToList();
-                foreach (Datos.EMISOR em in emi)
-                {
-                    Session["ambiente"] = em.TIPO_AMBIENTE;
-                    Session["emision"] = em.tipoEmision;
-                    Session["idEmpresa"] = Convert.ToInt32(em.idEmpresa);
-                }
+                    try
+                    {
+                        Session["idBodega"] = db.PRODUCTOBODEGAS.Single(a => a.principal == true).idBodega;
+                    }
+                    catch
+                    {
+                        Session["idBodega"] = 1;
+                    }
+                    Session["userName"] = userName.Text;
+                    Session["userId"] = userId;
+                    var emi = db.EMISOR.ToList();
+                    foreach (Datos.EMISOR em in emi)
+                    {
+                        Session["ambiente"] = em.TIPO_AMBIENTE;
+                        Session["emision"] = em.tipoEmision;
+                        Session["idEmpresa"] = Convert.ToInt32(em.idEmpresa);
+                    }
 
-                int idCaja = 0;
-                Session["idSucursal"] = 1;
-                var usu = db.Usuario.Where(a => a.usu_secuencial == userId).ToList();
-                foreach (Datos.Usuario us in usu)
-                {
-                    Session["idSucursal"] = us.idSucursal;
-                    idCaja = (int)us.idCaja;
-                    Session["tipouser"] = v.validaNumInt(us.tipoUsuario.ToString());
-                }
+                    int idCaja = 0;
+                    Session["idSucursal"] = 1;
+                    var usu = db.Usuario.Where(a => a.usu_secuencial == userId).ToList();
+                    foreach (Datos.Usuario us in usu)
+                    {
+                        Session["idSucursal"] = us.idSucursal;
+                        idCaja = (int)us.idCaja;
+                        Session["tipouser"] = v.validaNumInt(us.tipoUsuario.ToString());
+                    }
 
-                var caj = db.CAJA.Where(a => a.numCaja == idCaja).ToList();
-                foreach (Datos.CAJA ca in caj)
-                {
-                    Session["serie"] = ca.serie;
-                    Session["serieCompras"] = ca.serieCompras;
-                    Session["serieGuia"] = ca.serieGuia;
-                    Session["caja"] = ca.numCaja;
-                    Session["serieNotasCred"] = ca.serieNotasCred;
+                    var caj = db.CAJA.Where(a => a.numCaja == idCaja).ToList();
+                    foreach (Datos.CAJA ca in caj)
+                    {
+                        Session["serie"] = ca.serie;
+                        Session["serieCompras"] = ca.serieCompras;
+                        Session["serieGuia"] = ca.serieGuia;
+                        Session["caja"] = ca.numCaja;
+                        Session["serieNotasCred"] = ca.serieNotasCred;
+                    }
+                    int idSucursal = (int)Session["idSucursal"];
+                    var suc = db.SUCURSAL.Where(a => a.idSucursal == idSucursal).ToList();
+                    foreach (Datos.SUCURSAL su in suc)
+                    {
+                        Session["sucursal"] = su.Sucursal1;
+                    }
+                    Datos.PARAMETROSGLOBALES online = db.PARAMETROSGLOBALES.Single();
+                    Session["online"] = online.online;
                 }
-                int idSucursal = (int)Session["idSucursal"];
-                var suc = db.SUCURSAL.Where(a => a.idSucursal == idSucursal).ToList();
-                foreach (Datos.SUCURSAL su in suc)
-                {
-                    Session["sucursal"] = su.Sucursal1;
-                }
-                Datos.PARAMETROSGLOBALES online = db.PARAMETROSGLOBALES.Single();
-                Session["online"] = online.online;
 
                 string tipoUserStr = Convert.ToString(Session["tipouser"] ?? "0");
                 if (tipoUserStr != "1" && tipoUserStr != "17")

@@ -841,6 +841,32 @@
     <Content Include="Legal\Sociedades.aspx" />
     <Content Include="Legal\Reportes.aspx" />
     <Content Include="Legal\Configuracion.aspx" />
+    <Content Include="Legal\AgendaMovilIcs.ashx" />
+    <Content Include="Legal\CalendarioSyncOAuth.ashx" />
+    <Content Include="Legal\ContratoOperacion.ashx" />
+    <Content Include="Legal\CorreoExpediente.ashx" />
+    <Content Include="Legal\DocumentoExpediente.ashx" />
+    <Content Include="Legal\DocumentoPendiente.ashx" />
+    <Content Include="Legal\GuardarAsunto.ashx" />
+    <Content Include="Legal\GuardarBitacora.ashx" />
+    <Content Include="Legal\GuardarCliente.ashx" />
+    <Content Include="Legal\GuardarComentario.ashx" />
+    <Content Include="Legal\GuardarFichaRelacion.ashx" />
+    <Content Include="Legal\GuardarPerfilUsuario.ashx" />
+    <Content Include="Legal\GuardarPlantilla.ashx" />
+    <Content Include="Legal\GuardarResponsable.ashx" />
+    <Content Include="Legal\GuardarSmtp.ashx" />
+    <Content Include="Legal\GuardarSolicitud.ashx" />
+    <Content Include="Legal\GuardarTarea.ashx" />
+    <Content Include="Legal\ImportacionOperacion.ashx" />
+    <Content Include="Legal\PaisOperacion.ashx" />
+    <Content Include="Legal\ReportesOperacion.ashx" />
+    <Content Include="Legal\SatjeOperacion.ashx" />
+    <Content Include="Legal\Solicitudes.aspx" />
+    <Content Include="Legal\ThemisIA.aspx" />
+    <Content Include="Legal\ThemisIaHandler.ashx" />
+    <Content Include="Legal\TransversalOperacion.ashx" />
+    <Content Include="Legal\VincularCuentaOAuth.ashx" />
     <Content Include="Bundle.config" />
     <Content Include="Site.Mobile.Master" />
     <Content Include="Views\web.config" />
@@ -870,6 +896,11 @@
     <Compile Include="Clases\CambioPasswordService.cs" />
     <Compile Include="Legal\Datos\NotionSyncService.cs" />
     <Compile Include="Legal\Datos\LegalAiService.cs" />
+    <Compile Include="Legal\Datos\LegalConexion.cs" />
+    <Compile Include="Legal\SatjeSyncRunner.cs" />
+    <Compile Include="Legal\ContratoOperacion.ashx.cs">
+      <DependentUpon>ContratoOperacion.ashx</DependentUpon>
+    </Compile>
     <Compile Include="Legal\DashboardLegal.aspx.cs">
       <DependentUpon>DashboardLegal.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Web;
@@ -11,9 +12,6 @@ using System.Web.SessionState;
 
 public class GuardarClienteHandler : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     private static string Str(Dictionary<string, object> d, string key, string def = "")
     {
         return (d != null && d.ContainsKey(key) && d[key] != null) ? Convert.ToString(d[key]).Trim() : def;
@@ -81,7 +79,7 @@ public class GuardarClienteHandler : IHttpHandler, IRequiresSessionState
             int clienteId = IntVal(data, "clienteId");
             string usuario = UsuarioActual(context);
 
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
 

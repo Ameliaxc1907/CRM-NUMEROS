@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.IO;
 using System.Web;
 using System.Web.Script.Serialization;
@@ -10,9 +11,6 @@ using System.Web.SessionState;
 
 public class GuardarPerfilUsuarioHandler : IHttpHandler, IRequiresSessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     private static string ObtenerUsuarioLogin(HttpContext context)
     {
         if (context != null && context.Session != null)
@@ -44,7 +42,7 @@ public class GuardarPerfilUsuarioHandler : IHttpHandler, IRequiresSessionState
             string accionQ = Convert.ToString(context.Request.QueryString["accion"] ?? "").Trim().ToLowerInvariant();
             if (accionQ == "leernotif" || accionQ == "descartarnotif" || accionQ == "marcartodas" || accionQ == "limpiarnotifs")
             {
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     if (accionQ == "leernotif")
@@ -112,7 +110,7 @@ public class GuardarPerfilUsuarioHandler : IHttpHandler, IRequiresSessionState
             if (string.Equals(context.Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase))
             {
                 string nombre = "Abg", cargo = "Asistente Legal", iniciales = "BJ", foto = "";
-                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
                     using (SqlCommand cmd = new SqlCommand(
@@ -160,7 +158,7 @@ public class GuardarPerfilUsuarioHandler : IHttpHandler, IRequiresSessionState
                 inicialesVal = nombreVal.Length >= 2 ? nombreVal.Substring(0, 2).ToUpperInvariant() : nombreVal.ToUpperInvariant();
             if (inicialesVal.Length > 4) inicialesVal = inicialesVal.Substring(0, 4);
 
-            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 string sql = @"

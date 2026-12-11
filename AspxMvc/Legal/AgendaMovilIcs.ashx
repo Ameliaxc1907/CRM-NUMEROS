@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data.SqlClient;
+using AspxMvc.Legal.Datos;
 using System.Security.Cryptography;
 using System.Text;
 using System.Web;
@@ -13,9 +14,6 @@ using System.Web.SessionState;
 
 public class AgendaMovilIcs : IHttpHandler, IReadOnlySessionState
 {
-    private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
-
     public bool IsReusable { get { return false; } }
 
     public void ProcessRequest(HttpContext context)
@@ -29,7 +27,7 @@ public class AgendaMovilIcs : IHttpHandler, IReadOnlySessionState
 
         try
         {
-            using (var con = new SqlConnection(CadenaConexionLegal))
+            using (var con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
                 AsegurarTablaTokens(con);
