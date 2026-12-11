@@ -293,7 +293,7 @@
                             <span style="font-size:13px;font-weight:800;color:#0f172a;">Agendas y Feriados</span>
                             <span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:800;">● .ICS Activo</span>
                         </div>
-                        <div style="font-size:11px;color:#64748B;">Sincronización Google / Outlook / Móvil</div>
+                        <div style="font-size:11px;color:#64748B;">Sincronización de calendario y móvil</div>
                         <span id="btnQrSyncCal" role="button" tabindex="0" onclick="abrirModalQrSync()" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#0f4c81;color:#ffffff;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Sincronizar Celular (QR)</span>
                         <span id="lblCalSyncOk" style="display:none;align-items:center;justify-content:center;gap:6px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;text-align:center;">Calendario conectado y sincronizado</span>
                         <span role="button" tabindex="0" onclick="abrirModalResumenDiario()" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#f8fafc;color:#0f4c81;border:1px solid #bfdbfe;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Resumen Diario de Alertas</span>
@@ -317,7 +317,7 @@
                             <button type="button" class="cal-view-btn" data-v="MES" onclick="cambiarVistaCal('MES', this)">Mes</button>
                         </div>
                         <span role="button" tabindex="0" class="cal-btn-sec" onclick="LegalImport.abrir({ modulo: 'CALENDARIO', onSuccess: function(){ location.reload(); } })">Importar</span>
-                        <span role="button" tabindex="0" class="cal-btn-sec" onclick="sincronizarCalendarioOAuth(this)" title="Sincronizar con Google Calendar / Microsoft 365">🔄 Sincronizar</span>
+                        <span role="button" tabindex="0" class="cal-btn-sec" onclick="sincronizarCalendarioOAuth(this)" title="Sincronizar el calendario conectado">🔄 Sincronizar</span>
                         <span role="button" tabindex="0" class="cal-btn-gold" onclick="abrirModalAgendar('PLAZO', '')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg> Agendar</span>
                     </div>
                 </div>
@@ -386,15 +386,16 @@
                 <div id="secAgPlazo" style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;">
                     <div style="font-size:11px;font-weight:800;color:#0b2545;text-transform:uppercase;">Calculadora Automática de Vencimiento (Feriados + Fines de Semana)</div>
                     <div class="cal-g3">
-                        <div>
+                        <div style="position:relative;">
                             <label class="cal-lbl">País / Feriados *</label>
-                            <select id="agPaisPlazo" class="cal-inp" style="width:100%;" onchange="recalcularVencimientoPlazo()">
-                                <option value="EC">🇪🇨 Ecuador</option>
-                                <option value="BR">🇧🇷 Brasil</option>
-                                <option value="CO">🇨🇴 Colombia</option>
-                                <option value="PE">🇵🇪 Perú</option>
-                                <option value="MX">🇲🇽 México</option>
-                            </select>
+                            <input type="hidden" id="agPaisPlazo" value="EC" />
+                            <div style="position:relative;width:100%;">
+                                <input id="agPaisPlazoGhost" type="text" class="cal-inp" readonly tabindex="-1" aria-hidden="true"
+                                    style="position:absolute;inset:0;width:100%;color:#94a3b8;background:#ffffff;pointer-events:none;z-index:1;box-sizing:border-box;" />
+                                <input id="agPaisPlazoTxt" type="text" class="cal-inp" autocomplete="off" placeholder="Buscar país (ej. Ecuador)..."
+                                    style="position:relative;width:100%;background:transparent;z-index:2;box-sizing:border-box;" />
+                            </div>
+                            <div id="agPaisPlazoDrop" class="cal-pais-menu" style="z-index:350;top:100%;margin-top:4px;"></div>
                         </div>
                         <div>
                             <label class="cal-lbl">Fecha Notificación</label>
@@ -1179,15 +1180,30 @@
             if (m) {
                 m.classList.toggle('open');
                 if (m.classList.contains('open')) {
+                    renderOpcionesPaisFiltro();
                     var inp = document.getElementById('txtBuscaPaisFlt');
                     if (inp) { inp.value = ''; filtrarListaPais(); inp.focus(); }
                 }
             }
         }
+        function renderOpcionesPaisFiltro() {
+            var wrap = document.getElementById('fltPaisItemsWrap');
+            if (!wrap || typeof obtenerCatalogoPaisesPlazo !== 'function') return;
+            var sel = (document.getElementById('fltPaisCal') ? document.getElementById('fltPaisCal').value : '').toUpperCase();
+            var cat = obtenerCatalogoPaisesPlazo();
+            var html = '<div class="cal-pais-opt' + (!sel ? ' active' : '') + '" onclick="seleccionarPaisFiltro(\'\',\'Todos los países\')">' + SVG_GLOBE + ' Todos los países</div>';
+            cat.forEach(function (p) {
+                var act = (sel === p.c) ? ' active' : '';
+                html += '<div class="cal-pais-opt' + act + '" onclick="seleccionarPaisFiltro(\'' + escC(p.c) + '\',\'' + escC(p.n) + '\')">' + flagImg(p.c) + ' ' + escC(p.n) + '</div>';
+            });
+            wrap.innerHTML = html;
+        }
         function filtrarListaPais() {
-            var q = (document.getElementById('txtBuscaPaisFlt').value || '').trim().toLowerCase();
+            var q = (typeof normPaisTxt === 'function')
+                ? normPaisTxt(document.getElementById('txtBuscaPaisFlt').value)
+                : (document.getElementById('txtBuscaPaisFlt').value || '').trim().toLowerCase();
             document.querySelectorAll('#fltPaisItemsWrap .cal-pais-opt').forEach(function (el) {
-                var txt = (el.textContent || '').toLowerCase();
+                var txt = (typeof normPaisTxt === 'function') ? normPaisTxt(el.textContent) : (el.textContent || '').toLowerCase();
                 el.style.display = (!q || txt.indexOf(q) >= 0) ? 'flex' : 'none';
             });
         }
@@ -1448,6 +1464,131 @@
             }
         }
 
+        var PAISES_PLAZO_CAT = [
+            { c: 'EC', n: 'Ecuador' }, { c: 'AR', n: 'Argentina' }, { c: 'BO', n: 'Bolivia' }, { c: 'BR', n: 'Brasil' },
+            { c: 'CL', n: 'Chile' }, { c: 'CO', n: 'Colombia' }, { c: 'CR', n: 'Costa Rica' }, { c: 'CU', n: 'Cuba' },
+            { c: 'DO', n: 'República Dominicana' }, { c: 'SV', n: 'El Salvador' }, { c: 'GT', n: 'Guatemala' },
+            { c: 'HN', n: 'Honduras' }, { c: 'MX', n: 'México' }, { c: 'NI', n: 'Nicaragua' }, { c: 'PA', n: 'Panamá' },
+            { c: 'PY', n: 'Paraguay' }, { c: 'PE', n: 'Perú' }, { c: 'PR', n: 'Puerto Rico' }, { c: 'UY', n: 'Uruguay' },
+            { c: 'VE', n: 'Venezuela' }, { c: 'US', n: 'Estados Unidos' }, { c: 'CA', n: 'Canadá' }, { c: 'ES', n: 'España' },
+            { c: 'PT', n: 'Portugal' }, { c: 'FR', n: 'Francia' }, { c: 'DE', n: 'Alemania' }, { c: 'IT', n: 'Italia' },
+            { c: 'GB', n: 'Reino Unido' }, { c: 'CH', n: 'Suiza' }, { c: 'CN', n: 'China' }, { c: 'JP', n: 'Japón' }
+        ];
+
+        function normPaisTxt(s) {
+            return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        }
+
+        function obtenerCatalogoPaisesPlazo() {
+            var map = {};
+            var lista = [];
+            PAISES_PLAZO_CAT.forEach(function (p) { map[p.c] = p.n; lista.push(p); });
+            (CAL_DATA.feriados || []).forEach(function (f) {
+                var c = (f.codigoPais || '').toUpperCase().trim();
+                var n = (f.nombrePais || '').trim();
+                if (c && n && !map[c]) { map[c] = n; lista.push({ c: c, n: n }); }
+            });
+            (CAL_DATA.eventos || []).forEach(function (ev) {
+                var c = (ev.codigoPais || '').toUpperCase().trim();
+                if (c && !map[c]) { map[c] = c; lista.push({ c: c, n: c }); }
+            });
+            return lista;
+        }
+
+        function setPaisPlazoModal(cod, nombre, sinRecalcular) {
+            var hd = document.getElementById('agPaisPlazo');
+            var txt = document.getElementById('agPaisPlazoTxt');
+            var ghost = document.getElementById('agPaisPlazoGhost');
+            var drop = document.getElementById('agPaisPlazoDrop');
+            var c = (cod || 'EC').toUpperCase().trim();
+            var cat = obtenerCatalogoPaisesPlazo();
+            var nom = nombre || '';
+            if (!nom) {
+                var found = cat.find(function (p) { return p.c === c; });
+                nom = found ? found.n : c;
+            }
+            if (hd) hd.value = c;
+            if (txt) txt.value = nom;
+            if (ghost) ghost.value = '';
+            if (drop) drop.classList.remove('open');
+            if (!sinRecalcular) recalcularVencimientoPlazo();
+        }
+
+        (function initPredictorPaisPlazo() {
+            var txt = document.getElementById('agPaisPlazoTxt');
+            var ghost = document.getElementById('agPaisPlazoGhost');
+            var drop = document.getElementById('agPaisPlazoDrop');
+            var hd = document.getElementById('agPaisPlazo');
+            if (!txt || !drop || !hd) return;
+            var topMatch = null;
+
+            function renderDrop() {
+                var q = normPaisTxt(txt.value);
+                var cat = obtenerCatalogoPaisesPlazo();
+                var matches = q
+                    ? cat.filter(function (p) { return normPaisTxt(p.n).indexOf(q) >= 0 || p.c.toLowerCase().indexOf(q) === 0; })
+                    : cat;
+                var prefixMatch = q
+                    ? cat.find(function (p) { return normPaisTxt(p.n).indexOf(q) === 0; })
+                    : null;
+                topMatch = prefixMatch || (matches.length ? matches[0] : null);
+                if (ghost) {
+                    ghost.value = (prefixMatch && txt.value && txt.value.length < prefixMatch.n.length)
+                        ? (txt.value + prefixMatch.n.substring(txt.value.length))
+                        : '';
+                }
+                if (!matches.length) {
+                    drop.innerHTML = '<div class="cal-pais-opt" style="color:#64748b;cursor:default;">Sin coincidencias (se usará "' + escC(txt.value.trim()) + '")</div>';
+                } else {
+                    drop.innerHTML = matches.slice(0, 12).map(function (p) {
+                        var act = p.c === hd.value ? ' active' : '';
+                        return '<div class="cal-pais-opt' + act + '" data-cod="' + escC(p.c) + '" data-nom="' + escC(p.n) + '">' +
+                            '<span style="font-size:10.5px;font-weight:800;color:#0f4c81;min-width:22px;">' + escC(p.c) + '</span>' +
+                            '<span>' + escC(p.n) + '</span></div>';
+                    }).join('');
+                }
+                drop.classList.add('open');
+            }
+
+            txt.addEventListener('focus', renderDrop);
+            txt.addEventListener('input', function () {
+                var q = normPaisTxt(txt.value);
+                var cat = obtenerCatalogoPaisesPlazo();
+                var exact = cat.find(function (p) { return normPaisTxt(p.n) === q || p.c.toLowerCase() === q; });
+                if (exact) {
+                    hd.value = exact.c;
+                    recalcularVencimientoPlazo();
+                } else if (q.length >= 2) {
+                    hd.value = q.replace(/[^a-z]/g, '').substring(0, 2).toUpperCase() || 'OT';
+                }
+                renderDrop();
+            });
+            txt.addEventListener('keydown', function (e) {
+                if (e.key === 'Tab' && ghost && ghost.value && topMatch) {
+                    e.preventDefault();
+                    setPaisPlazoModal(topMatch.c, topMatch.n);
+                } else if (e.key === 'Enter' && drop.classList.contains('open') && topMatch) {
+                    e.preventDefault();
+                    setPaisPlazoModal(topMatch.c, topMatch.n);
+                } else if (e.key === 'Escape') {
+                    drop.classList.remove('open');
+                    if (ghost) ghost.value = '';
+                }
+            });
+            drop.addEventListener('mousedown', function (e) {
+                var opt = e.target.closest('.cal-pais-opt[data-cod]');
+                if (!opt) return;
+                e.preventDefault();
+                setPaisPlazoModal(opt.getAttribute('data-cod'), opt.getAttribute('data-nom'));
+            });
+            document.addEventListener('click', function (e) {
+                if (!txt.contains(e.target) && !drop.contains(e.target)) {
+                    drop.classList.remove('open');
+                    if (ghost) ghost.value = '';
+                }
+            });
+        })();
+
         function recalcularVencimientoPlazo() {
             var fStr = document.getElementById('agFechaNotif').value;
             var dias = parseInt(document.getElementById('agDiasPlazo').value, 10) || 0;
@@ -1543,6 +1684,7 @@
             document.getElementById('agExpediente').value = codigoAsunto || '';
             document.getElementById('agFechaNotif').value = '';
             document.getElementById('agDiasPlazo').value = '';
+            setPaisPlazoModal('EC', 'Ecuador', true);
             document.getElementById('lblCalcDetalle').textContent = '';
             document.getElementById('agFechaFinal').value = fechaIso || '';
             if (hora != null && hora !== '') {
@@ -1603,7 +1745,7 @@
                     document.getElementById('agTipoOtro').value = tipoVal;
                     document.getElementById('agTipoOtro').style.display = '';
                 }
-                document.getElementById('agPaisPlazo').value = e.codigoPais || 'EC';
+                setPaisPlazoModal(e.codigoPais || 'EC', '', true);
                 document.getElementById('agFechaNotif').value = e.fechaNotificacion || '';
                 document.getElementById('agDiasPlazo').value = (e.diasPlazo != null) ? String(e.diasPlazo) : '';
                 document.getElementById('agTipoComputo').value = e.tipoComputo || 'HABILES';
@@ -1792,7 +1934,12 @@
                     var msgTxt = res.correosEnviados > 0
                         ? ('Invitación enviada a ' + res.correosEnviados + ' invitado(s).')
                         : (res.avisoSmtp ? 'Se guardó en la agenda, pero no se pudo enviar la invitación por correo.' : '');
-                    Swal.fire({ icon: 'success', title: 'Agendado correctamente', text: msgTxt, timer: res.avisoSmtp ? 2600 : 1600, showConfirmButton: false });
+                    if (res.avisoSmtp) {
+                        Swal.fire({ icon: 'warning', title: 'Evento guardado con aviso de correo',
+                            text: msgTxt + ' ' + res.avisoSmtp, confirmButtonText: 'Entendido' });
+                    } else {
+                        Swal.fire({ icon: 'success', title: 'Agendado correctamente', text: msgTxt, timer: 1600, showConfirmButton: false });
+                    }
                 } else {
                     Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: (res && res.error) ? res.error : 'Verifica los datos e intenta nuevamente.' });
                 }
@@ -1817,7 +1964,7 @@
                     if (res.importados > 0) setTimeout(function () { window.location.reload(); }, 1400);
                 })
                 .catch(function () {
-                    Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'No se pudo conectar con Google / Microsoft 365.' });
+                    Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'No se pudo conectar al calendario vinculado.' });
                 })
                 .finally(function () {
                     if (btn) { btn.style.opacity = '1'; btn.style.pointerEvents = ''; }
@@ -2106,7 +2253,11 @@
             var qs = new URLSearchParams(window.location.search);
             var asunto = qs.get('asunto') || '';
             var abrir = (qs.get('abrir') || '').toUpperCase();
-            if (asunto || abrir) {
+            var evento = qs.get('evento') || '';
+            if (/^\d+$/.test(evento)) {
+                if (buscarEvento(Number(evento))) abrirFichaEvento(Number(evento));
+                else Swal.fire('Calendario', 'El evento ya no está disponible.', 'info');
+            } else if (asunto || abrir) {
                 abrirModalAgendar(abrir === 'MEETING' ? 'REUNION' : 'PLAZO', asunto);
                 if (window.history && window.history.replaceState) {
                     window.history.replaceState(null, '', window.location.pathname);

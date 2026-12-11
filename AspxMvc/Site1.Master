@@ -862,7 +862,7 @@
         <div class="app-shell">
             <% if ((Request.AppRelativeCurrentExecutionFilePath ?? "").StartsWith("~/Legal/", StringComparison.OrdinalIgnoreCase)) { %>
             <link href="<%= ResolveUrl("~/Legal/LegalTypography.css?v=20261203-v4") %>" rel="stylesheet" />
-            <script src="<%= ResolveUrl("~/Legal/LegalSwalFix.js?v=20261203-v3") %>"></script>
+            <script src="<%= ResolveUrl("~/Legal/LegalSwalFix.js?v=20261211-v4") %>"></script>
             <% } %>
             <header class="app-topbar">
                 <div class="app-topbar-inner">

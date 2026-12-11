@@ -80,5 +80,41 @@ namespace AspxMvc.Legal.Datos
 
             return resultado;
         }
+
+        /// <summary>Resuelve el servidor IMAP/SMTP según el dominio del correo, usando la configuración por defecto como respaldo.</summary>
+        public static void ResolverServidorCorreo(string correo, string defaultImapHost, int defaultImapPort, string defaultSmtpHost, int defaultSmtpPort,
+            out string imapHost, out int imapPort, out string smtpHost, out int smtpPort)
+        {
+            imapHost = (defaultImapHost ?? "").Trim();
+            imapPort = defaultImapPort > 0 ? defaultImapPort : 993;
+            smtpHost = string.IsNullOrWhiteSpace(defaultSmtpHost) ? imapHost : defaultSmtpHost.Trim();
+            smtpPort = defaultSmtpPort > 0 ? defaultSmtpPort : 465;
+
+            string c = (correo ?? "").Trim().ToLowerInvariant();
+            int at = c.LastIndexOf('@');
+            if (at < 0 || at == c.Length - 1) return;
+            string dom = c.Substring(at + 1);
+
+            if (dom == "gmail.com" || dom == "googlemail.com")
+            {
+                imapHost = "imap.gmail.com"; imapPort = 993;
+                smtpHost = "smtp.gmail.com"; smtpPort = 465;
+            }
+            else if (dom == "outlook.com" || dom == "hotmail.com" || dom == "live.com" || dom == "msn.com")
+            {
+                imapHost = "outlook.office365.com"; imapPort = 993;
+                smtpHost = "smtp-mail.outlook.com"; smtpPort = 587;
+            }
+            else if (dom == "yahoo.com" || dom == "yahoo.es")
+            {
+                imapHost = "imap.mail.yahoo.com"; imapPort = 993;
+                smtpHost = "smtp.mail.yahoo.com"; smtpPort = 465;
+            }
+            else if (string.IsNullOrEmpty(imapHost) || !imapHost.EndsWith("." + dom, StringComparison.OrdinalIgnoreCase))
+            {
+                imapHost = "mail." + dom;
+                smtpHost = "mail." + dom;
+            }
+        }
     }
 }

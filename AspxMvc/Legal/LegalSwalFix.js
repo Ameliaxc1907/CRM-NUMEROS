@@ -38,7 +38,10 @@
         var origFire = window.Swal.fire.bind(window.Swal);
         window.Swal.fire = function () {
             ocultarProcesandoLegal();
-            return origFire.apply(window.Swal, arguments);
+            var resultado = origFire.apply(window.Swal, arguments);
+            var capa = typeof window.Swal.getContainer === 'function' ? window.Swal.getContainer() : null;
+            if (capa) capa.style.setProperty('z-index', '2147483000', 'important');
+            return resultado;
         };
         window.Swal.__legalHooked = true;
     }
@@ -86,6 +89,30 @@
             }
         } catch (e) { }
     }
+
+    var _LEGAL_FLAG_ISO = {
+        ec: 'ec', ecuador: 'ec', co: 'co', colombia: 'co', pe: 'pe', peru: 'pe',
+        ar: 'ar', argentina: 'ar', cl: 'cl', chile: 'cl', br: 'br', brasil: 'br', brazil: 'br',
+        mx: 'mx', mexico: 'mx', cr: 'cr', 'costa rica': 'cr', pa: 'pa', panama: 'pa',
+        py: 'py', paraguay: 'py', uy: 'uy', uruguay: 'uy', bo: 'bo', bolivia: 'bo',
+        ve: 've', venezuela: 've', do: 'do', 'republica dominicana': 'do',
+        sv: 'sv', 'el salvador': 'sv', gt: 'gt', guatemala: 'gt', hn: 'hn', honduras: 'hn',
+        ni: 'ni', nicaragua: 'ni', cu: 'cu', cuba: 'cu', pr: 'pr', 'puerto rico': 'pr',
+        es: 'es', espana: 'es', spain: 'es', pt: 'pt', portugal: 'pt',
+        us: 'us', 'estados unidos': 'us', eeuu: 'us', usa: 'us', ca: 'ca', canada: 'ca',
+        fr: 'fr', francia: 'fr', de: 'de', alemania: 'de', it: 'it', italia: 'it',
+        gb: 'gb', uk: 'gb', 'reino unido': 'gb', ch: 'ch', suiza: 'ch', cn: 'cn', china: 'cn', jp: 'jp', japon: 'jp'
+    };
+
+    window.getLegalFlagHtml = function (pais) {
+        var k = String(pais || '').toLowerCase();
+        if (k.normalize) k = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        k = k.trim();
+        var iso = _LEGAL_FLAG_ISO[k] || (/^[a-z]{2}$/.test(k) ? k : '');
+        if (!iso) return '';
+        return '<img src="https://flagcdn.com/w20/' + iso + '.png" alt="' + iso.toUpperCase() + '" ' +
+            'style="width:16px;height:12px;border-radius:2px;object-fit:cover;vertical-align:-1px;margin-right:6px;box-shadow:0 0 0 1px rgba(15,23,42,.12);flex-shrink:0;" />';
+    };
 
     window.ocultarProcesandoLegal = ocultarProcesandoLegal;
     window.limpiarTelerikLegal = limpiarTelerikLegal;

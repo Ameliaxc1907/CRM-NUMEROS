@@ -80,7 +80,7 @@
                             : "";
                         string agendarBtnHtml = " <a href=\"Calendario.aspx?asunto=" + HttpUtility.UrlEncode(codigo) + "&abrir=MEETING\" onclick=\"event.stopPropagation();\" title=\"Agendar Reunión / Plazo\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#0f4c81;border:1px solid #BFDBFE;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg> Agendar</a>";
                         sb.AppendFormat(
-                            "<tr data-id=\"{0}\" data-scope=\"{1}\" data-pais=\"{2}\" data-cliente=\"{3}\" data-tipo=\"{4}\" data-estado=\"{5}\">" +
+                            "<tr data-id=\"{0}\" data-scope=\"{1}\" data-pais=\"{2}\" data-cliente=\"{3}\" data-tipo=\"{4}\" data-estado=\"{5}\" data-responsable=\"{12}\">" +
                             "<td><span class=\"dot-circle {6}\"></span><strong>{7}</strong>" + campanaHtml + "</td>" +
                             "<td>{8}</td>" +
                             "<td>{3}</td>" +
@@ -101,7 +101,8 @@
                             HttpUtility.HtmlEncode(titulo),
                             badgeCls,
                             HttpUtility.HtmlEncode(resp),
-                            HttpUtility.HtmlEncode(vence)
+                            HttpUtility.HtmlEncode(vence),
+                            HttpUtility.HtmlAttributeEncode(resp)
                         );
                     }
                 }
@@ -150,7 +151,6 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js"></script>
     <script src="LegalImportModal.js?v=20261209"></script>
     <style>
@@ -524,25 +524,24 @@
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-<div class="asuntos-container rfdPreventDecorate">
+<div class="asuntos-container rfdPreventDecorate crm-pilot-cases">
 
     <!-- ================= CABECERA DE LA PÁGINA ================= -->
     <div class="asuntos-topbar">
         <div class="asuntos-topbar-left">
             <h1>Asuntos</h1>
-            <p>Gestiona todos los asuntos de la firma</p>
         </div>
         <div class="asuntos-topbar-right">
-            <span role="button" tabindex="0" class="btn-new-asunto" style="background:#fff;color:#0F172A;border:1px solid #CBD5E1;" onclick="LegalImport.abrir({ modulo: 'ASUNTOS', onSuccess: function(){ location.reload(); } })">
+            <button type="button" class="btn-new-asunto crm-pilot-secondary" onclick="LegalImport.abrir({ modulo: 'ASUNTOS', onSuccess: function(){ location.reload(); } })">
                 Importar
-            </span>
-            <span role="button" tabindex="0" class="btn-new-asunto" onclick="abrirModalNuevoAsunto()">
+            </button>
+            <button type="button" class="btn-new-asunto" onclick="abrirModalNuevoAsunto()">
                 ＋ Nuevo asunto
-            </span>
+            </button>
             <div class="more-menu-wrap" id="wrapMoreAsuntos">
-                <span role="button" tabindex="0" class="btn-more-dots" id="btnMoreAsuntos" aria-haspopup="true" aria-expanded="false" onclick="toggleMenuMoreAsuntos(event)">
+                <button type="button" class="btn-more-dots" id="btnMoreAsuntos" aria-label="Más acciones" aria-haspopup="true" aria-expanded="false" onclick="toggleMenuMoreAsuntos(event)">
                     ⋮
-                </span>
+                </button>
                 <div id="menuMoreAsuntos" class="more-menu-dropdown" role="menu">
                     <span role="menuitem" tabindex="0" class="more-menu-item" onclick="cerrarMenuMoreAsuntos(); exportarAsuntosExcel();">
                         <span>📊</span><span>Exportar catálogo de asuntos (Excel)</span>
@@ -606,8 +605,11 @@
                 <option value="Urgente">Urgente</option>
             </select>
 
+            <select id="fltResponsable" class="filter-select" aria-label="Abogada responsable">
+                <option value="">Responsable: Todas</option>
+            </select>
             <div class="search-box-wrap">
-                <input type="text" id="txtBuscarAsunto" class="search-input-field" placeholder="Buscar por asunto, cliente o número..." autocomplete="off" />
+                <input type="text" id="txtBuscarAsunto" class="search-input-field" aria-label="Buscar por asunto, cliente o número" placeholder="Buscar por asunto, cliente o número..." autocomplete="off" />
                 <svg class="search-icon-inside" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -618,7 +620,7 @@
     </div>
 
     <!-- ================= TARJETA DE TABLA PRINCIPAL  ================= -->
-    <div class="asuntos-card">
+    <div class="asuntos-card" role="region" aria-label="Listado de asuntos" tabindex="0">
         <table class="asuntos-table" id="tablaAsuntos">
             <thead>
                 <tr>
@@ -660,6 +662,7 @@
         var fltCliente = document.getElementById('fltCliente');
         var fltTipo = document.getElementById('fltTipo');
         var fltEstado = document.getElementById('fltEstado');
+        var fltResponsable = document.getElementById('fltResponsable');
         var txtBuscar = document.getElementById('txtBuscarAsunto');
         var tbody = document.getElementById('tbodyAsuntos');
         var lblContador = document.getElementById('lblContadorAsuntos');
@@ -713,6 +716,20 @@
         };
         window.sincronizarFiltroTipoAsunto();
 
+        window.sincronizarFiltroResponsable = function () {
+            var elegida = fltResponsable.value;
+            var nombres = new Map();
+            tbody.querySelectorAll('tr[data-responsable]').forEach(function (fila) {
+                var nombre = fila.dataset.responsable.trim();
+                if (nombre) nombres.set(nombre.toLowerCase(), nombre);
+            });
+            fltResponsable.options.length = 1;
+            Array.from(nombres).sort(function (a, b) { return a[1].localeCompare(b[1], 'es'); })
+                .forEach(function (entrada) { fltResponsable.add(new Option(entrada[1], entrada[0])); });
+            fltResponsable.value = nombres.has(elegida) ? elegida : '';
+        };
+        window.sincronizarFiltroResponsable();
+
         function aplicarFiltros() {
             var rows = tbody.querySelectorAll('tr');
             var paisVal = (fltPais.value || '').toLowerCase();
@@ -738,7 +755,8 @@
                 var okEstado = !estadoVal || (rowEstado.indexOf(estadoVal) >= 0);
                 var okSearch = !query || (rowText.indexOf(query) >= 0);
 
-                var match = okScope && okPais && okCliente && okTipo && okEstado && okSearch;
+                var okResponsable = !fltResponsable.value || (row.dataset.responsable || '').trim().toLowerCase() === fltResponsable.value;
+                var match = okScope && okPais && okCliente && okTipo && okEstado && okSearch && okResponsable;
                 row.style.display = match ? '' : 'none';
                 if (match) visibles++;
             }
@@ -770,6 +788,7 @@
         fltCliente.addEventListener('change', aplicarFiltros);
         fltTipo.addEventListener('change', aplicarFiltros);
         fltEstado.addEventListener('change', aplicarFiltros);
+        fltResponsable.addEventListener('change', aplicarFiltros);
         txtBuscar.addEventListener('input', aplicarFiltros);
         txtBuscar.addEventListener('keyup', aplicarFiltros);
 
@@ -946,6 +965,7 @@
                 tr.setAttribute('data-cliente', d.cliente);
                 tr.setAttribute('data-tipo', d.materia);
                 tr.setAttribute('data-estado', d.estado);
+                tr.dataset.responsable = d.responsable || '';
                 var estUpper = (d.estado || '').toUpperCase();
                 var dotCls = estUpper === 'ACTIVO' ? 'dot-green' : (estUpper.indexOf('URGEN') >= 0 ? 'dot-red' : 'dot-amber');
                 var bdgCls = estUpper === 'ACTIVO' ? 'activo' : (estUpper.indexOf('URGEN') >= 0 ? 'urgente' : (estUpper.indexOf('REVIS') >= 0 ? 'revision' : (estUpper.indexOf('PEND') >= 0 ? 'pendiente' : 'proceso')));
@@ -959,6 +979,7 @@
                     '<td>' + d.responsable + '</td>' +
                     '<td>' + d.vence + '</td>';
                 tbody.insertBefore(tr, tbody.firstChild);
+                if (window.sincronizarFiltroResponsable) window.sincronizarFiltroResponsable();
                 if (window.sincronizarFiltroTipoAsunto) window.sincronizarFiltroTipoAsunto();
                 if (window.aplicarFiltrosAsuntos) window.aplicarFiltrosAsuntos();
                 Swal.fire({ icon: 'success', title: 'Guardado', text: 'Asunto ' + d.codigoIdentificador + ' agregado a la lista.', timer: 2000, showConfirmButton: false });
