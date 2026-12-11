@@ -292,43 +292,50 @@ namespace AspxMvc.GestionTributaria
                 MostrarMensaje("No fue posible identificar el número del proceso.", false);
                 return;
             }
-            if (!fuEvidencia.HasFile)
-            {
-                MostrarMensaje("Adjunte un PDF, JPG o PNG que demuestre la finalización en E-fact.", false);
-                return;
-            }
+            string rutaFisica = null;
+            string nombreOriginal = null;
+            string rutaVirtual = null;
+            string tipoArchivo = null;
+            int tamanoArchivo = 0;
 
-            string extension = Path.GetExtension(fuEvidencia.FileName);
-            if (!ExtensionesEvidencia.Contains(extension))
+            if (fuEvidencia.HasFile)
             {
-                MostrarMensaje("La evidencia debe ser un archivo PDF, JPG o PNG.", false);
-                return;
-            }
-            if (fuEvidencia.PostedFile.ContentLength <= 0 || fuEvidencia.PostedFile.ContentLength > TamanoMaximoEvidencia)
-            {
-                MostrarMensaje("La evidencia está vacía o supera el límite de 8 MB.", false);
-                return;
-            }
+                string extension = Path.GetExtension(fuEvidencia.FileName);
+                if (!ExtensionesEvidencia.Contains(extension))
+                {
+                    MostrarMensaje("La evidencia debe ser un archivo PDF, JPG o PNG.", false);
+                    return;
+                }
+                if (fuEvidencia.PostedFile.ContentLength <= 0 || fuEvidencia.PostedFile.ContentLength > TamanoMaximoEvidencia)
+                {
+                    MostrarMensaje("La evidencia está vacía o supera el límite de 8 MB.", false);
+                    return;
+                }
 
-            string carpetaVirtual = "~/App_Data/FacturacionElectronicaEvidencias";
-            string carpetaFisica = Server.MapPath(carpetaVirtual);
-            Directory.CreateDirectory(carpetaFisica);
-            string nombreOriginal = Path.GetFileName(fuEvidencia.FileName);
-            string nombreSeguro = ventaId + "_" + Guid.NewGuid().ToString("N") + extension.ToLowerInvariant();
-            string rutaFisica = Path.Combine(carpetaFisica, nombreSeguro);
-            string rutaVirtual = carpetaVirtual + "/" + nombreSeguro;
+                string carpetaVirtual = "~/App_Data/FacturacionElectronicaEvidencias";
+                string carpetaFisica = Server.MapPath(carpetaVirtual);
+                Directory.CreateDirectory(carpetaFisica);
+                nombreOriginal = Path.GetFileName(fuEvidencia.FileName);
+                string nombreSeguro = ventaId + "_" + Guid.NewGuid().ToString("N") + extension.ToLowerInvariant();
+                rutaFisica = Path.Combine(carpetaFisica, nombreSeguro);
+                rutaVirtual = carpetaVirtual + "/" + nombreSeguro;
+                tipoArchivo = fuEvidencia.PostedFile.ContentType;
+                tamanoArchivo = fuEvidencia.PostedFile.ContentLength;
+            }
 
             try
             {
-                fuEvidencia.SaveAs(rutaFisica);
+                if (!string.IsNullOrEmpty(rutaFisica))
+                    fuEvidencia.SaveAs(rutaFisica);
                 string error;
+                string resumenFinal = string.IsNullOrEmpty(rutaVirtual) ? "Gestión finalizada." : "Gestión finalizada con evidencia.";
                 bool finalizada = FacturacionElectronicaFlujoService.FinalizarGestion(ventaId, UsuarioActual,
-                    txtReferenciaEfact.Text, fechaFinalizacion, fechaVencimiento, "Gestión finalizada con evidencia.",
-                    string.Empty, nombreOriginal, rutaVirtual, fuEvidencia.PostedFile.ContentType,
-                    fuEvidencia.PostedFile.ContentLength, out error);
+                    txtReferenciaEfact.Text, fechaFinalizacion, fechaVencimiento, resumenFinal,
+                    string.Empty, nombreOriginal, rutaVirtual, tipoArchivo,
+                    tamanoArchivo, out error);
                 if (!finalizada)
                 {
-                    if (File.Exists(rutaFisica))
+                    if (!string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica))
                         File.Delete(rutaFisica);
                     MostrarMensaje(error, false);
                     return;
@@ -336,11 +343,11 @@ namespace AspxMvc.GestionTributaria
 
                 OcultarGestion();
                 CargarBandeja();
-                MostrarMensaje("La orden fue finalizada con evidencia y quedó registrada en el historial.", true);
+                MostrarMensaje("La orden fue finalizada y quedó registrada en el historial.", true);
             }
             catch (Exception ex)
             {
-                if (File.Exists(rutaFisica))
+                if (!string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica))
                     File.Delete(rutaFisica);
                 MostrarMensaje("No fue posible finalizar la orden: " + ex.Message, false);
             }
@@ -896,6 +903,10 @@ namespace AspxMvc.GestionTributaria
                 CargarDatosOrdenFactura(ventaId);
                 CargarFacturasProceso(ventaId);
                 ActualizarIndicadorSaldoModal(ventaId);
+            }
+            else
+            {
+                CargarInformacionFacturacionComercial(ventaId);
             }
             CargarContactoCliente(ventaId, evidencia);
             HistorialDevueltasService.PrepararDestinos(ddlDestinoDevolucion, ventaId, "SERVICIO_CLIENTE");
@@ -1837,6 +1848,57 @@ namespace AspxMvc.GestionTributaria
             pnlFacturasVacio.Visible = facturas.Count == 0;
             btnEditarServicio.Attributes["disabled"] = "disabled";
             ActualizarEstadoEmisionOrden(ventaId, facturas);
+            CargarInformacionFacturacionComercial(ventaId, facturas);
+        }
+
+        private void CargarInformacionFacturacionComercial(int ventaId, List<FacturaProcesoElectronico> facturas = null)
+        {
+            try
+            {
+                List<FacturaProcesoElectronico> lista = facturas ?? FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId);
+                if (lista == null || lista.Count == 0)
+                {
+                    pnlFacturacionComercialVacia.Visible = true;
+                    pnlFacturacionComercialDatos.Visible = false;
+                    rptDetalleFacturacionComercial.DataSource = null;
+                    rptDetalleFacturacionComercial.DataBind();
+                    return;
+                }
+
+                FacturaProcesoElectronico primera = lista[0];
+                Func<string, string> texto = s => string.IsNullOrWhiteSpace(s) ? "—" : s.Trim();
+                Func<decimal, string> moneda = v => "$" + v.ToString("0.00##", CultureInfo.InvariantCulture);
+
+                lblFacClienteNumeros.Text = HttpUtility.HtmlEncode(texto(primera.ClienteNumeros));
+                lblFacClienteNombre.Text = HttpUtility.HtmlEncode(texto(primera.ClienteFactura));
+                lblFacRuc.Text = HttpUtility.HtmlEncode(texto(primera.Ruc));
+                lblFacDireccion.Text = HttpUtility.HtmlEncode(texto(primera.Direccion));
+                lblFacTelefono.Text = HttpUtility.HtmlEncode(texto(primera.Telefono));
+                lblFacCorreo.Text = HttpUtility.HtmlEncode(texto(primera.Correo));
+
+                lblFacAsesor.Text = HttpUtility.HtmlEncode(texto(primera.Asesor));
+                lblFacSistema.Text = HttpUtility.HtmlEncode(texto(primera.SistemaFacturacion));
+                lblFacFechaEmision.Text = HttpUtility.HtmlEncode(texto(primera.FechaEmision));
+                lblFacFormaPago.Text = HttpUtility.HtmlEncode(
+                    string.IsNullOrWhiteSpace(primera.FormaPagoDescripcion) ? "Sin especificar" : primera.FormaPagoDescripcion);
+
+                rptDetalleFacturacionComercial.DataSource = lista;
+                rptDetalleFacturacionComercial.DataBind();
+
+                lblFacBase0.Text = moneda(lista.Sum(f => f.FacturacionIva0));
+                lblFacBase15.Text = moneda(lista.Sum(f => f.FacturacionIva15));
+                lblFacIva15.Text = moneda(lista.Sum(f => f.Iva15));
+                lblFacTotal.Text = moneda(lista.Sum(f => f.Total));
+
+                pnlFacturacionComercialVacia.Visible = false;
+                pnlFacturacionComercialDatos.Visible = true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("FacturacionElectronica CargarInformacionFacturacionComercial({0}): {1}", ventaId, ex);
+                pnlFacturacionComercialVacia.Visible = true;
+                pnlFacturacionComercialDatos.Visible = false;
+            }
         }
 
         private void OcultarGestion()

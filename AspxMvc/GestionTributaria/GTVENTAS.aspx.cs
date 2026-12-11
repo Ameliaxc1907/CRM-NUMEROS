@@ -4150,16 +4150,11 @@ namespace AspxMvc
             decimal anticipo = v.validaNum(txtAnticipo.Text);
             bool contadoAlFinalizar = EsContadoAlFinalizarSeleccionado();
 
-            bool requiereComprobante = !contadoAlFinalizar && !EsModoCotizacion() &&
-                (condicion == CondicionContado || condicion == CondicionCredito);
             bool requiereInstitucion = RequiereSeleccionInstitucion();
-            bool comprobanteObligatorio = !contadoAlFinalizar && RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), condicion);
-            pnlBancoPago.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "Banco *" : "Banco (opcional)";
-            pnlNumeroComprobante.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "No. de Comprobante *" : "No. de Comprobante (opcional)";
-            pnlDatosComprobante.Visible = requiereComprobante || requiereInstitucion;
-            pnlBancoPago.Visible = pnlNumeroComprobante.Visible = requiereComprobante;
+            pnlDatosComprobante.Visible = requiereInstitucion;
+            pnlBancoPago.Visible = pnlNumeroComprobante.Visible = false;
             pnlInstitucionTramite.Visible = requiereInstitucion;
-            ddlBancoPago.Enabled = txtBancoPago.Enabled = txtNumeroComprobante.Enabled = requiereComprobante;
+            ddlBancoPago.Enabled = txtBancoPago.Enabled = txtNumeroComprobante.Enabled = false;
             ddlInstitucionTramite.Enabled = requiereInstitucion;
             if (requiereInstitucion && EsModoDevoluciones())
             {
@@ -4523,7 +4518,7 @@ namespace AspxMvc
                 mostrarMensaje("SELECCIONE UNA CONDICI\u00d3N DE PAGO V\u00c1LIDA");
                 return false;
             }
-            if (idVentaActual == 0 && !EsModoCotizacion() && !preanalisisDevolucion &&
+            if (idVentaActual == 0 && !EsModoCotizacion() && !preanalisisDevolucion && pnlBancoPago.Visible &&
                 (ddlCondiciones.SelectedValue == CondicionContado || ddlCondiciones.SelectedValue == CondicionCredito))
             {
                 bool obligatorio = !EsContadoAlFinalizarSeleccionado() &&

@@ -525,6 +525,17 @@ namespace AspxMvc
                 if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
                     menu = FiltrarMenuPorModulo(menu);
             }
+            if (menu != null)
+            {
+                for (int i = menu.Rows.Count - 1; i >= 0; i--)
+                {
+                    DataRow r = menu.Rows[i];
+                    int idMenu = r["id"] != DBNull.Value ? Convert.ToInt32(r["id"]) : 0;
+                    string urlMenu = r["url"] != DBNull.Value ? Convert.ToString(r["url"]).Trim() : string.Empty;
+                    if (idMenu == 10 || urlMenu.EndsWith("GestionTributaria/renovacion.aspx", StringComparison.OrdinalIgnoreCase))
+                        menu.Rows.RemoveAt(i);
+                }
+            }
             RadMenu1.DataTextField = "descripcion";
             RadMenu1.DataValueField = "id";
             RadMenu1.DataFieldID = "id";

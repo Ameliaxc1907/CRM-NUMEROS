@@ -1105,9 +1105,9 @@ namespace AspxMvc.GestionTributaria
         {
             error = string.Empty;
             if (ventaId <= 0 || usuarioId <= 0 || string.IsNullOrWhiteSpace(referencia)
-                || string.IsNullOrWhiteSpace(resultado) || string.IsNullOrWhiteSpace(evidenciaRuta))
+                || string.IsNullOrWhiteSpace(resultado))
             {
-                error = "Complete la referencia, el resultado y la evidencia antes de finalizar.";
+                error = "Complete la referencia y el resultado antes de finalizar.";
                 return false;
             }
 
@@ -1150,8 +1150,10 @@ namespace AspxMvc.GestionTributaria
                        SET Estado = 'FINALIZADA', ReferenciaEfact = @referencia,
                            FechaFinalizacion = @fechaFinalizacion, FechaVencimiento = @fechaVencimiento,
                            Resultado = @resultado, Observacion = @observacion,
-                           EvidenciaNombre = @evidenciaNombre, EvidenciaRuta = @evidenciaRuta,
-                           EvidenciaTipo = @evidenciaTipo, EvidenciaTamanoBytes = @evidenciaTamano,
+                           EvidenciaNombre = COALESCE(@evidenciaNombre, EvidenciaNombre),
+                           EvidenciaRuta = COALESCE(@evidenciaRuta, EvidenciaRuta),
+                           EvidenciaTipo = COALESCE(@evidenciaTipo, EvidenciaTipo),
+                           EvidenciaTamanoBytes = COALESCE(@evidenciaTamano, EvidenciaTamanoBytes),
                            FinalizadoPorId = @usuario, FechaActualizacion = GETDATE()
                      WHERE VentaId = @venta;
 
@@ -1162,10 +1164,10 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@fechaVencimiento", (object)fechaVencimiento ?? DBNull.Value),
                     new SqlParameter("@resultado", resultado.Trim()),
                     new SqlParameter("@observacion", (object)TextoOpcional(observacion) ?? DBNull.Value),
-                    new SqlParameter("@evidenciaNombre", evidenciaNombre),
-                    new SqlParameter("@evidenciaRuta", evidenciaRuta),
-                    new SqlParameter("@evidenciaTipo", evidenciaTipo),
-                    new SqlParameter("@evidenciaTamano", evidenciaTamano),
+                    new SqlParameter("@evidenciaNombre", string.IsNullOrWhiteSpace(evidenciaNombre) ? (object)DBNull.Value : evidenciaNombre),
+                    new SqlParameter("@evidenciaRuta", string.IsNullOrWhiteSpace(evidenciaRuta) ? (object)DBNull.Value : evidenciaRuta),
+                    new SqlParameter("@evidenciaTipo", string.IsNullOrWhiteSpace(evidenciaTipo) ? (object)DBNull.Value : evidenciaTipo),
+                    new SqlParameter("@evidenciaTamano", string.IsNullOrWhiteSpace(evidenciaRuta) ? (object)DBNull.Value : (object)evidenciaTamano),
                     new SqlParameter("@usuario", usuarioId),
                     new SqlParameter("@venta", ventaId),
                     new SqlParameter("@detalleHistorial", detalleHistorial));

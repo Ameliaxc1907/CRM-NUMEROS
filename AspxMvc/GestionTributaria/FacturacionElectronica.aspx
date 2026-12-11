@@ -183,6 +183,168 @@
             font-size: .82rem;
         }
 
+        #fePage .fe-comercial-box {
+            border: 1px solid #dbe6f6;
+            border-radius: 12px;
+            background: #f8fbff;
+            padding: 14px 16px;
+        }
+
+        #fePage .fe-comercial-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2ecfb;
+        }
+
+        #fePage .fe-comercial-subgrid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        #fePage .fe-comercial-card {
+            background: #fff;
+            border: 1px solid #e1eaf7;
+            border-radius: 10px;
+            padding: 11px 13px;
+        }
+
+        #fePage .fe-comercial-card-title {
+            margin: 0 0 8px;
+            font-size: .74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: #1e3a8a;
+        }
+
+        #fePage .fe-comercial-kv {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 7px 12px;
+        }
+
+        #fePage .fe-comercial-kv-item span {
+            display: block;
+            font-size: .68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 1px;
+        }
+
+        #fePage .fe-comercial-kv-item strong {
+            display: block;
+            font-size: .82rem;
+            font-weight: 600;
+            color: #0f172a;
+            overflow-wrap: anywhere;
+        }
+
+        #fePage .fe-comercial-table-wrap {
+            background: #fff;
+            border: 1px solid #e1eaf7;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin-bottom: 12px;
+        }
+
+        #fePage .fe-comercial-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .81rem;
+        }
+
+        #fePage .fe-comercial-table th {
+            background: #eef4fd;
+            color: #1e3a8a;
+            font-size: .71rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid #dbe6f6;
+        }
+
+        #fePage .fe-comercial-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #0f172a;
+            vertical-align: top;
+        }
+
+        #fePage .fe-comercial-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+        #fePage .fe-comercial-num {
+            text-align: right !important;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #fePage .fe-comercial-totals {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        #fePage .fe-comercial-total-item {
+            background: #fff;
+            border: 1px solid #e1eaf7;
+            border-radius: 9px;
+            padding: 9px 11px;
+        }
+
+        #fePage .fe-comercial-total-item span {
+            display: block;
+            font-size: .69rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 2px;
+        }
+
+        #fePage .fe-comercial-total-item strong {
+            font-size: .92rem;
+            font-weight: 800;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #fePage .fe-comercial-total-item.is-total {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        #fePage .fe-comercial-total-item.is-total strong {
+            color: #1d4ed8;
+        }
+
+        #fePage .fe-comercial-empty {
+            background: #fff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            color: #475569;
+            font-size: .83rem;
+        }
+
+        @media (max-width: 900px) {
+            #fePage .fe-comercial-subgrid,
+            #fePage .fe-comercial-kv,
+            #fePage .fe-comercial-totals {
+                grid-template-columns: 1fr;
+            }
+        }
+
         #fePage .fe-filters {
             display: grid;
             grid-template-columns: minmax(220px, 1.6fr) repeat(3, minmax(150px, 1fr)) auto;
@@ -988,7 +1150,77 @@
                         <label for="<%= txtFechaFinalizacion.ClientID %>">Fecha de finalización *</label>
                         <asp:TextBox ID="txtFechaFinalizacion" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
                     </div>
-                    <div class="fe-field fe-field--wide fe-evidence-section">
+                    <div class="fe-field fe-field--wide fe-comercial-box">
+                        <div class="fe-comercial-head">
+                            <div>
+                                <label class="fe-section-subtitle" style="font-weight:800;color:#1e3a8a;display:block;margin-bottom:2px;">INFORMACIÓN DE FACTURACIÓN</label>
+                                <span class="fe-help" style="margin:0;">Datos registrados desde Comercial para emitir el comprobante electrónico.</span>
+                            </div>
+                        </div>
+
+                        <asp:Panel ID="pnlFacturacionComercialVacia" runat="server" CssClass="fe-comercial-empty" Visible="false">
+                            Todavía no se ha registrado información de facturación para esta venta desde Comercial.
+                        </asp:Panel>
+
+                        <asp:Panel ID="pnlFacturacionComercialDatos" runat="server" Visible="false">
+                            <div class="fe-comercial-subgrid">
+                                <div class="fe-comercial-card">
+                                    <h4 class="fe-comercial-card-title">A. Información del cliente</h4>
+                                    <div class="fe-comercial-kv">
+                                        <div class="fe-comercial-kv-item"><span>Cliente de Números</span><strong><asp:Label ID="lblFacClienteNumeros" runat="server" /></strong></div>
+                                        <div class="fe-comercial-kv-item"><span>Nombre del cliente</span><strong><asp:Label ID="lblFacClienteNombre" runat="server" /></strong></div>
+                                        <div class="fe-comercial-kv-item"><span>Cédula / RUC</span><strong><asp:Label ID="lblFacRuc" runat="server" /></strong></div>
+                                        <div class="fe-comercial-kv-item"><span>Teléfono</span><strong><asp:Label ID="lblFacTelefono" runat="server" /></strong></div>
+                                        <div class="fe-comercial-kv-item"><span>Dirección</span><strong><asp:Label ID="lblFacDireccion" runat="server" /></strong></div>
+                                        <div class="fe-comercial-kv-item"><span>Correo electrónico</span><strong><asp:Label ID="lblFacCorreo" runat="server" /></strong></div>
+                                    </div>
+                                </div>
+                                <div class="fe-comercial-card">
+                                    <h4 class="fe-comercial-card-title">B. Información de emisión</h4>
+                                    <div class="fe-comercial-kv">
+                                        <div class="fe-comercial-kv-item"><span>Asesor</span><strong><asp:Label ID="lblFacAsesor" runat="server" /></strong></div>
+                                        <div class="fe-comercial-kv-item"><span>Sistema de facturación</span><strong><asp:Label ID="lblFacSistema" runat="server" /></strong></div>
+                                        <div class="fe-comercial-kv-item"><span>Fecha de emisión</span><strong><asp:Label ID="lblFacFechaEmision" runat="server" /></strong></div>
+                                        <div class="fe-comercial-kv-item"><span>Forma de pago</span><strong><asp:Label ID="lblFacFormaPago" runat="server" /></strong></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="fe-comercial-table-wrap">
+                                <table class="fe-comercial-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Concepto</th>
+                                            <th>Detalle</th>
+                                            <th class="fe-comercial-num">Cantidad</th>
+                                            <th class="fe-comercial-num">Precio unitario</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <asp:Repeater ID="rptDetalleFacturacionComercial" runat="server">
+                                            <ItemTemplate>
+                                                <tr>
+                                                    <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Concepto"))) %></td>
+                                                    <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Detalle"))) %></td>
+                                                    <td class="fe-comercial-num"><%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.####}", Eval("Cantidad")) %></td>
+                                                    <td class="fe-comercial-num">$<%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00##}", Eval("ValorUnitario")) %></td>
+                                                </tr>
+                                            </ItemTemplate>
+                                        </asp:Repeater>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="fe-comercial-totals">
+                                <div class="fe-comercial-total-item"><span>Base imponible 0%</span><strong><asp:Label ID="lblFacBase0" runat="server" /></strong></div>
+                                <div class="fe-comercial-total-item"><span>Base imponible 15%</span><strong><asp:Label ID="lblFacBase15" runat="server" /></strong></div>
+                                <div class="fe-comercial-total-item"><span>IVA 15%</span><strong><asp:Label ID="lblFacIva15" runat="server" /></strong></div>
+                                <div class="fe-comercial-total-item is-total"><span>Total de la factura</span><strong><asp:Label ID="lblFacTotal" runat="server" /></strong></div>
+                            </div>
+                        </asp:Panel>
+                    </div>
+
+                    <div class="fe-field fe-field--wide fe-evidence-section" style="display:none;">
                         <label class="fe-section-subtitle" style="font-weight:700;color:#1e3a8a;display:block;margin-bottom:6px;">Evidencias de la orden</label>
                         <span class="fe-help" style="margin-bottom:12px;">Comprobantes automáticos de Numérica/Efact y evidencia de soporte del servicio.</span>
 
