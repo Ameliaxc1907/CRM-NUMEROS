@@ -2,7 +2,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
-    <script src="LegalSwalFix.js"></script>
+    <script src="LegalSwalFix.js?v=20261211-capa"></script>
     <script src="LegalImportModal.js?v=20261209"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>

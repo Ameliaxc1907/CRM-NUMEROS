@@ -375,7 +375,7 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <script src="LegalSwalFix.js?v=20261211-correo"></script>
+    <script src="LegalSwalFix.js?v=20261211-capa"></script>
     <style>
         .legal-container {
             padding: 20px 24px 32px;

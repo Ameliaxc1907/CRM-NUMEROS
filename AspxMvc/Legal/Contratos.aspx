@@ -65,7 +65,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
-    <script src="LegalSwalFix.js"></script>
+    <script src="LegalSwalFix.js?v=20261211-capa"></script>
     <script src="LegalImportModal.js?v=20261209"></script>
     <style>
         .ctr-wrap { width: 100%; background: #F8FAFC; padding: 18px 22px 28px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0F172A; }

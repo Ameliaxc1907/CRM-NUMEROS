@@ -40,10 +40,25 @@
             ocultarProcesandoLegal();
             var resultado = origFire.apply(window.Swal, arguments);
             var capa = typeof window.Swal.getContainer === 'function' ? window.Swal.getContainer() : null;
-            if (capa) capa.style.setProperty('z-index', '2147483000', 'important');
+            elevarAlertaLegal(capa);
             return resultado;
         };
         window.Swal.__legalHooked = true;
+    }
+
+    function elevarAlertaLegal(capa) {
+        if (!capa) return;
+        capa.style.setProperty('z-index', '2147483000', 'important');
+        if (typeof capa.showPopover !== 'function' || capa.matches(':popover-open')) return;
+        // La capa superior del navegador evita que un fondo con blur tape la alerta.
+        capa.setAttribute('popover', 'manual');
+        capa.style.setProperty('margin', '0', 'important');
+        capa.style.setProperty('border', '0', 'important');
+        try {
+            capa.showPopover();
+        } catch (e) {
+            capa.removeAttribute('popover');
+        }
     }
 
     function hookPageRequestManager() {
@@ -120,6 +135,16 @@
     limpiarTelerikLegal();
     document.addEventListener('DOMContentLoaded', function () {
         hookSwal();
+        if (window.MutationObserver && document.body && !document.body.__legalSwalObserver) {
+            document.body.__legalSwalObserver = new MutationObserver(function (cambios) {
+                cambios.forEach(function (cambio) {
+                    Array.prototype.forEach.call(cambio.addedNodes, function (nodo) {
+                        if (nodo.nodeType === 1 && nodo.classList.contains('swal2-container')) elevarAlertaLegal(nodo);
+                    });
+                });
+            });
+            document.body.__legalSwalObserver.observe(document.body, { childList: true });
+        }
         hookPageRequestManager();
         ocultarProcesandoLegal();
         limpiarTelerikLegal();

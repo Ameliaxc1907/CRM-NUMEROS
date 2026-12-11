@@ -151,7 +151,7 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <script src="LegalSwalFix.js"></script>
+    <script src="LegalSwalFix.js?v=20261211-capa"></script>
     <script src="LegalImportModal.js?v=20261209"></script>
     <style>
        

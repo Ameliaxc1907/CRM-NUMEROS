@@ -786,6 +786,12 @@
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\app-loader.js" />
+    <Content Include="Scripts\legal-flags.js" />
+    <Content Include="Scripts\firma-electronica-venta.js" />
+    <Content Include="Legal\LegalImportModal.js" />
+    <Content Include="Legal\LegalSwalFix.js" />
+    <Content Include="Legal\LegalTypography.css" />
+    <Content Include="Legal\themis-ia.css" />
     <Content Include="Scripts\crm-theme.js" />
     <Content Include="Scripts\perfiles-modern.js" />
     <Content Include="Scripts\usuarios-modern.js" />
@@ -896,6 +902,7 @@
     <Compile Include="Legal\Datos\NotionSyncService.cs" />
     <Compile Include="Legal\Datos\LegalAiService.cs" />
     <Compile Include="Legal\Datos\LegalConexion.cs" />
+    <Compile Include="Legal\Datos\CorreoCorpHelper.cs" />
     <Compile Include="Legal\SatjeSyncRunner.cs" />
     <Compile Include="Legal\ContratoOperacion.ashx.cs">
       <DependentUpon>ContratoOperacion.ashx</DependentUpon>

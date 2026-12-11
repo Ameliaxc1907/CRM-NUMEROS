@@ -1,4 +1,5 @@
 <%@ WebHandler Language="C#" Class="GuardarSmtp" %>
+<%@ Assembly Name="AspxMvc" %>
 
 using System;
 using System.Collections.Generic;
@@ -594,23 +595,7 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
         if (string.IsNullOrEmpty(imapHost) || string.IsNullOrEmpty(smtpHost))
             throw new InvalidOperationException("El servidor de correo corporativo no está configurado en el servidor.");
 
-        using (var imap = new MailKit.Net.Imap.ImapClient())
-        {
-            imap.Timeout = 15000;
-            imap.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
-            imap.Connect(imapHost, imapPort > 0 ? imapPort : 993, MailKit.Security.SecureSocketOptions.SslOnConnect);
-            imap.Authenticate(correo, clave);
-            imap.Disconnect(true);
-        }
-        using (var smtp = new MailKit.Net.Smtp.SmtpClient())
-        {
-            smtp.Timeout = 15000;
-            smtp.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
-            var secOpt = (smtpPort == 587) ? MailKit.Security.SecureSocketOptions.StartTls : MailKit.Security.SecureSocketOptions.SslOnConnect;
-            smtp.Connect(smtpHost, smtpPort > 0 ? smtpPort : 465, secOpt);
-            smtp.Authenticate(correo, clave);
-            smtp.Disconnect(true);
-        }
+        CorreoCorpHelper.ProbarCredenciales(imapHost, imapPort, smtpHost, smtpPort, correo, clave);
     }
 
     private static void ObtenerClavesCorp(out byte[] aesKey, out byte[] hmacKey)
