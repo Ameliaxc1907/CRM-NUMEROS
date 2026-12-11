@@ -17,7 +17,6 @@ using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.Security;
 using System.Web.SessionState;
-using MimeKit;
 
 public class SatjeOperacion : IHttpHandler, IRequiresSessionState
 {
@@ -748,14 +747,7 @@ public class SatjeOperacion : IHttpHandler, IRequiresSessionState
         if (string.IsNullOrEmpty(imapHost))
             throw new InvalidOperationException("El servidor de correo corporativo no está configurado en el servidor.");
 
-        using (var imap = new MailKit.Net.Imap.ImapClient())
-        {
-            imap.Timeout = 15000;
-            imap.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
-            imap.Connect(imapHost, imapPort > 0 ? imapPort : 993, MailKit.Security.SecureSocketOptions.SslOnConnect);
-            imap.Authenticate(correo, clave);
-            imap.Disconnect(true);
-        }
+        CorreoCorpHelper.ProbarImap(imapHost, imapPort, correo, clave);
     }
 
     private static int SincronizarBuzonSatje(SqlConnection con, HttpContext context, string usuario, SatjeConfigInfo cfg,
@@ -776,39 +768,13 @@ public class SatjeOperacion : IHttpHandler, IRequiresSessionState
             string imapHost, dummySmtp;
             int imapPort, dummySmtpPort;
             LegalConexion.ResolverServidorCorreo(cfg.CorreoVinculado, defImap, defImapPort, defImap, 465, out imapHost, out imapPort, out dummySmtp, out dummySmtpPort);
-            using (var imap = new MailKit.Net.Imap.ImapClient())
+            foreach (var m in CorreoCorpHelper.LeerSatjeImap(imapHost, imapPort, cfg.CorreoVinculado, cfg.ClaveCorp, 25))
             {
-                imap.Timeout = 20000;
-                imap.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
-                imap.Connect(imapHost, imapPort > 0 ? imapPort : 993, MailKit.Security.SecureSocketOptions.SslOnConnect);
-                imap.Authenticate(cfg.CorreoVinculado, cfg.ClaveCorp);
-                var inbox = imap.Inbox;
-                inbox.Open(MailKit.FolderAccess.ReadOnly);
-                var q = MailKit.Search.SearchQuery.DeliveredAfter(DateTime.UtcNow.AddDays(-14));
-                var uids = inbox.Search(q);
-                int start = Math.Max(0, uids.Count - 25);
-                for (int i = uids.Count - 1; i >= start; i--)
-                {
-                    var uidObj = uids[i];
-                    var msg = inbox.GetMessage(uidObj);
-                    string rawId = !string.IsNullOrWhiteSpace(msg.MessageId) ? msg.MessageId : uidObj.Id.ToString();
-                    string uid = "IMAP-" + rawId;
-                    if (uid.Length > 155) uid = uid.Substring(0, 155);
-                    if (existentes.Contains(uid)) continue;
-
-                    string tit = string.IsNullOrWhiteSpace(msg.Subject) ? "Notificación SATJE" : msg.Subject.Trim();
-                    string cue = !string.IsNullOrWhiteSpace(msg.TextBody) ? msg.TextBody : (msg.HtmlBody ?? "");
-                    cue = Regex.Replace(cue, "<[^>]+>", " ").Trim();
-                    string combined = (tit + " " + cue).ToLowerInvariant();
-                    if (!combined.Contains("satje") && !combined.Contains("funcion judicial") && !combined.Contains("función judicial") && !combined.Contains("casillero") && !combined.Contains("providencia"))
-                        continue;
-                    if (cue.Length > 900) cue = cue.Substring(0, 900);
-                    string de = msg.From != null ? msg.From.ToString() : "";
-                    DateTime fec = msg.Date != DateTimeOffset.MinValue ? msg.Date.UtcDateTime.AddHours(-5) : DateTime.UtcNow.AddHours(-5);
-                    if (InsertarNotificacionSatje(con, uid, tit, cue, de, fec)) nuevos++;
-                    existentes.Add(uid);
-                }
-                imap.Disconnect(true);
+                string uid = m.Uid;
+                if (uid.Length > 155) uid = uid.Substring(0, 155);
+                if (existentes.Contains(uid)) continue;
+                if (InsertarNotificacionSatje(con, uid, m.Asunto, m.Cuerpo, m.De, m.FechaLocal)) nuevos++;
+                existentes.Add(uid);
             }
         }
         else if (cfg.Proveedor == "GOOGLE")
@@ -840,18 +806,12 @@ public class SatjeOperacion : IHttpHandler, IRequiresSessionState
 
                             string raw = Convert.ToString(msgObj["raw"]).Replace('-', '+').Replace('_', '/');
                             while (raw.Length % 4 != 0) raw += "=";
-                            using (var ms = new MemoryStream(Convert.FromBase64String(raw)))
-                            {
-                                var mime = MimeMessage.Load(ms);
-                                string tit = string.IsNullOrWhiteSpace(mime.Subject) ? "Notificación SATJE" : mime.Subject.Trim();
-                                string cue = !string.IsNullOrWhiteSpace(mime.TextBody) ? mime.TextBody : (mime.HtmlBody ?? "");
-                                cue = Regex.Replace(cue, "<[^>]+>", " ").Trim();
-                                if (cue.Length > 900) cue = cue.Substring(0, 900);
-                                string de = mime.From != null ? mime.From.ToString() : "";
-                                DateTime fec = mime.Date != DateTimeOffset.MinValue ? mime.Date.UtcDateTime.AddHours(-5) : DateTime.UtcNow.AddHours(-5);
-                                if (InsertarNotificacionSatje(con, uid, tit, cue, de, fec)) nuevos++;
-                                existentes.Add(uid);
-                            }
+                            var parsed = CorreoCorpHelper.ParsearRawMime(Convert.FromBase64String(raw));
+                            string tit = string.IsNullOrWhiteSpace(parsed.Asunto) ? "Notificación SATJE" : parsed.Asunto.Trim();
+                            string cue = Regex.Replace(parsed.Cuerpo ?? "", "<[^>]+>", " ").Trim();
+                            if (cue.Length > 900) cue = cue.Substring(0, 900);
+                            if (InsertarNotificacionSatje(con, uid, tit, cue, parsed.De, parsed.FechaLocal)) nuevos++;
+                            existentes.Add(uid);
                         }
                     }
                 }

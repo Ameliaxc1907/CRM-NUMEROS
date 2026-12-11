@@ -9,7 +9,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
-    <script src="LegalSwalFix.js"></script>
+    <script src="LegalSwalFix.js?v=20261211-capa"></script>
     <style>
         .c-wrap { width: 100%; background: #F8FAFC; padding: 18px 22px 32px; box-sizing: border-box; color: #0F172A; }
         .c-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; background: #ffffff; border: 1.5px solid #E2E8F0; padding: 18px 22px; border-radius: 16px; color: #0f172a; }

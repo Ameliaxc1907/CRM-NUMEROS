@@ -357,7 +357,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link href="LegalTypography.css" rel="stylesheet" />
-    <script src="LegalSwalFix.js"></script>
+    <script src="LegalSwalFix.js?v=20261211-capa"></script>
     <style>
         .cfg-scope {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
@@ -1197,16 +1197,23 @@
         }
 
         function cargarEstadoIntegraciones() {
-            fetch('VincularCuentaOAuth.ashx?op=estado', { credentials: 'same-origin' })
-                .then(function (r) { return r.json(); })
+            fetch('VincularCuentaOAuth.ashx?op=estado&_=' + Date.now(), { credentials: 'same-origin' })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
                 .then(function (res) {
-                    if (!res || !res.success) return;
+                    if (!res || !res.success) throw new Error((res && res.error) || 'Estado no disponible');
                     OAUTH_ESTADO = res;
                     pintarEstadoGoogle(res.google || {});
                     pintarEstadoMicrosoft(res.microsoft || {});
                 })
                 .catch(function () {
-                    pintarEstadoGoogle({});
+                    var lblG = document.getElementById('lblGoogleCorpEstado');
+                    if (lblG) {
+                        lblG.className = 'cfg-app-status cfg-app-status--warn';
+                        lblG.textContent = 'No disponible';
+                    }
                     pintarEstadoMicrosoft({});
                 });
         }
@@ -1257,9 +1264,12 @@
         }
         function cargarEstadoSatje() {
             fetch('SatjeOperacion.ashx?op=estado&_=' + Date.now(), { credentials: 'same-origin' })
-                .then(function (r) { return r.json(); })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
                 .then(function (res) {
-                    if (!res || !res.success) return;
+                    if (!res || !res.success) throw new Error((res && res.error) || 'Estado no disponible');
                     if (res.casillero && !document.getElementById('cfgSatjeCasillero').value) document.getElementById('cfgSatjeCasillero').value = res.casillero;
                     if (res.correoConfigurado && !document.getElementById('cfgSatjeCorreo').value) document.getElementById('cfgSatjeCorreo').value = res.correoConfigurado;
                     var chk = document.getElementById('chkSatjeSyncAuto');
@@ -1286,7 +1296,14 @@
                         var el = document.getElementById(id);
                         if (el) el.style.display = ok ? 'inline-flex' : 'none';
                     });
-                }).catch(function () { });
+                }).catch(function () {
+                    var badge = document.getElementById('satjeOAuthBadge');
+                    var det = document.getElementById('satjeOAuthDetalle');
+                    var lblCard = document.getElementById('lblSatjeEstado');
+                    if (badge) { badge.className = 'cfg-badge cfg-badge--warn'; badge.textContent = 'Error al verificar'; }
+                    if (det) det.textContent = 'No se pudo consultar el estado del casillero SATJE. Verifica la conexión o vuelve a intentarlo.';
+                    if (lblCard) { lblCard.className = 'cfg-app-status cfg-app-status--warn'; lblCard.textContent = 'No disponible'; }
+                });
         }
         function iniciarOAuthSatje(prov) {
             var w = 520, h = 640;
@@ -1366,17 +1383,19 @@
 
         function cargarSmtpConfig() {
             fetch('GuardarSmtp.ashx?op=estado&_=' + Date.now(), { credentials: 'same-origin' })
-                .then(function (r) { return r.json(); })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
                 .then(function (res) {
-                    if (!res || !res.success) return;
+                    if (!res || !res.success) throw new Error((res && res.error) || 'Estado no disponible');
                     if (document.getElementById('mSmtpNombre')) document.getElementById('mSmtpNombre').value = res.nombre || '';
-                    var ok = !!res.corpConectado;
-                    var conexionAnterior = !ok && !!res.oauthConectado;
-                    var estadoCorreo = ok ? 'Correo corporativo vinculado' : (conexionAnterior ? 'Requiere vinculación corporativa' : 'Sin configurar');
+                    var ok = !!(res.corpConectado || res.oauthConectado || res.conectado);
+                    var estadoCorreo = ok ? 'Conectado' : 'Sin configurar';
                     var lbl = document.getElementById('lblSmtpEstado');
                     if (lbl) {
                         lbl.className = 'cfg-app-status ' + (ok ? 'cfg-app-status--ok' : '');
-                        lbl.textContent = estadoCorreo + (ok && res.correo ? ' · ' + res.correo : '');
+                        lbl.textContent = ok ? ('Conectado' + (res.correo ? ' · ' + res.correo : '')) : 'Sin configurar';
                     }
                     var badge = document.getElementById('correoOAuthBadge');
                     var det = document.getElementById('correoOAuthDetalle');
@@ -1390,13 +1409,26 @@
                     if (det) {
                         det.textContent = ok
                             ? ((provLbl ? (provLbl + ' · ') : '') + (res.correo || 'Cuenta institucional'))
-                            : 'Vincula el correo corporativo y usa Probar conexión antes de enviar desde un expediente.';
+                            : 'Autoriza una cuenta institucional de Google o correo corporativo para alertas y recordatorios.';
                     }
                     ['btnProbarCorreoInst', 'btnDesvincularCorreoInst'].forEach(function (id) {
                         var el = document.getElementById(id);
                         if (el) el.style.display = ok ? 'inline-flex' : 'none';
                     });
-                }).catch(function () { });
+                }).catch(function () {
+                    var lbl = document.getElementById('lblSmtpEstado');
+                    if (lbl) {
+                        lbl.className = 'cfg-app-status cfg-app-status--warn';
+                        lbl.textContent = 'No disponible';
+                    }
+                    var badge = document.getElementById('correoOAuthBadge');
+                    if (badge) {
+                        badge.className = 'cfg-badge cfg-badge--warn';
+                        badge.textContent = 'Error al verificar';
+                    }
+                    var det = document.getElementById('correoOAuthDetalle');
+                    if (det) det.textContent = 'No se pudo consultar el estado del correo institucional. Verifica la conexión o vuelve a intentarlo.';
+                });
         }
 
 

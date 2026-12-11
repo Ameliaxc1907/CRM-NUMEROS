@@ -1,4 +1,5 @@
 <%@ WebHandler Language="C#" Class="CorreoExpediente" %>
+<%@ Assembly Name="AspxMvc" %>
 
 using System;
 using System.Collections.Generic;
@@ -13,11 +14,6 @@ using System.Text;
 using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.SessionState;
-using MailKit;
-using MailKit.Net.Imap;
-using MailKit.Search;
-using MailKit.Security;
-using MimeKit;
 
 public class CorreoExpediente : IHttpHandler, IRequiresSessionState
 {
@@ -222,33 +218,26 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                                 using (var msE = new MemoryStream())
                                 {
                                     emlFile.InputStream.CopyTo(msE);
-                                    msE.Position = 0;
-                                    var mime = MimeMessage.Load(msE);
-                                    if (string.IsNullOrWhiteSpace(deM) && mime.From != null) deM = mime.From.ToString();
-                                    if (string.IsNullOrWhiteSpace(asuM)) asuM = mime.Subject ?? Path.GetFileNameWithoutExtension(emlFile.FileName);
-                                    if (string.IsNullOrWhiteSpace(cueM)) cueM = !string.IsNullOrWhiteSpace(mime.TextBody) ? mime.TextBody : "(Correo .eml importado)";
-                                    if (mime.Date != DateTimeOffset.MinValue) fechaM = mime.Date.UtcDateTime.AddHours(-5);
-                                    foreach (var att in mime.Attachments)
+                                    var dtoEml = CorreoCorpHelper.ParsearEmlConAdjuntos(msE.ToArray());
+                                    if (string.IsNullOrWhiteSpace(deM) && !string.IsNullOrWhiteSpace(dtoEml.De)) deM = dtoEml.De;
+                                    if (string.IsNullOrWhiteSpace(asuM)) asuM = !string.IsNullOrWhiteSpace(dtoEml.Asunto) ? dtoEml.Asunto : Path.GetFileNameWithoutExtension(emlFile.FileName);
+                                    if (string.IsNullOrWhiteSpace(cueM)) cueM = !string.IsNullOrWhiteSpace(dtoEml.Cuerpo) ? dtoEml.Cuerpo : "(Correo .eml importado)";
+                                    if (dtoEml.FechaLocal.HasValue) fechaM = dtoEml.FechaLocal.Value;
+                                    foreach (var attDto in dtoEml.Adjuntos)
                                     {
-                                        var part = att as MimePart;
-                                        if (part == null) continue;
-                                        string fn = string.IsNullOrWhiteSpace(part.FileName) ? "adjunto.bin" : part.FileName;
-                                        using (var msA = new MemoryStream())
+                                        string fn = attDto.Nombre;
+                                        byte[] bA = attDto.Contenido;
+                                        using (SqlCommand cmdD = new SqlCommand(
+                                            "INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, TipoDocumento, Version, SubidoPor, TamanoBytes, ContentType, Contenido) OUTPUT INSERTED.DocumentoId VALUES (@E, @N, 'Adjunto Correo', 'v1.0', @S, @B, @C, @D)", con))
                                         {
-                                            part.Content.DecodeTo(msA);
-                                            byte[] bA = msA.ToArray();
-                                            using (SqlCommand cmdD = new SqlCommand(
-                                                "INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, TipoDocumento, Version, SubidoPor, TamanoBytes, ContentType, Contenido) OUTPUT INSERTED.DocumentoId VALUES (@E, @N, 'Adjunto Correo', 'v1.0', @S, @B, @C, @D)", con))
-                                            {
-                                                cmdD.Parameters.AddWithValue("@E", expIdM);
-                                                cmdD.Parameters.AddWithValue("@N", fn);
-                                                cmdD.Parameters.AddWithValue("@S", string.IsNullOrWhiteSpace(deM) ? UsuarioActual(context) : deM);
-                                                cmdD.Parameters.AddWithValue("@B", bA.Length);
-                                                cmdD.Parameters.AddWithValue("@C", part.ContentType != null ? part.ContentType.MimeType : "application/octet-stream");
-                                                cmdD.Parameters.AddWithValue("@D", bA);
-                                                int dId = Convert.ToInt32(cmdD.ExecuteScalar());
-                                                adjMetaM.Add(new { id = dId, nombre = fn, tamano = bA.Length >= 1048576 ? (bA.Length / 1048576.0).ToString("0.0") + " MB" : (bA.Length / 1024.0).ToString("0") + " KB" });
-                                            }
+                                            cmdD.Parameters.AddWithValue("@E", expIdM);
+                                            cmdD.Parameters.AddWithValue("@N", fn);
+                                            cmdD.Parameters.AddWithValue("@S", string.IsNullOrWhiteSpace(deM) ? UsuarioActual(context) : deM);
+                                            cmdD.Parameters.AddWithValue("@B", bA.Length);
+                                            cmdD.Parameters.AddWithValue("@C", attDto.ContentType ?? "application/octet-stream");
+                                            cmdD.Parameters.AddWithValue("@D", bA);
+                                            int dId = Convert.ToInt32(cmdD.ExecuteScalar());
+                                            adjMetaM.Add(new { id = dId, nombre = fn, tamano = bA.Length >= 1048576 ? (bA.Length / 1048576.0).ToString("0.0") + " MB" : (bA.Length / 1024.0).ToString("0") + " KB" });
                                         }
                                     }
                                 }
@@ -451,92 +440,32 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                     }
 
                     ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
-                    using (var imap = new ImapClient())
+                    foreach (var msg in CorreoCorpHelper.BuscarPorAsuntoImap(imapHost, 993, remCorreo, clave, codigoExp, 15))
                     {
-                        imap.Timeout = 15000;
-                        imap.ServerCertificateValidationCallback = (s, c, ch, err) => true;
-                        imap.Connect(imapHost, 993, SecureSocketOptions.SslOnConnect);
-                        imap.Authenticate(remCorreo, clave);
+                        string msgId = msg.Uid ?? "";
+                        if (msgId.StartsWith("IMAP-", StringComparison.Ordinal)) msgId = msgId.Substring(5);
+                        if (existentes.Contains(msgId)) continue;
+                        string deAddr = msg.De ?? "";
+                        if (deAddr.IndexOf(remCorreo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
 
-                        var inbox = imap.Inbox;
-                        inbox.Open(FolderAccess.ReadOnly);
-                        var query = SearchQuery.And(SearchQuery.SubjectContains(codigoExp), SearchQuery.DeliveredAfter(DateTime.UtcNow.AddDays(-30)));
-                        var uids = inbox.Search(query);
-                        int start = Math.Max(0, uids.Count - 15);
-                        var recientes = new List<UniqueId>();
-                        for (int i = uids.Count - 1; i >= start; i--) recientes.Add(uids[i]);
-
-                        if (recientes.Count > 0)
+                        int newMailId;
+                        using (SqlCommand cmdIns = new SqlCommand(@"
+                            INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
+                            OUTPUT INSERTED.CorreoId
+                            VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, '[]', 1, @Fec, @Uid)", con))
                         {
-                            var summaries = inbox.Fetch(recientes, MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId);
-                            for (int sIdx = summaries.Count - 1; sIdx >= 0; sIdx--)
-                            {
-                                var sum = summaries[sIdx];
-                                string msgIdSum = (sum.Envelope != null && !string.IsNullOrEmpty(sum.Envelope.MessageId))
-                                    ? sum.Envelope.MessageId : ("UID-" + sum.UniqueId.Id);
-                                if (existentes.Contains(msgIdSum)) continue;
-                                string fromSum = (sum.Envelope != null && sum.Envelope.From != null) ? sum.Envelope.From.ToString() : "";
-                                if (fromSum.IndexOf(remCorreo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
-
-                                var msg = inbox.GetMessage(sum.UniqueId);
-                                string msgId = !string.IsNullOrEmpty(msg.MessageId) ? msg.MessageId : ("UID-" + sum.UniqueId.Id);
-                                if (existentes.Contains(msgId)) continue;
-                                string deAddr = msg.From != null ? msg.From.ToString() : "";
-                                if (deAddr.IndexOf(remCorreo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
-
-                                var adjList = new List<object>();
-                                foreach (var att in msg.Attachments)
-                                {
-                                    var part = att as MimePart;
-                                    if (part == null) continue;
-                                    string fn = string.IsNullOrWhiteSpace(part.FileName) ? "adjunto.bin" : part.FileName;
-                                    using (var ms = new MemoryStream())
-                                    {
-                                        part.Content.DecodeTo(ms);
-                                        if (ms.Length > 2097152) continue; // Omite adjuntos pesados (>2 MB) en sync inicial
-                                        byte[] bytes = ms.ToArray();
-                                        int docIdNew;
-                                        using (SqlCommand cmdDoc = new SqlCommand(
-                                            "INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, TipoDocumento, Version, SubidoPor, TamanoBytes, ContentType, Contenido) OUTPUT INSERTED.DocumentoId VALUES (@E, @N, 'Adjunto Correo', 'v1.0', @S, @B, @C, @D)", con))
-                                        {
-                                            cmdDoc.Parameters.AddWithValue("@E", expedienteId);
-                                            cmdDoc.Parameters.AddWithValue("@N", fn);
-                                            cmdDoc.Parameters.AddWithValue("@S", deAddr);
-                                            cmdDoc.Parameters.AddWithValue("@B", bytes.Length);
-                                            cmdDoc.Parameters.AddWithValue("@C", part.ContentType != null ? part.ContentType.MimeType : "application/octet-stream");
-                                            cmdDoc.Parameters.AddWithValue("@D", bytes);
-                                            docIdNew = Convert.ToInt32(cmdDoc.ExecuteScalar());
-                                        }
-                                        adjList.Add(new { id = docIdNew, nombre = fn, tamano = bytes.Length >= 1048576 ? (bytes.Length / 1048576.0).ToString("0.0") + " MB" : (bytes.Length / 1024.0).ToString("0") + " KB" });
-                                    }
-                                }
-
-                                string cuerpoTxt = !string.IsNullOrWhiteSpace(msg.TextBody) ? msg.TextBody : "(Mensaje recibido)";
-                                string asuTxt = msg.Subject ?? "(Sin asunto)";
-                                DateTime fEnv = msg.Date != DateTimeOffset.MinValue ? msg.Date.UtcDateTime.AddHours(-5) : DateTime.UtcNow.AddHours(-5);
-
-                                int newMailId;
-                                using (SqlCommand cmdIns = new SqlCommand(@"
-                                    INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
-                                    OUTPUT INSERTED.CorreoId
-                                    VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, @Adj, 1, @Fec, @Uid)", con))
-                                {
-                                    cmdIns.Parameters.AddWithValue("@E", expedienteId);
-                                    cmdIns.Parameters.AddWithValue("@De", deAddr);
-                                    cmdIns.Parameters.AddWithValue("@Para", remCorreo);
-                                    cmdIns.Parameters.AddWithValue("@Asu", asuTxt);
-                                    cmdIns.Parameters.AddWithValue("@Cue", cuerpoTxt);
-                                    cmdIns.Parameters.AddWithValue("@Adj", js.Serialize(adjList));
-                                    cmdIns.Parameters.AddWithValue("@Fec", fEnv);
-                                    cmdIns.Parameters.AddWithValue("@Uid", msgId);
-                                    newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
-                                }
-                                existentes.Add(msgId);
-                                RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, asuTxt);
-                                nuevos++;
-                            }
+                            cmdIns.Parameters.AddWithValue("@E", expedienteId);
+                            cmdIns.Parameters.AddWithValue("@De", deAddr);
+                            cmdIns.Parameters.AddWithValue("@Para", remCorreo);
+                            cmdIns.Parameters.AddWithValue("@Asu", msg.Asunto);
+                            cmdIns.Parameters.AddWithValue("@Cue", msg.Cuerpo);
+                            cmdIns.Parameters.AddWithValue("@Fec", msg.FechaLocal);
+                            cmdIns.Parameters.AddWithValue("@Uid", msgId);
+                            newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
                         }
-                        imap.Disconnect(true);
+                        existentes.Add(msgId);
+                        RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, msg.Asunto);
+                        nuevos++;
                     }
                     context.Response.Write(js.Serialize(new { success = true, nuevos = nuevos }));
                     return;
@@ -1004,27 +933,11 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
             string dummyImap, smtpHost;
             int dummyImapPort, smtpPort;
             LegalConexion.ResolverServidorCorreo(cta.Correo, defSmtp, 993, defSmtp, defSmtpPort, out dummyImap, out dummyImapPort, out smtpHost, out smtpPort);
-            var mime = MimeMessage.CreateFromMailMessage(mail);
-            using (var smtp = new MailKit.Net.Smtp.SmtpClient())
-            {
-                smtp.Timeout = 20000;
-                smtp.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
-                var secOpt = (smtpPort == 587) ? MailKit.Security.SecureSocketOptions.StartTls : MailKit.Security.SecureSocketOptions.SslOnConnect;
-                smtp.Connect(smtpHost, smtpPort > 0 ? smtpPort : 465, secOpt);
-                smtp.Authenticate(cta.Correo, token);
-                smtp.Send(mime);
-                smtp.Disconnect(true);
-            }
+            CorreoCorpHelper.EnviarSmtp(smtpHost, smtpPort, cta.Correo, token, mail);
         }
         else if (cta.Proveedor == "GOOGLE")
         {
-            var mime = MimeMessage.CreateFromMailMessage(mail);
-            byte[] rawBytes;
-            using (var ms = new MemoryStream())
-            {
-                mime.WriteTo(ms);
-                rawBytes = ms.ToArray();
-            }
+            byte[] rawBytes = CorreoCorpHelper.ConstruirMimeRawBytes(mail);
             string b64Url = Convert.ToBase64String(rawBytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');
             string payload = js.Serialize(new { raw = b64Url });
             using (var req = new HttpRequestMessage(HttpMethod.Post, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"))
@@ -1102,49 +1015,29 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
             string imapHost, dummySmtp;
             int imapPort, dummySmtpPort;
             LegalConexion.ResolverServidorCorreo(cta.Correo, defImap, defImapPort, defImap, 465, out imapHost, out imapPort, out dummySmtp, out dummySmtpPort);
-            using (var imap = new MailKit.Net.Imap.ImapClient())
+            foreach (var msg in CorreoCorpHelper.BuscarPorAsuntoImap(imapHost, imapPort, cta.Correo, token, codigoExp, 10))
             {
-                imap.Timeout = 20000;
-                imap.SslProtocols = System.Security.Authentication.SslProtocols.Tls12;
-                var secOpt = (imapPort == 143) ? MailKit.Security.SecureSocketOptions.StartTls : MailKit.Security.SecureSocketOptions.SslOnConnect;
-                imap.Connect(imapHost, imapPort > 0 ? imapPort : 993, secOpt);
-                imap.Authenticate(cta.Correo, token);
-                var inbox = imap.Inbox;
-                inbox.Open(MailKit.FolderAccess.ReadOnly);
-                var uids = inbox.Search(MailKit.Search.SearchQuery.SubjectContains(codigoExp));
-                int start = Math.Max(0, uids.Count - 10);
-                for (int i = uids.Count - 1; i >= start; i--)
+                string uidKey = msg.Uid;
+                if (existentes.Contains(uidKey)) continue;
+                if ((msg.De ?? "").IndexOf(cta.Correo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                using (var cmdIns = new SqlCommand(@"
+                    INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
+                    OUTPUT INSERTED.CorreoId
+                    VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, '[]', 1, @Fec, @Uid)", con))
                 {
-                    var mime = inbox.GetMessage(uids[i]);
-                    string msgId = !string.IsNullOrEmpty(mime.MessageId) ? mime.MessageId : uids[i].Id.ToString();
-                    string uidKey = "IMAP-" + msgId;
-                    if (existentes.Contains(uidKey)) continue;
-                    string deAddr = mime.From != null ? mime.From.ToString() : "";
-                    if (deAddr.IndexOf(cta.Correo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
-
-                    string cuerpoTxt = !string.IsNullOrWhiteSpace(mime.TextBody) ? mime.TextBody : "(Mensaje recibido)";
-                    string asuTxt = mime.Subject ?? "(Sin asunto)";
-                    DateTime fEnv = mime.Date != DateTimeOffset.MinValue ? mime.Date.UtcDateTime.AddHours(-5) : DateTime.UtcNow.AddHours(-5);
-
-                    using (var cmdIns = new SqlCommand(@"
-                        INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
-                        OUTPUT INSERTED.CorreoId
-                        VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, '[]', 1, @Fec, @Uid)", con))
-                    {
-                        cmdIns.Parameters.AddWithValue("@E", expedienteId);
-                        cmdIns.Parameters.AddWithValue("@De", deAddr);
-                        cmdIns.Parameters.AddWithValue("@Para", cta.Correo);
-                        cmdIns.Parameters.AddWithValue("@Asu", asuTxt);
-                        cmdIns.Parameters.AddWithValue("@Cue", cuerpoTxt);
-                        cmdIns.Parameters.AddWithValue("@Fec", fEnv);
-                        cmdIns.Parameters.AddWithValue("@Uid", uidKey);
-                        int newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
-                        RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, asuTxt);
-                    }
-                    existentes.Add(uidKey);
-                    nuevos++;
+                    cmdIns.Parameters.AddWithValue("@E", expedienteId);
+                    cmdIns.Parameters.AddWithValue("@De", msg.De);
+                    cmdIns.Parameters.AddWithValue("@Para", cta.Correo);
+                    cmdIns.Parameters.AddWithValue("@Asu", msg.Asunto);
+                    cmdIns.Parameters.AddWithValue("@Cue", msg.Cuerpo);
+                    cmdIns.Parameters.AddWithValue("@Fec", msg.FechaLocal);
+                    cmdIns.Parameters.AddWithValue("@Uid", uidKey);
+                    int newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
+                    RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, msg.Asunto);
                 }
-                imap.Disconnect(true);
+                existentes.Add(uidKey);
+                nuevos++;
             }
         }
         else if (cta.Proveedor == "GOOGLE")
@@ -1179,34 +1072,31 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                     string raw = Convert.ToString(msgObj["raw"]).Replace('-', '+').Replace('_', '/');
                     while (raw.Length % 4 != 0) raw += "=";
                     byte[] rawBytes = Convert.FromBase64String(raw);
-                    using (var ms = new MemoryStream(rawBytes))
+                    var parsed = CorreoCorpHelper.ParsearRawMime(rawBytes);
+                    string deAddr = parsed.De ?? "";
+                    if (deAddr.IndexOf(cta.Correo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                    string cuerpoTxt = parsed.Cuerpo;
+                    string asuTxt = parsed.Asunto;
+                    DateTime fEnv = parsed.FechaLocal;
+
+                    using (var cmdIns = new SqlCommand(@"
+                        INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
+                        OUTPUT INSERTED.CorreoId
+                        VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, '[]', 1, @Fec, @Uid)", con))
                     {
-                        var mime = MimeMessage.Load(ms);
-                        string deAddr = mime.From != null ? mime.From.ToString() : "";
-                        if (deAddr.IndexOf(cta.Correo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
-
-                        string cuerpoTxt = !string.IsNullOrWhiteSpace(mime.TextBody) ? mime.TextBody : "(Mensaje recibido)";
-                        string asuTxt = mime.Subject ?? "(Sin asunto)";
-                        DateTime fEnv = mime.Date != DateTimeOffset.MinValue ? mime.Date.UtcDateTime.AddHours(-5) : DateTime.UtcNow.AddHours(-5);
-
-                        using (var cmdIns = new SqlCommand(@"
-                            INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
-                            OUTPUT INSERTED.CorreoId
-                            VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, '[]', 1, @Fec, @Uid)", con))
-                        {
-                            cmdIns.Parameters.AddWithValue("@E", expedienteId);
-                            cmdIns.Parameters.AddWithValue("@De", deAddr);
-                            cmdIns.Parameters.AddWithValue("@Para", cta.Correo);
-                            cmdIns.Parameters.AddWithValue("@Asu", asuTxt);
-                            cmdIns.Parameters.AddWithValue("@Cue", cuerpoTxt);
-                            cmdIns.Parameters.AddWithValue("@Fec", fEnv);
-                            cmdIns.Parameters.AddWithValue("@Uid", uidKey);
-                            int newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
-                            RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, asuTxt);
-                        }
-                        existentes.Add(uidKey);
-                        nuevos++;
+                        cmdIns.Parameters.AddWithValue("@E", expedienteId);
+                        cmdIns.Parameters.AddWithValue("@De", deAddr);
+                        cmdIns.Parameters.AddWithValue("@Para", cta.Correo);
+                        cmdIns.Parameters.AddWithValue("@Asu", asuTxt);
+                        cmdIns.Parameters.AddWithValue("@Cue", cuerpoTxt);
+                        cmdIns.Parameters.AddWithValue("@Fec", fEnv);
+                        cmdIns.Parameters.AddWithValue("@Uid", uidKey);
+                        int newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
+                        RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, asuTxt);
                     }
+                    existentes.Add(uidKey);
+                    nuevos++;
                 }
             }
         }
