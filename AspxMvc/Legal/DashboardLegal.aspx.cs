@@ -74,7 +74,6 @@ namespace AspxMvc.Legal
         protected DashUserCtx ResolverContextoUsuarioLegal(SqlConnection con)
         {
             if (contextoUsuarioLegal != null) return contextoUsuarioLegal;
-
             var ctx = new DashUserCtx();
             string u = Session != null ? Convert.ToString(Session["userName"] ?? Session["usuario"] ?? "").Trim() : "";
             ctx.UsuarioLogin = u;
@@ -253,8 +252,7 @@ namespace AspxMvc.Legal
                     using (var cmdCtrRev = new SqlCommand())
                     {
                         cmdCtrRev.Connection = con;
-                        bool hasCtrResp = Convert.ToInt32(new SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.LegalContratos','Responsable') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
-                        string filtroCtr = (!uCtx.EsAdmin && hasCtrResp) ? (" AND " + ConstruirInParametrizado(cmdCtrRev, "cr", uCtx.Nombres, "Responsable")) : "";
+                        string filtroCtr = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdCtrRev, "cr", uCtx.Nombres, "AbogadaResponsable"));
                         cmdCtrRev.CommandText = @"
                             SELECT COUNT(*)
                             FROM dbo.LegalContratos
@@ -272,8 +270,7 @@ namespace AspxMvc.Legal
                         cmdPend.Connection = con;
                         string fTar = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdPend, "pt", uCtx.Nombres, "t.Responsable"));
                         string fExp = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdPend, "pe", uCtx.Nombres, "e.AbogadaResponsable"));
-                        bool hasCtrResp = Convert.ToInt32(new SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.LegalContratos','Responsable') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
-                        string fCtr = (!uCtx.EsAdmin && hasCtrResp) ? (" AND " + ConstruirInParametrizado(cmdPend, "pc", uCtx.Nombres, "c.Responsable")) : "";
+                        string fCtr = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdPend, "pc", uCtx.Nombres, "c.AbogadaResponsable"));
 
                         cmdPend.CommandText = @"
                             SELECT
@@ -281,7 +278,7 @@ namespace AspxMvc.Legal
                                 ISNULL(SUM(EsUrgente), 0) AS TotalUrgentes,
                                 ISNULL(SUM(CASE WHEN FechaRef IS NOT NULL AND FechaRef < @Hoy THEN 1 ELSE 0 END), 0) AS TotalVencidas
                             FROM (
-                                SELECT COALESCE(t.FechaVencimiento, t.FechaLimite) AS FechaRef,
+                                SELECT t.FechaLimite AS FechaRef,
                                        CASE WHEN UPPER(ISNULL(t.Prioridad,'')) = 'URGENTE' THEN 1 ELSE 0 END AS EsUrgente
                                 FROM dbo.LegalTareas t
                                 WHERE UPPER(ISNULL(t.Estado,'')) NOT IN ('COMPLETADA','CERRADA','CANCELADA')" + fTar + @"
@@ -292,11 +289,11 @@ namespace AspxMvc.Legal
                                 WHERE c.FechaVencimiento IS NOT NULL
                                   AND UPPER(ISNULL(c.EtapaActual,'')) NOT IN ('ARCHIVO','RESCINDIDO','ANULADO')" + fCtr + @"
                                 UNION ALL
-                                SELECT COALESCE(e.FechaLimite, e.FechaCierre) AS FechaRef,
+                                SELECT e.FechaCierre AS FechaRef,
                                        CASE WHEN UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%' THEN 1 ELSE 0 END AS EsUrgente
                                 FROM dbo.LegalExpedientes e
                                 WHERE UPPER(ISNULL(e.Estado,'')) NOT IN ('CERRADO','FINALIZADO','ARCHIVADO')
-                                  AND (COALESCE(e.FechaLimite, e.FechaCierre) IS NOT NULL OR UPPER(ISNULL(e.Estado,'')) LIKE '%PEND%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%PROCESO%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%')" + fExp + @"
+                                  AND (e.FechaCierre IS NOT NULL OR UPPER(ISNULL(e.Estado,'')) LIKE '%PEND%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%PROCESO%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%')" + fExp + @"
                             ) x";
                         cmdPend.Parameters.AddWithValue("@Hoy", hoy);
                         using (var rp = cmdPend.ExecuteReader())

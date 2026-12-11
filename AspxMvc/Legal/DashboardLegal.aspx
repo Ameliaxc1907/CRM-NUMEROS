@@ -16,12 +16,11 @@
                     cmd.Connection = con;
                     string fTar = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmd, "lt", uCtx.Nombres, "t.Responsable"));
                     string fExp = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmd, "le", uCtx.Nombres, "e.AbogadaResponsable"));
-                    bool hasCtrResp = Convert.ToInt32(new System.Data.SqlClient.SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.LegalContratos','Responsable') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
-                    string fCtr = (!uCtx.EsAdmin && hasCtrResp) ? (" AND " + ConstruirInParametrizado(cmd, "lc", uCtx.Nombres, "c.Responsable")) : "";
+                    string fCtr = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmd, "lc", uCtx.Nombres, "c.AbogadaResponsable"));
 
                     cmd.CommandText = @"
                         SELECT TOP 5 FechaRef, Titulo, Tipo, DestinoUrl FROM (
-                            SELECT COALESCE(t.FechaVencimiento, t.FechaLimite) AS FechaRef, t.Titulo, 'Tarea' AS Tipo,
+                            SELECT t.FechaLimite AS FechaRef, t.Titulo, 'Tarea' AS Tipo,
                                    CASE WHEN t.ExpedienteId > 0 THEN 'FichaAsunto.aspx?id=EXP-' + CAST(t.ExpedienteId AS VARCHAR(12)) ELSE 'Tareas.aspx' END AS DestinoUrl
                             FROM dbo.LegalTareas t
                             WHERE UPPER(ISNULL(t.Estado,'')) NOT IN ('COMPLETADA','CERRADA','CANCELADA')" + fTar + @"
@@ -31,10 +30,10 @@
                             WHERE c.FechaVencimiento IS NOT NULL
                               AND UPPER(ISNULL(c.EtapaActual,'')) NOT IN ('ARCHIVO','RESCINDIDO','ANULADO')" + fCtr + @"
                             UNION ALL
-                            SELECT COALESCE(e.FechaLimite, e.FechaCierre) AS FechaRef, e.Titulo, 'Asunto' AS Tipo, 'FichaAsunto.aspx?id=' + ISNULL(e.CodigoIdentificador, CAST(e.ExpedienteId AS VARCHAR(12))) AS DestinoUrl
+                            SELECT e.FechaCierre AS FechaRef, e.Titulo, 'Asunto' AS Tipo, 'FichaAsunto.aspx?id=' + ISNULL(e.CodigoIdentificador, CAST(e.ExpedienteId AS VARCHAR(12))) AS DestinoUrl
                             FROM dbo.LegalExpedientes e
                             WHERE UPPER(ISNULL(e.Estado,'')) NOT IN ('CERRADO','FINALIZADO','ARCHIVADO')
-                              AND (COALESCE(e.FechaLimite, e.FechaCierre) IS NOT NULL OR UPPER(ISNULL(e.Estado,'')) LIKE '%PEND%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%PROCESO%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%')" + fExp + @"
+                              AND (e.FechaCierre IS NOT NULL OR UPPER(ISNULL(e.Estado,'')) LIKE '%PEND%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%PROCESO%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%')" + fExp + @"
                         ) x
                         ORDER BY CASE WHEN x.FechaRef IS NULL THEN 1 ELSE 0 END, x.FechaRef ASC";
                     using (var r = cmd.ExecuteReader())
@@ -115,8 +114,7 @@
                 con.Open();
                 var uCtx = ResolverContextoUsuarioLegal(con);
 
-                bool hasTarFechaReg = Convert.ToInt32(new System.Data.SqlClient.SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.LegalTareas','FechaRegistro') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar()) == 1;
-                string colFecTar = hasTarFechaReg ? "COALESCE(FechaRegistro, FechaVencimiento, FechaLimite)" : "COALESCE(FechaVencimiento, FechaLimite)";
+                string colFecTar = "COALESCE(FechaCreacion, FechaLimite)";
 
                 using (var cmd = new System.Data.SqlClient.SqlCommand())
                 {
