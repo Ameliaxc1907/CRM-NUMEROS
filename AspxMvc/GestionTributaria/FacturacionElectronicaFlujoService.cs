@@ -556,17 +556,27 @@ namespace AspxMvc.GestionTributaria
             claseCss = "fe-badge fe-badge--neutral";
         }
 
+        private static bool ColumnaFormaPagoExiste(Datos.DB_9AE444_facturacionAvEntities db)
+        {
+            return db.Database.SqlQuery<int>(
+                "SELECT CASE WHEN COL_LENGTH(N'dbo.FacturacionElectronicaFacturas', N'FormaPago') IS NOT NULL THEN 1 ELSE 0 END"
+            ).FirstOrDefault() == 1;
+        }
+
         internal static List<FacturaProcesoElectronico> ObtenerFacturas(int ventaId)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
+                string colFormaPago = ColumnaFormaPagoExiste(db)
+                    ? "F.FormaPago"
+                    : "CAST(NULL AS varchar(20)) AS FormaPago";
                 List<FacturaProcesoElectronico> facturas = db.Database.SqlQuery<FacturaProcesoElectronico>(@"
                     SELECT F.IdFactura, ISNULL(U.usu_nombre, 'Sin asesor registrado') AS Asesor, '' AS SistemaFacturacion,
                            CONVERT(varchar(10), F.FechaEmision, 23) AS FechaEmision, V.Detalle AS DetalleVenta,
                            ISNULL(C.nombreRazonSocial, '') AS ClienteNumeros, F.RazonSocial AS ClienteFactura,
                            F.Ruc, F.Direccion, F.Telefono, F.Correo, F.Concepto,
                            F.Detalle, F.Cantidad, F.ValorUnitario, F.FacturacionIva0, F.FacturacionIva15,
-                           F.ValorAlIva AS Iva15, F.Total, F.FormaPago, F.Observacion, F.Finalizada,
+                           F.ValorAlIva AS Iva15, F.Total, " + colFormaPago + @", F.Observacion, F.Finalizada,
                            COALESCE(NULLIF(LTRIM(RTRIM(F.NumFactura)), ''), EO.NumeroComprobante) AS NumFactura,
                            EO.Estado AS EstadoEfact,
                            EO.EstadoSRI AS EstadoSRI,
@@ -662,17 +672,18 @@ namespace AspxMvc.GestionTributaria
                 AND S.descripcion COLLATE Latin1_General_CI_AI='FACTURACION ELECTRONICA'
                 AND EXISTS(SELECT 1 FROM Usuario A WHERE A.usu_secuencial=@usuario AND A.usu_estado='A'
                     AND (V.idUser=@usuario OR A.tipoUsuario=1))" : FiltroOrdenFacturaEditable;
+            bool tieneFormaPago = ColumnaFormaPagoExiste(db);
             {
                 string consulta = factura.IdFactura == 0 ? @"
                     INSERT INTO dbo.FacturacionElectronicaFacturas
                         (VentaId, FechaEmision, NumFactura, Ruc, RazonSocial, Concepto, [Base], Tarifa, ValorAlIva,
                          VentasACredito, CreadoPorId,
                          Direccion, Telefono, Correo, Detalle, Cantidad, ValorUnitario,
-                         FacturacionIva0, FacturacionIva15, Total, FormaPago, Observacion, Finalizada)
+                         FacturacionIva0, FacturacionIva15, Total" + (tieneFormaPago ? ", FormaPago" : "") + @", Observacion, Finalizada)
                     SELECT V.sec, @fecha, @numFactura, @ruc, @clienteFactura, @concepto, @base, @tarifa, @iva,
                            0, @usuario,
                            @direccion, @telefono, @correo, @detalle, @cantidad, @unitario,
-                           @base0, @base15, @total, @formaPago, @observacion, @finalizada
+                           @base0, @base15, @total" + (tieneFormaPago ? ", @formaPago" : "") + @", @observacion, @finalizada
                       FROM GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK)
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
@@ -681,7 +692,7 @@ namespace AspxMvc.GestionTributaria
                            Concepto = @concepto, [Base] = @base, Tarifa = @tarifa, ValorAlIva = @iva,
                            Direccion = @direccion, Telefono = @telefono, Correo = @correo, Detalle = @detalle,
                            Cantidad = @cantidad, ValorUnitario = @unitario, FacturacionIva0 = @base0,
-                           FacturacionIva15 = @base15, Total = @total, FormaPago = @formaPago,
+                           FacturacionIva15 = @base15, Total = @total" + (tieneFormaPago ? ", FormaPago = @formaPago" : "") + @",
                            Observacion = COALESCE(@observacion, F.Observacion),
                            NumFactura = COALESCE(@numFactura, F.NumFactura)
                       FROM dbo.FacturacionElectronicaFacturas F

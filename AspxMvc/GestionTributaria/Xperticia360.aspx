@@ -2,7 +2,9 @@
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
+        .swal2-container { z-index: 20000 !important; }
         .x360 { padding:28px; background:#f7f9ff; min-height:calc(100vh - 60px); color:#10237d; font-family:Arial,sans-serif; }
         .x360 h2,.x360 h3,.x360 h4,.x360 p { margin-top:0; }
         .x360-header,.x360-title-line,.x360-actions,.x360-steps,.x360-contact,.x360-panel-head,.x360-timeline-head,.x360-tags { display:flex; align-items:center; }
@@ -109,7 +111,7 @@
         .x360-doc-preview-btn svg { width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
         .x360-doc-preview-btn.is-disabled { opacity:.5;pointer-events:none;cursor:not-allowed; }
         .x360-documents-pager { margin-top:14px; }
-        .x360-document-modal { display:none;position:fixed;inset:0;z-index:10020;background:rgba(8,20,68,.55);padding:24px; }
+        .x360-document-modal { display:none;position:fixed;inset:0;z-index:10050;background:rgba(8,20,68,.55);padding:24px; }
         .x360-document-modal.is-open { display:flex;align-items:center;justify-content:center; }
         .x360-document-preview { background:#fff;border-radius:12px;width:min(1200px,95vw);height:88vh;display:flex;flex-direction:column;overflow:hidden; }
         .x360-document-preview header { display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #dbe3f8;gap:16px; }
@@ -200,7 +202,24 @@
         .x360-nature-documento { background:#ecfdf5;color:#0f766e; }
         .x360-pagination { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #e6ecf8;font-size:12px;color:#4b5f91; }
         .x360-pagination-btns { display:flex;gap:8px; }
-        .x360-docs-picker { max-height:150px;overflow-y:auto;padding:8px 10px;border:1px solid #dce4f5;border-radius:8px;background:#f8faff; }
+        .x360-docs-picker { max-height:260px;overflow-y:auto;padding:8px;border:1px solid #dce4f5;border-radius:8px;background:#f8faff;display:flex;flex-direction:column;gap:8px; }
+        .x360-doc-pick-item { display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid #dce5f8;border-radius:8px;background:#fff;transition:border-color .15s ease,box-shadow .15s ease; }
+        .x360-doc-pick-item:hover { border-color:#9db7f5;box-shadow:0 2px 8px rgba(18,55,232,.07); }
+        .x360-doc-pick-left { display:flex;align-items:flex-start;gap:9px;min-width:0;flex:1; }
+        .x360-doc-pick-chk { margin-top:3px;flex-shrink:0; }
+        .x360-doc-pick-chk input[type="checkbox"] { width:16px;height:16px;cursor:pointer;accent-color:#1237e8; }
+        .x360-doc-pick-body { min-width:0;flex:1; }
+        .x360-doc-pick-title { font-size:12.5px;font-weight:700;color:#122472;line-height:1.35;overflow-wrap:anywhere;word-break:break-word;margin-bottom:4px; }
+        .x360-doc-pick-meta { display:flex;flex-wrap:wrap;gap:5px 7px;align-items:center;font-size:11px;color:#46598f;line-height:1.35; }
+        .x360-doc-origin-badge { display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;border:1px solid transparent; }
+        .x360-origin-cobranza { background:#fff7ed;color:#9a3412;border-color:#fed7aa; }
+        .x360-origin-tributaria { background:#ecfdf5;color:#065f46;border-color:#a7f3d0; }
+        .x360-origin-comercial { background:#eff6ff;color:#1e40af;border-color:#bfdbfe; }
+        .x360-origin-servicio { background:#f5f3ff;color:#5b21b6;border-color:#ddd6fe; }
+        .x360-origin-otro { background:#f1f5f9;color:#334155;border-color:#cbd5e1; }
+        .x360-doc-ext-badge { display:inline-flex;align-items:center;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:700;background:#eef2ff;color:#1e3a8a;border:1px solid #c7d2fe; }
+        .x360-doc-pick-sub { font-size:11px;color:#5b6da3;margin-top:3px;overflow-wrap:anywhere; }
+        .x360-doc-pick-actions { flex-shrink:0;display:flex;align-items:center; }
         .RadForm_Silk .x360-docs-checklist .rfdCheckboxChecked,
         .RadForm_Silk .x360-docs-checklist .rfdCheckboxUnchecked,
         .x360-docs-checklist label { display:inline-block !important;background-color:transparent !important;color:#233d83 !important;font-size:11px !important;font-weight:600 !important;padding:2px 0 2px 24px !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;text-decoration:none !important;height:auto !important;width:auto !important;line-height:1.4 !important;cursor:pointer;margin:0 0 4px 0 !important; }
@@ -652,18 +671,67 @@
             }
             seleccionarTipoGestion(tipoGestion);
         }
+        var x360MotivosPorCanal = {
+            WHATSAPP: ['SEGUIMIENTO_GENERAL', 'COBRANZA', 'SERVICIO_TRAMITE', 'CONSULTA_SOPORTE', 'ENTREGA_INFORMACION', 'DOCUMENTOS', 'OTRO'],
+            LLAMADA: ['SEGUIMIENTO_GENERAL', 'COBRANZA', 'SERVICIO_TRAMITE', 'CONSULTA_SOPORTE', 'RECLAMO', 'OTRO'],
+            REUNION: ['SEGUIMIENTO_GENERAL', 'SERVICIO_TRAMITE', 'ENTREGA_INFORMACION', 'RECLAMO', 'OTRO'],
+            CORREO: ['SEGUIMIENTO_GENERAL', 'COBRANZA', 'SERVICIO_TRAMITE', 'CONSULTA_SOPORTE', 'ENTREGA_INFORMACION', 'DOCUMENTOS', 'RECLAMO', 'OTRO'],
+            VISITA: ['SEGUIMIENTO_GENERAL', 'COBRANZA', 'SERVICIO_TRAMITE', 'ENTREGA_INFORMACION', 'DOCUMENTOS', 'RECLAMO', 'OTRO'],
+            OTRO: ['SEGUIMIENTO_GENERAL', 'COBRANZA', 'SERVICIO_TRAMITE', 'CONSULTA_SOPORTE', 'ENTREGA_INFORMACION', 'DOCUMENTOS', 'RECLAMO', 'OTRO']
+        };
+        var x360PlantillasPorCanal = {
+            WHATSAPP: ['devolucion', 'reclamo'],
+            LLAMADA: ['llamada', 'devolucion', 'reclamo'],
+            REUNION: ['reunion', 'devolucion', 'reclamo'],
+            CORREO: ['devolucion', 'reclamo'],
+            VISITA: ['reunion', 'devolucion', 'reclamo'],
+            OTRO: ['llamada', 'reunion', 'devolucion', 'reclamo']
+        };
+        function x360FiltrarSelect(selectEl, permitidos, placeholderReset) {
+            if (!selectEl) return false;
+            var actual = selectEl.value;
+            var cambio = false;
+            for (var i = 0; i < selectEl.options.length; i++) {
+                var opt = selectEl.options[i];
+                if (!opt.value) { opt.hidden = false; opt.disabled = false; continue; }
+                var ok = !permitidos || permitidos.indexOf(opt.value) >= 0;
+                opt.hidden = !ok;
+                opt.disabled = !ok;
+            }
+            if (actual && permitidos && permitidos.indexOf(actual) < 0) {
+                selectEl.value = '';
+                cambio = true;
+            }
+            return cambio;
+        }
+        function x360ActualizarOpcionesPorCanal(limpiarIncompatibles) {
+            var canal = document.querySelector('[id$="ddlCanalInteraccion"]');
+            var motivo = document.querySelector('[id$="ddlMotivoInteraccion"]');
+            var plantilla = document.getElementById('x360PlantillaNota');
+            var cVal = canal ? (canal.value || '').toUpperCase() : '';
+            var permitidos = cVal && x360MotivosPorCanal[cVal] ? x360MotivosPorCanal[cVal] : null;
+            var motivoReseteado = x360FiltrarSelect(motivo, permitidos);
+            if (limpiarIncompatibles && motivoReseteado) {
+                var txtMotOtro = document.querySelector('[id$="txtMotivoOtro"]');
+                if (txtMotOtro) txtMotOtro.value = '';
+            }
+            var plantPermitidas = cVal && x360PlantillasPorCanal[cVal] ? x360PlantillasPorCanal[cVal] : null;
+            x360FiltrarSelect(plantilla, plantPermitidas);
+            x360ActualizarOtros(limpiarIncompatibles);
+        }
         function seleccionarTipoGestion(tipo) {
             abrirGestionesCliente();
             setTimeout(function () {
                 var canal = document.querySelector('[id$="ddlCanalInteraccion"]');
                 var motivo = document.querySelector('[id$="ddlMotivoInteraccion"]');
                 if (canal && tipo === 'Llamada de seguimiento') canal.value = 'LLAMADA';
+                x360ActualizarOpcionesPorCanal(true);
                 if (motivo) {
                     if (tipo === 'Llamada de seguimiento') motivo.value = 'SEGUIMIENTO_GENERAL';
                     else if (tipo === 'Seguimiento de cobranza') motivo.value = 'COBRANZA';
                     else if (tipo === 'Revisión de servicios activos') motivo.value = 'SERVICIO_TRAMITE';
                 }
-                x360ActualizarOtros();
+                x360ActualizarOtros(true);
                 var titulo = document.querySelector('[id$="txtTituloInteraccion"]');
                 if (titulo) titulo.focus();
             }, 80);
@@ -688,13 +756,23 @@
             if (lblServicio) lblServicio.textContent = servicio;
             if (meta) meta.classList.remove('x360-is-hidden');
         }
-        function x360ActualizarOtros() {
+        function x360ActualizarOtros(limpiarOcultos) {
             var canal = document.querySelector('[id$="ddlCanalInteraccion"]');
             var grupoCanalOtro = document.getElementById('x360GrupoCanalOtro');
-            if (grupoCanalOtro) grupoCanalOtro.classList.toggle('x360-is-hidden', !canal || canal.value !== 'OTRO');
+            var esCanalOtro = canal && canal.value === 'OTRO';
+            if (grupoCanalOtro) grupoCanalOtro.classList.toggle('x360-is-hidden', !esCanalOtro);
+            if (limpiarOcultos && !esCanalOtro) {
+                var txtCanalOtro = document.querySelector('[id$="txtCanalOtro"]');
+                if (txtCanalOtro) txtCanalOtro.value = '';
+            }
             var motivo = document.querySelector('[id$="ddlMotivoInteraccion"]');
             var grupoMotivoOtro = document.getElementById('x360GrupoMotivoOtro');
-            if (grupoMotivoOtro) grupoMotivoOtro.classList.toggle('x360-is-hidden', !motivo || motivo.value !== 'OTRO');
+            var esMotivoOtro = motivo && motivo.value === 'OTRO';
+            if (grupoMotivoOtro) grupoMotivoOtro.classList.toggle('x360-is-hidden', !esMotivoOtro);
+            if (limpiarOcultos && !esMotivoOtro) {
+                var txtMotivoOtro = document.querySelector('[id$="txtMotivoOtro"]');
+                if (txtMotivoOtro) txtMotivoOtro.value = '';
+            }
             var estado = document.querySelector('[id$="ddlEstado"]');
             var reqAcuerdos = document.getElementById('x360AcuerdosReq');
             if (reqAcuerdos) reqAcuerdos.style.display = (estado && estado.value === 'EN_SEGUIMIENTO') ? 'inline' : 'none';
@@ -717,13 +795,35 @@
             if (lblServicio) lblServicio.textContent = opt ? (opt.getAttribute('data-servicio') || 'Sin servicio') : '';
             if (meta) meta.classList.remove('x360-is-hidden');
         }
-        function x360ActualizarCorregirOtros() {
+        function x360ActualizarCorregirPorCanal(limpiarIncompatibles) {
+            var canal = document.querySelector('[id$="ddlCorregirCanal"]');
+            var motivo = document.querySelector('[id$="ddlCorregirMotivo"]');
+            var cVal = canal ? (canal.value || '').toUpperCase() : '';
+            var permitidos = cVal && x360MotivosPorCanal[cVal] ? x360MotivosPorCanal[cVal] : null;
+            var reseteado = x360FiltrarSelect(motivo, permitidos);
+            if (limpiarIncompatibles && reseteado) {
+                var txtMotOtro = document.querySelector('[id$="txtCorregirMotivoOtro"]');
+                if (txtMotOtro) txtMotOtro.value = '';
+            }
+            x360ActualizarCorregirOtros(limpiarIncompatibles);
+        }
+        function x360ActualizarCorregirOtros(limpiarOcultos) {
             var canal = document.querySelector('[id$="ddlCorregirCanal"]');
             var gCanal = document.getElementById('x360CorregirGrupoCanalOtro');
-            if (gCanal) gCanal.classList.toggle('x360-is-hidden', !canal || canal.value !== 'OTRO');
+            var esCanalOtro = canal && canal.value === 'OTRO';
+            if (gCanal) gCanal.classList.toggle('x360-is-hidden', !esCanalOtro);
+            if (limpiarOcultos && !esCanalOtro) {
+                var txtCO = document.querySelector('[id$="txtCorregirCanalOtro"]');
+                if (txtCO) txtCO.value = '';
+            }
             var motivo = document.querySelector('[id$="ddlCorregirMotivo"]');
             var gMotivo = document.getElementById('x360CorregirGrupoMotivoOtro');
-            if (gMotivo) gMotivo.classList.toggle('x360-is-hidden', !motivo || motivo.value !== 'OTRO');
+            var esMotivoOtro = motivo && motivo.value === 'OTRO';
+            if (gMotivo) gMotivo.classList.toggle('x360-is-hidden', !esMotivoOtro);
+            if (limpiarOcultos && !esMotivoOtro) {
+                var txtMO = document.querySelector('[id$="txtCorregirMotivoOtro"]');
+                if (txtMO) txtMO.value = '';
+            }
         }
         function cerrarModalesEdicion() {
             var m1 = document.getElementById('x360CorregirModal');
@@ -812,7 +912,7 @@
             if (html === '<br>' || html === '<p><br></p>') html = '';
             hf.value = html;
             var plano = (ed.innerText || ed.textContent || '').replace(/\u00A0/g, ' ').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-            txt.value = plano;
+            txt.value = (html && /<[a-zA-Z!\/?]/.test(plano)) ? plano.replace(/</g, '&lt;').replace(/>/g, '&gt;') : plano;
             if (cnt) {
                 cnt.textContent = plano.length + ' / 2.000 caracteres';
                 cnt.className = plano.length > 2000 ? 'x360-editor-counter is-over' : 'x360-editor-counter';
@@ -894,11 +994,24 @@
             if (!sel || !ed || !sel.value) return;
             var plantilla = x360PlantillasNota[sel.value];
             if (!plantilla) return;
+            var aplicar = function () {
+                ed.innerHTML = plantilla;
+                ed.focus();
+                x360SincronizarEditor(editorId, hiddenId, textId, counterId);
+            };
             var actual = (ed.innerText || ed.textContent || '').trim();
-            if (actual.length > 0 && !confirm('¿Reemplazar el contenido actual de la nota con la plantilla seleccionada?')) return;
-            ed.innerHTML = plantilla;
-            ed.focus();
-            x360SincronizarEditor(editorId, hiddenId, textId, counterId);
+            if (actual.length > 0 && window.Swal) {
+                Swal.fire({
+                    icon: 'question',
+                    title: '¿Reemplazar contenido?',
+                    text: '¿Reemplazar el contenido actual de la nota con la plantilla seleccionada?',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, reemplazar',
+                    cancelButtonText: 'Cancelar'
+                }).then(function (r) { if (r.isConfirmed) aplicar(); });
+                return;
+            }
+            aplicar();
         }
         function x360InicializarEditor(editorId, hiddenId, textId, counterId) {
             var ed = document.getElementById(editorId);
@@ -925,10 +1038,49 @@
                 }
             });
         }
+        function x360AlertaValidacion(mensaje, elemento) {
+            if (window.Swal) {
+                Swal.fire({ icon: 'warning', title: 'Complete los datos', text: mensaje, confirmButtonText: 'Entendido' })
+                    .then(function () { if (elemento && elemento.focus) elemento.focus(); });
+            }
+            return false;
+        }
         var x360EnviandoInteraccion = false;
         function x360PrepararGuardado(boton) {
             x360SincronizarEditor('x360EditorNota', '<%= hfResumenHtml.ClientID %>', '<%= txtComentario.ClientID %>', 'x360ContadorNota');
             if (x360EnviandoInteraccion) return false;
+            var rbVenta = document.querySelector('input[name$="rblContextoInteraccion"][value="VENTA"]');
+            var ddlVenta = document.querySelector('[id$="ddlVentaInteraccion"]');
+            if (rbVenta && rbVenta.checked && (!ddlVenta || !ddlVenta.value))
+                return x360AlertaValidacion('Seleccione la venta del cliente a la que corresponde la conversación.', ddlVenta);
+            var canal = document.querySelector('[id$="ddlCanalInteraccion"]');
+            if (!canal || !canal.value)
+                return x360AlertaValidacion('Seleccione el canal de la interacción.', canal);
+            var txtCanalOtro = document.querySelector('[id$="txtCanalOtro"]');
+            if (canal.value === 'OTRO' && (!txtCanalOtro || !txtCanalOtro.value.trim()))
+                return x360AlertaValidacion('Especifique el otro canal utilizado.', txtCanalOtro);
+            var motivo = document.querySelector('[id$="ddlMotivoInteraccion"]');
+            if (!motivo || !motivo.value)
+                return x360AlertaValidacion('Seleccione el motivo de la interacción.', motivo);
+            var permitidos = x360MotivosPorCanal[(canal.value || '').toUpperCase()];
+            if (permitidos && permitidos.indexOf(motivo.value) < 0)
+                return x360AlertaValidacion('El motivo seleccionado no corresponde al canal elegido.', motivo);
+            var txtMotivoOtro = document.querySelector('[id$="txtMotivoOtro"]');
+            if (motivo.value === 'OTRO' && (!txtMotivoOtro || !txtMotivoOtro.value.trim()))
+                return x360AlertaValidacion('Especifique el otro motivo de la conversación.', txtMotivoOtro);
+            var titulo = document.querySelector('[id$="txtTituloInteraccion"]');
+            if (!titulo || !titulo.value.trim())
+                return x360AlertaValidacion('Ingrese el título o asunto de la interacción.', titulo);
+            var txtCom = document.getElementById('<%= txtComentario.ClientID %>');
+            var plano = txtCom ? txtCom.value.trim() : '';
+            if (!plano)
+                return x360AlertaValidacion('Ingrese el resumen de la conversación.', document.getElementById('x360EditorNota'));
+            if (plano.length > 2000)
+                return x360AlertaValidacion('El resumen supera el límite de 2.000 caracteres de texto.', document.getElementById('x360EditorNota'));
+            var estado = document.querySelector('[id$="ddlEstado"]');
+            var acuerdos = document.querySelector('[id$="txtAcuerdosInteraccion"]');
+            if (estado && estado.value === 'EN_SEGUIMIENTO' && (!acuerdos || !acuerdos.value.trim()))
+                return x360AlertaValidacion('Indique los acuerdos o próxima acción cuando el estado es En seguimiento.', acuerdos);
             x360EnviandoInteraccion = true;
             if (boton) {
                 boton.value = 'Guardando...';
@@ -1168,7 +1320,7 @@
         }
         function cargarCliente360() {
             actualizarGraficoFinanciero(); actualizarGraficoResumen(); prepararResumenDashboard(); prepararNavegacionCliente(); prepararFiltrosServicios(); x360PoblarFiltrosServicios();
-            x360EnviandoInteraccion = false; x360EnviandoTarea = false; x360ActualizarContexto(); x360ActualizarOtros(); x360ActualizarCorregirContexto(); x360ActualizarCorregirOtros(); x360ActualizarModoTarea();
+            x360EnviandoInteraccion = false; x360EnviandoTarea = false; x360ActualizarContexto(); x360ActualizarOpcionesPorCanal(false); x360ActualizarCorregirContexto(); x360ActualizarCorregirPorCanal(false); x360ActualizarModoTarea();
             var detalleServicios = document.getElementById('x360ServiciosTramitesCliente') || document.querySelector('.x360-services-view');
             var abrirServicios = detalleServicios && detalleServicios.getAttribute('data-x360-open') === '1';
             var documentos = document.getElementById('pnlDocumentosCliente');
@@ -1583,11 +1735,11 @@
                     <div class="x360-form-row">
                         <div class="x360-form-group">
                             <label class="x360-label" for="<%= ddlCanalInteraccion.ClientID %>">Canal <span class="x360-required">*</span></label>
-                            <asp:DropDownList ID="ddlCanalInteraccion" runat="server" CssClass="x360-input" onchange="x360ActualizarOtros()" />
+                            <asp:DropDownList ID="ddlCanalInteraccion" runat="server" CssClass="x360-input" onchange="x360ActualizarOpcionesPorCanal(true)" />
                         </div>
                         <div class="x360-form-group">
                             <label class="x360-label" for="<%= ddlMotivoInteraccion.ClientID %>">Motivo <span class="x360-required">*</span></label>
-                            <asp:DropDownList ID="ddlMotivoInteraccion" runat="server" CssClass="x360-input" onchange="x360ActualizarOtros()" />
+                            <asp:DropDownList ID="ddlMotivoInteraccion" runat="server" CssClass="x360-input" onchange="x360ActualizarOtros(true)" />
                         </div>
                     </div>
                     <div id="x360GrupoCanalOtro" class="x360-form-group x360-is-hidden">
@@ -1628,13 +1780,13 @@
                             </div>
                             <div id="x360EditorNota" class="x360-rich-editor" contenteditable="true" data-placeholder="Escribe aquí los detalles relevantes de la conversación..." onkeyup="x360ActualizarEstadoToolbar('x360EditorNota')" onmouseup="x360ActualizarEstadoToolbar('x360EditorNota')" onfocus="x360ActualizarEstadoToolbar('x360EditorNota')" oninput="x360ActualizarEstadoToolbar('x360EditorNota')"></div>
                         </div>
-                        <asp:HiddenField ID="hfResumenHtml" runat="server" />
+                        <asp:HiddenField ID="hfResumenHtml" runat="server" ValidateRequestMode="Disabled" />
                         <asp:TextBox ID="txtComentario" runat="server" TextMode="MultiLine" style="display:none;" />
                         <div class="x360-editor-counter"><span id="x360ContadorNota">0 / 2.000 caracteres</span><span>Máximo 2.000 caracteres de texto</span></div>
                     </div>
                     <div class="x360-form-group">
                         <label class="x360-label" for="<%= ddlEstado.ClientID %>">Estado de seguimiento <span class="x360-required">*</span></label>
-                        <asp:DropDownList ID="ddlEstado" runat="server" CssClass="x360-input" onchange="x360ActualizarOtros()" />
+                        <asp:DropDownList ID="ddlEstado" runat="server" CssClass="x360-input" onchange="x360ActualizarOtros(false)" />
                     </div>
                     <div class="x360-form-group">
                         <label class="x360-label" for="<%= txtAcuerdosInteraccion.ClientID %>">Acuerdos / próxima acción <span id="x360AcuerdosReq" class="x360-required">*</span></label>
@@ -1653,7 +1805,37 @@
                     <div class="x360-form-group">
                         <label class="x360-label">Vincular documentos existentes del cliente <span class="x360-muted">(opcional)</span></label>
                         <div class="x360-docs-picker">
-                            <asp:CheckBoxList ID="cblDocumentosExistentes" runat="server" CssClass="x360-docs-checklist" RepeatLayout="Flow" />
+                            <asp:Repeater ID="rptDocumentosVincular" runat="server">
+                                <ItemTemplate>
+                                    <div class="x360-doc-pick-item">
+                                        <div class="x360-doc-pick-left">
+                                            <div class="x360-doc-pick-chk">
+                                                <asp:CheckBox ID="chkDoc" runat="server" />
+                                                <asp:HiddenField ID="hfDocKey" runat="server" Value='<%# Eval("Clave") %>' />
+                                            </div>
+                                            <div class="x360-doc-pick-body">
+                                                <div class="x360-doc-pick-title"><%# Encode(Eval("NombreVisible")) %></div>
+                                                <div class="x360-doc-pick-meta">
+                                                    <span class='<%# "x360-doc-origin-badge " + Eval("ClaseOrigen") %>'><%# Encode(Eval("OrigenVisible")) %></span>
+                                                    <span class="x360-doc-ext-badge"><%# Encode(Eval("ExtensionBadge")) %></span>
+                                                    <span><strong><%# Encode(Eval("TipoVisible")) %></strong></span>
+                                                    <span>&middot; <%# Encode(Eval("ProcesoVisible")) %></span>
+                                                    <span>&middot; <%# Encode(Eval("FechaVisible")) %></span>
+                                                </div>
+                                                <asp:PlaceHolder ID="phDocExtra" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("ServicioVisible"))) || !String.IsNullOrEmpty(Convert.ToString(Eval("UsuarioVisible"))) %>'>
+                                                    <div class="x360-doc-pick-sub"><%# Encode(Eval("ServicioVisible")) %><%# (!String.IsNullOrEmpty(Convert.ToString(Eval("ServicioVisible"))) && !String.IsNullOrEmpty(Convert.ToString(Eval("UsuarioVisible")))) ? " · " : "" %><%# !String.IsNullOrEmpty(Convert.ToString(Eval("UsuarioVisible"))) ? "Cargado por: " + Encode(Eval("UsuarioVisible")) : "" %></div>
+                                                </asp:PlaceHolder>
+                                            </div>
+                                        </div>
+                                        <div class="x360-doc-pick-actions">
+                                            <a class="x360-btn x360-doc-preview-btn" href='<%# Atributo(Eval("VistaUrl")) %>' data-nombre='<%# Atributo(Eval("NombreVisible")) %>' onclick="previsualizarDocumento(this);return false;" title="Previsualizar documento">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                                Ver
+                                            </a>
+                                        </div>
+                                    </div>
+                                </ItemTemplate>
+                            </asp:Repeater>
                             <asp:Label ID="lblSinDocumentosVincular" runat="server" CssClass="x360-help" Visible="false" Text="Este cliente aún no tiene documentos en el catálogo." />
                         </div>
                     </div>
@@ -1855,8 +2037,8 @@
                         <div class="x360-form-group"><label class="x360-label">Fecha y hora</label><asp:TextBox ID="txtCorregirFecha" runat="server" TextMode="DateTimeLocal" CssClass="x360-input" /></div>
                     </div>
                     <div class="x360-form-row">
-                        <div class="x360-form-group"><label class="x360-label">Canal <span class="x360-required">*</span></label><asp:DropDownList ID="ddlCorregirCanal" runat="server" CssClass="x360-input" onchange="x360ActualizarCorregirOtros()" /></div>
-                        <div class="x360-form-group"><label class="x360-label">Motivo <span class="x360-required">*</span></label><asp:DropDownList ID="ddlCorregirMotivo" runat="server" CssClass="x360-input" onchange="x360ActualizarCorregirOtros()" /></div>
+                        <div class="x360-form-group"><label class="x360-label">Canal <span class="x360-required">*</span></label><asp:DropDownList ID="ddlCorregirCanal" runat="server" CssClass="x360-input" onchange="x360ActualizarCorregirPorCanal(true)" /></div>
+                        <div class="x360-form-group"><label class="x360-label">Motivo <span class="x360-required">*</span></label><asp:DropDownList ID="ddlCorregirMotivo" runat="server" CssClass="x360-input" onchange="x360ActualizarCorregirOtros(true)" /></div>
                     </div>
                     <div id="x360CorregirGrupoCanalOtro" class="x360-form-group x360-is-hidden"><label class="x360-label">Otro canal <span class="x360-required">*</span></label><asp:TextBox ID="txtCorregirCanalOtro" runat="server" MaxLength="100" CssClass="x360-input" /></div>
                     <div id="x360CorregirGrupoMotivoOtro" class="x360-form-group x360-is-hidden"><label class="x360-label">Otro motivo <span class="x360-required">*</span></label><asp:TextBox ID="txtCorregirMotivoOtro" runat="server" MaxLength="200" CssClass="x360-input" /></div>
@@ -1877,7 +2059,7 @@
                             </div>
                             <div id="x360EditorCorregir" class="x360-rich-editor" contenteditable="true" data-placeholder="Resumen de la interacción..."></div>
                         </div>
-                        <asp:HiddenField ID="hfCorregirResumenHtml" runat="server" />
+                        <asp:HiddenField ID="hfCorregirResumenHtml" runat="server" ValidateRequestMode="Disabled" />
                         <asp:TextBox ID="txtCorregirResumen" runat="server" TextMode="MultiLine" style="display:none;" />
                         <div class="x360-editor-counter"><span id="x360ContadorCorregir">0 / 2.000 caracteres</span><span>Máximo 2.000 caracteres de texto</span></div>
                     </div>

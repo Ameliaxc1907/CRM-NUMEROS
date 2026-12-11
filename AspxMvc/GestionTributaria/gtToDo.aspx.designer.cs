@@ -32,6 +32,8 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::Telerik.Web.UI.RadScriptManager RadScriptManager1;
 
+        protected global::System.Web.UI.WebControls.HiddenField hdnCalendarEventsJson;
+
         /// <summary>
         /// Control RadScheduler1.
         /// </summary>

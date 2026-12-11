@@ -98,8 +98,8 @@
                             <div class="op-field"><label>Descripción</label><asp:TextBox ID="txtDescripcion" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
                         </div>
                     </details>
-                        <div style="text-align:right; margin-top:15px; padding: 15px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;">
-                            <asp:Button ID="btnGuardar" runat="server" Text="Grabar" CssClass="op-btn op-btn-primary" OnClick="btnGuardar_Click" style="width:100%; font-size:1.1em; padding:12px;" />
+                        <div style="display:flex; justify-content:flex-end; margin-top:12px; padding: 12px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+                            <asp:Button ID="btnGuardar" runat="server" Text="Grabar" CssClass="op-btn op-btn-primary" OnClick="btnGuardar_Click" style="min-width:160px; font-size:0.92rem; padding:10px 20px; background:#1e40af;" />
                         </div>
 
 
@@ -151,9 +151,9 @@
 
                 <!-- COLUMNA CENTRAL: HUB DE GESTIóN &#128241; TIMELINE -->
                 <asp:Panel ID="pnlInteracciones" runat="server" CssClass="op-center" Visible="false">
-                    <div style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; display:flex; gap:15px; align-items:center; background:#f1f5f9;">
-                        <span style="font-weight:bold; color:#0f172a; font-size:12px;">Estado General:</span>
-                        <asp:DropDownList ID="ddlEstadoTimeline" runat="server" CssClass="op-select" style="max-width:200px; padding: 4px;" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoTimeline_SelectedIndexChanged">
+                    <div class="sc-estado-bar">
+                        <span style="font-weight:700; color:#0f172a; font-size:13px;">Estado General:</span>
+                        <asp:DropDownList ID="ddlEstadoTimeline" runat="server" CssClass="op-select" style="max-width:220px; padding: 6px 10px; font-weight:600;" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoTimeline_SelectedIndexChanged">
                             <asp:ListItem Value="NUEVO">Nuevo</asp:ListItem>
                             <asp:ListItem Value="EN_ATENCION">En Atención</asp:ListItem>
                             <asp:ListItem Value="REUNION">Reunión / Gestión</asp:ListItem>
@@ -161,32 +161,47 @@
                         </asp:DropDownList>
                     </div>
                     <ul class="hub-tabs">
-                        <li class="hub-tab active" onclick="openHubTab('tabWhatsapp', this)">&#128241; WhatsApp</li>
-                        <li class="hub-tab" onclick="openHubTab('tabCorreo', this)">&#128231; Correo</li>
-                        <li class="hub-tab" onclick="openHubTab('tabNota', this)">&#128221; Nota</li>
-                        <li class="hub-tab" onclick="openHubTab('tabLlamada', this)">&#128222; Llamada</li>
-                        <li class="hub-tab" onclick="openHubTab('tabActividad', this)">&#128197; Actividad</li>
+                        <li class="hub-tab active" onclick="openHubTab('tabWhatsapp', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                            <span>WhatsApp</span>
+                        </li>
+                        <li class="hub-tab" onclick="openHubTab('tabCorreo', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                            <span>Correo</span>
+                        </li>
+                        <li class="hub-tab" onclick="openHubTab('tabNota', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                            <span>Nota</span>
+                        </li>
+                        <li class="hub-tab" onclick="openHubTab('tabLlamada', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                            <span>Llamada</span>
+                        </li>
+                        <li class="hub-tab" onclick="openHubTab('tabActividad', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                            <span>Actividad</span>
+                        </li>
                     </ul>
                     
                     <div id="tabWhatsapp" class="hub-content active">
-                        <div style="display:flex; gap:15px; align-items:flex-start;">
-                            <div style="flex:1; border-right:1px solid #e2e8f0; padding-right:15px;">
-                                <div class="crm-section-header" style="font-size:12px; color:#64748b; font-weight:bold; margin-bottom:5px; padding:0; border:none;">ENVIAR MENSAJE</div>
-                                <div class="op-field" style="margin-bottom:5px;"><asp:TextBox ID="txtCrmMensajeWA" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" placeholder="Escribe tu mensaje para WhatsApp..." style="min-height:50px; font-size:12px;" /></div>
-                                <div style="display:flex; justify-content:space-between; margin-top:5px; align-items:center;">
-                                    <asp:FileUpload ID="fuCrmEnviadoWA" runat="server" style="font-size:11px; max-width:130px;" />
-                                    <div style="display:flex; gap:5px;">
-                                        <asp:Button ID="btnRegistrarWAEnviado" runat="server" Text="-- Confirmar" CssClass="op-btn op-btn-light" style="font-size:11px; padding:3px 8px;" OnClick="btnRegistrarWAEnviado_Click" CausesValidation="false" />
-                                        <button type="button" class="op-btn op-btn-primary" onclick="sendWhatsApp()" style="background: #e8f2ff; font-size:11px; padding:3px 8px; color: #1e527a;">-- Abrir Web</button>
+                        <div class="sc-wa-grid">
+                            <div class="sc-wa-col">
+                                <div class="crm-section-header" style="font-size:11px; color:#475569; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">Enviar mensaje</div>
+                                <div class="op-field" style="margin-bottom:8px;"><asp:TextBox ID="txtCrmMensajeWA" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" placeholder="Escribe tu mensaje para WhatsApp..." style="min-height:60px; font-size:13px;" /></div>
+                                <div style="display:flex; justify-content:space-between; margin-top:6px; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <asp:FileUpload ID="fuCrmEnviadoWA" runat="server" style="font-size:12px; max-width:190px;" />
+                                    <div style="display:flex; gap:6px;">
+                                        <asp:Button ID="btnRegistrarWAEnviado" runat="server" Text="Confirmar" CssClass="op-btn op-btn-light" style="font-size:12px; padding:6px 12px;" OnClick="btnRegistrarWAEnviado_Click" CausesValidation="false" />
+                                        <button type="button" class="op-btn op-btn-primary" onclick="sendWhatsApp()" style="background:#1e40af; font-size:12px; padding:6px 12px; color:#fff;">Abrir Web</button>
                                     </div>
                                 </div>
                             </div>
-                            <div style="flex:1;">
-                                <div class="crm-section-header" style="font-size:12px; color:#64748b; font-weight:bold; margin-bottom:5px; padding:0; border:none;">REGISTRAR RESPUESTA</div>
-                                <div class="op-field" style="margin-bottom:5px;"><asp:TextBox ID="txtCrmRespuestaWA" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" placeholder="Pega aqu la respuesta del cliente..." style="min-height:50px; font-size:12px;" /></div>
-                                <div style="display:flex; justify-content:space-between; align-items:center;">
-                                    <asp:FileUpload ID="fuCrmRecibidoWA" runat="server" style="font-size:11px; max-width:140px;" />
-                                    <asp:Button ID="btnCrmGuardarRespuestaWA" runat="server" Text="-- Guardar" CssClass="op-btn op-btn-light" style="font-size:11px; padding:3px 8px;" OnClick="btnCrmGuardarRespuestaWA_Click" CausesValidation="false" />
+                            <div class="sc-wa-col">
+                                <div class="crm-section-header" style="font-size:11px; color:#475569; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">Registrar respuesta</div>
+                                <div class="op-field" style="margin-bottom:8px;"><asp:TextBox ID="txtCrmRespuestaWA" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" placeholder="Pega aquí la respuesta del cliente..." style="min-height:60px; font-size:13px;" /></div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <asp:FileUpload ID="fuCrmRecibidoWA" runat="server" style="font-size:12px; max-width:190px;" />
+                                    <asp:Button ID="btnCrmGuardarRespuestaWA" runat="server" Text="Guardar" CssClass="op-btn op-btn-light" style="font-size:12px; padding:6px 12px;" OnClick="btnCrmGuardarRespuestaWA_Click" CausesValidation="false" />
                                 </div>
                             </div>
                         </div>
@@ -251,7 +266,10 @@
                             <span class="crm-section-header" style="margin:0; padding:0;">L&iacute;nea de Tiempo</span>
                             <div style="display:flex; align-items:center; gap: 15px;">
                                 <label style="font-size:12px; cursor:pointer; color:#475569;"><input type="checkbox" id="chkTimelineShowAll" checked="checked" onchange="filterTimeline()" style="vertical-align:middle; margin:0;" /> Mostrar todo</label>
-                                <asp:LinkButton ID="btnSincronizarCorreos" runat="server" CssClass="op-btn op-btn-light" style="font-size:12px; padding:4px 10px;" OnClick="btnSincronizarCorreos_Click" CausesValidation="false">&#128260; Sincronizar Correos</asp:LinkButton>
+                                <asp:LinkButton ID="btnSincronizarCorreos" runat="server" CssClass="op-btn op-btn-light" style="font-size:12px; padding:6px 12px; display:inline-flex; align-items:center; gap:6px;" OnClick="btnSincronizarCorreos_Click" CausesValidation="false">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                                    <span>Sincronizar Correos</span>
+                                </asp:LinkButton>
                             </div>
                         </div>
                         <div id="timelineContainer">
@@ -285,16 +303,28 @@
         .op-layout { min-height: auto; }
     }
     
-    .hub-tabs { display: flex; border-bottom: 1px solid #e2e8f0; margin: 0; padding: 0; list-style: none; background: #f1f5f9; }
-    .hub-tab { padding: 14px 24px; cursor: pointer; border-bottom: 2px solid transparent; color: #64748b; font-weight: 600; font-size: 14px; transition: 0.2s; white-space: nowrap; }
-    .hub-tab:hover { color: #0f172a; background: #e2e8f0; }
-    .hub-tab.active { border-bottom-color: #3b82f6; color: #3b82f6; background: #fff; }
-    .hub-content { padding: 20px; background: #fff; border-bottom: 1px solid #e2e8f0; display: none; }
+    .crm-details { border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; margin-bottom: 12px; overflow: hidden; }
+    .crm-details summary { padding: 12px 16px; background: #f8fafc; cursor: pointer; list-style: none; }
+    .crm-details[open] summary { border-bottom: 1px solid #e2e8f0; }
+    .crm-details > div { padding: 14px 16px !important; }
+    .sc-estado-bar { padding: 12px 18px; border-bottom: 1px solid #e2e8f0; display: flex; gap: 12px; align-items: center; background: #f8fafc; flex-wrap: wrap; }
+    .sc-wa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .sc-wa-col { min-width: 0; }
+    .sc-wa-col:first-child { border-right: 1px solid #e2e8f0; padding-right: 16px; }
+    @media (max-width: 768px) {
+        .sc-wa-grid { grid-template-columns: 1fr; }
+        .sc-wa-col:first-child { border-right: none; border-bottom: 1px solid #e2e8f0; padding-right: 0; padding-bottom: 14px; }
+    }
+    .hub-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; margin: 0; padding: 0 8px; list-style: none; background: #f8fafc; gap: 4px; }
+    .hub-tab { display: inline-flex; align-items: center; gap: 7px; padding: 12px 16px; cursor: pointer; border-bottom: 2px solid transparent; color: #64748b; font-weight: 600; font-size: 13px; transition: all 0.15s ease; white-space: nowrap; }
+    .hub-tab:hover { color: #0f172a; background: #eef2f6; }
+    .hub-tab.active { border-bottom-color: #1e40af; color: #1e40af; background: #ffffff; }
+    .hub-content { padding: 18px; background: #fff; border-bottom: 1px solid #e2e8f0; display: none; }
     .hub-content.active { display: block; }
-    
-    .crm-timeline-container { flex: 1; padding: 0 20px 20px 20px; background: #f8fafc; overflow-y: auto; min-height: 400px; }
-    .crm-timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; position: sticky; top: 0; background: #f8fafc; padding: 20px 0 10px 0; border-bottom: 2px solid #e2e8f0; z-index: 10; }
-    .crm-section-header { font-weight: 700; color: #1e293b; font-size: 15px; }
+    .crm-timeline-container { flex: 1; padding: 0 18px 18px 18px; background: #f8fafc; overflow-y: auto; min-height: 360px; }
+    .crm-timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; position: sticky; top: 0; background: #f8fafc; padding: 16px 0 10px 0; border-bottom: 1px solid #e2e8f0; z-index: 10; flex-wrap: wrap; gap: 10px; }
+    .crm-section-header { font-weight: 700; color: #0f172a; font-size: 15px; }
+    #timelineContainer > div { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03); }
     
     
     .op-field-full, .op-field-wide { grid-column: span 1 !important; }

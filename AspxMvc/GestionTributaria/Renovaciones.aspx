@@ -1,16 +1,32 @@
 <%@ Page Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Renovaciones.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renovaciones" Title="Renovaciones" MaintainScrollPositionOnPostback="true" %>
 <asp:Content ID="Head" ContentPlaceHolderID="head" runat="server">
     <style>
-        .sc-renovaciones { color:#15314f; padding:18px; font-family:'Segoe UI',sans-serif; }
-        .sc-renovaciones .ren-card { background:#fff; border:1px solid #cfe0ee; border-radius:14px; padding:20px; margin-bottom:18px; box-shadow:0 8px 24px #18385b09; }
-        .sc-renovaciones .ren-heading { background:linear-gradient(110deg,#f2f9ff,#fff); border-top:4px solid #175eb8; }
-        .sc-renovaciones h1 { margin:6px 0 10px; font-size:28px; color:#093753; }
-        .sc-renovaciones a { color:#0964b4; }
+        .sc-renovaciones { color:#0f172a; padding:18px; font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif; }
+        .sc-renovaciones .ren-card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:18px 20px; margin-bottom:16px; box-shadow:0 4px 14px rgba(15,23,42,.04); }
+        .sc-renovaciones .ren-heading { background:#fff; border-top:4px solid #1e40af; display:flex; flex-direction:column; gap:4px; }
+        .sc-renovaciones .ren-title-row { display:flex; align-items:center; gap:10px; }
+        .sc-renovaciones .ren-title-icon { width:36px; height:36px; border-radius:10px; background:#eff6ff; color:#1e40af; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .sc-renovaciones h1 { margin:0; font-size:24px; font-weight:700; color:#0f172a; }
+        .sc-renovaciones a { color:#1d4ed8; }
         .sc-renovaciones .ren-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; align-items:end; }
-        .sc-renovaciones label { display:block; margin-bottom:7px; font-size:12px; font-weight:700; }
-        .sc-renovaciones input[type=text],.sc-renovaciones input[type=month],.sc-renovaciones select { width:100%; min-height:39px; border:1px solid #b9cfe2; border-radius:8px; padding:8px; box-sizing:border-box; }
-        .sc-renovaciones .ren-button { display:inline-block; padding:10px 15px; border:1px solid #a9c6e4; border-radius:8px; background:#fff; color:#174777; cursor:pointer; text-decoration:none; }
-        .sc-renovaciones .ren-primary { background:#075bbb; color:#fff; border-color:#075bbb; }
+        .sc-renovaciones label { display:block; margin-bottom:6px; font-size:11.5px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:.03em; }
+        .sc-renovaciones input[type=text],.sc-renovaciones input[type=month],.sc-renovaciones select { width:100%; min-height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:7px 10px; box-sizing:border-box; font-size:13px; color:#0f172a; background:#fff; transition:border-color .15s, box-shadow .15s; }
+        .sc-renovaciones input[type=text]:focus,.sc-renovaciones input[type=month]:focus,.sc-renovaciones select:focus { outline:none; border-color:#1d4ed8; box-shadow:0 0 0 3px rgba(29,78,216,.12); }
+        .sc-renovaciones .RadAutoCompleteBox { width:100%!important; }
+        .sc-renovaciones .RadAutoCompleteBox .racTokenList { min-height:38px!important; border:1px solid #cbd5e1!important; border-radius:8px!important; padding:4px 8px!important; background:#fff!important; box-shadow:none!important; }
+        .sc-renovaciones .RadAutoCompleteBox .racInput { font-size:13px!important; color:#0f172a!important; }
+        .sc-renovaciones .ren-button { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 14px; min-height:38px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#1e293b; font-weight:600; font-size:13px; cursor:pointer; text-decoration:none; transition:all .15s; }
+        .sc-renovaciones .ren-button:hover { background:#f8fafc; border-color:#94a3b8; }
+        .sc-renovaciones .ren-primary { background:#1e40af; color:#fff; border-color:#1e40af; }
+        .sc-renovaciones .ren-primary:hover { background:#1d4ed8; border-color:#1d4ed8; }
+        .sc-renovaciones .RadGrid { border:none!important; background:transparent!important; font-family:inherit!important; }
+        .sc-renovaciones .RadGrid .rgHeaderWrapper { background:#f8fafc!important; border-bottom:1px solid #e2e8f0!important; }
+        .sc-renovaciones .RadGrid .rgHeader { background:#f8fafc!important; color:#475569!important; font-size:11px!important; font-weight:700!important; text-transform:uppercase!important; letter-spacing:.03em!important; padding:10px 12px!important; border:none!important; border-bottom:1px solid #e2e8f0!important; }
+        .sc-renovaciones .RadGrid .rgRow td,.sc-renovaciones .RadGrid .rgAltRow td { padding:10px 12px!important; border:none!important; border-bottom:1px solid #f1f5f9!important; font-size:12.5px!important; color:#1e293b!important; background:#fff!important; }
+        .sc-renovaciones .RadGrid .rgAltRow td { background:#fafcff!important; }
+        .sc-renovaciones .RadGrid .rgRow:hover td,.sc-renovaciones .RadGrid .rgAltRow:hover td { background:#f1f5f9!important; }
+        .sc-renovaciones .RadGrid .rgPager { background:#f8fafc!important; border-top:1px solid #e2e8f0!important; padding:8px 12px!important; }
+        .sc-renovaciones .RadGrid .rgNumPart a.rgCurrentPage { background:#1e40af!important; color:#fff!important; border-radius:6px!important; border-color:#1e40af!important; }
         .sc-renovaciones .ren-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; align-items:center; }
         .sc-renovaciones .ren-muted { color:#637b90; font-size:13px; }
         .sc-renovaciones .ren-message { display:block; padding:14px; margin-bottom:15px; background:#fff5dc; border-radius:9px; color:#704e08; }
@@ -53,14 +69,20 @@
         .RadWindow.ren-editor-window.rwMaximizedWindow .rwMaximizeButton:before { box-shadow:2px -2px 0 -1px #fff,2px -2px 0 0 currentColor; }
         .RadWindow.ren-editor-window .rwContent { padding:0!important; border:0!important; background:#fff!important; }
         @media(max-width:1100px) { .sc-renovaciones .ren-filters { grid-template-columns:1fr 1fr; } }
+        @media(max-width:640px) { .sc-renovaciones .ren-filters { grid-template-columns:1fr; } }
     </style>
 </asp:Content>
 <asp:Content ID="Main" ContentPlaceHolderID="MainContent" runat="server">
     <div class="sc-renovaciones" data-editor-id="<%= ventanaEditarRenovacion.ClientID %>" data-refresh-id="<%= btnActualizarRenovaciones.ClientID %>">
         <div class="ren-card ren-heading">
-            <span class="ren-muted">SERVICIO AL CLIENTE / RENOVACIONES</span>
-            <h1><asp:Literal ID="litTitulo" runat="server" Mode="Encode" /></h1>
-            <p><asp:Literal ID="litDescripcion" runat="server" Mode="Encode" /></p>
+            <span class="ren-muted" style="font-size:11px;font-weight:700;letter-spacing:.06em;">SERVICIO AL CLIENTE / SERVICIOS RECURRENTES</span>
+            <div class="ren-title-row">
+                <span class="ren-title-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                </span>
+                <h1><asp:Literal ID="litTitulo" runat="server" Mode="Encode" /></h1>
+            </div>
+            <p style="margin:4px 0 0;color:#64748b;font-size:13.5px;"><asp:Literal ID="litDescripcion" runat="server" Mode="Encode" /></p>
         </div>
         <asp:Label ID="lblMensaje" runat="server" CssClass="ren-message" Visible="false" />
         <asp:Panel ID="pnlBandeja" runat="server">

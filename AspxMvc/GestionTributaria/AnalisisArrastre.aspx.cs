@@ -6884,23 +6884,6 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        protected void btnDescargarReporteConsolidadoExcel_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                bool aplicarSociedad = AplicaCriterioContable;
-                byte[] bytes = ArrastreIvaExportService.GenerarReporteConsolidadoExcel(targetId, VentaId, aplicarSociedad);
-                string filename = string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId);
-                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
-                EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-            }
-            catch (Exception ex)
-            {
-                MostrarError("Error al generar el reporte consolidado: " + ex.Message);
-            }
-        }
-
         protected void btnDescargarListadoRetencionesExcel_Click(object sender, EventArgs e)
         {
             try
@@ -6914,22 +6897,6 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex)
             {
                 MostrarError("Error al generar el listado oficial en Excel: " + ex.Message);
-            }
-        }
-
-        protected void btnDescargarListadoRetencionesCsv_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                byte[] bytes = ArrastreIvaExportService.GenerarListadoOficialRetencionesCsv(targetId, VentaId);
-                string filename = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId);
-                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
-                EnviarArchivoDescarga(bytes, filename, "text/csv; charset=utf-8");
-            }
-            catch (Exception ex)
-            {
-                MostrarError("Error al generar el listado oficial en CSV: " + ex.Message);
             }
         }
 
@@ -7067,19 +7034,11 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
                 bool aplicarSociedad = AplicaCriterioContable;
 
-                // 1. Reporte Consolidado Excel (8 Hojas)
-                byte[] bRep = ArrastreIvaExportService.GenerarReporteConsolidadoExcel(targetId, VentaId, aplicarSociedad);
-                ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId), bRep);
-
-                // 2. Listado Oficial Retenciones SRI Excel
+                // 1. Listado Oficial Retenciones SRI Excel
                 byte[] bRetXls = ArrastreIvaExportService.GenerarListadoOficialRetencionesExcel(targetId, VentaId);
                 ArrastreIvaRepository.GuardarEntregableFisico(targetId, "Listado Oficial de Retenciones SRI.xlsx", bRetXls);
 
-                // 3. Listado Retenciones Delimitado CSV
-                byte[] bRetCsv = ArrastreIvaExportService.GenerarListadoOficialRetencionesCsv(targetId, VentaId);
-                ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId), bRetCsv);
-
-                // 4. Declaraciones Formulario 104 CSV
+                // 2. Declaraciones Formulario 104 CSV
                 byte[] b104 = ArrastreIvaExportService.GenerarDeclaraciones104Csv(targetId, VentaId);
                 ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Declaraciones_104_Orden_{0}.csv", targetId), b104);
 

@@ -324,9 +324,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblSaldoFinalFondo615;
         protected global::System.Web.UI.WebControls.Label lblSaldoFinalFondo617;
         protected global::System.Web.UI.WebControls.Label lblCreditoElegibleDevolucion;
-        protected global::System.Web.UI.WebControls.Button btnDescargarReporteConsolidadoExcel;
         protected global::System.Web.UI.WebControls.Button btnDescargarListadoRetencionesExcel;
-        protected global::System.Web.UI.WebControls.Button btnDescargarListadoRetencionesCsv;
         protected global::System.Web.UI.WebControls.Button btnDescargarBorradorSolicitudExcel;
         protected global::System.Web.UI.WebControls.Repeater rptDocumentosExpediente;
         protected global::System.Web.UI.WebControls.Panel pnlExpedienteAbierto;

@@ -3218,11 +3218,9 @@ VALUES(@orden,@anio,@mes,@rubro,@dec,@sri,@mayor,@dm,@ds,@sm,@estado,@obs,@valid
             var definiciones = new[]
             {
                 new { Id = 1, Tipo = "LISTADO_OFICIAL_SRI", Descripcion = "Listado Oficial de Retenciones SRI", Nombre = "Listado Oficial de Retenciones SRI.xlsx", Formato = "XLSX" },
-                new { Id = 2, Tipo = "LISTADO_DELIMITADO_CSV", Descripcion = "Listado Retenciones Delimitado (CSV UTF-8 BOM)", Nombre = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId), Formato = "CSV" },
-                new { Id = 3, Tipo = "REPORTE_CONSOLIDADO", Descripcion = "Reporte Consolidado Integral (8 Hojas Metodológicas)", Nombre = string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId), Formato = "XLSX" },
-                new { Id = 4, Tipo = "MAYORES_CONTABLES", Descripcion = "Libros Mayores Contables de Cuentas de IVA", Nombre = string.Format("Mayores_Contables_IVA_Orden_{0}.xlsx", targetId), Formato = "XLSX" },
-                new { Id = 5, Tipo = "DECLARACIONES_104", Descripcion = "Declaraciones Mensuales Formulario 104 del Período", Nombre = string.Format("Declaraciones_104_Orden_{0}.csv", targetId), Formato = "CSV" },
-                new { Id = 6, Tipo = "SOLICITUD_DEVOLUCION", Descripcion = "Solicitud Oficial de Devolución de Retenciones (Art. 69)", Nombre = string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId), Formato = "DOCX" }
+                new { Id = 2, Tipo = "MAYORES_CONTABLES", Descripcion = "Libros Mayores Contables de Cuentas de IVA", Nombre = string.Format("Mayores_Contables_IVA_Orden_{0}.xlsx", targetId), Formato = "XLSX" },
+                new { Id = 3, Tipo = "DECLARACIONES_104", Descripcion = "Declaraciones Mensuales Formulario 104 del Período", Nombre = string.Format("Declaraciones_104_Orden_{0}.csv", targetId), Formato = "CSV" },
+                new { Id = 4, Tipo = "SOLICITUD_DEVOLUCION", Descripcion = "Solicitud Oficial de Devolución de Retenciones (Art. 69)", Nombre = string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId), Formato = "DOCX" }
             };
 
             foreach (var d in definiciones)

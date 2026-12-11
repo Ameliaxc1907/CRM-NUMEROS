@@ -105,7 +105,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtMotivoOtro;
         protected global::System.Web.UI.WebControls.TextBox txtTituloInteraccion;
         protected global::System.Web.UI.WebControls.TextBox txtAcuerdosInteraccion;
-        protected global::System.Web.UI.WebControls.CheckBoxList cblDocumentosExistentes;
+        protected global::System.Web.UI.WebControls.Repeater rptDocumentosVincular;
         protected global::System.Web.UI.WebControls.Label lblSinDocumentosVincular;
         protected global::System.Web.UI.WebControls.CheckBoxList cblEtiquetasInteraccion;
         protected global::System.Web.UI.WebControls.Label lblSinEtiquetasCatalogo;

@@ -2441,19 +2441,6 @@
                     </div>
 
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
-                        <!-- Reporte Consolidado 8 Hojas -->
-                        <div style="border:1px solid #cbd5e1; border-radius:6px; padding:14px; background:#f8fafc; display:flex; flex-direction:column; justify-content:space-between;">
-                            <div>
-                                <div style="font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:4px;">
-                                    <i class="fa fa-file-excel-o" style="color:#16a34a; margin-right:4px;"></i> Reporte Consolidado Integral (8 Hojas)
-                                </div>
-                                <div style="font-size:0.78rem; color:#475569; margin-bottom:12px;">
-                                    Libro Excel con Hoja 0 (Expediente) y las 8 hojas del modelo: Ingreso, Diferencias, An&aacute;lisis aut, Levantamiento, Resumen, Tablas, C&aacute;lculo real y Dec. Recalculada.
-                                </div>
-                            </div>
-                            <asp:Button ID="btnDescargarReporteConsolidadoExcel" runat="server" Text="Descargar Excel (.xlsx)" CssClass="aa-btn aa-btn-primary" OnClick="btnDescargarReporteConsolidadoExcel_Click" />
-                        </div>
-
                         <!-- Listado Retenciones Oficial SRI Excel -->
                         <div style="border:1px solid #cbd5e1; border-radius:6px; padding:14px; background:#f8fafc; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
@@ -2461,23 +2448,10 @@
                                     <i class="fa fa-table" style="color:#0284c7; margin-right:4px;"></i> Listado Oficial Retenciones SRI (Excel)
                                 </div>
                                 <div style="font-size:0.78rem; color:#475569; margin-bottom:12px;">
-                                    Medio magn&eacute;tico en formato oficial del SRI con comprobantes aprobados no caducados y hoja de control de comprobantes excluidos.
+                                    Medio magn&eacute;tico en formato oficial del SRI con comprobantes aprobados no caducados y hoja de indicaciones de llenado.
                                 </div>
                             </div>
                             <asp:Button ID="btnDescargarListadoRetencionesExcel" runat="server" Text="Descargar Excel (.xlsx)" CssClass="aa-btn aa-btn-secondary" OnClick="btnDescargarListadoRetencionesExcel_Click" />
-                        </div>
-
-                        <!-- Listado Retenciones Oficial SRI CSV -->
-                        <div style="border:1px solid #cbd5e1; border-radius:6px; padding:14px; background:#f8fafc; display:flex; flex-direction:column; justify-content:space-between;">
-                            <div>
-                                <div style="font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:4px;">
-                                    <i class="fa fa-file-text-o" style="color:#475569; margin-right:4px;"></i> Listado Retenciones Delimitado (CSV)
-                                </div>
-                                <div style="font-size:0.78rem; color:#475569; margin-bottom:12px;">
-                                    Archivo CSV delimitado por punto y coma (;) en codificaci&oacute;n UTF-8 con BOM, listo para carga directa en el aplicativo DIMM / SRI.
-                                </div>
-                            </div>
-                            <asp:Button ID="btnDescargarListadoRetencionesCsv" runat="server" Text="Descargar CSV (.csv)" CssClass="aa-btn aa-btn-secondary" OnClick="btnDescargarListadoRetencionesCsv_Click" />
                         </div>
 
                         <!-- Declaraciones Formulario 104 CSV -->

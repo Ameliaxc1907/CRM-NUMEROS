@@ -309,13 +309,35 @@ VALUES(@id,@operacion,@usuario,@accion,@motivo,1,@antes,@despues,@versionAntes,@
                 return DateTime.SpecifyKind((DateTime)cmd.ExecuteScalar(), DateTimeKind.Utc);
         }
 
+        private static readonly Dictionary<string, HashSet<string>> MotivosPorCanal =
+            new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "WHATSAPP", new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SEGUIMIENTO_GENERAL", "COBRANZA", "SERVICIO_TRAMITE", "CONSULTA_SOPORTE", "ENTREGA_INFORMACION", "DOCUMENTOS", "OTRO" } },
+                { "LLAMADA", new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SEGUIMIENTO_GENERAL", "COBRANZA", "SERVICIO_TRAMITE", "CONSULTA_SOPORTE", "RECLAMO", "OTRO" } },
+                { "REUNION", new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SEGUIMIENTO_GENERAL", "SERVICIO_TRAMITE", "ENTREGA_INFORMACION", "RECLAMO", "OTRO" } },
+                { "CORREO", new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SEGUIMIENTO_GENERAL", "COBRANZA", "SERVICIO_TRAMITE", "CONSULTA_SOPORTE", "ENTREGA_INFORMACION", "DOCUMENTOS", "RECLAMO", "OTRO" } },
+                { "VISITA", new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SEGUIMIENTO_GENERAL", "COBRANZA", "SERVICIO_TRAMITE", "ENTREGA_INFORMACION", "DOCUMENTOS", "RECLAMO", "OTRO" } },
+                { "OTRO", new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SEGUIMIENTO_GENERAL", "COBRANZA", "SERVICIO_TRAMITE", "CONSULTA_SOPORTE", "ENTREGA_INFORMACION", "DOCUMENTOS", "RECLAMO", "OTRO" } }
+            };
+
         private static Cliente360InteraccionDatos Validar(Cliente360InteraccionDatos entrada, DateTime ahora, DateTimeOffset? fechaOriginal)
         {
             if (entrada == null) throw new InvalidOperationException("Complete los datos de la interacción.");
             var fecha = (entrada.FechaConversacion ?? fechaOriginal ?? new DateTimeOffset(ahora)).ToUniversalTime();
             if (fecha > new DateTimeOffset(ahora)) throw new InvalidOperationException("La fecha de la conversación no puede ser posterior a su registro.");
             if (entrada.VentaId <= 0 || entrada.ContactoId <= 0) throw new InvalidOperationException("El contexto seleccionado no es válido.");
-            string estado = Texto(entrada.Estado,30,true,"estado").ToUpperInvariant();
+            string canal = Texto(entrada.Canal, 20, true, "canal").ToUpperInvariant();
+            HashSet<string> motivosPermitidos;
+            if (!MotivosPorCanal.TryGetValue(canal, out motivosPermitidos))
+                throw new InvalidOperationException("El canal seleccionado no es válido.");
+            string motivo = Texto(entrada.Motivo, 40, true, "motivo").ToUpperInvariant();
+            if (!motivosPermitidos.Contains(motivo))
+                throw new InvalidOperationException("El motivo seleccionado no corresponde al canal elegido.");
+            string canalOtro = canal == "OTRO" ? Texto(entrada.CanalOtro, 100, true, "otro canal") : null;
+            string motivoOtro = motivo == "OTRO" ? Texto(entrada.MotivoOtro, 200, true, "otro motivo") : null;
+            string estado = Texto(entrada.Estado, 30, true, "estado").ToUpperInvariant();
+            if (estado != "EN_SEGUIMIENTO" && estado != "RESUELTO")
+                throw new InvalidOperationException("El estado de seguimiento seleccionado no es válido.");
             if (estado == "EN_SEGUIMIENTO" && string.IsNullOrWhiteSpace(entrada.Acuerdos))
                 throw new InvalidOperationException("Indique el acuerdo o siguiente acción del seguimiento.");
             string textoPlano;
@@ -323,8 +345,8 @@ VALUES(@id,@operacion,@usuario,@accion,@motivo,1,@antes,@despues,@versionAntes,@
             Cliente360NotasHtml.PrepararNota(entrada.Resumen, entrada.ResumenHtml, out textoPlano, out htmlSaneado);
             return new Cliente360InteraccionDatos {
                 VentaId=entrada.VentaId, ContactoId=entrada.ContactoId, FechaConversacion=fecha,
-                Canal=Texto(entrada.Canal,20,true,"canal").ToUpperInvariant(), CanalOtro=Texto(entrada.CanalOtro,100,false,"otro canal"),
-                Motivo=Texto(entrada.Motivo,40,true,"motivo").ToUpperInvariant(), MotivoOtro=Texto(entrada.MotivoOtro,200,false,"otro motivo"),
+                Canal=canal, CanalOtro=canalOtro,
+                Motivo=motivo, MotivoOtro=motivoOtro,
                 Titulo=Texto(entrada.Titulo,120,true,"título"), Resumen=textoPlano, ResumenHtml=htmlSaneado,
                 Acuerdos=Texto(entrada.Acuerdos,1000,false,"acuerdos"), Estado=estado
             };

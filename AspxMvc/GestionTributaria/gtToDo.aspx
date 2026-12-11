@@ -10,62 +10,165 @@
     <script>(function(){try{var t=localStorage.getItem('crm-theme');if(t!=='dark'&&t!=='light'&&window.top&&window.top!==window){try{t=window.top.document.documentElement.getAttribute('data-theme');}catch(e){}}t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
     <link href="~/Content/crm-dark-theme.css?v=20261127-dark-v4" rel="stylesheet" runat="server" />
     <script src="../Scripts/crm-theme.js?v=20261118-v2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/es.global.min.js"></script>
     <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
         .dashboard-wrapper {
             display: grid;
-            grid-template-columns: 1fr 550px;
-            gap: 20px;
-            padding: 20px;
-            background-color: #f4f7f6;
+            grid-template-columns: minmax(0, 1fr) 430px;
+            gap: 18px;
+            padding: 18px;
+            background-color: #f1f5f9;
+            min-height: 100vh;
+            align-items: start;
+        }
+        @media (max-width: 1024px) {
+            .dashboard-wrapper {
+                grid-template-columns: 1fr;
+            }
         }
 
         .todo-panel {
             background: #ffffff;
-            border-radius: 8px;
-            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
             display: flex;
             flex-direction: column;
             height: 750px;
+            overflow: hidden;
         }
 
         .calendar-section {
             background: #ffffff;
-            border-radius: 8px;
-            border: 1px solid #ddd;
-            padding: 10px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            overflow: hidden;
         }
 
         .todo-header {
-            padding: 15px;
-            background: #007bff;
+            padding: 14px 16px;
+            background: #1e40af;
             color: white;
-            border-radius: 8px 8px 0 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
+        }
+        .todo-header-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .todo-list-container {
             flex-grow: 1;
             overflow-y: auto;
-            padding: 10px;
+            padding: 12px;
+            background: #f8fafc;
         }
 
         .todo-card {
-            background: #fff;
-            border: 1px solid #eee;
-            border-left: 4px solid #28a745;
-            padding: 10px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #1d4ed8;
+            padding: 10px 12px;
             margin-bottom: 10px;
-            border-radius: 4px;
-            transition: transform 0.2s;
+            border-radius: 10px;
+            transition: box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .todo-card:hover {
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
         }
 
-            .todo-card.completed {
-                opacity: 0.6;
-                border-left-color: #6c757d;
-            }
+        .todo-card.completed {
+            opacity: 0.72;
+            border-left-color: #16a34a;
+            background: #f8fafc;
+        }
+
+        /* FullCalendar Números One */
+        #fcCalendar { min-height: 680px; }
+        .fc .fc-toolbar-title { font-size: 1.05rem; font-weight: 700; color: #0f172a; text-transform: capitalize; }
+        .fc .fc-button-primary { background-color: #1e40af; border-color: #1e40af; border-radius: 8px; font-size: 0.82rem; font-weight: 600; padding: 6px 11px; }
+        .fc .fc-button-primary:hover, .fc .fc-button-primary:not(:disabled).fc-button-active { background-color: #1d4ed8; border-color: #1d4ed8; }
+        .fc .fc-day-today { background-color: #eff6ff !important; }
+        .fc .fc-event { border-radius: 6px; padding: 2px 5px; font-size: 0.78rem; cursor: pointer; border: none; }
+        [data-theme="dark"] .fc .fc-toolbar-title { color: #f1f5f9; }
+        [data-theme="dark"] .fc-theme-standard td, [data-theme="dark"] .fc-theme-standard th, [data-theme="dark"] .fc-theme-standard .fc-scrollgrid { border-color: #334155; }
+        [data-theme="dark"] .fc .fc-day-today { background-color: rgba(29, 78, 216, 0.18) !important; }
+        .calendar-section .RadScheduler {
+            border: none !important;
+            font-family: inherit !important;
+        }
+        .calendar-section .RadScheduler .rsHeader {
+            background: #f8fafc !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 10px !important;
+            padding: 6px 10px !important;
+            margin-bottom: 10px !important;
+        }
+        .calendar-section .RadScheduler .rsHeader ul li a {
+            border-radius: 7px !important;
+            color: #334155 !important;
+            font-weight: 500 !important;
+        }
+        .calendar-section .RadScheduler .rsHeader ul li.rsSelected a,
+        .calendar-section .RadScheduler .rsHeader ul li a:hover {
+            background: #1d4ed8 !important;
+            color: #ffffff !important;
+        }
+        .calendar-section .RadScheduler .rsContentTable td,
+        .calendar-section .RadScheduler .rsHorizontalHeaderTable th,
+        .calendar-section .RadScheduler .rsVerticalHeaderTable th {
+            border-color: #e2e8f0 !important;
+        }
+        .calendar-section .RadScheduler .rsTodayCell {
+            background: #eff6ff !important;
+        }
+        .calendar-section .RadScheduler .rsAptContent {
+            border-radius: 6px !important;
+            font-size: 12px !important;
+        }
+
+        /* Modernización visual de controles Telerik en To-Do */
+        .todo-panel .RadInput .riTextBox {
+            border-radius: 8px !important;
+            border: 1px solid #cbd5e1 !important;
+            padding: 6px 10px !important;
+            font-size: 13px !important;
+        }
+        .todo-panel .RadInput .riTextBox:focus {
+            border-color: #1d4ed8 !important;
+            box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12) !important;
+        }
+        .todo-panel .RadButton {
+            border-radius: 8px !important;
+            font-weight: 600 !important;
+        }
+        [data-theme="dark"] body,
+        [data-theme="dark"] .dashboard-wrapper {
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+        [data-theme="dark"] .calendar-section,
+        [data-theme="dark"] .todo-panel,
+        [data-theme="dark"] .todo-card {
+            background: #1e293b;
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+        [data-theme="dark"] .todo-list-container {
+            background: #0f172a;
+        }
 
         .label-mini {
             font-size: 10px;
@@ -132,6 +235,9 @@
         <%-- MinutesPerRow="30"--%>
         <div class="dashboard-wrapper">
             <div class="calendar-section">
+                <asp:HiddenField ID="hdnCalendarEventsJson" runat="server" />
+                <div id="fcCalendar"></div>
+                <div style="display:none;">
                 <telerik:RadScheduler ID="RadScheduler1" runat="server"
                     DataKeyField="tar_secuencial" DataSubjectField="tar_asunto"
                     DataStartField="tar_inicio" DataEndField="tar_fin"
@@ -220,11 +326,15 @@
                         </div>
                     </AdvancedEditTemplate>
                 </telerik:RadScheduler>
+                </div>
             </div>
 
             <div class="todo-panel">
                 <div class="todo-header">
-                    <h4 style="margin: 0;">To-Do Hoy</h4>
+                    <div class="todo-header-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path><path d="M13 6h8"></path><path d="M13 12h8"></path><path d="M13 18h8"></path></svg>
+                        <h4 style="margin: 0; font-size: 15px; font-weight: 600;">To-Do Hoy</h4>
+                    </div>
                     <telerik:RadButton ID="btnOpenQuick" runat="server" Text="+" AutoPostBack="false" OnClientClicked="showQuickInput" />
                 </div>
 
@@ -260,7 +370,7 @@
                             Text='<%# Eval("tar_asunto") %>' 
                             OnClientClicking="stopTelerikProp" />
                         
-                        <telerik:RadButton ID="btnUpdateTodo" runat="server" Text="💾" 
+                        <telerik:RadButton ID="btnUpdateTodo" runat="server" Text="Guardar" 
                             OnClick="btnUpdateTodo_Click" 
                             CommandArgument='<%# Eval("tar_secuencial") %>' 
                             OnClientClicking="stopTelerikProp" />
@@ -320,6 +430,82 @@
                   headerElement.classList.add("is-open");
               }
           }
+
+          document.addEventListener("DOMContentLoaded", function () {
+              var calEl = document.getElementById("fcCalendar");
+              var hdn = document.getElementById("<%= hdnCalendarEventsJson.ClientID %>");
+              if (!calEl || typeof FullCalendar === "undefined") return;
+
+              var raw = [];
+              try { raw = hdn && hdn.value ? JSON.parse(hdn.value) : []; } catch (e) { raw = []; }
+              var now = new Date();
+              var events = raw.map(function (ev) {
+                  var isDone = (ev.estado || "").toLowerCase() === "completada";
+                  var endDt = ev.end ? new Date(ev.end) : null;
+                  var isOverdue = !isDone && endDt && endDt < now;
+                  return {
+                      id: String(ev.id),
+                      title: ev.title || "(Sin asunto)",
+                      start: ev.start,
+                      end: ev.end,
+                      backgroundColor: isDone ? "#16a34a" : (isOverdue ? "#d97706" : "#1d4ed8"),
+                      borderColor: isDone ? "#15803d" : (isOverdue ? "#b45309" : "#1e40af"),
+                      textColor: "#ffffff",
+                      extendedProps: ev
+                  };
+              });
+
+              var calendar = new FullCalendar.Calendar(calEl, {
+                  locale: "es",
+                  initialView: "timeGridWeek",
+                  height: 700,
+                  nowIndicator: true,
+                  selectable: true,
+                  slotLabelFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
+                  eventTimeFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
+                  headerToolbar: {
+                      left: "prev,next today",
+                      center: "title",
+                      right: "dayGridMonth,timeGridWeek,timeGridDay,listWeek"
+                  },
+                  buttonText: {
+                      today: "Hoy",
+                      month: "Mes",
+                      week: "Semana",
+                      day: "Día",
+                      list: "Agenda"
+                  },
+                  events: events,
+                  dateClick: function (info) {
+                      var qi = document.getElementById("quickInput");
+                      if (qi) qi.style.display = "block";
+                      try {
+                          var dStart = $find("<%= dtpNewInicio.ClientID %>");
+                          var dEnd = $find("<%= dtpNewFin.ClientID %>");
+                          if (dStart && info.date) {
+                              dStart.set_selectedDate(info.date);
+                              if (dEnd) dEnd.set_selectedDate(new Date(info.date.getTime() + 30 * 60000));
+                          }
+                      } catch (e) { }
+                  },
+                  eventClick: function (info) {
+                      var id = info.event.id;
+                      var btn = document.querySelector(".todo-card [title='" + id + "']");
+                      var card = btn ? btn.closest(".todo-card") : null;
+                      if (card) {
+                          card.scrollIntoView({ behavior: "smooth", block: "center" });
+                          var hdr = card.querySelector(".todo-header-row");
+                          var det = card.querySelector(".task-details");
+                          if (hdr && det && det.style.display !== "block") {
+                              toggleTaskDetails(hdr);
+                          }
+                          card.style.boxShadow = "0 0 0 3px rgba(29, 78, 216, 0.35)";
+                          setTimeout(function () { card.style.boxShadow = ""; }, 1800);
+                      }
+                  }
+              });
+              calendar.render();
+          });
       </script>
     </form>
 </body>

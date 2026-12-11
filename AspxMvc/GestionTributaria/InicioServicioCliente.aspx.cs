@@ -762,6 +762,20 @@ namespace AspxMvc.GestionTributaria
                   AND ISNULL(S.ESTADO, '') <> 'ELIMINADO'
                   AND ISNULL(S.estadoEliminado, 'NO') <> 'SI'
                   AND NOT (S.estadoProceso = 3 AND ISNULL(F.mensajeEmisor, '') LIKE 'Devuelto a Servicio al Cliente:%')
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Devuelto a Análisis:%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Devuelto a Analisis:%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Devuelto a Comercial:%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Devuelto a Cobranza:%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Devuelto a Legal:%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'COMERCIAL(%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'COBRANZA(%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'ANALISIS(%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'LEGAL(%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Servicio finalizado por Análisis.%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Servicio finalizado por Analisis.%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Servicio E-fact finalizado.%'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Gestión completada y devuelta a %'
+                  AND LTRIM(ISNULL(F.mensajeEmisor, '')) NOT LIKE 'Gestion completada y devuelta a %'
                 ORDER BY F.fechaEmisor DESC, F.sec DESC";
 
             DataTable porResponder = EjecutarTablaConUsuario(pendientes, idUsuario, esGlobal);

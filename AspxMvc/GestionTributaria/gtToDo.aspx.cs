@@ -33,6 +33,21 @@ namespace AspxMvc.GestionTributaria
 
             rptTodoList.DataSource = listaTareas.Where(x => x.tar_estado != "Eliminado").OrderBy(x => x.tar_estado);
             rptTodoList.DataBind();
+
+            var eventosFc = listaTareas
+                .Where(x => x.tar_estado != "Eliminado")
+                .Select(x => new
+                {
+                    id = x.tar_secuencial,
+                    title = x.tar_asunto,
+                    start = x.tar_inicio.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    end = x.tar_fin.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    estado = x.tar_estado,
+                    responsable = x.usu_asignado_nombre,
+                    cliente360Id = x.Cliente360Id
+                })
+                .ToList();
+            hdnCalendarEventsJson.Value = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(eventosFc);
         }
 
         public List<Tarea> ObtenerTareasDesdeDB()

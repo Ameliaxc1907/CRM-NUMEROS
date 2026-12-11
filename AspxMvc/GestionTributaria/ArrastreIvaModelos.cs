@@ -137,6 +137,7 @@ namespace AspxMvc.GestionTributaria
         public decimal AjusteLevantamiento { get; set; }
         public decimal? SaldoInicialManual { get; set; }
         public string ObservacionesAuditoria { get; set; }
+        public List<ArrastreDetalleRetencionIvaDto> DetallesRetencionIva { get; set; }
         public int UsuarioModifica { get; set; }
         public DateTime FechaModificacion { get; set; }
 
@@ -493,6 +494,15 @@ namespace AspxMvc.GestionTributaria
     }
 
     [Serializable]
+    public class ArrastreDetalleRetencionIvaDto
+    {
+        public string CodigoRetencion { get; set; }
+        public decimal BaseImponible { get; set; }
+        public decimal PorcentajeRetencion { get; set; }
+        public decimal ValorRetenido { get; set; }
+    }
+
+    [Serializable]
     public class ArrastreComprobanteDto
     {
         public int Id { get; set; }
@@ -621,6 +631,7 @@ namespace AspxMvc.GestionTributaria
         public decimal DiferenciaValorSriVsXml { get; set; }
         public string ObservacionConciliacion { get; set; }
         public string ObservacionesAuditoria { get; set; }
+        public List<ArrastreDetalleRetencionIvaDto> DetallesRetencionIva { get; set; }
         public string IdentificacionReceptor { get; set; }
         public string NumeroDocumentoModificado { get; set; }
 
@@ -1167,6 +1178,7 @@ namespace AspxMvc.GestionTributaria
         public string NivelCerteza { get; set; } // "INEQUIVOCA", "PROBABLE", "AMBIGUA"
         public string JustificacionCerteza { get; set; }
         public string ObservacionesAuditoria { get; set; }
+        public List<ArrastreDetalleRetencionIvaDto> DetallesRetencionIva { get; set; }
         public int CantidadMovimientos { get; set; }
         public int CantidadPeriodos { get; set; }
         public string PeriodosResumen { get; set; }

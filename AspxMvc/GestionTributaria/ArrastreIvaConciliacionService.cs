@@ -501,19 +501,25 @@ namespace AspxMvc.GestionTributaria
             if (comps == null || comps.Count == 0) return;
 
             var activos = comps.Where(c => c.EstadoAprobacion != EstadoAprobacionComprobante.Rechazado).ToList();
+            Func<ArrastreComprobanteDto, string> firmaDetalle = c => string.Format(
+                CultureInfo.InvariantCulture, "{0:0.00}|{1:0.00}|{2:0.00}",
+                c.BaseImponible, c.PorcentajeRetencion, c.ValorRetenidoTotal);
+
+            // Caso A vs Caso B: solo marcar POSIBLE_DUPLICADO cuando comparten identificador Y también tienen detalle idéntico
             var seriesDuplicadas = new HashSet<string>(activos
-                .GroupBy(c => c.RucEmisor + "|" + c.NumeroComprobanteRetencionFormateado)
+                .GroupBy(c => c.RucEmisor + "|" + c.NumeroComprobanteRetencionFormateado + "|" + firmaDetalle(c))
                 .Where(g => g.Count() > 1).Select(g => g.Key));
             var clavesDuplicadas = new HashSet<string>(activos.Where(c => !string.IsNullOrWhiteSpace(c.ClaveAccesoSRI))
-                .GroupBy(c => c.ClaveAccesoSRI).Where(g => g.Count() > 1).Select(g => g.Key));
+                .GroupBy(c => c.ClaveAccesoSRI + "|" + firmaDetalle(c)).Where(g => g.Count() > 1).Select(g => g.Key));
             foreach (var c in comps)
             {
                 if (c.EstadoAprobacion == EstadoAprobacionComprobante.Rechazado) continue;
-                if (seriesDuplicadas.Contains(c.RucEmisor + "|" + c.NumeroComprobanteRetencionFormateado) ||
-                    (!string.IsNullOrWhiteSpace(c.ClaveAccesoSRI) && clavesDuplicadas.Contains(c.ClaveAccesoSRI)))
+                string detFirma = firmaDetalle(c);
+                if (seriesDuplicadas.Contains(c.RucEmisor + "|" + c.NumeroComprobanteRetencionFormateado + "|" + detFirma) ||
+                    (!string.IsNullOrWhiteSpace(c.ClaveAccesoSRI) && clavesDuplicadas.Contains(c.ClaveAccesoSRI + "|" + detFirma)))
                 {
                     c.EstadoConciliacion = EstadoConciliacionComprobante.PosibleDuplicado;
-                    c.ObservacionConciliacion = "Misma clave o emisor y número en varios registros activos. Revise y rechace el duplicado antes de aprobar.";
+                    c.ObservacionConciliacion = "Misma clave/número y detalle económico idéntico en varios registros activos. Revise y rechace el duplicado antes de aprobar.";
                     continue;
                 }
                 if (c.ConciliacionValidadaManualmente) continue;

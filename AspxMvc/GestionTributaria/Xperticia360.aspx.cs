@@ -816,23 +816,93 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarSelectorDocumentosInteraccion(int clienteId)
         {
-            cblDocumentosExistentes.Items.Clear();
             DataTable docs = ObtenerCatalogoDocsRequest(clienteId);
+            var tabla = new DataTable();
+            foreach (string col in new[] { "Clave", "NombreVisible", "TipoVisible", "OrigenVisible", "ClaseOrigen", "ProcesoVisible", "ServicioVisible", "FechaVisible", "UsuarioVisible", "ExtensionBadge", "VistaUrl" })
+                tabla.Columns.Add(col, typeof(string));
+
             foreach (DataRow doc in docs.Rows)
             {
                 string origen = Convert.ToString(doc["Origen"]);
                 long docId = Convert.ToInt64(doc["DocumentoId"]);
                 string nombre = Convert.ToString(doc["Nombre"]);
+                string ruta = Convert.ToString(doc["Ruta"]);
                 if (String.IsNullOrWhiteSpace(nombre))
-                    nombre = Path.GetFileName(Convert.ToString(doc["Ruta"]).Replace('\\', '/'));
+                    nombre = Path.GetFileName(ruta.Replace('\\', '/'));
                 string proceso = Convert.ToString(doc["Proceso"]).Trim();
-                string etiqueta = String.Format("{0} · {1}{2}",
-                    nombre,
-                    EtiquetaOrigenDocumento(origen),
-                    String.IsNullOrWhiteSpace(proceso) ? "" : " · Proceso " + proceso);
-                cblDocumentosExistentes.Items.Add(new ListItem(etiqueta, origen + "|" + docId.ToString(CultureInfo.InvariantCulture)));
+                string servicio = Convert.ToString(doc["Servicio"]).Trim();
+                string tipo = Convert.ToString(doc["Tipo"]).Replace('_', ' ').Trim();
+                string usuario = Convert.ToString(doc["Usuario"]).Trim();
+                string fecha = doc["Fecha"] == DBNull.Value ? "Sin fecha" : FormatearFecha(doc["Fecha"]);
+                string procesoVisible = !String.IsNullOrWhiteSpace(proceso)
+                    ? "Proceso " + proceso
+                    : (doc["VentaId"] != DBNull.Value ? "Venta #" + doc["VentaId"] : "General del cliente");
+
+                DataRow fila = tabla.NewRow();
+                fila["Clave"] = origen + "|" + docId.ToString(CultureInfo.InvariantCulture);
+                fila["NombreVisible"] = String.IsNullOrWhiteSpace(nombre) ? "Documento #" + docId : nombre;
+                fila["TipoVisible"] = String.IsNullOrWhiteSpace(tipo) ? "Documento" : tipo;
+                fila["OrigenVisible"] = EtiquetaOrigenDocumento(origen);
+                fila["ClaseOrigen"] = ClaseOrigenDocumento(origen);
+                fila["ProcesoVisible"] = procesoVisible;
+                fila["ServicioVisible"] = servicio;
+                fila["FechaVisible"] = fecha;
+                fila["UsuarioVisible"] = usuario;
+                fila["ExtensionBadge"] = BadgeExtensionDocumento(nombre, ruta);
+                fila["VistaUrl"] = ResolveUrl(Cliente360DocumentosService.CrearEnlace(clienteId, UsuarioActual, origen, docId));
+                tabla.Rows.Add(fila);
             }
-            lblSinDocumentosVincular.Visible = cblDocumentosExistentes.Items.Count == 0;
+
+            rptDocumentosVincular.DataSource = tabla;
+            rptDocumentosVincular.DataBind();
+            lblSinDocumentosVincular.Visible = tabla.Rows.Count == 0;
+        }
+
+        private static string ClaseOrigenDocumento(string origen)
+        {
+            switch ((origen ?? String.Empty).ToUpperInvariant())
+            {
+                case "COBRANZA":
+                case "COBRO_VALIDACION":
+                    return "x360-origin-cobranza";
+                case "EXPEDIENTE":
+                case "DEVOLUCION_GESTION":
+                case "LIQUIDACION":
+                case "ARRASTRE":
+                case "RENTA_CONTABLE":
+                    return "x360-origin-tributaria";
+                case "CONTRATO":
+                case "CRM":
+                    return "x360-origin-comercial";
+                case "GESTION":
+                case "SERVICIO_CLIENTE":
+                    return "x360-origin-servicio";
+                default:
+                    return "x360-origin-otro";
+            }
+        }
+
+        private static string BadgeExtensionDocumento(string nombre, string ruta)
+        {
+            string ext = Path.GetExtension(!String.IsNullOrWhiteSpace(nombre) ? nombre : (ruta ?? String.Empty)).ToLowerInvariant();
+            switch (ext)
+            {
+                case ".pdf": return "PDF";
+                case ".png":
+                case ".jpg":
+                case ".jpeg":
+                case ".gif":
+                case ".webp": return "IMG";
+                case ".doc":
+                case ".docx": return "WORD";
+                case ".xls":
+                case ".xlsx":
+                case ".xlsm":
+                case ".csv": return "EXCEL";
+                case ".zip":
+                case ".rar": return "ZIP";
+                default: return String.IsNullOrEmpty(ext) ? "DOC" : ext.TrimStart('.').ToUpperInvariant();
+            }
         }
 
         private static string EtiquetaOrigenDocumento(string origen)
@@ -849,6 +919,9 @@ namespace AspxMvc.GestionTributaria
                 case "SERVICIO_CLIENTE": return "Servicio al Cliente";
                 case "LIQUIDACION": return "Liquidación";
                 case "ARRASTRE": return "Arrastre IVA";
+                case "RENTA_CONTABLE": return "Renta contable";
+                case "ELECTRONICA": return "Servicio electrónico";
+                case "PAQUETE": return "Paquete facturación";
                 default: return origen;
             }
         }
@@ -953,7 +1026,11 @@ namespace AspxMvc.GestionTributaria
             ddlEstado.SelectedValue = "EN_SEGUIMIENTO";
             DateTime ahoraLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"));
             txtFechaConversacion.Text = ahoraLocal.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
-            foreach (ListItem item in cblDocumentosExistentes.Items) item.Selected = false;
+            foreach (RepeaterItem item in rptDocumentosVincular.Items)
+            {
+                var chk = item.FindControl("chkDoc") as CheckBox;
+                if (chk != null) chk.Checked = false;
+            }
             foreach (ListItem item in cblEtiquetasInteraccion.Items) item.Selected = false;
         }
 
@@ -2776,10 +2853,12 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             };
 
             var docsSeleccionados = new List<Cliente360DocumentoRef>();
-            foreach (ListItem item in cblDocumentosExistentes.Items)
+            foreach (RepeaterItem item in rptDocumentosVincular.Items)
             {
-                if (!item.Selected || String.IsNullOrWhiteSpace(item.Value)) continue;
-                string[] partes = item.Value.Split('|');
+                var chk = item.FindControl("chkDoc") as CheckBox;
+                var hfKey = item.FindControl("hfDocKey") as HiddenField;
+                if (chk == null || !chk.Checked || hfKey == null || String.IsNullOrWhiteSpace(hfKey.Value)) continue;
+                string[] partes = hfKey.Value.Split('|');
                 long docId;
                 if (partes.Length == 2 && long.TryParse(partes[1], out docId) && docId > 0)
                     docsSeleccionados.Add(new Cliente360DocumentoRef { Origen = partes[0], DocumentoId = docId });

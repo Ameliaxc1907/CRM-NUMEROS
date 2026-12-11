@@ -240,7 +240,9 @@ namespace AspxMvc.GestionTributaria
                             {
                                 CodigoRetencion = ObtenerValorNodo(imp, "codigoRetencion"),
                                 BaseImponible = ParseDecimal(ObtenerValorNodo(imp, "baseImponible")),
-                                PorcentajeRetener = ParseDecimal(ObtenerValorNodo(imp, "porcentajeRetener")),
+                                PorcentajeRetener = ResolverPorcentajeRetencionIva(
+                                    ParseDecimal(ObtenerValorNodo(imp, "porcentajeRetener")),
+                                    ObtenerValorNodo(imp, "codigoRetencion")),
                                 ValorRetenido = ParseDecimal(ObtenerValorNodo(imp, "valorRetenido")),
                                 CodDocSustento = ObtenerValorNodo(imp, "codDocSustento"),
                                 NumDocSustento = ObtenerValorNodo(imp, "numDocSustento")
@@ -286,7 +288,9 @@ namespace AspxMvc.GestionTributaria
                                     {
                                         CodigoRetencion = ObtenerValorNodo(ret, "codigoRetencion"),
                                         BaseImponible = ParseDecimal(ObtenerValorNodo(ret, "baseImponible")),
-                                        PorcentajeRetener = ParseDecimal(ObtenerValorNodo(ret, "porcentajeRetener")),
+                                        PorcentajeRetener = ResolverPorcentajeRetencionIva(
+                                            ParseDecimal(ObtenerValorNodo(ret, "porcentajeRetener")),
+                                            ObtenerValorNodo(ret, "codigoRetencion")),
                                         ValorRetenido = ParseDecimal(ObtenerValorNodo(ret, "valorRetenido")),
                                         CodDocSustento = codDocSus,
                                         NumDocSustento = numDocSus,
@@ -319,7 +323,7 @@ namespace AspxMvc.GestionTributaria
                         continue;
                     }
 
-                    // Consolidación por unidad de comprobante (Tarea C)
+                    // Consolidación de totales del comprobante y conservación de cada detalle IVA real (Res. NAC-DGERCGC20-00000061)
                     decimal baseTotal = listaItemsIva.Sum(i => i.BaseImponible);
                     decimal retencionTotal = listaItemsIva.Sum(i => i.ValorRetenido);
 
@@ -329,9 +333,10 @@ namespace AspxMvc.GestionTributaria
                     {
                         porcentajeRet = distinctPorcentajes[0];
                     }
-                    else if (baseTotal > 0)
+                    else if (listaItemsIva.Count > 0)
                     {
-                        porcentajeRet = Math.Round((retencionTotal / baseTotal) * 100m, 2);
+                        // No calcular promedio ponderado (evita porcentajes falsos como 31%); usar el porcentaje del detalle principal y preservar todos los detalles
+                        porcentajeRet = listaItemsIva.OrderByDescending(i => i.ValorRetenido).First().PorcentajeRetener;
                     }
 
                     var sustentoPrincipal = listaItemsIva.FirstOrDefault(i => !string.IsNullOrEmpty(i.NumDocSustento)) ?? listaItemsIva[0];
@@ -422,12 +427,24 @@ namespace AspxMvc.GestionTributaria
                             : "Extracción XML inicial pendiente de cotejo contra fuentes",
                         HashSha256Documento = sha256,
                         UsuarioCarga = usuarioId,
-                        FechaCarga = DateTime.Now
+                        FechaCarga = DateTime.Now,
+                        DetallesRetencionIva = listaItemsIva.Select(i => new ArrastreDetalleRetencionIvaDto
+                        {
+                            CodigoRetencion = i.CodigoRetencion,
+                            BaseImponible = i.BaseImponible,
+                            PorcentajeRetencion = i.PorcentajeRetener,
+                            ValorRetenido = i.ValorRetenido
+                        }).ToList()
                     };
 
                     if (listaItemsIva.Count > 1)
                     {
-                        dto.ObservacionesAuditoria = string.Format("Retención consolidada de {0} conceptos IVA (v{1}).", listaItemsIva.Count, versionEsquema);
+                        string detSerial = string.Join(";", listaItemsIva.Select(i =>
+                            string.Format(CultureInfo.InvariantCulture, "{0:0.00}|{1:0.##}|{2:0.00}",
+                                i.BaseImponible, i.PorcentajeRetener, i.ValorRetenido)));
+                        string nota = string.Format("Retención consolidada de {0} conceptos IVA (v{1}). [DET_IVA:{2}]",
+                            listaItemsIva.Count, versionEsquema, detSerial);
+                        dto.ObservacionesAuditoria = nota.Length > 490 ? nota.Substring(0, 490) : nota;
                     }
 
                     comprobantes.Add(dto);
@@ -764,6 +781,35 @@ namespace AspxMvc.GestionTributaria
                 detalle.Exitoso = false;
                 detalle.Mensaje = "Error procesando XML: " + ex.Message;
                 resultado.Detalles.Add(detalle);
+            }
+        }
+
+        private static decimal ResolverPorcentajeRetencionIva(decimal porcentajeXml, string codigoRetencion)
+        {
+            // Res. NAC-DGERCGC20-00000061: respetar porcentajeRetener del detalle IVA (escala 0..100).
+            if (porcentajeXml > 0m)
+            {
+                if (porcentajeXml < 1m) return Math.Round(porcentajeXml * 100m, 2);
+                return Math.Round(porcentajeXml, 2);
+            }
+
+            // Respaldo solo cuando porcentajeRetener viene vacío/0: catálogo oficial IVA SRI
+            string cod = (codigoRetencion ?? string.Empty).Trim();
+            switch (cod)
+            {
+                case "9":
+                case "721": return 10m;
+                case "10":
+                case "723": return 20m;
+                case "1":
+                case "725": return 30m;
+                case "727": return 50m;
+                case "2":
+                case "729": return 70m;
+                case "3":
+                case "731": return 100m;
+                case "11": return 0m;
+                default: return 0m;
             }
         }
 

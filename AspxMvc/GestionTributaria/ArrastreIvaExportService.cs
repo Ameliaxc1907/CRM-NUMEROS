@@ -45,6 +45,42 @@ namespace AspxMvc.GestionTributaria
                 .ThenBy(c => c.FechaEmisionRetencion)
                 .ToList();
 
+            // Expandir detalles reales de IVA (soporta múltiples líneas con distinta base/% por comprobante sin alterar plantilla)
+            // y controlar duplicados accidentales idénticos entre distintos DTOs (Caso B).
+            var filasExportar = new List<Tuple<ArrastreComprobanteDto, decimal, decimal, decimal>>();
+            var firmasExactasVistas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var item in aprobadosVigentes)
+            {
+                var detalles = ObtenerDetallesParaListadoOficial(item);
+                string rucNorm = (item.RucEmisor ?? "").Trim();
+                string fechaNorm = item.FechaEmisionRetencion.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                string serieNorm = string.Format("{0}-{1}",
+                    ArrastreIvaRepository.NormalizarSerie(item.EstablecimientoRetencion, 3),
+                    ArrastreIvaRepository.NormalizarSerie(item.PuntoEmisionRetencion, 3));
+                string secNorm = ArrastreIvaRepository.NormalizarSerie(item.SecuencialRetencion, 9);
+                string autNorm = !string.IsNullOrWhiteSpace(item.NumeroAutorizacionSRI)
+                    ? item.NumeroAutorizacionSRI.Trim()
+                    : (item.NumeroAutorizacionFisica ?? "").Trim();
+
+                // Si el mismo comprobante viene repetido exactamente igual en otro registro de entrada, evitar duplicar importes
+                for (int detIdx = 0; detIdx < detalles.Count; detIdx++)
+                {
+                    var det = detalles[detIdx];
+                    decimal pctFraccion = NormalizarPorcentajeParaExcel(det.PorcentajeRetencion);
+                    string firmaExacta = string.Format(CultureInfo.InvariantCulture,
+                        "{0}|{1}|{2}|{3}|{4}|{5:0.00}|{6:0.0000}|{7:0.00}|{8}",
+                        rucNorm, fechaNorm, serieNorm, secNorm, autNorm,
+                        det.BaseImponible, pctFraccion, det.ValorRetenido,
+                        detalles.Count > 1 ? detIdx : 0);
+
+                    if (!firmasExactasVistas.Add(firmaExacta))
+                        continue;
+
+                    filasExportar.Add(Tuple.Create(item, det.BaseImponible, pctFraccion, det.ValorRetenido));
+                }
+            }
+
             string tplPath = ObtenerRutaPlantilla("Plantilla_Listado_Oficial_Retenciones_SRI.xlsx");
             if (string.IsNullOrEmpty(tplPath) || !File.Exists(tplPath))
             {
@@ -62,7 +98,7 @@ namespace AspxMvc.GestionTributaria
                 const int filaTotalPlantilla = 16;
 
                 double alturaFilaDato = ws.Row(primeraFilaDatos).Height > 0 ? ws.Row(primeraFilaDatos).Height : 9.6;
-                int cantidad = aprobadosVigentes.Count;
+                int cantidad = filasExportar.Count;
 
                 // Limpiar valores de ejemplo de la plantilla antes de ajustar filas
                 for (int r = primeraFilaDatos; r <= filaTotalPlantilla - 1; r++)
@@ -89,7 +125,8 @@ namespace AspxMvc.GestionTributaria
 
                 for (int i = 0; i < cantidad; i++)
                 {
-                    var item = aprobadosVigentes[i];
+                    var fila = filasExportar[i];
+                    var item = fila.Item1;
                     int currRow = primeraFilaDatos + i;
                     ws.Row(currRow).Height = alturaFilaDato;
 
@@ -101,9 +138,6 @@ namespace AspxMvc.GestionTributaria
                     string autorizacion = !string.IsNullOrWhiteSpace(item.NumeroAutorizacionSRI)
                         ? item.NumeroAutorizacionSRI.Trim()
                         : (item.NumeroAutorizacionFisica ?? "").Trim();
-                    decimal pctDecimal = item.PorcentajeRetencion > 1m
-                        ? Math.Round(item.PorcentajeRetencion / 100m, 4)
-                        : item.PorcentajeRetencion;
 
                     ws.Cells[currRow, 1].Value = rucAgente;
                     ws.Cells[currRow, 1].Style.Numberformat.Format = "@";
@@ -114,9 +148,9 @@ namespace AspxMvc.GestionTributaria
                     ws.Cells[currRow, 4].Style.Numberformat.Format = "@";
                     ws.Cells[currRow, 5].Value = autorizacion;
                     ws.Cells[currRow, 5].Style.Numberformat.Format = "@";
-                    ws.Cells[currRow, 6].Value = item.BaseImponible;
-                    ws.Cells[currRow, 7].Value = pctDecimal;
-                    ws.Cells[currRow, 8].Value = item.ValorRetenidoTotal;
+                    ws.Cells[currRow, 6].Value = fila.Item2;
+                    ws.Cells[currRow, 7].Value = fila.Item3;
+                    ws.Cells[currRow, 8].Value = fila.Item4;
                 }
 
                 int totalRow = primeraFilaDatos + cantidad;
@@ -136,6 +170,58 @@ namespace AspxMvc.GestionTributaria
 
                 return package.GetAsByteArray();
             }
+        }
+
+        private static decimal NormalizarPorcentajeParaExcel(decimal rawPorcentaje)
+        {
+            if (rawPorcentaje <= 0m) return 0m;
+            if (rawPorcentaje <= 1m) return Math.Round(rawPorcentaje, 4);
+            return Math.Round(rawPorcentaje / 100m, 4);
+        }
+
+        private static List<ArrastreDetalleRetencionIvaDto> ObtenerDetallesParaListadoOficial(ArrastreComprobanteDto comp)
+        {
+            if (comp.DetallesRetencionIva != null && comp.DetallesRetencionIva.Count > 0)
+                return comp.DetallesRetencionIva;
+
+            string obs = comp.ObservacionesAuditoria ?? string.Empty;
+            int idxIni = obs.IndexOf("[DET_IVA:", StringComparison.OrdinalIgnoreCase);
+            if (idxIni >= 0)
+            {
+                int idxFin = obs.IndexOf("]", idxIni);
+                if (idxFin > idxIni)
+                {
+                    string cuerpo = obs.Substring(idxIni + 9, idxFin - (idxIni + 9));
+                    var lista = new List<ArrastreDetalleRetencionIvaDto>();
+                    foreach (var parte in cuerpo.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var campos = parte.Split('|');
+                        if (campos.Length == 3 &&
+                            decimal.TryParse(campos[0], NumberStyles.Any, CultureInfo.InvariantCulture, out decimal b) &&
+                            decimal.TryParse(campos[1], NumberStyles.Any, CultureInfo.InvariantCulture, out decimal p) &&
+                            decimal.TryParse(campos[2], NumberStyles.Any, CultureInfo.InvariantCulture, out decimal v))
+                        {
+                            lista.Add(new ArrastreDetalleRetencionIvaDto
+                            {
+                                BaseImponible = b,
+                                PorcentajeRetencion = p,
+                                ValorRetenido = v
+                            });
+                        }
+                    }
+                    if (lista.Count > 0) return lista;
+                }
+            }
+
+            return new List<ArrastreDetalleRetencionIvaDto>
+            {
+                new ArrastreDetalleRetencionIvaDto
+                {
+                    BaseImponible = comp.BaseImponible,
+                    PorcentajeRetencion = comp.PorcentajeRetencion,
+                    ValorRetenido = comp.ValorRetenidoTotal
+                }
+            };
         }
 
         /// <summary>
@@ -2759,25 +2845,11 @@ namespace AspxMvc.GestionTributaria
             int targetId = ordenId > 0 ? ordenId : ventaId;
             if (targetId <= 0) return;
 
-            string fRep = string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId);
-            if (ArrastreIvaRepository.ObtenerEntregableFisico(targetId, fRep) == null)
-            {
-                byte[] b = GenerarReporteConsolidadoExcel(targetId, ventaId, aplicarSociedad);
-                ArrastreIvaRepository.GuardarEntregableFisico(targetId, fRep, b);
-            }
-
             string fRetXls = "Listado Oficial de Retenciones SRI.xlsx";
             if (ArrastreIvaRepository.ObtenerEntregableFisico(targetId, fRetXls) == null)
             {
                 byte[] b = GenerarListadoOficialRetencionesExcel(targetId, ventaId);
                 ArrastreIvaRepository.GuardarEntregableFisico(targetId, fRetXls, b);
-            }
-
-            string fRetCsv = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId);
-            if (ArrastreIvaRepository.ObtenerEntregableFisico(targetId, fRetCsv) == null)
-            {
-                byte[] b = GenerarListadoOficialRetencionesCsv(targetId, ventaId);
-                ArrastreIvaRepository.GuardarEntregableFisico(targetId, fRetCsv, b);
             }
 
             string f104 = string.Format("Declaraciones_104_Orden_{0}.csv", targetId);
