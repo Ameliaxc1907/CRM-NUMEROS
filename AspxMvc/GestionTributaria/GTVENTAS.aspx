@@ -1,7 +1,6 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
-<%@ Register Src="~/Controls/FirmaElectronicaVentaPanel.ascx" TagPrefix="crm" TagName="FirmaElectronicaVentaPanel" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <asp:PlaceHolder ID="phRenovacionPopupHead" runat="server" Visible="false">
@@ -3493,7 +3492,6 @@
                                         <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
                                     </div>
                                 </asp:Panel>
-                                <crm:FirmaElectronicaVentaPanel ID="pnlFirmaElectronicaVenta" runat="server" Visible="false" />
 
 
 

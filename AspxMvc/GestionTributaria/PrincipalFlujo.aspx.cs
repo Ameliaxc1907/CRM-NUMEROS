@@ -1508,11 +1508,10 @@ namespace AspxMvc.GestionTributaria
                 Session["idCliente"] = item["Id"].Text;
                 lblIndexGrid.Text = e.Item.ItemIndex.ToString();
                 GuardarFiltrosEnSesion();
-                if (servicioCliente && FacturacionElectronicaFlujoService.EsServicio(((LinkButton)item.FindControl("lnkServicio")).Text))
+                if (servicioCliente && FacturacionElectronicaFlujoService.EsServicio(((LinkButton)item.FindControl("lnkServicio")).Text)
+                    && ((LinkButton)item.FindControl("lnkServicio")).Text.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) < 0)
                 {
-                    string pagina = ((LinkButton)item.FindControl("lnkServicio")).Text.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0
-                        ? "firmaelectronica.aspx" : "FacturacionElectronica.aspx";
-                    Response.Redirect(pagina + "?servicio=" + cod);
+                    Response.Redirect("FacturacionElectronica.aspx?servicio=" + cod);
                     return;
                 }
                 if (idEstadoProc == 2 || idEstadoProc == 6 || servicioCliente)
@@ -2180,9 +2179,11 @@ namespace AspxMvc.GestionTributaria
                     if (cambiado && estado == "1")
                     {
                         string servicio = ((LinkButton)fila.FindControl("lnkServicio")).Text;
-                        Response.Redirect((servicio.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0
-                            ? "firmaelectronica.aspx" : "FacturacionElectronica.aspx") + "?servicio=" + ventaId);
-                        return;
+                        if (servicio.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) < 0)
+                        {
+                            Response.Redirect("FacturacionElectronica.aspx?servicio=" + ventaId);
+                            return;
+                        }
                     }
                 }
                 else cambiado = electronico ? FacturacionElectronicaFlujoService.LiberarGestion(ventaId, usuarioId)

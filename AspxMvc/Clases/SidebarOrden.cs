@@ -14,7 +14,6 @@ namespace AspxMvc.Clases
         {
             "gestiontributaria/inicioserviciocliente.aspx",
             "gestiontributaria/facturacionelectronica.aspx",
-            "gestiontributaria/firmaelectronica.aspx",
             "gestiontributaria/principalflujo.aspx?gestiones=asignada",
             "gestiontributaria/xperticia360.aspx",
             "gestiontributaria/servicioclientecrm.aspx"
@@ -53,6 +52,11 @@ namespace AspxMvc.Clases
                 adaptador.Fill(tabla);
                 SidebarAdministrativo.NormalizarModulo(tabla);
                 PromoverHistorialDevueltas(tabla);
+                foreach (DataRow fila in tabla.Select())
+                {
+                    if (NormalizarRutaMenu(Convert.ToString(fila["url"])).Contains("firmaelectronica.aspx"))
+                        tabla.Rows.Remove(fila);
+                }
                 return tabla;
             }
         }
@@ -113,7 +117,6 @@ namespace AspxMvc.Clases
                 {
                     "gestiontributaria/inicioserviciocliente.aspx",
                     "gestiontributaria/facturacionelectronica.aspx",
-                    "gestiontributaria/firmaelectronica.aspx",
                     "gestiontributaria/principalflujo.aspx?gestiones=asignada",
                     "gestiontributaria/servicioclientecrm.aspx",
                     "gestiontributaria/renovaciones.aspx",

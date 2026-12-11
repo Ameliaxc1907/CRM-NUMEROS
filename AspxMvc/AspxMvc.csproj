@@ -406,7 +406,6 @@
     <Content Include="GestionTributaria\InicioCoordinador.aspx" />
     <Content Include="GestionTributaria\InicioCoordinadorGestion.aspx" />
     <Content Include="GestionTributaria\FacturacionElectronica.aspx" />
-    <Content Include="GestionTributaria\firmaelectronica.aspx" />
     <Content Include="GestionTributaria\ventadevoluciones.aspx" />
     <Content Include="GestionTributaria\ordenesdevoluciones.aspx" />
     <Content Include="GestionTributaria\OrdenesDevueltas.aspx" />
@@ -2241,13 +2240,6 @@
     <Compile Include="GestionTributaria\FacturacionElectronica.aspx.designer.cs">
       <DependentUpon>FacturacionElectronica.aspx</DependentUpon>
     </Compile>
-    <Compile Include="GestionTributaria\firmaelectronica.aspx.cs">
-      <DependentUpon>firmaelectronica.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="GestionTributaria\firmaelectronica.aspx.designer.cs">
-      <DependentUpon>firmaelectronica.aspx</DependentUpon>
-    </Compile>
     <Compile Include="GestionTributaria\FacturacionElectronicaFlujoService.cs" />
     <Compile Include="GestionTributaria\ventadevoluciones.aspx.cs">
       <DependentUpon>ventadevoluciones.aspx</DependentUpon>
@@ -2591,14 +2583,6 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Content Include="Controls\EfactIntegracionPanel.ascx" />
-    <Compile Include="Controls\FirmaElectronicaVentaPanel.ascx.cs">
-      <DependentUpon>FirmaElectronicaVentaPanel.ascx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Controls\FirmaElectronicaVentaPanel.ascx.designer.cs">
-      <DependentUpon>FirmaElectronicaVentaPanel.ascx</DependentUpon>
-    </Compile>
-    <Content Include="Controls\FirmaElectronicaVentaPanel.ascx" />
     <Compile Include="GestionTributaria\EfactEvidencia.ashx.cs">
       <DependentUpon>EfactEvidencia.ashx</DependentUpon>
     </Compile>

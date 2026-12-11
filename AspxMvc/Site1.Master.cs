@@ -221,6 +221,11 @@ namespace AspxMvc
         private void MostrarAlertasFirmaElectronica()
         {
             litAlertasFirmaElectronica.Text = string.Empty;
+            return;
+        }
+
+        private void MostrarAlertasFirmaElectronicaDeshabilitado()
+        {
             if (!ObtenerModuloActual().ToUpperInvariant().Contains("EXPERTICIA"))
                 return;
 
@@ -858,7 +863,6 @@ namespace AspxMvc
                 return;
 
             const string urlFacturacionElectronica = "~/GestionTributaria/FacturacionElectronica.aspx";
-            const string urlFirmaElectronica = "~/GestionTributaria/firmaelectronica.aspx";
             const string urlVentasDevueltas = "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=SERVICIO_CLIENTE";
             const string urlDashboard = "~/GestionTributaria/InicioServicioCliente.aspx";
             const string urlCliente360 = "~/GestionTributaria/Xperticia360.aspx";
@@ -868,9 +872,6 @@ namespace AspxMvc
             RadMenuItem facturacionElectronica = BuscarItemPorUrl(RadMenu1.Items, urlFacturacionElectronica)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACIÓN ELECTRÓNICA")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACION ELECTRONICA");
-            RadMenuItem firmaElectronica = BuscarItemPorUrl(RadMenu1.Items, urlFirmaElectronica)
-                ?? BuscarItemPorTexto(RadMenu1.Items, "FIRMA ELECTRÓNICA")
-                ?? BuscarItemPorTexto(RadMenu1.Items, "FIRMA ELECTRONICA");
             RadMenuItem ventasDevueltas = BuscarItemPorUrl(RadMenu1.Items, urlVentasDevueltas)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "VENTAS DEVUELTAS");
             if (ventasDevueltas != null)
@@ -881,7 +882,7 @@ namespace AspxMvc
             RadMenuItem atencionCliente = BuscarItemPorUrl(RadMenu1.Items, urlAtencionCliente)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCIÓN CLIENTE")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCION CLIENTE");
-            RadMenuItem[] orden = { dashboard, facturacionElectronica, firmaElectronica, ventasDevueltas, atencionCliente };
+            RadMenuItem[] orden = { dashboard, facturacionElectronica, ventasDevueltas, atencionCliente };
             foreach (RadMenuItem item in orden.Where(a => a != null))
                 ExtraerItem(RadMenu1.Items, item);
             if (cliente360 != null)
@@ -895,7 +896,7 @@ namespace AspxMvc
                 RadMenu1.Items.Insert(0, servicioCliente);
             }
 
-            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "ATENCIÓN CLIENTE" };
+            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "VENTAS DEVUELTAS", "ATENCIÓN CLIENTE" };
             for (int i = 0; i < orden.Length; i++)
             {
                 if (orden[i] == null)

@@ -159,9 +159,8 @@ namespace AspxMvc.GestionTributaria
                 if (estado == 11 && etapa == "EN_COBRANZA")
                     return "~/GestionTributaria/Cobranza/GestionCartera.aspx";
             }
-            if (estado == 3 && estadoProceso == 10)
-                return "~/GestionTributaria/" + ((servicio ?? "").IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0
-                    ? "firmaelectronica.aspx" : "FacturacionElectronica.aspx") + "?devueltos=1";
+            if (estado == 3 && estadoProceso == 10 && (servicio ?? "").IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) < 0)
+                return "~/GestionTributaria/FacturacionElectronica.aspx?devueltos=1";
             if (estado == 6 && esOrden)
                 return "~/GestionTributaria/ordenesdevoluciones.aspx?venta=" + venta;
             return "~/GestionTributaria/PrincipalFlujo.aspx?devueltos=1"
