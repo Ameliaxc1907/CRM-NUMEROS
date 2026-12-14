@@ -961,6 +961,11 @@
         function guardarCorreoResp(idResp) {
             var inp = document.getElementById('corResp_' + idResp);
             var cor = inp ? (inp.value || '').trim() : '';
+            if (cor && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cor)) {
+                if (inp) { inp.style.borderColor = '#dc2626'; inp.focus(); }
+                Swal.fire({ icon: 'warning', title: 'Correo inválido', text: 'Ingresa una dirección de correo válida (ej. nombre@dominio.com).' });
+                return;
+            }
             fetch('Calendario?op=guardar_correo_responsable', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -1784,19 +1789,38 @@
             // No precargar correos por defecto; el usuario los agrega manualmente.
         }
 
+        function esCorreoValidoCal(em) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em || '');
+        }
+
+        function esUrlValidaCal(url) {
+            if (!/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(url || '')) return false;
+            try {
+                var u = new URL(url);
+                return u.protocol === 'http:' || u.protocol === 'https:';
+            } catch (e) {
+                return false;
+            }
+        }
+
         function agregarCorreoInvitado() {
             var inp = document.getElementById('agCorreoInput');
-            var em = (inp.value || '').trim();
-            if (!em) return;
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
-                Swal.fire({ icon: 'warning', title: 'Correo inválido', text: 'Ingresa una dirección de correo válida.' });
+            var raw = (inp.value || '').trim();
+            if (!raw) return;
+            var partes = raw.split(/[;,\s]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+            var invalidos = partes.filter(function (em) { return !esCorreoValidoCal(em); });
+            if (invalidos.length > 0) {
+                inp.style.borderColor = '#dc2626';
+                inp.focus();
+                Swal.fire({ icon: 'warning', title: 'Correo inválido', text: 'El correo "' + invalidos[0] + '" no es válido. Usa el formato nombre@dominio.com.' });
                 return;
             }
-            if (listaCorreosInv.some(function (x) { return x.toLowerCase() === em.toLowerCase(); })) {
-                inp.value = '';
-                return;
-            }
-            listaCorreosInv.push(em);
+            inp.style.borderColor = '';
+            partes.forEach(function (em) {
+                if (!listaCorreosInv.some(function (x) { return x.toLowerCase() === em.toLowerCase(); })) {
+                    listaCorreosInv.push(em);
+                }
+            });
             inp.value = '';
             renderChipsCorreosInv();
             inp.focus();
@@ -1836,12 +1860,38 @@
             if (_guardandoEv) return;
             var inpPend = document.getElementById('agCorreoInput');
             if (modalTabActual === 'REUNION' && inpPend && (inpPend.value || '').trim()) {
-                var pend = inpPend.value.trim();
-                if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pend) && !listaCorreosInv.some(function (x) { return x.toLowerCase() === pend.toLowerCase(); })) {
-                    listaCorreosInv.push(pend);
-                    inpPend.value = '';
-                    renderChipsCorreosInv();
+                var partesPend = inpPend.value.trim().split(/[;,\s]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+                var invPend = partesPend.filter(function (em) { return !esCorreoValidoCal(em); });
+                if (invPend.length > 0) {
+                    inpPend.style.borderColor = '#dc2626';
+                    inpPend.focus();
+                    Swal.fire({ icon: 'warning', title: 'Correo de invitado inválido', text: 'El correo "' + invPend[0] + '" no es válido. Corrígelo o bórralo antes de guardar.' });
+                    return;
                 }
+                inpPend.style.borderColor = '';
+                partesPend.forEach(function (pend) {
+                    if (!listaCorreosInv.some(function (x) { return x.toLowerCase() === pend.toLowerCase(); })) {
+                        listaCorreosInv.push(pend);
+                    }
+                });
+                inpPend.value = '';
+                renderChipsCorreosInv();
+            }
+            if (modalTabActual === 'REUNION') {
+                var modSel = document.getElementById('agModalidad').value;
+                var inpEnl = document.getElementById('agEnlace');
+                var enlVal = inpEnl ? (inpEnl.value || '').trim() : '';
+                if ((modSel === 'ZOOM' || modSel === 'TEAMS') && enlVal && !esUrlValidaCal(enlVal)) {
+                    inpEnl.style.borderColor = '#dc2626';
+                    inpEnl.focus();
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Enlace inválido',
+                        text: 'Ingresa una URL válida que inicie con https:// o http:// para ' + (modSel === 'ZOOM' ? 'Zoom' : 'Microsoft Teams') + '.'
+                    });
+                    return;
+                }
+                if (inpEnl) inpEnl.style.borderColor = '';
             }
             var tit = (document.getElementById('agTitulo').value || '').trim();
             var idTit = parseInt(document.getElementById('agTitular').value, 10) || 0;

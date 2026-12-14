@@ -2,6 +2,7 @@
 <%@ Assembly Name="AspxMvc" %>
 <%@ Assembly Name="EPPlus" %>
 <%@ Assembly Name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" %>
+<%@ Assembly Name="System.IO.Compression, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" %>
 
 using System;
 using System.Collections.Generic;

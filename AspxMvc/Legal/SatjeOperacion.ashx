@@ -1,5 +1,6 @@
 <%@ WebHandler Language="C#" Class="SatjeOperacion" %>
 <%@ Assembly Name="AspxMvc" %>
+<%@ Assembly Name="System.Net.Http, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" %>
 
 using System;
 using System.Collections;
