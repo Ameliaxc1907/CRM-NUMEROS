@@ -2,6 +2,8 @@
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>.swal2-container { z-index: 20000 !important; }</style>
     <script type="text/javascript">
         function permitirNumeroDecimal(e, input) {
             var key = e.key || String.fromCharCode(e.which || e.keyCode);
@@ -1132,13 +1134,15 @@
 
                                 <div class="form-group col-side">
                                     <div class="form-item">
-                                        <label class="label-modern">N Cotización:</label>
-                                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                                        <label class="label-modern" for="<%= txtCotizacion.ClientID %>">N.&ordm; de cotizaci&oacute;n <% if (EsOperacionActualCotizacion()) { %>*<% } %></label>
+                                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern" MaxLength="50"></asp:TextBox>
                                     </div>
+                                    <% if (!EsOperacionActualCotizacion()) { %>
                                     <div class="form-item">
-                                        <label class="label-modern">Numero del proceso: *</label>
+                                         <label class="label-modern" for="<%= lblNumProceso.ClientID %>">N.&ordm; de proceso *</label>
                                         <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern" aria-required="true"></asp:TextBox>
                                      </div>
+                                    <% } %>
                                      <div class="form-item">
                                          <label class="label-modern">Historial de la venta:</label>
                                          <asp:Literal ID="litHistorialVenta" runat="server" />

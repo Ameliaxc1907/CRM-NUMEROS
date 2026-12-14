@@ -1,0 +1,656 @@
+html[data-legal-palette="atlantico"], .legal-theme-option[data-palette="atlantico"] {
+    --legal-rail:#11243d;
+    --legal-page:#edf3fa;
+    --legal-surface:#ffffff;
+    --legal-accent:#1b58bb;
+    --legal-ink:#182b44;
+    --legal-sub:#52657b;
+    --legal-on:#fff;
+}
+
+html[data-legal-palette="bosque"], .legal-theme-option[data-palette="bosque"] {
+    --legal-rail:#16372d;
+    --legal-page:#eaf3ed;
+    --legal-surface:#ffffff;
+    --legal-accent:#216b4e;
+    --legal-ink:#18342a;
+    --legal-sub:#4d675c;
+    --legal-on:#fff;
+}
+
+html[data-legal-palette="lavanda"], .legal-theme-option[data-palette="lavanda"] {
+    --legal-rail:#382a55;
+    --legal-page:#f3eef9;
+    --legal-surface:#fffaff;
+    --legal-accent:#7044a6;
+    --legal-ink:#342748;
+    --legal-sub:#675777;
+    --legal-on:#fff;
+}
+
+html[data-legal-palette="terracota"], .legal-theme-option[data-palette="terracota"] {
+    --legal-rail:#492c27;
+    --legal-page:#f8eee7;
+    --legal-surface:#fffaf5;
+    --legal-accent:#a74832;
+    --legal-ink:#462d26;
+    --legal-sub:#75584e;
+    --legal-on:#fff;
+}
+
+html[data-legal-palette="arena"], .legal-theme-option[data-palette="arena"] {
+    --legal-rail:#3e3525;
+    --legal-page:#f5f0df;
+    --legal-surface:#fffdf5;
+    --legal-accent:#806019;
+    --legal-ink:#3b301f;
+    --legal-sub:#6c604b;
+    --legal-on:#fff;
+}
+
+html[data-legal-palette="petroleo"], .legal-theme-option[data-palette="petroleo"] {
+    --legal-rail:#12363d;
+    --legal-page:#e8f3f3;
+    --legal-surface:#f9ffff;
+    --legal-accent:#09697a;
+    --legal-ink:#19373d;
+    --legal-sub:#49686c;
+    --legal-on:#fff;
+}
+
+html[data-legal-palette="ciruela"], .legal-theme-option[data-palette="ciruela"] {
+    --legal-rail:#20152a;
+    --legal-page:#2a1f34;
+    --legal-surface:#372942;
+    --legal-accent:#b978de;
+    --legal-ink:#faf0ff;
+    --legal-sub:#d6c3df;
+    --legal-on:#141922;
+}
+
+html[data-legal-palette="grafito"], .legal-theme-option[data-palette="grafito"] {
+    --legal-rail:#151a23;
+    --legal-page:#202734;
+    --legal-surface:#293241;
+    --legal-accent:#86b6ff;
+    --legal-ink:#f1f5fb;
+    --legal-sub:#b8c7db;
+    --legal-on:#141922;
+}
+html[data-legal-palette] {
+    --legal-border: color-mix(in srgb, var(--legal-sub) 30%, var(--legal-surface));
+    --legal-soft: color-mix(in srgb, var(--legal-accent) 14%, var(--legal-surface));
+    --legal-wash: color-mix(in srgb, var(--legal-page) 68%, var(--legal-surface));
+    --legal-control-ink: color-mix(in srgb, var(--legal-accent) 65%, var(--legal-ink));
+    --legal-warning-ink: #92400e;
+    --legal-success-ink: #166534;
+    --legal-danger-ink: #ad2630;
+    --legal-hover: color-mix(in srgb, var(--legal-accent) 90%, var(--legal-ink));
+    --legal-nav-accent: color-mix(in srgb, var(--legal-accent) 56%, white);
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) {
+    --crm-bg-main: var(--legal-page);
+    --crm-bg-content: var(--legal-page);
+    --crm-bg-topbar: var(--legal-surface);
+    --crm-bg-sidebar: var(--legal-rail);
+    --crm-bg-sidebar-end: var(--legal-rail);
+    --crm-bg-card: var(--legal-surface);
+    --crm-bg-card-hover: var(--legal-soft);
+    --crm-bg-surface-2: var(--legal-soft);
+    --crm-bg-elevated: var(--legal-surface);
+    --crm-bg-section-header: var(--legal-soft);
+    --crm-bg-section-body: var(--legal-surface);
+    --crm-bg-input: var(--legal-surface);
+    --crm-bg-input-focus: var(--legal-surface);
+    --crm-border: var(--legal-border);
+    --crm-border-strong: var(--legal-sub);
+    --crm-text-heading: var(--legal-ink);
+    --crm-text-primary: var(--legal-ink);
+    --crm-text-table: var(--legal-ink);
+    --crm-text-secondary: var(--legal-sub);
+    --crm-text-link: var(--legal-accent);
+    --crm-text-link-hover: var(--legal-accent);
+    --crm-brand-blue: var(--legal-accent);
+    --crm-brand-blue-hover: var(--legal-accent);
+    --crm-brand-blue-soft: var(--legal-soft);
+    --corp-bg: var(--legal-page);
+    --corp-surface: var(--legal-surface);
+    --corp-surface-soft: var(--legal-soft);
+    --corp-border: var(--legal-border);
+    --corp-text: var(--legal-ink);
+    --corp-muted: var(--legal-sub);
+    --corp-primary: var(--legal-accent);
+    --corp-primary-dark: var(--legal-accent);
+    --corp-primary-soft: var(--legal-soft);
+}
+
+/* Contraste de texto y estados sobre las superficies oscuras de Legal. */
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) {
+    --legal-link: var(--legal-control-ink);
+    --legal-warning-ink: #ffd38f;
+    --legal-success-ink: #9de5bc;
+    --legal-danger-ink: #ffa4ab;
+    --crm-text-aux: var(--legal-sub);
+    --crm-text-placeholder: var(--legal-sub);
+    --crm-text-link: var(--legal-link);
+    --crm-text-link-hover: var(--legal-ink);
+    --crm-danger: #ffa4ab;
+    --crm-warning: #ffd38f;
+    --crm-success: #9de5bc;
+    --crm-info: var(--legal-link);
+}
+
+/* Inicio de Legal incluye HTML y gráficos SVG generados por el servidor. */
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) :is(
+    .dl-row-title, .dl-card-head h2, .dl-agenda-title, .dl-satje-title,
+    .dl-satje-item-title, .legal-profile-name, .legal-profile-modal h3
+) {
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) :is(
+    .dl-row-tag, .dl-empty, .dl-ring-lbl, .dl-act-caption, .dl-agenda-day,
+    .dl-satje-sub, .dl-satje-pending p, .dl-satje-item-time, .legal-profile-role,
+    .legal-profile-caret, .legal-profile-modal label, .kpi-card .kpi-label,
+    .kpi-card .kpi-sub:not(.danger, .success)
+) {
+    color: var(--legal-sub) !important;
+}
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) :is(
+    .dl-card-head a:not(.btn-ver-todos), .dl-satje-link, .dl-satje-ext,
+    .dl-date--blue, .dl-agenda-time, .dl-agenda-join, .dl-btn-outline
+) {
+    color: var(--legal-link) !important;
+}
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) :is(
+    .dl-row-tag, .dl-satje-pending, .dl-btn-outline, .dl-agenda-join, .legal-profile-chip,
+    .dl-list-row:hover, .dl-list-row:focus-visible
+) {
+    background: var(--legal-wash) !important;
+    border-color: var(--legal-border) !important;
+}
+html[data-legal-palette][data-theme="dark"] :is(
+    .dl-list-row, .dl-agenda-row, .dl-act-caption, .dl-satje-head, .dl-satje-foot
+) {
+    border-color: var(--legal-border);
+}
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) :is(
+    .dl-date--red, .kpi-card .kpi-sub.danger, .kpi-card .kpi-value.danger
+) { color: var(--crm-danger) !important; }
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dl-date--amber {
+    color: var(--crm-warning) !important;
+}
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card .kpi-sub.success {
+    color: var(--crm-success) !important;
+}
+html[data-legal-palette][data-theme="dark"] .dl-ring-svg text { fill: var(--legal-ink); }
+html[data-legal-palette][data-theme="dark"] .dl-bars-svg text { fill: var(--legal-sub); }
+html[data-legal-palette][data-theme="dark"] :is(.dl-ring-svg circle:first-child, .dl-bars-svg line) {
+    stroke: var(--legal-sub);
+}
+html[data-legal-palette][data-theme="dark"] .dl-ring-svg circle[stroke-dasharray] {
+    stroke: var(--legal-accent);
+}
+html[data-legal-palette][data-theme="dark"] .dl-bars-svg rect[fill="#0B4383"] {
+    fill: var(--legal-accent);
+}
+
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.app-body .app-main-panel,
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.app-body .app-workspace {
+    background: var(--legal-page) !important;
+    color: var(--legal-ink);
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.app-body .app-sidebar-panel {
+    background: linear-gradient(var(--legal-rail), color-mix(in srgb, var(--legal-rail) 76%, #000)) !important;
+    border-color: var(--legal-border) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.app-body :is(.app-topbar, .app-content .cfg-card, .app-content .cfg-nav-card, .app-content .cfg-search-wrap) {
+    background: var(--legal-surface) !important;
+    border-color: var(--legal-border) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.cfg-card-head, .cfg-conn-row) {
+    border-color: var(--legal-border) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.cfg-topbar h1, .cfg-card-head h2, .cfg-conn-name, .cfg-search-inp, .legal-theme-meta strong) {
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.cfg-topbar p, .cfg-nav-sub, .cfg-conn-desc, .legal-theme-meta span) {
+    color: var(--legal-sub) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.cfg-nav-item.active, .cfg-gear-circle) {
+    background: var(--legal-soft) !important;
+    color: var(--legal-accent) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.cfg-nav-item.active .cfg-nav-ico, .cfg-nav-item.active .cfg-nav-sub) {
+    color: var(--legal-accent) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .cfg-nav-item.active::before {
+    background: var(--legal-accent) !important;
+}
+/* Acciones principales y selección de filtros en las vistas de Legal. */
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .pill-item, .bj-cpill, .bj-tab, .cal-mtab, .cal-view-btn, .cli-fpill,
+    .c-tab, .ficha-tab-btn, .p-tab, .rep-tab, .rep-sel-pill,
+    .soc-tab, .org-insp-tab, .sol-fpill, .tar-fpill, .tar-tab, .no-seg-btn
+) {
+    background: var(--legal-wash) !important;
+    border-color: var(--legal-border) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .cfg-btn-pri, .aud-btn--pri, .btn-new-asunto, .bj-btn-primary, .cal-btn-hero, .cal-btn-gold,
+    .btn-cli-primary, .ctr-btn-hero, .c-btn-hero, .legal-pm-btn--save,
+    .btn-bitacora-save, .fmodal-btn-save, .p-btn-hero, .rep-btn-dl, .soc-btn-hero,
+    .btn-sol-primary, .btn-tar-primary, .no-btn-hero
+):not(:where(.legal-theme-secondary, .crm-pilot-secondary)),
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .pill-item, .bj-cpill, .bj-tab, .cal-mtab, .cal-view-btn, .cli-fpill,
+    .c-tab, .ficha-tab-btn, .p-tab, .rep-tab, .rep-sel-pill,
+    .soc-tab, .org-insp-tab, .sol-fpill, .tar-fpill, .tar-tab, .no-seg-btn
+):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"]) {
+    background: var(--legal-accent) !important;
+    border-color: var(--legal-accent) !important;
+    color: var(--legal-on) !important;
+}
+
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.app-body :is(.app-title, .app-header-btn:not(.app-topbar-link-danger)) {
+    color: var(--legal-accent) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.app-body .app-sidebar :is(
+    .sidebar-nav-item.is-current > .sidebar-nav-link,
+    .sidebar-nav-branch.is-active-branch > .sidebar-nav-link,
+    .rmItem.is-current > .rmLink
+) {
+    background: color-mix(in srgb, var(--legal-nav-accent) 20%, var(--legal-rail)) !important;
+    border-color: var(--legal-nav-accent) !important;
+}
+
+/* Superficies compartidas por listados, indicadores, filtros y diálogos. */
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .asuntos-card, .asuntos-toolbar, .bj-base-card, .bj-card, .bj-kpi, .bj-toolbar,
+    .cal-card, .cli-card, .cli-filters, .cli-kpi, .ctr-card, .ctr-kpi,
+    .c-head, .c-card, .c-card-head, .c-kpi, .dl-card, .panel-card, .timeline-card,
+    .client-act-card, .p-card, .p-kpi, .rep-card, .rep-kpi-box, .soc-card,
+    .soc-head, .soc-kpi, .soc-toolbar, .sol-card, .sol-kpi, .sol-filters, .tar-card,
+    .tar-kpi, .tar-filters, .no-table-card, .eq-card,
+    .bj-head, .bj-drawer-head, .bj-country-pop-head, .bj-modal, .bj-drawer,
+    .cal-modal, .cal-drawer, .cal-pais-menu, .cli-modal, .c-drw, .c-drw-foot, .c-act-item,
+    .ctr-drw, .p-drw, .org-node-sub, .cfg-app-card,
+    .cli-cselect-list, .resp-modal, .legal-profile-modal, .legal-popover:not(:where(.legal-notifications)),
+    .legal-modal-card, .soc-modal, .soc-ficha-drawer,
+    .org-insp-drawer, .sol-modal, .tar-modal
+),
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto :is(.fmodal-card, .fmodal-foot, .cor-drw, .cor-drw-foot, .cor-bar, .cor-list-card, .cor-view-card, .cor-drw-head, .cor-drw-body),
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body > .swal2-container .swal2-popup {
+    background: var(--legal-surface) !important;
+    border-color: var(--legal-border) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto :is(.cor-list-head, .cor-item, .cor-drw-head) {
+    border-color: var(--legal-border) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto :is(.cor-att-card, .cor-quote-box, .cor-quote-btn, .cor-pill, .contact-card-item) {
+    background: var(--legal-wash) !important;
+    border-color: var(--legal-border) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto :is(.cor-item:hover, .contact-card-item:hover, .ficha-tab-btn:hover) {
+    background: var(--legal-wash) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto .cor-item.active {
+    background: var(--legal-soft) !important;
+    border-left-color: var(--legal-accent) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto .cor-pill.active {
+    background: var(--legal-accent) !important;
+    border-color: var(--legal-accent) !important;
+    color: var(--legal-on) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto .fmodal-btn-save {
+    background: var(--legal-accent) !important;
+    border-color: var(--legal-accent) !important;
+    color: var(--legal-on) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.panel-card-header, .dl-card-head) {
+    background: var(--legal-surface) !important;
+    border-color: var(--legal-border) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.panel-card-header h2, .ficha-title, .info-value, .ficha-subtitle strong) {
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.panel-card-header p, .ficha-subtitle, .ficha-subtitle span, .ficha-selector-asunto label, .info-label) {
+    color: var(--legal-sub) !important;
+}
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .btn-back-link, .btn-client-summary, .new-entry-box, .timeline-content, .ficha-selector-asunto select
+) {
+    background: var(--legal-wash) !important;
+    border-color: var(--legal-border) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    [style*="background:#F8FAFC" i], [style*="background: #F8FAFC" i],
+    [style*="background:#FFFFFF" i], [style*="background: #FFFFFF" i],
+    [style*="background:#fff;" i], [style*="background: #fff;" i]
+):not(#popLegalNotif):not(#popLegalNotif *) {
+    background: var(--legal-wash) !important;
+    border-color: var(--legal-border) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    [style*="color:#0f172a" i], [style*="color: #0f172a" i],
+    [style*="color:#1e293b" i], [style*="color: #1e293b" i],
+    [style*="color:#334155" i], [style*="color: #334155" i]
+):not(#popLegalNotif):not(#popLegalNotif *) {
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette][data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    [style*="color:#64748b" i], [style*="color: #64748b" i],
+    [style*="color:#475569" i], [style*="color: #475569" i]
+):not(#popLegalNotif):not(#popLegalNotif *) {
+    color: var(--legal-sub) !important;
+}
+
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .cli-nom, .cli-pais, .cli-modal h3, .cli-field label, .ctr-card-head h2,
+    .bj-card-head h2, .c-card-head h2, .soc-card-head h2, .p-card-head h2,
+    .legal-modal-header h2, .legal-modal-header h3
+) {
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .cli-sub, .cli-header p, .ctr-header p, .bj-kpi-sub, .soc-kpi-sub, .p-kpi-sub
+) {
+    color: var(--legal-sub) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .cli-kpi--emp .cli-kpi-num, .cli-kpi--emp .cli-kpi-ic,
+    .kpi-card--blue .kpi-value, .kpi-card--blue .kpi-icon
+) {
+    color: var(--legal-accent) !important;
+}
+html[data-legal-palette] .app-content :is(.cli-kpi--emp .cli-kpi-ic, .kpi-card--blue .kpi-icon) {
+    background: var(--legal-soft) !important;
+}
+
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .cli-kpi--hero, .ctr-kpi--hero, .sol-kpi--hero, .tar-kpi--hero, .cli-av
+) {
+    background: linear-gradient(135deg, var(--legal-hover), var(--legal-accent)) !important;
+    border-color: var(--legal-accent) !important;
+    color: var(--legal-on) !important;
+}
+html[data-legal-palette] .app-content :is(.cli-kpi--hero, .ctr-kpi--hero, .sol-kpi--hero, .tar-kpi--hero) {
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--legal-accent) 22%, transparent);
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .cli-kpi--hero, .ctr-kpi--hero, .sol-kpi--hero, .tar-kpi--hero
+) :is(
+    .cli-kpi-num, .cli-kpi-lbl, .cli-kpi-sub, .cli-kpi-ic,
+    .ctr-kpi-num, .ctr-kpi-lbl, .ctr-kpi-sub, .ctr-kpi-ic,
+    .sol-kpi-num, .sol-kpi-lbl, .sol-kpi-sub, .sol-kpi-ic,
+    .tar-kpi-num, .tar-kpi-lbl, .tar-kpi-sub, .tar-kpi-ic
+) {
+    color: var(--legal-on) !important;
+}
+
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .asuntos-table, .bj-table, .cli-table, .ctr-table, .c-table, .pending-table,
+    .docs-table, .tasks-table, .p-table, .rep-table, .soc-table, .sol-table,
+    .tar-table, .no-table, .resp-table
+) {
+    --legal-table: var(--legal-surface);
+    background: var(--legal-table) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .asuntos-table, .bj-table, .cli-table, .ctr-table, .c-table, .pending-table,
+    .docs-table, .tasks-table, .p-table, .rep-table, .soc-table, .sol-table,
+    .tar-table, .no-table, .resp-table
+) > :is(thead, tbody) > tr > th {
+    background: var(--legal-soft) !important;
+    color: var(--legal-ink) !important;
+    border-color: var(--legal-border) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .asuntos-table, .bj-table, .cli-table, .ctr-table, .c-table, .pending-table,
+    .docs-table, .tasks-table, .p-table, .rep-table, .soc-table, .sol-table,
+    .tar-table, .no-table, .resp-table
+) > tbody > tr > td {
+    background: var(--legal-table) !important;
+    color: var(--legal-ink) !important;
+    border-color: var(--legal-border) !important;
+}
+html[data-legal-palette] .app-content :is(
+    .asuntos-table, .bj-table, .cli-table, .ctr-table, .c-table, .pending-table,
+    .docs-table, .tasks-table, .p-table, .rep-table, .soc-table, .sol-table,
+    .tar-table, .no-table, .resp-table
+) > tbody > tr:hover {
+    --legal-table: var(--legal-wash);
+}
+
+/* En los cambios de tema, texto y fondo se actualizan en el mismo fotograma. */
+html[data-legal-palette] .app-content :is(
+    .c-kpi, .c-btn-hero, .cal-btn-hero, .ctr-btn-hero, .p-btn-hero, .soc-btn-hero,
+    .cli-fpill, .sol-fpill, .tar-fpill, .c-tab, .p-tab, .soc-tab
+) {
+    transition-property: transform, box-shadow !important;
+}
+
+/* Los encabezados, indicadores y formularios usan el texto de su superficie. */
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .c-head h1, .c-card-head h2, .c-kpi-num, .bj-doc-title, .bj-section-title,
+    .cfg-app-card-title, .cfg-nav-title, .soc-head h1, .rep-exec-title,
+    .rep-chart-title, .contact-name, .no-task-title, .related-title
+) {
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .c-head p, .c-kpi-lbl, .c-kpi-sub, .c-lbl, .bj-kpi-lbl, .bj-kpi-sub,
+    .bj-doc-sub, .cal-lbl, .cal-hour-lbl, .cli-kpi-lbl, .cli-kpi-sub,
+    .cfg-app-card-desc, .aud-lbl, .ctr-kpi-lbl, .ctr-kpi-sub, .ctr-lbl,
+    .p-kpi-lbl, .p-kpi-sub, .p-lbl, .rep-exec-sub, .soc-head p, .soc-kpi-lbl,
+    .soc-kpi-sub, .soc-lbl, .sol-kpi-lbl, .sol-kpi-sub, .sol-sub,
+    .tar-kpi-lbl, .tar-kpi-sub, .tar-sub
+) {
+    color: var(--legal-sub) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .c-drw-head, .ctr-drw-head--hero, .cal-modal-head, .p-drw-head, .p-mod-head, .soc-modal-head, .org-insp-head
+) {
+    background: var(--legal-rail) !important;
+    color: white !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .c-drw-head, .ctr-drw-head--hero, .cal-modal-head, .p-drw-head, .p-mod-head, .soc-modal-head, .org-insp-head
+) :is(h1, h2, h3, .cal-modal-sub) {
+    color: white !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content #kpiSinValidar {
+    color: var(--legal-warning-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content #kpiValidadas {
+    color: var(--legal-success-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content #kpiAvisos {
+    color: var(--legal-control-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content #kpiTramitesAlerta {
+    color: var(--legal-danger-ink) !important;
+}
+
+/* Los campos de predicción y validación conservan sus estilos funcionales. */
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .aud-inp, .bj-inp, .bj-search, .bp-inp, .c-inp, .cal-inp, .cli-search, .cli-input,
+    .cfg-search-inp, .cor-search, .ctr-inp, .dpl-inp, .filter-select, .no-status-select,
+    .p-inp, .rep-inp, .resp-input, .search-input-field, .soc-inp, .soc-search, .sol-input,
+    .sol-search, .tar-input, .tar-search, .cal-pais-btn, .cli-cselect-btn, .sol-cselect-btn, .tar-cselect-btn,
+    .bj-toolbar select, .c-toolbar select, .p-toolbar-inline select, .soc-toolbar select
+):not([style], [aria-invalid="true"], .cli-input--err, .sol-input--err, .tar-input--err),
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto .fmodal-inp:not([aria-invalid="true"]) {
+    background: var(--legal-wash) !important;
+    border-color: var(--legal-border) !important;
+    color: var(--legal-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .cli-asuntos-pill, .cfg-btn-outline, .btn-secondary-action, .btn-card-action,
+    .p-btn-sec, .bj-btn-sec, .bj-btn-secondary, .c-btn-sec, .cal-btn-sec, .ctr-btn-sec,
+    .soc-btn-sec, .no-btn-secondary, .legal-theme-secondary, .crm-pilot-secondary
+) {
+    background: var(--legal-soft) !important;
+    border-color: var(--legal-border) !important;
+    color: var(--legal-control-ink) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .cli-asuntos-pill, .cfg-btn-outline, .btn-secondary-action, .btn-card-action,
+    .p-btn-sec, .bj-btn-sec, .bj-btn-secondary, .c-btn-sec, .cal-btn-sec, .ctr-btn-sec,
+    .soc-btn-sec, .no-btn-secondary, .legal-theme-secondary, .crm-pilot-secondary
+):hover {
+    border-color: var(--legal-accent) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    .c-inp, .cli-search, .cfg-search-inp, .bj-search, .soc-search, .sol-search, .tar-search, .search-input-field
+)::placeholder {
+    color: var(--legal-sub) !important;
+    opacity: 1;
+}
+html[data-legal-palette] .app-content :is(.ficha-tab-btn, .btn-secondary-action) svg[stroke="#0A54A9"] {
+    stroke: currentColor;
+}
+html[data-legal-palette] .app-content :is(.ficha-tab-btn, .btn-secondary-action) svg[fill="#DBEAFE"] {
+    fill: none;
+}
+
+/* Variables que ya consumen Asuntos y el espacio de Themis IA. */
+html[data-legal-palette] body.app-body :is(.crm-pilot-cases, .crm-pilot-case) {
+    --crm-pilot-canvas: var(--legal-page);
+    --crm-pilot-surface: var(--legal-surface);
+    --crm-pilot-subtle: var(--legal-wash);
+    --crm-pilot-ink: var(--legal-ink);
+    --crm-pilot-muted: var(--legal-sub);
+    --crm-pilot-line: var(--legal-border);
+    --crm-pilot-accent: var(--legal-accent);
+    --crm-pilot-on-accent: var(--legal-on);
+}
+html[data-legal-palette] #thRoot.themis-ui {
+    --bg: var(--legal-page);
+    --surface: var(--legal-surface);
+    --surface-alt: var(--legal-wash);
+    --bubble-user: var(--legal-soft);
+    --border: var(--legal-border);
+    --text: var(--legal-ink);
+    --text-sec: var(--legal-sub);
+    --navy: var(--legal-ink);
+    --navy-2: var(--legal-accent);
+    --blue: var(--legal-accent);
+    --blue-bg: var(--legal-soft);
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #thRoot :is(
+    .th-btn-primary, .th-btn-send, .th-btn-new, .th-switch[aria-checked="true"]
+) {
+    background: var(--legal-accent) !important;
+    border-color: var(--legal-accent) !important;
+    color: var(--legal-on) !important;
+}
+
+/* El importador crea su diálogo fuera del contenido de la página. */
+html[data-legal-palette] #legalImportModalBg :is(.lim-card, .lim-btn, .lim-tab, .lim-inp) {
+    background: var(--legal-surface);
+    border-color: var(--legal-border);
+    color: var(--legal-ink);
+}
+html[data-legal-palette] #legalImportModalBg :is(.lim-drop, .lim-map-box, .lim-tbl th, .lim-foot) {
+    background: var(--legal-wash);
+    border-color: var(--legal-border);
+    color: var(--legal-ink);
+}
+html[data-legal-palette] #legalImportModalBg :is(.lim-tabs, .lim-tbl-wrap, .lim-tbl td) {
+    border-color: var(--legal-border);
+}
+html[data-legal-palette] #legalImportModalBg .lim-map-item label { color: var(--legal-sub); }
+html[data-legal-palette] #legalImportModalBg :is(.lim-head, .lim-btn-pri, .lim-tab.active) {
+    background: var(--legal-accent);
+    border-color: var(--legal-accent);
+    color: var(--legal-on);
+}
+html[data-legal-palette] #legalImportModalBg :is(.lim-head h3, .lim-close) {
+    color: var(--legal-on) !important;
+}
+
+/* El Centro de Alertas conserva su diseño, incluso con una paleta oscura. */
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content #popLegalNotif {
+    background: #fff !important;
+    border-color: #e5e7eb !important;
+    color: #111827 !important;
+    color-scheme: light;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #popLegalNotif .ln-tab {
+    background: transparent !important;
+    border-bottom: 2px solid transparent !important;
+    color: #6b7280 !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #popLegalNotif .ln-tab:hover {
+    color: #0f315f !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #popLegalNotif .ln-tab.is-active {
+    border-bottom-color: #0f315f !important;
+    color: #0f315f !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #popLegalNotif .ln-tab:focus-visible {
+    outline: 2px solid #0f315f !important;
+    outline-offset: -2px;
+}
+
+.legal-theme-card { margin-top: 16px; }
+.legal-theme-card .cfg-card-head p { margin: 4px 0 0; color: var(--crm-text-secondary); }
+.legal-theme-meta span { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--crm-text-secondary); }
+.legal-theme-meta strong { display: block; font-size: 14.5px; margin-top: 4px; color: var(--crm-text-primary); }
+.legal-theme-options { padding: 6px 12px 10px; }
+.legal-theme-option {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 6px 9px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-bottom-color: var(--crm-border);
+    color: var(--crm-text-primary);
+    font-weight: 600;
+    cursor: pointer;
+}
+.legal-theme-option:last-child { border-bottom-color: transparent; }
+.legal-theme-option:has(input:checked) {
+    background: var(--crm-brand-blue-soft);
+    border-color: var(--crm-brand-blue);
+    border-radius: 7px;
+}
+.legal-theme-option input[type="radio"] {
+    appearance: auto !important;
+    display: inline-block !important;
+    position: static !important;
+    opacity: 1 !important;
+    margin: 0 !important;
+    width: 15px !important;
+    height: 15px !important;
+    flex: none;
+    accent-color: var(--crm-brand-blue);
+}
+.legal-theme-active { display: none; font-size: 11px; color: var(--crm-brand-blue); }
+.legal-theme-option:has(input:checked) .legal-theme-active { display: inline; }
+.legal-theme-swatches {
+    display: flex;
+    flex: none;
+    margin-left: auto;
+    border: 1px solid var(--crm-border);
+    border-radius: 5px;
+    overflow: hidden;
+}
+.legal-theme-swatches span { width: 12px; height: 12px; }
+.legal-theme-swatches span:nth-child(1) { background: var(--legal-rail); }
+.legal-theme-swatches span:nth-child(2) { background: var(--legal-page); }
+.legal-theme-swatches span:nth-child(3) { background: var(--legal-surface); }
+.legal-theme-swatches span:nth-child(4) { background: var(--legal-accent); }

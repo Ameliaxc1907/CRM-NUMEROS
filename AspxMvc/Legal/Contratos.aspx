@@ -219,7 +219,7 @@
         window.AppGlobalLoader = { show: function () {}, hide: function () {} };
         var CTR_CAT = <%= JsonCatalogosCtr %> || { clientes: [], responsables: [], paises: [] };
         var CTR_LIST = [];
-        var CTR_SEL_ID = 0;
+        var CTR_SEL_ID = parseInt((new URLSearchParams(window.location.search || '')).get('id') || '0', 10) || 0;
         var CTR_KPI_FILTRO = 'ALL';
 
         function setFiltroKpiCtr(kf, el) {

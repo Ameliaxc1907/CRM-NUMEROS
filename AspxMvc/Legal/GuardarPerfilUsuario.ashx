@@ -78,7 +78,7 @@ public class GuardarPerfilUsuarioHandler : IHttpHandler, IRequiresSessionState
                     }
                     else if (accionQ == "marcartodas")
                     {
-                        string keysRaw = Convert.ToString(context.Request.QueryString["keys"] ?? "");
+                        string keysRaw = Convert.ToString(context.Request.Form["keys"] ?? context.Request.QueryString["keys"] ?? "");
                         foreach (string kRaw in keysRaw.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                         {
                             string k = kRaw.Trim();
@@ -100,6 +100,21 @@ public class GuardarPerfilUsuarioHandler : IHttpHandler, IRequiresSessionState
                         {
                             cmd.Parameters.AddWithValue("@U", usuarioLogin);
                             cmd.ExecuteNonQuery();
+                        }
+                        string keysRaw = Convert.ToString(context.Request.Form["keys"] ?? context.Request.QueryString["keys"] ?? "");
+                        foreach (string kRaw in keysRaw.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            string k = kRaw.Trim();
+                            if (string.IsNullOrEmpty(k)) continue;
+                            using (SqlCommand cmdUp = new SqlCommand(
+                                "IF EXISTS (SELECT 1 FROM dbo.LegalNotificacionesLeidas WHERE UsuarioLogin = @U AND NotifKey = @K) " +
+                                "UPDATE dbo.LegalNotificacionesLeidas SET Descartada = 1, FechaLectura = GETDATE() WHERE UsuarioLogin = @U AND NotifKey = @K; " +
+                                "ELSE INSERT INTO dbo.LegalNotificacionesLeidas (UsuarioLogin, NotifKey, Descartada) VALUES (@U, @K, 1);", con))
+                            {
+                                cmdUp.Parameters.AddWithValue("@U", usuarioLogin);
+                                cmdUp.Parameters.AddWithValue("@K", k);
+                                cmdUp.ExecuteNonQuery();
+                            }
                         }
                     }
                 }

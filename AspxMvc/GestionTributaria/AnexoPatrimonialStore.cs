@@ -140,9 +140,6 @@ namespace AspxMvc.GestionTributaria
                 return false;
             }
 
-            IList<AnexoPatrimonialRegistro> registros = LeerPayload(json);
-            JavaScriptSerializer serializer = CrearSerializador();
-
             try
             {
                 using (SqlConnection conexion = CrearConexion())
@@ -150,39 +147,8 @@ namespace AspxMvc.GestionTributaria
                     conexion.Open();
                     using (SqlTransaction transaccion = conexion.BeginTransaction())
                     {
-                        using (SqlCommand eliminar = new SqlCommand(
-                            "delete from " + NombreTabla + " where IdClienteServicio = @id", conexion, transaccion))
-                        {
-                            eliminar.Parameters.Add("@id", SqlDbType.Int).Value = idClienteServicio;
-                            eliminar.ExecuteNonQuery();
-                        }
-
-                        int orden = 0;
-                        foreach (AnexoPatrimonialRegistro item in registros)
-                        {
-                            orden++;
-                            using (SqlCommand insertar = new SqlCommand(
-                                "insert into " + NombreTabla +
-                                " (IdClienteServicio, RegistroUid, Categoria, Resumen, Valor, DatosJson, Orden, Estado, FechaRegistro, IdUsuario) " +
-                                "values (@servicio, @uid, @categoria, @resumen, @valor, @json, @orden, 'A', getdate(), @usuario)",
-                                conexion, transaccion))
-                            {
-                                insertar.Parameters.Add("@servicio", SqlDbType.Int).Value = idClienteServicio;
-                                insertar.Parameters.Add("@uid", SqlDbType.NVarChar, 50).Value = Limitar(item.id, 50);
-                                insertar.Parameters.Add("@categoria", SqlDbType.Char, 1).Value = item.categoria;
-                                insertar.Parameters.Add("@resumen", SqlDbType.NVarChar, 250).Value = Limitar(item.resumen, 250);
-                                SqlParameter valor = insertar.Parameters.Add("@valor", SqlDbType.Decimal);
-                                valor.Precision = 18;
-                                valor.Scale = 2;
-                                valor.Value = item.valor;
-                                insertar.Parameters.Add("@json", SqlDbType.NVarChar, -1).Value = serializer.Serialize(item);
-                                insertar.Parameters.Add("@orden", SqlDbType.Int).Value = orden;
-                                insertar.Parameters.Add("@usuario", SqlDbType.Int).Value = idUsuario;
-                                insertar.ExecuteNonQuery();
-                            }
-                        }
-
-                        Cliente360ActividadService.RegistrarVenta(transaccion.Connection, transaccion, idClienteServicio, idUsuario, "Anexo patrimonial guardado"); transaccion.Commit();
+                        GuardarEnTransaccion(transaccion, idClienteServicio, idUsuario, json);
+                        transaccion.Commit();
                     }
                 }
                 return true;
@@ -192,6 +158,46 @@ namespace AspxMvc.GestionTributaria
                 error = ex.Message;
                 return false;
             }
+        }
+
+        internal static void GuardarEnTransaccion(SqlTransaction transaccion, int idClienteServicio, int idUsuario, string json)
+        {
+            var conexion = transaccion.Connection;
+            IList<AnexoPatrimonialRegistro> registros = LeerPayload(json);
+            JavaScriptSerializer serializer = CrearSerializador();
+            using (SqlCommand eliminar = new SqlCommand(
+                "delete from " + NombreTabla + " where IdClienteServicio = @id", conexion, transaccion))
+            {
+                eliminar.Parameters.Add("@id", SqlDbType.Int).Value = idClienteServicio;
+                eliminar.ExecuteNonQuery();
+            }
+
+            int orden = 0;
+            foreach (AnexoPatrimonialRegistro item in registros)
+            {
+                orden++;
+                using (SqlCommand insertar = new SqlCommand(
+                    "insert into " + NombreTabla +
+                    " (IdClienteServicio, RegistroUid, Categoria, Resumen, Valor, DatosJson, Orden, Estado, FechaRegistro, IdUsuario) " +
+                    "values (@servicio, @uid, @categoria, @resumen, @valor, @json, @orden, 'A', getdate(), @usuario)",
+                    conexion, transaccion))
+                {
+                    insertar.Parameters.Add("@servicio", SqlDbType.Int).Value = idClienteServicio;
+                    insertar.Parameters.Add("@uid", SqlDbType.NVarChar, 50).Value = Limitar(item.id, 50);
+                    insertar.Parameters.Add("@categoria", SqlDbType.Char, 1).Value = item.categoria;
+                    insertar.Parameters.Add("@resumen", SqlDbType.NVarChar, 250).Value = Limitar(item.resumen, 250);
+                    SqlParameter valor = insertar.Parameters.Add("@valor", SqlDbType.Decimal);
+                    valor.Precision = 18;
+                    valor.Scale = 2;
+                    valor.Value = item.valor;
+                    insertar.Parameters.Add("@json", SqlDbType.NVarChar, -1).Value = serializer.Serialize(item);
+                    insertar.Parameters.Add("@orden", SqlDbType.Int).Value = orden;
+                    insertar.Parameters.Add("@usuario", SqlDbType.Int).Value = idUsuario;
+                    insertar.ExecuteNonQuery();
+                }
+            }
+
+            Cliente360ActividadService.RegistrarVenta(transaccion.Connection, transaccion, idClienteServicio, idUsuario, "Anexo patrimonial guardado");
         }
 
         public static bool ActualizarValoresRegistros(int idClienteServicio, int idUsuario, Dictionary<string, decimal> valoresPorUid)

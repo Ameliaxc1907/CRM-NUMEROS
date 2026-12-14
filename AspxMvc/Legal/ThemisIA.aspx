@@ -21,7 +21,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="LegalSwalFix.js?v=20261211-capa"></script>
-    <link href="<%= ResolveUrl("~/Legal/themis-ia.css?v=20261209-v3") %>" rel="stylesheet" />
+    <link href="<%= ResolveUrl("~/Legal/themis-ia.css?v=20261214-v8") %>" rel="stylesheet" />
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div id="thRoot" class="themis-ui rail-hidden ctx-hidden" data-user-initial="<%= HttpUtility.HtmlAttributeEncode(NombreUsuario.Substring(0, 1).ToUpperInvariant()) %>">
@@ -92,11 +92,11 @@
                                 <span>OpenAI <small id="thModelSub" style="color:var(--text-sec);display:block;font-weight:400;"></small></span>
                                 <span class="th-model-tag">Activo</span>
                             </button>
-                            <button type="button" class="th-model-opt" disabled title="Disponible al configurar clave en Configuración">
+                            <button type="button" class="th-model-opt" data-provider="claude" style="display:none;" disabled title="Disponible al configurar clave en Configuración">
                                 <span>Claude (Anthropic)</span>
                                 <span class="th-model-tag soon">Próximamente</span>
                             </button>
-                            <button type="button" class="th-model-opt" disabled title="Disponible al configurar clave en Configuración">
+                            <button type="button" class="th-model-opt" data-provider="gemini" style="display:none;" disabled title="Disponible al configurar clave en Configuración">
                                 <span>Gemini</span>
                                 <span class="th-model-tag soon">Próximamente</span>
                             </button>
@@ -148,11 +148,11 @@
                                     <span>OpenAI <small class="th-model-sub-w" style="color:var(--text-sec);display:block;font-weight:400;"></small></span>
                                     <span class="th-model-tag">Activo</span>
                                 </button>
-                                <button type="button" class="th-model-opt" disabled>
+                                <button type="button" class="th-model-opt" data-provider="claude" style="display:none;" disabled>
                                     <span>Claude (Anthropic)</span>
                                     <span class="th-model-tag soon">Próximamente</span>
                                 </button>
-                                <button type="button" class="th-model-opt" disabled>
+                                <button type="button" class="th-model-opt" data-provider="gemini" style="display:none;" disabled>
                                     <span>Gemini</span>
                                     <span class="th-model-tag soon">Próximamente</span>
                                 </button>
@@ -236,12 +236,13 @@
                     </div>
 
                     <div id="thFileChip" style="display:none;margin-bottom:8px;"></div>
-                    <textarea id="thPrompt" class="th-prompt-inp" rows="1" aria-label="Consulta jurídica" placeholder="Escribe aquí tu instrucción o consulta jurídica..."></textarea>
+                    <div id="thSmartPrompts" class="th-smart-prompts" style="display:none;"></div>
+                    <textarea id="thPrompt" class="th-prompt-inp" rows="1" aria-label="Mensaje o consulta" placeholder="Escribe aquí tu mensaje o consulta..."></textarea>
 
                     <div class="th-composer-foot">
                         <div class="th-attach-zone">
-                            <input type="file" id="thArchivo" accept=".pdf,.docx,.txt,.csv,.md,.png,.jpg,.jpeg,.webp" style="display:none;" />
-                            <button type="button" id="thBtnAttach" class="th-btn-attach" aria-label="Adjuntar archivo" title="Adjuntar PDF, Word, texto o imagen">
+                            <input type="file" id="thArchivo" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.csv,.txt,.md,.json,.xml,.eml,.html,.htm,.png,.jpg,.jpeg,.webp" style="display:none;" />
+                            <button type="button" id="thBtnAttach" class="th-btn-attach" aria-label="Adjuntar archivos" title="Adjuntar PDF, Word, Excel, texto o imágenes">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                             </button>
                             <button type="button" id="thBtnCtx" class="th-btn-attach" aria-label="Seleccionar contexto" aria-controls="thCtxPanel" aria-expanded="false" title="Seleccionar expediente, contrato o biblioteca">
@@ -434,12 +435,21 @@
                 swPii.setAttribute('aria-checked', chkPii.value === '1' ? 'true' : 'false');
             });
 
-            // Buscador en historial
+            // Buscador en historial por proyecto y conversación
             document.getElementById('thSearchHist').addEventListener('input', function () {
                 var q = (this.value || '').trim().toLowerCase();
-                document.querySelectorAll('#thHistorial .th-hist-item').forEach(function (el) {
-                    var txt = (el.getAttribute('data-search') || '').toLowerCase();
-                    el.style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+                document.querySelectorAll('#thHistorial .th-proj-folder').forEach(function (folder) {
+                    var pName = (folder.getAttribute('data-proj-search') || '').toLowerCase();
+                    var pMatch = q && pName.indexOf(q) !== -1;
+                    var visibleItems = 0;
+                    folder.querySelectorAll('.th-hist-item').forEach(function (el) {
+                        var txt = (el.getAttribute('data-search') || '').toLowerCase();
+                        var show = !q || pMatch || txt.indexOf(q) !== -1;
+                        el.style.display = show ? '' : 'none';
+                        if (show) visibleItems++;
+                    });
+                    folder.style.display = visibleItems > 0 ? '' : 'none';
+                    if (q && visibleItems > 0) folder.classList.remove('collapsed');
                 });
             });
 
@@ -455,6 +465,7 @@
                 modoBtn.textContent = label + ' ▾';
                 modoMenu.classList.remove('open');
                 actualizarVisibilidadVersiones();
+                if (typeof renderSmartPrompts === 'function') renderSmartPrompts();
             }
             modoBtn.addEventListener('click', function (e) {
                 e.stopPropagation();
@@ -532,7 +543,7 @@
                     html +=
                         '<div>' +
                             '<div style="font-size:11.5px;font-weight:700;color:var(--text-sec);margin-bottom:6px;">Expediente identificado</div>' +
-                            '<a class="th-ctx-doc-item" href="' + URL_FICHA + '?id=' + expediente.id + '">' +
+                            '<a class="th-ctx-doc-item" href="' + URL_FICHA + '?id=EXP-' + expediente.id + '">' +
                                 '<span class="th-ctx-doc-ico">' + ICO.folder + '</span>' +
                                 '<div style="min-width:0;flex:1;">' +
                                     '<div style="font-size:13px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(expediente.titulo || expediente.codigo) + '</div>' +
@@ -581,6 +592,7 @@
                 var lbl = document.querySelector('#thPrivRow span');
                 var obj = cId ? DATA.contratos.find(function (x) { return x.id === cId; }) : (eId ? DATA.expedientes.find(function (x) { return x.id === eId; }) : null);
                 renderContextoDrawer(ULTIMO_ITEM_ACTIVO);
+                if (typeof renderSmartPrompts === 'function') renderSmartPrompts();
                 if (!obj) {
                     lbl.textContent = 'Privacidad (General)';
                     btn.textContent = 'Permitido';
@@ -635,7 +647,11 @@
                 });
                 var archivo = document.getElementById('thArchivo');
                 archivo.value = '';
-                archivo.dispatchEvent(new Event('change'));
+                ARCHIVOS_ADJUNTOS = [];
+                renderChipsArchivos();
+                if (typeof renderSmartPrompts === 'function') renderSmartPrompts();
+                var btnEnv = document.getElementById('thBtnEnviar');
+                if (btnEnv) btnEnv.disabled = false;
                 var contexto = document.getElementById('thBtnCtx');
                 if (contexto.getAttribute('aria-expanded') === 'true') contexto.click();
             }
@@ -659,7 +675,7 @@
                 renderContextoDrawer(null);
                 var p = document.getElementById('thPrompt');
                 p.value = '';
-                p.placeholder = 'Escribe aquí tu instrucción o consulta jurídica...';
+                p.placeholder = 'Escribe aquí tu mensaje o consulta...';
                 p.focus();
             }
 
@@ -687,31 +703,191 @@
             btnCtxDrawer.addEventListener('click', function () { toggleCtxDrawer(); });
             btnCloseCtxDrawer.addEventListener('click', function () { toggleCtxDrawer(false); });
 
+            function obtenerDetalleContextoActual() {
+                var cId = parseInt(document.getElementById('thContrato').value, 10) || 0;
+                var eId = parseInt(document.getElementById('thExpediente').value, 10) || 0;
+                var bId = parseInt(document.getElementById('thBiblioteca').value, 10) || 0;
+                var modo = document.getElementById('thModo').value || 'REVISAR_CONTRATO';
+                var modoTit = etiquetaModo(modo);
+
+                if (eId > 0) {
+                    var exp = (DATA.expedientes || []).find(function (x) { return Number(x.id) === eId; });
+                    var nomE = exp ? ((exp.codigo ? exp.codigo + ' · ' : '') + (exp.titulo || 'Expediente')) : ('Expediente #' + eId);
+                    return {
+                        tipo: 'EXP',
+                        nombre: nomE,
+                        etiqueta: modoTit + ': ' + nomE,
+                        instruccion: 'Realiza un análisis jurídico completo (' + modoTit + ') del expediente ' + nomE + ': resume situación actual, últimos avances de bitácora, tareas pendientes, plazos próximos, riesgos procesales o contractuales y recomienda los siguientes pasos concretos.'
+                    };
+                }
+                if (cId > 0) {
+                    var ctr = (DATA.contratos || []).find(function (x) { return Number(x.id) === cId; });
+                    var nomC = ctr ? ((ctr.codigo ? ctr.codigo + ' · ' : '') + (ctr.titulo || 'Contrato')) : ('Contrato #' + cId);
+                    return {
+                        tipo: 'CTR',
+                        nombre: nomC,
+                        etiqueta: modoTit + ': ' + nomC,
+                        instruccion: 'Realiza una revisión jurídica integral (' + modoTit + ') del contrato ' + nomC + ': identifica riesgos legales y económicos, cláusulas críticas o faltantes, obligaciones y fechas clave de vigencia/renovación con citas verificables.'
+                    };
+                }
+                if (bId > 0) {
+                    var bib = (DATA.biblioteca || []).find(function (x) { return Number(x.id) === bId; });
+                    var nomB = bib ? (bib.titulo || 'Documento de biblioteca') : ('Documento #' + bId);
+                    return {
+                        tipo: 'BIB',
+                        nombre: nomB,
+                        etiqueta: modoTit + ': ' + nomB,
+                        instruccion: 'Analiza el documento normativo/modelo "' + nomB + '": resume alcance, criterios aplicables, vigencia y puntos clave para su uso en la firma.'
+                    };
+                }
+                if (ARCHIVOS_ADJUNTOS.length) {
+                    var nAdj = ARCHIVOS_ADJUNTOS.map(function (x) { return x.name; }).join(', ');
+                    return {
+                        tipo: 'FILE',
+                        nombre: nAdj,
+                        etiqueta: 'Analizar archivo(s): ' + nAdj,
+                        instruccion: 'Analiza integralmente los archivos adjuntos (' + nAdj + '): extrae resumen ejecutivo, partes involucradas, riesgos, obligaciones y fechas clave con respaldo en el texto.'
+                    };
+                }
+                return { tipo: 'GEN', nombre: '', etiqueta: modoTit, instruccion: modoTit };
+            }
+
+            function renderSmartPrompts() {
+                var box = document.getElementById('thSmartPrompts');
+                if (!box) return;
+                var info = obtenerDetalleContextoActual();
+                if (info.tipo === 'GEN') {
+                    box.style.display = 'none';
+                    box.innerHTML = '';
+                    return;
+                }
+                var chips = [];
+                if (info.tipo === 'EXP') {
+                    chips = [
+                        { lbl: '📋 Resumen ejecutivo y riesgos', txt: 'Resume el estado actual del expediente ' + info.nombre + ', riesgos clave, documentos pendientes y siguientes pasos.' },
+                        { lbl: '📅 Próximos plazos y tareas', txt: 'Lista todos los plazos, audiencias, vencimientos y tareas pendientes del expediente ' + info.nombre + ' con fechas.' },
+                        { lbl: '✉️ Borrador para el cliente', txt: 'Redacta un borrador de correo formal y claro para informar al cliente el estado actual del expediente ' + info.nombre + ' (sin notas internas).' }
+                    ];
+                } else if (info.tipo === 'CTR') {
+                    chips = [
+                        { lbl: '🔍 Riesgos y cláusulas críticas', txt: 'Revisa el contrato ' + info.nombre + ' y señala riesgos legales, penalidades, jurisdicción y cláusulas faltantes o desfavorables.' },
+                        { lbl: '📅 Obligaciones y vencimientos', txt: 'Extrae todas las fechas, plazos de vigencia, preaviso, renovación y obligaciones del contrato ' + info.nombre + '.' },
+                        { lbl: '⚖️ Resumen ejecutivo', txt: 'Haz un resumen ejecutivo del contrato ' + info.nombre + ' con objeto, partes, montos/moneda, garantías y estado actual.' }
+                    ];
+                } else if (info.tipo === 'BIB') {
+                    chips = [
+                        { lbl: '📘 Puntos clave y aplicación', txt: 'Resume los puntos clave, vigencia y aplicación práctica de "' + info.nombre + '".' },
+                        { lbl: '✍️ Redactar borrador base', txt: 'Prepara un borrador jurídico estructurado tomando como base "' + info.nombre + '".' }
+                    ];
+                } else if (info.tipo === 'FILE') {
+                    chips = [
+                        { lbl: '🔍 Analizar riesgos y plazos', txt: 'Analiza el contenido de los archivos adjuntos, identifica riesgos, partes, montos y fechas o plazos clave.' },
+                        { lbl: '📋 Resumen ejecutivo', txt: 'Genera un resumen ejecutivo claro y estructurado de los archivos adjuntos.' }
+                    ];
+                }
+                box.style.display = 'flex';
+                box.innerHTML = chips.map(function (c, i) {
+                    return '<button type="button" class="th-smart-chip" data-sidx="' + i + '">' + esc(c.lbl) + '</button>';
+                }).join('');
+                box.querySelectorAll('.th-smart-chip').forEach(function (btnC) {
+                    btnC.addEventListener('click', function () {
+                        var ch = chips[parseInt(btnC.getAttribute('data-sidx'), 10)];
+                        var inp = document.getElementById('thPrompt');
+                        if (ch && inp) {
+                            inp.value = ch.txt;
+                            inp.focus();
+                        }
+                    });
+                });
+            }
+
+            var ARCHIVOS_ADJUNTOS = [];
+            var EXTS_BLOQUEADAS = { iso:1, exe:1, bat:1, cmd:1, msi:1, dll:1, ps1:1, sh:1, vbs:1, js:1, scr:1, dmg:1, img:1, bin:1, sys:1, com:1, jar:1, apk:1, '7z':1, rar:1 };
+
+            function renderChipsArchivos() {
+                var chip = document.getElementById('thFileChip');
+                if (!ARCHIVOS_ADJUNTOS.length) {
+                    chip.style.display = 'none';
+                    chip.innerHTML = '';
+                    if (typeof renderSmartPrompts === 'function') renderSmartPrompts();
+                    return;
+                }
+                chip.style.display = 'flex';
+                chip.style.flexWrap = 'wrap';
+                chip.style.gap = '6px';
+                chip.innerHTML = ARCHIVOS_ADJUNTOS.map(function (f, idx) {
+                    var ext = (f.name.split('.').pop() || 'DOC').toUpperCase();
+                    return '<span style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:4px 9px;font-size:12px;font-weight:600;color:var(--text);">' +
+                        '<span style="background:var(--navy);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;">' + esc(ext) + '</span>' +
+                        '<span>' + esc(f.name) + '</span>' +
+                        '<button type="button" class="th-rm-file" data-idx="' + idx + '" style="border:none;background:transparent;color:var(--red-fg);font-weight:700;padding:0 2px;cursor:pointer;" title="Quitar archivo">' + ICO.trash + '</button>' +
+                    '</span>';
+                }).join('');
+                chip.querySelectorAll('.th-rm-file').forEach(function (b) {
+                    b.onclick = function () {
+                        var i = parseInt(b.getAttribute('data-idx'), 10);
+                        ARCHIVOS_ADJUNTOS.splice(i, 1);
+                        renderChipsArchivos();
+                    };
+                });
+                if (typeof renderSmartPrompts === 'function') renderSmartPrompts();
+            }
+
+            function agregarArchivosAdjuntos(fileList) {
+                if (!fileList || !fileList.length) return;
+                var rechazados = [];
+                for (var i = 0; i < fileList.length; i++) {
+                    var f = fileList[i];
+                    var ext = (f.name.split('.').pop() || '').toLowerCase();
+                    if (EXTS_BLOQUEADAS[ext]) {
+                        rechazados.push(f.name);
+                        continue;
+                    }
+                    var yaExiste = ARCHIVOS_ADJUNTOS.some(function (x) { return x.name === f.name && x.size === f.size; });
+                    if (!yaExiste) ARCHIVOS_ADJUNTOS.push(f);
+                }
+                renderChipsArchivos();
+                if (rechazados.length) {
+                    Swal.fire('Archivo no permitido', 'Por seguridad no se permiten archivos ejecutables o de imagen de disco: ' + rechazados.join(', '), 'warning');
+                }
+            }
+
             document.getElementById('thBtnAttach').addEventListener('click', function () {
                 document.getElementById('thArchivo').click();
             });
             document.getElementById('thArchivo').addEventListener('change', function () {
-                var chip = document.getElementById('thFileChip');
                 if (this.files && this.files.length > 0) {
-                    var fname = this.files[0].name;
-                    var ext = (fname.split('.').pop() || 'DOC').toUpperCase();
-                    chip.style.display = 'flex';
-                    chip.innerHTML =
-                        '<span style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:5px 10px;font-size:12.5px;font-weight:600;color:var(--text);">' +
-                            '<span style="background:var(--navy);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;">' + esc(ext) + '</span>' +
-                            '<span>' + esc(fname) + '</span>' +
-                            '<button type="button" id="thRmFile" style="border:none;background:transparent;color:var(--red-fg);font-weight:700;padding:0 2px;" title="Quitar archivo">' + ICO.trash + '</button>' +
-                        '</span>';
-                    document.getElementById('thRmFile').onclick = function () {
-                        document.getElementById('thArchivo').value = '';
-                        chip.style.display = 'none';
-                        chip.innerHTML = '';
-                    };
-                } else {
-                    chip.style.display = 'none';
-                    chip.innerHTML = '';
+                    agregarArchivosAdjuntos(this.files);
+                    this.value = '';
                 }
             });
+
+            // Drag & Drop de múltiples archivos (PDF, Word, Excel, texto, imágenes) directo al chat
+            var composerBox = document.querySelector('.th-composer');
+            if (composerBox) {
+                ['dragenter', 'dragover'].forEach(function (evName) {
+                    composerBox.addEventListener(evName, function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        composerBox.classList.add('is-drag');
+                    });
+                });
+                ['dragleave', 'drop'].forEach(function (evName) {
+                    composerBox.addEventListener(evName, function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (evName === 'dragleave' && composerBox.contains(e.relatedTarget)) return;
+                        composerBox.classList.remove('is-drag');
+                    });
+                });
+                composerBox.addEventListener('drop', function (e) {
+                    var files = e.dataTransfer && e.dataTransfer.files;
+                    if (!files || !files.length) return;
+                    agregarArchivosAdjuntos(files);
+                    var p = document.getElementById('thPrompt');
+                    if (p) p.focus();
+                });
+            }
 
             var estadoCatalogo = {};
             function cargarSeccion(seccion, aplicar) {
@@ -776,6 +952,38 @@
                 return map[m] || m;
             }
 
+            var PROYECTOS_ABIERTOS = {};
+            var CHATS_PROCESANDO = {};
+            var CHATS_NO_LEIDOS = {};
+            function leerNombresProyectos() {
+                try { return JSON.parse(localStorage.getItem('themis_proj_names') || '{}') || {}; } catch (e) { return {}; }
+            }
+            function guardarNombreProyecto(key, nombre) {
+                try {
+                    var m = leerNombresProyectos();
+                    m[key] = nombre;
+                    localStorage.setItem('themis_proj_names', JSON.stringify(m));
+                } catch (e) { }
+            }
+            function resolverProyectoDeItem(h) {
+                var eId = Number(h && h.expedienteId) || 0;
+                var cId = Number(h && h.contratoId) || 0;
+                var custom = leerNombresProyectos();
+                if (eId > 0) {
+                    var kE = 'EXP_' + eId;
+                    var exp = (DATA.expedientes || []).find(function (x) { return Number(x.id) === eId; });
+                    var nomE = custom[kE] || (exp ? ((exp.codigo ? exp.codigo + ' · ' : '') + (exp.titulo || 'Expediente')) : ('Expediente #' + eId));
+                    return { key: kE, nombre: nomE, tipo: 'EXP', id: eId };
+                }
+                if (cId > 0) {
+                    var kC = 'CTR_' + cId;
+                    var ctr = (DATA.contratos || []).find(function (x) { return Number(x.id) === cId; });
+                    var nomC = custom[kC] || (ctr ? ((ctr.codigo ? ctr.codigo + ' · ' : '') + (ctr.titulo || 'Contrato')) : ('Contrato #' + cId));
+                    return { key: kC, nombre: nomC, tipo: 'CTR', id: cId };
+                }
+                return { key: 'GEN', nombre: custom['GEN'] || 'Consultas generales', tipo: 'GEN', id: 0 };
+            }
+
             function renderHistorial() {
                 var wrap = document.getElementById('thHistorial');
                 var list = DATA.historial || [];
@@ -794,27 +1002,169 @@
                     mapa[cid].items.push(h);
                 });
 
-                var html = '<div class="th-hist-group">Recientes</div>';
-                html += grupos.map(function (g) {
-                    var h = g.ultimo;
-                    var tituloMostrar = (h.tituloContexto && h.tituloContexto !== 'Consulta Themis IA')
-                        ? h.tituloContexto
-                        : (g.items[g.items.length - 1].prompt || h.tituloContexto || h.modo);
-                    var actCls = (CHAT_ID_ACTUAL && CHAT_ID_ACTUAL === g.chatId) ? ' active' : '';
-                    var horaCorta = (h.fechaCreacion || '').split(' ').pop() || h.fechaCreacion;
-                    var modoLbl = etiquetaModo(h.modo);
-                    return '<div class="th-hist-item' + actCls + '" data-cid="' + esc(g.chatId) + '" data-search="' + esc(tituloMostrar + ' ' + modoLbl) + '">' +
-                        '<div class="th-hist-txt">' +
-                            '<div class="th-hist-title" title="' + esc(tituloMostrar) + '">' + esc(tituloMostrar) + '</div>' +
-                            '<div class="th-hist-meta">' + esc(horaCorta) + ' · ' + esc(modoLbl) + '</div>' +
+                var proyectos = [];
+                var mapaProj = {};
+                grupos.forEach(function (g) {
+                    var hRef = g.items.find(function (x) { return Number(x.expedienteId) > 0 || Number(x.contratoId) > 0; }) || g.ultimo;
+                    var p = resolverProyectoDeItem(hRef);
+                    if (!mapaProj[p.key]) {
+                        mapaProj[p.key] = { key: p.key, nombre: p.nombre, tipo: p.tipo, id: p.id, chats: [] };
+                        proyectos.push(mapaProj[p.key]);
+                    }
+                    mapaProj[p.key].chats.push(g);
+                });
+
+                var icoFolder = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>';
+                var icoChev = '<svg class="th-proj-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+                var icoPlus = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
+                var html = '<div class="th-hist-group">Proyectos y consultas</div>';
+                html += proyectos.map(function (proj, idx) {
+                    var contieneActivo = CHAT_ID_ACTUAL && proj.chats.some(function (c) { return c.chatId === CHAT_ID_ACTUAL; });
+                    if (typeof PROYECTOS_ABIERTOS[proj.key] === 'undefined') {
+                        PROYECTOS_ABIERTOS[proj.key] = (idx === 0 || contieneActivo);
+                    } else if (contieneActivo) {
+                        PROYECTOS_ABIERTOS[proj.key] = true;
+                    }
+                    var colCls = PROYECTOS_ABIERTOS[proj.key] ? '' : ' collapsed';
+                    var chatsHtml = proj.chats.map(function (g) {
+                        var h = g.ultimo;
+                        var tituloMostrar = (h.tituloContexto && h.tituloContexto !== 'Consulta Themis IA')
+                            ? h.tituloContexto
+                            : (g.items[g.items.length - 1].prompt || h.tituloContexto || h.modo);
+                        var actCls = (CHAT_ID_ACTUAL && CHAT_ID_ACTUAL === g.chatId) ? ' active' : '';
+                        var horaCorta = (h.fechaCreacion || '').split(' ').pop() || h.fechaCreacion;
+                        var modoLbl = etiquetaModo(h.modo);
+                        var dotChat = CHATS_PROCESANDO[g.chatId]
+                            ? '<span class="th-dot-proc" title="Analizando en segundo plano..."></span>'
+                            : (CHATS_NO_LEIDOS[g.chatId] ? '<span class="th-dot-unread" title="Respuesta lista"></span>' : '');
+                        return '<div class="th-hist-item' + actCls + '" data-cid="' + esc(g.chatId) + '" data-search="' + esc(tituloMostrar + ' ' + modoLbl) + '">' +
+                            dotChat +
+                            '<div class="th-hist-txt">' +
+                                '<div class="th-hist-title" title="' + esc(tituloMostrar) + '">' + esc(tituloMostrar) + '</div>' +
+                                '<div class="th-hist-meta">' + esc(horaCorta) + ' · ' + esc(modoLbl) + '</div>' +
+                            '</div>' +
+                            '<div class="th-hist-acts">' +
+                                '<button type="button" class="th-hist-act ren" data-cid="' + esc(g.chatId) + '" data-tit="' + esc(tituloMostrar) + '" aria-label="Renombrar consulta" title="Renombrar">' + ICO.edit + '</button>' +
+                                '<button type="button" class="th-hist-act del" data-cid="' + esc(g.chatId) + '" aria-label="Eliminar consulta" title="Eliminar">' + ICO.trash + '</button>' +
+                            '</div>' +
+                        '</div>';
+                    }).join('');
+
+                    var addBtn = proj.id > 0
+                        ? '<button type="button" class="th-proj-add" data-ptipo="' + esc(proj.tipo) + '" data-pid="' + proj.id + '" title="Nueva consulta en este proyecto" aria-label="Nueva consulta en este proyecto">' + icoPlus + '</button>'
+                        : '';
+                    var projActs = '<span class="th-proj-acts">' +
+                        addBtn +
+                        '<button type="button" class="th-proj-act ren" data-pkey="' + esc(proj.key) + '" data-pnom="' + esc(proj.nombre) + '" title="Renombrar proyecto" aria-label="Renombrar proyecto">' + ICO.edit + '</button>' +
+                        '<button type="button" class="th-proj-act del" data-pkey="' + esc(proj.key) + '" data-pnom="' + esc(proj.nombre) + '" title="Eliminar consultas del proyecto" aria-label="Eliminar consultas del proyecto">' + ICO.trash + '</button>' +
+                    '</span>';
+
+                    var projProc = proj.chats.some(function (c) { return CHATS_PROCESANDO[c.chatId]; });
+                    var projUnread = proj.chats.some(function (c) { return CHATS_NO_LEIDOS[c.chatId]; });
+                    var dotProj = projProc
+                        ? '<span class="th-dot-proc" title="Procesando..."></span>'
+                        : (projUnread ? '<span class="th-dot-unread" title="Respuesta lista"></span>' : '');
+
+                    return '<div class="th-proj-folder' + colCls + '" data-pkey="' + esc(proj.key) + '" data-proj-search="' + esc(proj.nombre) + '">' +
+                        '<div class="th-proj-head" title="' + esc(proj.nombre) + '">' +
+                            icoChev +
+                            '<span class="th-proj-ico">' + icoFolder + '</span>' +
+                            '<span class="th-proj-name">' + esc(proj.nombre) + '</span>' +
+                            dotProj +
+                            '<span class="th-proj-count">' + proj.chats.length + '</span>' +
+                            projActs +
                         '</div>' +
-                        '<div class="th-hist-acts">' +
-                            '<button type="button" class="th-hist-act ren" data-cid="' + esc(g.chatId) + '" data-tit="' + esc(tituloMostrar) + '" aria-label="Renombrar consulta" title="Renombrar">' + ICO.edit + '</button>' +
-                            '<button type="button" class="th-hist-act del" data-cid="' + esc(g.chatId) + '" aria-label="Eliminar consulta" title="Eliminar">' + ICO.trash + '</button>' +
-                        '</div>' +
+                        '<div class="th-proj-items">' + chatsHtml + '</div>' +
                     '</div>';
                 }).join('');
                 wrap.innerHTML = html;
+
+                wrap.querySelectorAll('.th-proj-head').forEach(function (head) {
+                    head.addEventListener('click', function (ev) {
+                        if (ev.target && ev.target.closest && ev.target.closest('.th-proj-acts')) return;
+                        var folder = head.closest('.th-proj-folder');
+                        if (!folder) return;
+                        var pkey = folder.getAttribute('data-pkey');
+                        var estaCerrado = folder.classList.toggle('collapsed');
+                        PROYECTOS_ABIERTOS[pkey] = !estaCerrado;
+                    });
+                });
+
+                wrap.querySelectorAll('.th-proj-act.ren').forEach(function (btnPR) {
+                    btnPR.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        var pkey = btnPR.getAttribute('data-pkey');
+                        var pnom = btnPR.getAttribute('data-pnom') || '';
+                        Swal.fire({
+                            title: 'Renombrar carpeta de proyecto',
+                            input: 'text',
+                            inputValue: pnom,
+                            showCancelButton: true,
+                            confirmButtonText: 'Guardar',
+                            cancelButtonText: 'Cancelar'
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed || !(ans.value || '').trim()) return;
+                            guardarNombreProyecto(pkey, ans.value.trim());
+                            renderHistorial();
+                        });
+                    });
+                });
+
+                wrap.querySelectorAll('.th-proj-act.del').forEach(function (btnPD) {
+                    btnPD.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        var pkey = btnPD.getAttribute('data-pkey');
+                        var pnom = btnPD.getAttribute('data-pnom') || '';
+                        var projObj = proyectos.find(function (x) { return x.key === pkey; });
+                        if (!projObj || !projObj.chats.length) return;
+                        Swal.fire({
+                            title: '¿Eliminar consultas de este proyecto?',
+                            text: 'Se eliminarán ' + projObj.chats.length + ' conversación(es) de Themis IA en "' + pnom + '". El expediente o contrato no se verá afectado.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#B91C1C',
+                            confirmButtonText: 'Sí, eliminar',
+                            cancelButtonText: 'Cancelar'
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed) return;
+                            var cids = projObj.chats.map(function (c) { return c.chatId; });
+                            Promise.all(cids.map(function (cid) {
+                                var fd = new FormData();
+                                fd.append('op', 'eliminar_chat');
+                                fd.append('chatId', cid);
+                                return enviarCambio(fd);
+                            })).then(function () {
+                                DATA.historial = (DATA.historial || []).filter(function (x) {
+                                    var cid = x.chatId || ('msg_' + x.analisisId);
+                                    return cids.indexOf(cid) === -1;
+                                });
+                                if (CHAT_ID_ACTUAL && cids.indexOf(CHAT_ID_ACTUAL) !== -1) resetearAHome();
+                                renderHistorial();
+                            });
+                        });
+                    });
+                });
+
+                wrap.querySelectorAll('.th-proj-add').forEach(function (btnAdd) {
+                    btnAdd.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        var tipo = btnAdd.getAttribute('data-ptipo');
+                        var pid = btnAdd.getAttribute('data-pid');
+                        resetearAHome();
+                        if (tipo === 'EXP') {
+                            var selE = document.getElementById('thExpediente');
+                            if (selE) selE.value = pid;
+                        } else if (tipo === 'CTR') {
+                            var selC = document.getElementById('thContrato');
+                            if (selC) selC.value = pid;
+                        }
+                        actualizarPrivacidadUI();
+                        actualizarVisibilidadVersiones();
+                        var inpP = document.getElementById('thPrompt');
+                        if (inpP) inpP.focus();
+                    });
+                });
 
                 wrap.querySelectorAll('.th-hist-item').forEach(function (el) {
                     el.addEventListener('click', function (ev) {
@@ -1409,6 +1759,12 @@
                 var shortcutsHtml = '';
                 if (!esOperacionExterna && tieneContenidoDocumental) shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-copy-res">Copiar resumen</button>';
                 if (borrador) shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-copy">Copiar borrador</button>';
+                if (!esOperacionExterna && tieneContenidoDocumental) {
+                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-bitacora" title="Enviar respuesta a la bitácora del expediente">📋 Bitácora</button>';
+                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-criterio" title="Guardar como Consulta / Criterio Jurídico en Biblioteca">📚 Criterio</button>';
+                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-resp-tarea" title="Crear tarea vinculada en Tareas">+ Tarea</button>';
+                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-resp-cal" title="Agendar vencimiento o recordatorio en Calendario">📅 Calendario</button>';
+                }
                 if (!esOperacionExterna && (borrador || riesgos.length || clausulas.length || diffs.length || pideExportar)) {
                     shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-word">' + ICO.download + ' Word</button>' +
                         '<button type="button" class="th-btn-sm th-btn-pdf">' + ICO.printer + ' PDF</button>';
@@ -1513,7 +1869,7 @@
                         : 'Borrador de apoyo · Pendiente de validación por abogada';
                     var d = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(item.tituloContexto || 'Documento Legal') + '</title>' +
                         '<style>body{font-family:Calibri,Arial,sans-serif;color:#0F172A;margin:32px;line-height:1.5;}h1{color:#0B2545;font-size:20px;margin-bottom:4px;}h2{color:#1D63B8;font-size:14px;border-bottom:1px solid #E2E8F0;padding-bottom:4px;margin-top:18px;}.meta{font-size:12px;color:#64748B;margin-bottom:16px;}.box{background:#F8FAFC;border:1px solid #E2E8F0;padding:10px 12px;margin:8px 0;border-radius:6px;}</style></head><body>' +
-                        '<div style="border-bottom:2px solid #0B2545;padding-bottom:10px;margin-bottom:14px;"><strong>Themis IA</strong></div>' +
+                        '<div style="border-bottom:2px solid #0B2545;padding-bottom:10px;margin-bottom:14px;display:flex;align-items:center;gap:12px;"><img src="' + window.location.origin + '<%= ResolveUrl("~/Legal/img/numeros-one-logo.jpg") %>" alt="Números - Asesoría Legal y Tributaria" style="height:38px;width:auto;object-fit:contain;" /><div><strong style="color:#0B2545;">Números - Asesoría Legal y Tributaria</strong><div style="font-size:11px;color:#64748B;">Asistente Themis IA</div></div></div>' +
                         '<h1>' + esc(item.tituloContexto || 'Análisis Jurídico - Themis IA') + '</h1>' +
                         '<div class="meta">Fecha: ' + esc(item.fechaCreacion || 'Ahora') + ' · Estado: <strong>' + estLbl + '</strong></div>';
                     if (r.resumenEjecutivo) d += '<h2>Resumen / Análisis</h2><p>' + esc(r.resumenEjecutivo).replace(/\n/g, '<br/>') + '</p>';
@@ -1553,6 +1909,241 @@
                     });
                 }
 
+                // 1-clic: Guardar respuesta en Bitácora del expediente
+                var btnBit = wrap.querySelector('.th-btn-bitacora');
+                if (btnBit) {
+                    btnBit.addEventListener('click', function () {
+                        var exps = DATA.expedientes || [];
+                        if (!exps.length) { Swal.fire('Sin expedientes', 'Crea primero un expediente en Asuntos para guardar en bitácora.', 'info'); return; }
+                        var defExp = Number(item.expedienteId) || Number(exps[0].id);
+                        var optsExp = exps.map(function (e) {
+                            return '<option value="' + e.id + '"' + (Number(e.id) === defExp ? ' selected' : '') + '>' + esc((e.codigo ? e.codigo + ' · ' : '') + e.titulo) + '</option>';
+                        }).join('');
+                        var txtDef = (r.resumenEjecutivo || borrador || '').trim();
+                        Swal.fire({
+                            title: 'Guardar en Bitácora del Expediente',
+                            html:
+                                '<div style="text-align:left;display:grid;gap:8px;font-size:13px;">' +
+                                    '<label style="font-weight:700;">Expediente</label>' +
+                                    '<select id="swBitExp" class="swal2-input" style="margin:0;width:100%;font-size:13px;">' + optsExp + '</select>' +
+                                    '<label style="font-weight:700;">Tipo de actuación</label>' +
+                                    '<input id="swBitTipo" class="swal2-input" style="margin:0;width:100%;font-size:13px;" value="Análisis Themis IA" />' +
+                                    '<label style="font-weight:700;">Detalle</label>' +
+                                    '<textarea id="swBitDesc" class="swal2-textarea" style="margin:0;width:100%;height:110px;font-size:12.5px;">' + esc(txtDef) + '</textarea>' +
+                                    '<label style="display:flex;align-items:center;gap:6px;font-size:12px;"><input type="checkbox" id="swBitInt" checked /> Nota interna (no visible en resumen al cliente)</label>' +
+                                '</div>',
+                            showCancelButton: true,
+                            confirmButtonText: 'Guardar en Bitácora',
+                            cancelButtonText: 'Cancelar',
+                            preConfirm: function () {
+                                var desc = (document.getElementById('swBitDesc').value || '').trim();
+                                if (!desc) { Swal.showValidationMessage('Escribe el detalle de la bitácora.'); return false; }
+                                return {
+                                    expedienteId: parseInt(document.getElementById('swBitExp').value, 10),
+                                    tipoActuacion: (document.getElementById('swBitTipo').value || 'Análisis Themis IA').trim(),
+                                    descripcion: desc,
+                                    esNotaInterna: document.getElementById('swBitInt').checked
+                                };
+                            }
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed || !ans.value) return;
+                            fetch('GuardarBitacora.ashx', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                                body: JSON.stringify(ans.value)
+                            }).then(function (resp) { return resp.json(); }).then(function (d) {
+                                if (d && d.success) {
+                                    btnBit.textContent = '✓ En Bitácora';
+                                    btnBit.disabled = true;
+                                    Swal.fire({ icon: 'success', title: 'Guardado en Bitácora', timer: 1400, showConfirmButton: false });
+                                } else {
+                                    Swal.fire('Error', (d && (d.error || d.mensaje)) || 'No se pudo guardar en bitácora.', 'error');
+                                }
+                            });
+                        });
+                    });
+                }
+
+                // 1-clic: Guardar como Consulta y Criterio Jurídico en BibliotecaJuridica
+                var btnCrit = wrap.querySelector('.th-btn-criterio');
+                if (btnCrit) {
+                    btnCrit.addEventListener('click', function () {
+                        var paisDef = 'Ecuador';
+                        if (Number(item.expedienteId) > 0) {
+                            var expM = (DATA.expedientes || []).find(function (x) { return Number(x.id) === Number(item.expedienteId); });
+                            if (expM && expM.pais) paisDef = expM.pais;
+                        }
+                        var txtRes = (r.resumenEjecutivo || borrador || '').trim();
+                        Swal.fire({
+                            title: 'Guardar en Consultas y Criterios',
+                            html:
+                                '<div style="text-align:left;display:grid;gap:8px;font-size:13px;">' +
+                                    '<label style="font-weight:700;">Consulta formulada</label>' +
+                                    '<input id="swCritCons" class="swal2-input" style="margin:0;width:100%;font-size:13px;" value="" />' +
+                                    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                                        '<div><label style="font-weight:700;">País</label><input id="swCritPais" class="swal2-input" style="margin:0;width:100%;font-size:13px;" value="' + esc(paisDef) + '" /></div>' +
+                                        '<div><label style="font-weight:700;">Materia</label><input id="swCritMat" class="swal2-input" style="margin:0;width:100%;font-size:13px;" value="Corporativo / Legal" /></div>' +
+                                    '</div>' +
+                                    '<label style="font-weight:700;">Análisis y conclusión</label>' +
+                                    '<textarea id="swCritConc" class="swal2-textarea" style="margin:0;width:100%;height:110px;font-size:12.5px;">' + esc(txtRes) + '</textarea>' +
+                                '</div>',
+                            showCancelButton: true,
+                            confirmButtonText: 'Guardar Criterio',
+                            cancelButtonText: 'Cancelar',
+                            preConfirm: function () {
+                                var c = (document.getElementById('swCritCons').value || '').trim();
+                                var conc = (document.getElementById('swCritConc').value || '').trim();
+                                if (!c || !conc) { Swal.showValidationMessage('Completa la consulta y conclusión.'); return false; }
+                                return {
+                                    consultaFormulada: c,
+                                    pais: (document.getElementById('swCritPais').value || 'Ecuador').trim(),
+                                    jurisdiccion: (document.getElementById('swCritPais').value || 'Ecuador').trim(),
+                                    materia: (document.getElementById('swCritMat').value || 'Legal').trim(),
+                                    problemaJuridico: c,
+                                    analisis: conc,
+                                    conclusion: conc
+                                };
+                            }
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed || !ans.value) return;
+                            var fdC = new FormData();
+                            fdC.append('accion', 'guardar_consulta');
+                            fdC.append('payload', JSON.stringify(ans.value));
+                            fetch('BibliotecaOperacion.ashx', { method: 'POST', body: fdC })
+                                .then(function (resp) { return resp.json(); })
+                                .then(function (d) {
+                                    if (d && d.ok) {
+                                        btnCrit.textContent = '✓ En Biblioteca';
+                                        btnCrit.disabled = true;
+                                        Swal.fire({ icon: 'success', title: 'Criterio guardado en Biblioteca', timer: 1400, showConfirmButton: false });
+                                    } else {
+                                        Swal.fire('Error', (d && d.mensaje) || 'No se pudo guardar el criterio.', 'error');
+                                    }
+                                });
+                        });
+                    });
+                }
+
+                // 1-clic: Crear Tarea desde cualquier respuesta
+                var btnRTar = wrap.querySelector('.th-btn-resp-tarea');
+                if (btnRTar) {
+                    btnRTar.addEventListener('click', function () {
+                        var exps = DATA.expedientes || [];
+                        var defExp = Number(item.expedienteId) || 0;
+                        var optsExp = '<option value="0">-- Sin expediente --</option>' + exps.map(function (e) {
+                            return '<option value="' + e.id + '"' + (Number(e.id) === defExp ? ' selected' : '') + '>' + esc((e.codigo ? e.codigo + ' · ' : '') + e.titulo) + '</option>';
+                        }).join('');
+                        var f0 = (fechas && fechas[0]) ? fechas[0] : {};
+                        var titDef = f0.obligacion || item.tituloContexto || (item.prompt || '').substring(0, 90);
+                        var fecDef = (f0.fecha && /^\d{4}-\d{2}-\d{2}$/.test(f0.fecha)) ? f0.fecha : new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+                        Swal.fire({
+                            title: 'Crear Tarea en Tareas',
+                            html:
+                                '<div style="text-align:left;display:grid;gap:8px;font-size:13px;">' +
+                                    '<label style="font-weight:700;">Título de la tarea *</label>' +
+                                    '<input id="swTarTit" class="swal2-input" style="margin:0;width:100%;font-size:13px;" value="" />' +
+                                    '<label style="font-weight:700;">Expediente vinculado</label>' +
+                                    '<select id="swTarExp" class="swal2-input" style="margin:0;width:100%;font-size:13px;">' + optsExp + '</select>' +
+                                    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                                        '<div><label style="font-weight:700;">Fecha límite</label><input type="date" id="swTarFec" class="swal2-input" style="margin:0;width:100%;font-size:13px;" value="' + fecDef + '" /></div>' +
+                                        '<div><label style="font-weight:700;">Prioridad</label><select id="swTarPri" class="swal2-input" style="margin:0;width:100%;font-size:13px;"><option value="ALTA">Alta</option><option value="MEDIA" selected>Media</option><option value="BAJA">Baja</option></select></div>' +
+                                    '</div>' +
+                                '</div>',
+                            showCancelButton: true,
+                            confirmButtonText: 'Crear Tarea',
+                            cancelButtonText: 'Cancelar',
+                            preConfirm: function () {
+                                var t = (document.getElementById('swTarTit').value || '').trim();
+                                if (!t) { Swal.showValidationMessage('Escribe el título de la tarea.'); return false; }
+                                return {
+                                    titulo: t,
+                                    expedienteId: parseInt(document.getElementById('swTarExp').value, 10) || 0,
+                                    descripcion: (r.resumenEjecutivo || '').substring(0, 600),
+                                    fechaLimite: document.getElementById('swTarFec').value || '',
+                                    prioridad: document.getElementById('swTarPri').value || 'MEDIA'
+                                };
+                            }
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed || !ans.value) return;
+                            fetch('GuardarTarea.ashx', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                                body: JSON.stringify(ans.value)
+                            }).then(function (resp) { return resp.json(); }).then(function (d) {
+                                if (d && d.success) {
+                                    btnRTar.textContent = '✓ Tarea creada';
+                                    btnRTar.disabled = true;
+                                    Swal.fire({ icon: 'success', title: 'Tarea creada', timer: 1400, showConfirmButton: false });
+                                } else {
+                                    Swal.fire('Error', (d && (d.error || d.mensaje)) || 'No se pudo crear la tarea.', 'error');
+                                }
+                            });
+                        });
+                    });
+                }
+
+                // 1-clic: Agendar en Calendario desde cualquier respuesta
+                var btnRCal = wrap.querySelector('.th-btn-resp-cal');
+                if (btnRCal) {
+                    btnRCal.addEventListener('click', function () {
+                        var exps = DATA.expedientes || [];
+                        var defExp = Number(item.expedienteId) || 0;
+                        var optsExp = '<option value="0">-- Sin expediente --</option>' + exps.map(function (e) {
+                            return '<option value="' + e.id + '"' + (Number(e.id) === defExp ? ' selected' : '') + '>' + esc((e.codigo ? e.codigo + ' · ' : '') + e.titulo) + '</option>';
+                        }).join('');
+                        var f0 = (fechas && fechas[0]) ? fechas[0] : {};
+                        var titDef = f0.obligacion || item.tituloContexto || (item.prompt || '').substring(0, 90);
+                        var fecDef = (f0.fecha && /^\d{4}-\d{2}-\d{2}$/.test(f0.fecha)) ? f0.fecha : new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+                        Swal.fire({
+                            title: 'Agendar en Calendario Legal',
+                            html:
+                                '<div style="text-align:left;display:grid;gap:8px;font-size:13px;">' +
+                                    '<label style="font-weight:700;">Título del evento / vencimiento *</label>' +
+                                    '<input id="swCalTit" class="swal2-input" style="margin:0;width:100%;font-size:13px;" value="" />' +
+                                    '<label style="font-weight:700;">Expediente vinculado</label>' +
+                                    '<select id="swCalExp" class="swal2-input" style="margin:0;width:100%;font-size:13px;">' + optsExp + '</select>' +
+                                    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                                        '<div><label style="font-weight:700;">Fecha</label><input type="date" id="swCalFec" class="swal2-input" style="margin:0;width:100%;font-size:13px;" value="' + fecDef + '" /></div>' +
+                                        '<div><label style="font-weight:700;">Tipo</label><select id="swCalTipo" class="swal2-input" style="margin:0;width:100%;font-size:13px;"><option value="VENCIMIENTO">Vencimiento</option><option value="PLAZO">Plazo</option><option value="AUDIENCIA">Audiencia</option><option value="REUNION">Reunión</option></select></div>' +
+                                    '</div>' +
+                                '</div>',
+                            showCancelButton: true,
+                            confirmButtonText: 'Agendar',
+                            cancelButtonText: 'Cancelar',
+                            preConfirm: function () {
+                                var t = (document.getElementById('swCalTit').value || '').trim();
+                                var f = document.getElementById('swCalFec').value || '';
+                                if (!t || !f) { Swal.showValidationMessage('Completa el título y la fecha.'); return false; }
+                                return {
+                                    titulo: t,
+                                    fecha: f,
+                                    expedienteId: document.getElementById('swCalExp').value || '0',
+                                    tipoActuacion: document.getElementById('swCalTipo').value || 'VENCIMIENTO'
+                                };
+                            }
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed || !ans.value) return;
+                            var fdEv = new FormData();
+                            fdEv.append('op', 'crear_evento_manual');
+                            fdEv.append('titulo', ans.value.titulo);
+                            fdEv.append('fecha', ans.value.fecha);
+                            fdEv.append('expedienteId', ans.value.expedienteId);
+                            fdEv.append('tipoActuacion', ans.value.tipoActuacion);
+                            fetch(HANDLER, { method: 'POST', body: fdEv })
+                                .then(function (resp) { return resp.json(); })
+                                .then(function (d) {
+                                    if (d && d.success) {
+                                        btnRCal.textContent = '✓ Agendado';
+                                        btnRCal.disabled = true;
+                                        Swal.fire({ icon: 'success', title: 'Agendado en Calendario', timer: 1400, showConfirmButton: false });
+                                    } else {
+                                        Swal.fire('Error', (d && d.error) || 'No se pudo agendar.', 'error');
+                                    }
+                                });
+                        });
+                    });
+                }
+
                 return wrap;
             }
 
@@ -1578,6 +2169,9 @@
                 if (!items.length) return;
 
                 CHAT_ID_ACTUAL = chatId;
+                delete CHATS_NO_LEIDOS[chatId];
+                var btnEnvC = document.getElementById('thBtnEnviar');
+                if (btnEnvC) btnEnvC.disabled = Boolean(CHATS_PROCESANDO[chatId]);
                 vistaChat++;
                 ULTIMO_ITEM_ACTIVO = null;
                 limpiarSeleccion();
@@ -1586,7 +2180,7 @@
                 var main = document.getElementById('thMain');
                 main.classList.remove('is-home', 'is-reviewing');
                 document.getElementById('thWelcome').style.display = 'none';
-                document.getElementById('thPrompt').placeholder = 'Escribe tu consulta jurídica...';
+                document.getElementById('thPrompt').placeholder = 'Escribe tu mensaje o consulta...';
                 var thread = document.getElementById('thThread');
                 thread.style.display = 'flex';
                 thread.innerHTML = '';
@@ -1634,12 +2228,12 @@
                     Swal.fire('Comparar versiones', 'Selecciona un contrato y dos versiones distintas.', 'info');
                     return;
                 }
-                if (modo === 'COMPARAR_VERSIONES' && (eId || bId || (arch.files && arch.files.length))) {
+                if (modo === 'COMPARAR_VERSIONES' && (eId || bId || ARCHIVOS_ADJUNTOS.length)) {
                     Swal.fire('Comparar versiones', 'Retira el adjunto o cualquier otro contexto para comparar las dos versiones.', 'info');
                     return;
                 }
 
-                if (!promptTxt && (!arch.files || !arch.files.length) && !cId && !eId && !bId) {
+                if (!promptTxt && !ARCHIVOS_ADJUNTOS.length && !cId && !eId && !bId) {
                     promptInp.focus();
                     return;
                 }
@@ -1647,7 +2241,7 @@
                 var main = document.getElementById('thMain');
                 main.classList.remove('is-home', 'is-reviewing');
                 document.getElementById('thWelcome').style.display = 'none';
-                promptInp.placeholder = 'Escribe tu consulta jurídica...';
+                promptInp.placeholder = 'Escribe tu mensaje o consulta...';
                 var contextButton = document.getElementById('thBtnCtx');
                 if (contextButton.getAttribute('aria-expanded') === 'true') contextButton.click();
                 var thread = document.getElementById('thThread');
@@ -1655,9 +2249,16 @@
                 var stream = document.getElementById('thStream');
 
                 var nowStr = new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
-                var fileAdj = (arch.files && arch.files.length > 0) ? arch.files[0] : null;
-                if (promptTxt || fileAdj) {
-                    thread.appendChild(crearNodoUsuario(promptTxt, nowStr, fileAdj ? fileAdj.name : ''));
+                var nombresAdj = ARCHIVOS_ADJUNTOS.map(function (x) { return x.name; }).join(', ');
+                var promptEnviar = promptTxt;
+                var promptVisible = promptTxt;
+                if (!promptEnviar) {
+                    var infoCtx = obtenerDetalleContextoActual();
+                    promptVisible = infoCtx.etiqueta;
+                    promptEnviar = infoCtx.instruccion;
+                }
+                if (promptVisible || ARCHIVOS_ADJUNTOS.length) {
+                    thread.appendChild(crearNodoUsuario(promptVisible, nowStr, nombresAdj));
                 }
 
                 var typing = document.createElement('div');
@@ -1665,7 +2266,7 @@
                 typing.innerHTML =
                     '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis IA" />' +
                     '<div class="th-ai-body"><div class="th-ai-head"><h3 class="th-ai-title">Themis IA</h3></div>' +
-                    '<div class="th-prose" style="color:var(--text-sec);">Analizando consulta jurídica...</div></div>';
+                    '<div class="th-prose" style="color:var(--text-sec);">Pensando...</div></div>';
                 thread.appendChild(typing);
                 stream.scrollTop = stream.scrollHeight;
 
@@ -1679,9 +2280,11 @@
                 fd.append('versionId2', document.getElementById('thVersion2').value);
                 fd.append('expedienteId', eId);
                 fd.append('bibliotecaId', bId);
-                fd.append('instruccion', promptTxt);
+                fd.append('instruccion', promptEnviar);
                 fd.append('ocultarPii', document.getElementById('thChkPii').value === '1' ? '1' : '0');
-                if (fileAdj) fd.append('archivo', fileAdj);
+                ARCHIVOS_ADJUNTOS.forEach(function (fAdj, idx) {
+                    fd.append('archivo_' + idx, fAdj);
+                });
 
                 limpiarSeleccion();
                 setModo('REVISAR_CONTRATO');
@@ -1694,15 +2297,26 @@
                     localStorage.setItem('themis_pending_req', JSON.stringify({ chatId: CHAT_ID_ACTUAL || '', ultimoId: maxId, ts: Date.now() }));
                 } catch (e) { }
 
+                var chatIdEnvio = CHAT_ID_ACTUAL || '';
+                if (chatIdEnvio) {
+                    CHATS_PROCESANDO[chatIdEnvio] = true;
+                    renderHistorial();
+                }
+
                 var pageUnloading = false;
                 window.addEventListener('beforeunload', function () { pageUnloading = true; });
                 fetch(HANDLER, { method: 'POST', body: fd })
                     .then(leerRespuestaThemis)
                     .then(function (res) {
+                        if (chatIdEnvio) delete CHATS_PROCESANDO[chatIdEnvio];
                         try { localStorage.removeItem('themis_pending_req'); } catch (e) { }
-                        btn.disabled = false;
+                        if (vistaEnvio === vistaChat) btn.disabled = false;
                         if (!res.success) {
-                            if (vistaEnvio !== vistaChat) return;
+                            renderHistorial();
+                            if (vistaEnvio !== vistaChat) {
+                                if (window.Swal) Swal.fire({ toast: true, position: 'top-end', icon: 'warning', title: 'Error en análisis en segundo plano', text: res.error || '', timer: 3500, showConfirmButton: false });
+                                return;
+                            }
                             typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis IA" /><div class="th-ai-body"><div class="th-item" style="background:var(--gold-bg);color:var(--gold-fg);">' + esc(res.error || 'No pude completar el análisis.') + '</div></div>';
                             stream.scrollTop = stream.scrollHeight;
                             return;
@@ -1714,14 +2328,29 @@
                             contratoId: res.contratoId || cId,
                             modo: res.modo,
                             tituloContexto: res.tituloContexto,
-                            prompt: promptTxt,
+                            prompt: promptVisible,
                             modelo: res.modelo,
                             estadoRevision: res.estadoRevision,
                             fechaCreacion: res.fechaCreacion || nowStr,
                             resultado: res.resultado
                         };
                         DATA.historial.unshift(nuevo);
-                        if (vistaEnvio !== vistaChat) { renderHistorial(); return; }
+                        if (vistaEnvio !== vistaChat) {
+                            CHATS_NO_LEIDOS[res.chatId] = true;
+                            renderHistorial();
+                            if (window.Swal) {
+                                Swal.fire({
+                                    toast: true,
+                                    position: 'top-end',
+                                    icon: 'success',
+                                    title: 'Themis IA terminó tu consulta',
+                                    text: res.tituloContexto || 'Haz clic en el chat con punto verde para verla.',
+                                    timer: 4500,
+                                    showConfirmButton: false
+                                });
+                            }
+                            return;
+                        }
                         CHAT_ID_ACTUAL = res.chatId;
 
                         var nodo = renderRespuestaNodo(nuevo);
@@ -1734,10 +2363,12 @@
                         renderHistorial();
                     })
                     .catch(function (err) {
+                        if (chatIdEnvio) delete CHATS_PROCESANDO[chatIdEnvio];
                         if (!pageUnloading) {
                             try { localStorage.removeItem('themis_pending_req'); } catch (e) { }
                         }
-                        btn.disabled = false;
+                        if (vistaEnvio === vistaChat) btn.disabled = false;
+                        renderHistorial();
                         if (vistaEnvio !== vistaChat) return;
                         typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis IA" /><div class="th-ai-body"><div class="th-item" style="background:var(--red-bg);color:var(--red-fg);">Error de conexión: ' + esc(err.message || 'No fue posible consultar a Themis IA') + '</div></div>';
                         stream.scrollTop = stream.scrollHeight;

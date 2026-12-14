@@ -632,7 +632,7 @@ namespace AspxMvc
                 return;
             }
             else if (string.IsNullOrWhiteSpace(ddlProveedorFacturacionElectronica.SelectedValue)
-                && v.validaNumInt(lblIdVenta.Text) > 0)
+                && (IdLineaCotizada > 0 || v.validaNumInt(lblIdVenta.Text) > 0))
             {
                 string proveedor = GestionTributaria.FacturacionElectronicaFlujoService.ExtraerProveedorRegistrado(txtDetalle.Text);
                 if (!string.IsNullOrEmpty(proveedor) && ddlProveedorFacturacionElectronica.Items.FindByValue(proveedor) == null)
@@ -641,7 +641,8 @@ namespace AspxMvc
                     txtOtroProveedorFacturacion.Text = proveedor;
                 }
                 else
-                    ddlProveedorFacturacionElectronica.SelectedValue = string.IsNullOrEmpty(proveedor) ? "Efact" : proveedor;
+                    ddlProveedorFacturacionElectronica.SelectedValue = string.IsNullOrEmpty(proveedor) && IdLineaCotizada == 0
+                        ? "Efact" : proveedor;
             }
 
             ConfigurarVistaProveedorFacturacionElectronica(true);

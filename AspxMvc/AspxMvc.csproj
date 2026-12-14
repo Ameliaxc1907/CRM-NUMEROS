@@ -790,6 +790,8 @@
     <Content Include="Scripts\firma-electronica-venta.js" />
     <Content Include="Legal\LegalImportModal.js" />
     <Content Include="Legal\LegalSwalFix.js" />
+    <Content Include="Legal\LegalPalette.css" />
+    <Content Include="Legal\LegalPalette.js" />
     <Content Include="Legal\LegalTypography.css" />
     <Content Include="Legal\themis-ia.css" />
     <Content Include="Scripts\crm-theme.js" />
@@ -2106,6 +2108,10 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\GTVENTAS.FacturacionElectronica.cs">
+      <DependentUpon>GTVENTAS.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTAS.Cotizaciones.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>

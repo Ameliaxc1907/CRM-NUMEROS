@@ -138,6 +138,118 @@ body:has(#thRoot) .app-content { padding: 8px 0 8px !important; min-height: 0 !i
     margin: 10px 6px 4px;
 }
 
+#thRoot .th-dot-proc,
+#thRoot .th-dot-unread {
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+    flex-shrink: 0;
+    display: inline-block;
+}
+#thRoot .th-dot-proc {
+    background: #F59E0B;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+    animation: thPulseDot 1.1s infinite ease-in-out;
+}
+#thRoot .th-dot-unread {
+    background: #10B981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
+@keyframes thPulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.55; }
+}
+#thRoot .th-proj-folder {
+    margin-bottom: 6px;
+}
+#thRoot .th-proj-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    transition: background 0.12s ease;
+}
+#thRoot .th-proj-head:hover { background: #EBF1F8; }
+#thRoot .th-proj-chev {
+    width: 13px !important;
+    height: 13px !important;
+    flex-shrink: 0;
+    color: var(--text-sec);
+    transition: transform 0.15s ease;
+}
+#thRoot .th-proj-folder.collapsed .th-proj-chev { transform: rotate(-90deg); }
+#thRoot .th-proj-ico {
+    flex-shrink: 0;
+    color: var(--blue);
+    display: inline-flex;
+    align-items: center;
+}
+#thRoot .th-proj-ico svg { width: 14px !important; height: 14px !important; }
+#thRoot .th-proj-name {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#thRoot .th-proj-count {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-sec);
+    background: #E2E8F0;
+    padding: 1px 6px;
+    border-radius: 99px;
+    flex-shrink: 0;
+}
+#thRoot .th-proj-acts {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    opacity: 0;
+    flex-shrink: 0;
+}
+#thRoot .th-proj-head:hover .th-proj-acts { opacity: 1; }
+#thRoot button.th-proj-add,
+#thRoot button.th-proj-act {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--text-sec) !important;
+    border-radius: 6px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0 !important;
+    flex-shrink: 0;
+}
+#thRoot button.th-proj-add:hover,
+#thRoot button.th-proj-act:hover { background: #DBEAFE !important; color: var(--blue) !important; }
+#thRoot button.th-proj-act.del:hover { background: #FEE2E2 !important; color: #B91C1C !important; }
+#thRoot .th-proj-items {
+    padding-left: 8px;
+    margin-top: 2px;
+    border-left: 1.5px solid #DCE5F0;
+    margin-left: 12px;
+}
+#thRoot .th-proj-folder.collapsed .th-proj-items { display: none; }
+#thRoot .th-proj-items .th-hist-item {
+    padding: 6px 8px;
+    border-radius: 7px;
+}
+#thRoot .th-proj-items .th-hist-title { font-size: 12.5px; font-weight: 500; }
+#thRoot .th-proj-items .th-hist-meta { font-size: 11px; }
+
 #thRoot .th-hist-item {
     display: flex;
     align-items: center;
@@ -949,6 +1061,33 @@ body:has(#thRoot) .app-content { padding: 8px 0 8px !important; min-height: 0 !i
     font-size: 13.5px;
 }
 
+#thRoot .th-smart-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+#thRoot button.th-smart-chip {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--navy) !important;
+    background: #F1F5F9 !important;
+    border: 1px solid #DCE5F0 !important;
+    border-radius: 999px !important;
+    padding: 4px 10px !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+#thRoot button.th-smart-chip:hover {
+    background: #DBEAFE !important;
+    border-color: #93C5FD !important;
+}
+#thRoot .th-composer.is-drag {
+    border-color: var(--blue) !important;
+    background: #EFF6FF !important;
+    box-shadow: 0 0 0 3px rgba(29, 99, 184, 0.14) !important;
+}
 #thRoot .th-shortcuts {
     display: flex;
     flex-wrap: wrap;

@@ -157,6 +157,13 @@ namespace AspxMvc
             get { return v.validaNumInt(Request.QueryString["cotizacionId"]); }
         }
 
+        private const string OportunidadDisponibleParaCliente = @"
+            AND (o.Etapa='GANADA' OR (o.Etapa='COTIZACION' AND EXISTS (
+                SELECT 1 FROM dbo.GTCLIENTESSERVICIOS q
+                WHERE q.sec=@cotizacion AND q.OportunidadId=o.Id AND q.idCliente=o.ClienteId
+                  AND q.estado='COTIZACION' AND ISNULL(q.estadoEliminado,'NO')<>'SI'
+            )))";
+
         private int PreanalisisOrigenId
         {
             get { return v.validaNumInt(Request.QueryString["preanalisisId"]); }
@@ -181,16 +188,17 @@ namespace AspxMvc
                        p.NombreCompleto,p.Correo,p.Telefono
                 FROM ComercialOportunidad o
                 INNER JOIN ComercialClientePotencial p ON p.Id=o.ClientePotencialId
-                WHERE o.Id=@id AND o.Estado='ACTIVA'", conexion))
+                 WHERE o.Id=@id AND o.Estado='ACTIVA'" + OportunidadDisponibleParaCliente, conexion))
             using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
             {
                 comando.Parameters.AddWithValue("@id", oportunidadId);
+                comando.Parameters.AddWithValue("@cotizacion", DestinoOportunidad == "VENTA" ? CotizacionOrigenOportunidadId : 0);
                 adaptador.Fill(datos);
             }
 
-            if (datos.Rows.Count == 0 || !string.Equals(Convert.ToString(datos.Rows[0]["Etapa"]), "GANADA", StringComparison.OrdinalIgnoreCase))
+            if (datos.Rows.Count == 0)
             {
-                Mensaje("La oportunidad no está disponible o todavía no está ganada");
+                Mensaje("La oportunidad no está disponible para continuar.");
                 return;
             }
 
@@ -3265,24 +3273,21 @@ namespace AspxMvc
                 try
                 {
                     int clienteActual;
-                    string etapa;
                     using (SqlCommand consultar = new SqlCommand(@"
-                        SELECT ISNULL(ClienteId,0),Etapa
-                        FROM ComercialOportunidad WITH (UPDLOCK,ROWLOCK)
-                        WHERE Id=@id AND Estado='ACTIVA'", conexion, transaccion))
+                         SELECT ISNULL(o.ClienteId,0)
+                         FROM ComercialOportunidad o WITH (UPDLOCK,ROWLOCK)
+                         WHERE o.Id=@id AND o.Estado='ACTIVA'" + OportunidadDisponibleParaCliente, conexion, transaccion))
                     {
                         consultar.Parameters.AddWithValue("@id", oportunidadId);
+                        consultar.Parameters.AddWithValue("@cotizacion", DestinoOportunidad == "VENTA" ? CotizacionOrigenOportunidadId : 0);
                         using (SqlDataReader lector = consultar.ExecuteReader())
                         {
                             if (!lector.Read())
                                 throw new InvalidOperationException("La oportunidad ya no está disponible.");
                             clienteActual = lector.GetInt32(0);
-                            etapa = Convert.ToString(lector[1]);
                         }
                     }
 
-                    if (!string.Equals(etapa, "GANADA", StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("La oportunidad ya no se encuentra ganada.");
                     if (clienteActual > 0 && clienteActual != clienteId)
                         throw new InvalidOperationException("La oportunidad ya fue vinculada con otro cliente.");
 

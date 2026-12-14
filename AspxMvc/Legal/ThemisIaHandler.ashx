@@ -321,6 +321,60 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     return;
                 }
 
+                if (op == "crear_evento_manual")
+                {
+                    string titulo = (context.Request["titulo"] ?? "").Trim();
+                    string fechaTxt = (context.Request["fecha"] ?? "").Trim();
+                    string tipoAct = (context.Request["tipoActuacion"] ?? "VENCIMIENTO").Trim().ToUpperInvariant();
+                    int expId = ParseInt(context.Request["expedienteId"]);
+                    if (string.IsNullOrWhiteSpace(titulo)) throw new InvalidOperationException("El título del evento es obligatorio.");
+                    DateTime fEv;
+                    if (!FechaIsoValida(fechaTxt, out fEv))
+                        throw new InvalidOperationException("La fecha debe tener formato válido (AAAA-MM-DD).");
+
+                    string codExp = "";
+                    if (expId > 0)
+                    {
+                        using (var cmdC = new SqlCommand("SELECT ISNULL(CodigoIdentificador,'') FROM dbo.LegalExpedientes WHERE ExpedienteId=@E", con))
+                        {
+                            cmdC.Parameters.AddWithValue("@E", expId);
+                            object oc = cmdC.ExecuteScalar();
+                            if (oc != null && oc != DBNull.Value) codExp = Convert.ToString(oc);
+                        }
+                    }
+
+                    int defTit = 1, defSup = 2;
+                    using (var cmdDef = new SqlCommand("SELECT TOP 1 IdResponsableTitular, IdResponsableSuplente FROM dbo.Legal_CalendarioEventos ORDER BY IdEvento DESC", con))
+                    using (var rd = cmdDef.ExecuteReader())
+                    {
+                        if (rd.Read()) { defTit = rd.GetInt32(0); defSup = rd.GetInt32(1); }
+                    }
+
+                    int evId;
+                    using (var cmdIns = new SqlCommand(@"
+                        INSERT INTO dbo.Legal_CalendarioEventos
+                            (CodigoExpediente, Titulo, TipoActuacion, CodigoPais, ZonaHoraria, FechaEvento,
+                             HoraInicio, HoraFin, HoraInicioTexto, HoraFinTexto, ConfirmadoPorAbogada,
+                             IdResponsableTitular, IdResponsableSuplente, Modalidad, EstadoEvento)
+                        VALUES
+                            (@CodExp, @Tit, @Tipo, 'EC', 'America/Guayaquil', @Fec,
+                             9, 10, '09:00', '10:00', 0, @TitId, @SupId, 'PRESENCIAL', 'PENDIENTE');
+                        SELECT CAST(SCOPE_IDENTITY() AS INT);", con))
+                    {
+                        cmdIns.Parameters.AddWithValue("@CodExp", string.IsNullOrEmpty(codExp) ? (object)DBNull.Value : codExp);
+                        cmdIns.Parameters.AddWithValue("@Tit", titulo);
+                        cmdIns.Parameters.AddWithValue("@Tipo", string.IsNullOrEmpty(tipoAct) ? "VENCIMIENTO" : tipoAct);
+                        cmdIns.Parameters.AddWithValue("@Fec", fEv.Date);
+                        cmdIns.Parameters.AddWithValue("@TitId", defTit);
+                        cmdIns.Parameters.AddWithValue("@SupId", defSup);
+                        evId = Convert.ToInt32(cmdIns.ExecuteScalar());
+                    }
+                    NotionSyncService.SincronizarEventoAsync(evId, tipoAct, codExp, titulo, "PENDIENTE", "", fEv.Date, "09:00", "");
+                    RegistrarAuditoria(con, context, usuario, "IA_CREAR_EVENTO", "Legal_CalendarioEventos", evId, titulo);
+                    context.Response.Write(js.Serialize(new { success = true, eventoId = evId, fecha = fEv.ToString("dd/MM/yyyy") }));
+                    return;
+                }
+
                 if (op == "rechazar_accion")
                 {
                     int analisisId = ParseInt(context.Request["analisisId"]);
@@ -766,14 +820,24 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     }
 
                     var adjuntosBinarios = new List<LegalAiService.AdjuntoBinario>();
+                    var bloqueadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ".iso", ".exe", ".bat", ".cmd", ".msi", ".dll", ".ps1", ".sh", ".vbs",
+                        ".js", ".scr", ".dmg", ".img", ".bin", ".sys", ".com", ".jar", ".apk", ".7z", ".rar"
+                    };
                     if (context.Request.Files != null && context.Request.Files.Count > 0)
                     {
-                        HttpPostedFile f = context.Request.Files[0];
-                        if (f != null && f.ContentLength > 0)
+                        var nombresSubidos = new List<string>();
+                        for (int fi = 0; fi < context.Request.Files.Count; fi++)
                         {
+                            HttpPostedFile f = context.Request.Files[fi];
+                            if (f == null || f.ContentLength <= 0) continue;
+                            string ext = System.IO.Path.GetExtension(f.FileName ?? "").ToLowerInvariant();
+                            if (bloqueadas.Contains(ext))
+                                throw new InvalidOperationException("Tipo de archivo no permitido por seguridad (" + ext + ").");
+
                             byte[] bytes = new byte[f.ContentLength];
                             f.InputStream.Read(bytes, 0, f.ContentLength);
-                            string ext = System.IO.Path.GetExtension(f.FileName ?? "").ToLowerInvariant();
                             if (ext == ".pdf" || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp")
                             {
                                 if (bytes.Length <= 12 * 1024 * 1024)
@@ -793,11 +857,13 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                                 string txtFile = LegalAiService.ExtraerTextoArchivo(bytes, f.FileName);
                                 sbCtx.AppendLine("=== ARCHIVO ADJUNTO: " + f.FileName + " ===");
                                 sbCtx.AppendLine(string.IsNullOrWhiteSpace(txtFile)
-                                    ? "(Archivo sin texto extraíble directamente.)"
+                                    ? "(Archivo recibido sin texto extraíble directamente.)"
                                     : txtFile);
                             }
-                            if (tituloContexto == "Consulta Themis IA") tituloContexto = f.FileName;
+                            nombresSubidos.Add(f.FileName);
                         }
+                        if (tituloContexto == "Consulta Themis IA" && nombresSubidos.Count > 0)
+                            tituloContexto = nombresSubidos.Count == 1 ? nombresSubidos[0] : (nombresSubidos[0] + " (+" + (nombresSubidos.Count - 1) + ")");
                     }
 
                     if (!string.IsNullOrWhiteSpace(textoManual))
@@ -807,7 +873,8 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     }
 
                     bool tieneDocumento = expId > 0 || ctrId > 0 || bibId > 0 ||
-                        adjuntosBinarios.Count > 0 || textoManual.Length > 0 ||
+                        adjuntosBinarios.Count > 0 || (context.Request.Files != null && context.Request.Files.Count > 0) ||
+                        textoManual.Length > 0 ||
                         (modo == "BORRADOR_BIBLIOTECA" && !pideNotion && sbCtx.Length > 0);
                     bool pideRiesgos = Regex.IsMatch(instruccion, @"\b(riesgos?|incumplimientos?|inconsistencias?|cl[aá]usulas? faltantes?)\b", RegexOptions.IgnoreCase);
                     bool consultaFechas = modo == "EXTRAER_FECHAS" ||

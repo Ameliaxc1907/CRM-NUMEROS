@@ -59,15 +59,17 @@ foreach($module in @('COMERCIAL','comercial','ANALISIS','EXPERTICIA','COBRANZA')
  }
 }
 $sales=[IO.File]::ReadAllText((Join-Path $comercialRoot 'GestionTributaria/GTVENTAS.aspx'))
-$expression=[regex]::Match($sales,'crm-section--assignment[^>]*style=''<%= (.*?) %>''').Groups[1].Value
-Check ($expression.Length -gt 0 -and $sales.Contains('ID="ddlServiciosPeriodicos"') -and $sales.Contains('ID="ddlEjecutivoCuenta"') -and $sales.Contains('ID="cbxVendedor2"')) 'Se conserva periodicidad y responsables en el formulario de ventas'
-$source='using System; using System.Collections; using System.Collections.Specialized; public class ComercialRequestProbe { public NameValueCollection QueryString = new NameValueCollection(); } public class ComercialAssignmentProbe { public Hashtable Session = new Hashtable(); public ComercialRequestProbe Request = new ComercialRequestProbe(); public string Value() { return '+$expression+'; } }'
+$assignment=[regex]::Match($sales,'(?s)<% if \(!EsModoCotizacion\(\)\) \{ %>\s*<section class="crm-section crm-section--assignment"[^>]*style=''<%= (.*?) %>''.*?</section>\s*<% \} %>')
+Check $assignment.Success 'Cotizaciones no renderiza la asignación comercial'
+Check ($assignment.Value.Contains('ID="ddlServiciosPeriodicos"') -and $assignment.Value.Contains('ID="ddlEjecutivoCuenta"') -and $assignment.Value.Contains('ID="cbxVendedor2"')) 'Se conserva periodicidad y responsables en el formulario de ventas'
+$expression=$assignment.Groups[1].Value
+$source='using System; using System.Collections; using System.Collections.Specialized; public class ComercialRequestProbe { public NameValueCollection QueryString = new NameValueCollection(); } public class ComercialAssignmentProbe { public Hashtable Session = new Hashtable(); public ComercialRequestProbe Request = new ComercialRequestProbe(); public bool EsSolicitudRenovacion; public string Value() { return '+$expression+'; } }'
 Add-Type -TypeDefinition $source
 foreach($module in @('COMERCIAL','comercial','ANALISIS','COBRANZA','EXPERTICIA','CONTABILIDAD')) {
- foreach($mode in @('','VENTA','COTIZACION','DEVOLUCIONES')) {
+ foreach($mode in @('','VENTA','DEVOLUCIONES')) {
   $probe=New-Object ComercialAssignmentProbe; $probe.Session['modulo']=$module; $probe.Request.QueryString['modo']=$mode
-  $expected=if($module -eq 'COMERCIAL' -and $mode -in @('','VENTA','DEVOLUCIONES')){'display:none;'}else{''}
-  Check ($probe.Value() -eq $expected) ('Asignación oculta en ventas normales y devoluciones de Comercial: '+$module+'/'+$mode)
+  $expected=if($module -eq 'COMERCIAL' -or $mode -eq 'DEVOLUCIONES'){'display:none;'}else{''}
+  Check ($probe.Value() -eq $expected) ('Visibilidad de asignación en ventas: '+$module+'/'+$mode)
  }
 }
 Write-Output "$checks comprobaciones de navegación/interfaz correctas. Sin peticiones ni escrituras SQL."

@@ -21,16 +21,16 @@
                     cmd.CommandText = @"
                         SELECT TOP 5 FechaRef, Titulo, Tipo, DestinoUrl FROM (
                             SELECT t.FechaLimite AS FechaRef, t.Titulo, 'Tarea' AS Tipo,
-                                   CASE WHEN t.ExpedienteId > 0 THEN 'FichaAsunto.aspx?id=EXP-' + CAST(t.ExpedienteId AS VARCHAR(12)) ELSE 'Tareas.aspx' END AS DestinoUrl
+                                   CASE WHEN ISNULL(t.ExpedienteId, 0) > 0 THEN 'FichaAsunto.aspx?id=EXP-' + CAST(t.ExpedienteId AS VARCHAR(12)) + '&tab=tareas' ELSE 'Tareas.aspx?id=' + CAST(t.TareaId AS VARCHAR(12)) END AS DestinoUrl
                             FROM dbo.LegalTareas t
                             WHERE UPPER(ISNULL(t.Estado,'')) NOT IN ('COMPLETADA','CERRADA','CANCELADA')" + fTar + @"
                             UNION ALL
-                            SELECT c.FechaVencimiento AS FechaRef, c.Titulo, 'Contrato' AS Tipo, 'Contratos.aspx' AS DestinoUrl
+                            SELECT c.FechaVencimiento AS FechaRef, c.Titulo, 'Contrato' AS Tipo, 'Contratos.aspx?id=' + CAST(c.ContratoId AS VARCHAR(12)) AS DestinoUrl
                             FROM dbo.LegalContratos c
                             WHERE c.FechaVencimiento IS NOT NULL
                               AND UPPER(ISNULL(c.EtapaActual,'')) NOT IN ('ARCHIVO','RESCINDIDO','ANULADO')" + fCtr + @"
                             UNION ALL
-                            SELECT e.FechaCierre AS FechaRef, e.Titulo, 'Asunto' AS Tipo, 'FichaAsunto.aspx?id=' + ISNULL(e.CodigoIdentificador, CAST(e.ExpedienteId AS VARCHAR(12))) AS DestinoUrl
+                            SELECT e.FechaCierre AS FechaRef, e.Titulo, 'Asunto' AS Tipo, 'FichaAsunto.aspx?id=EXP-' + CAST(e.ExpedienteId AS VARCHAR(12)) AS DestinoUrl
                             FROM dbo.LegalExpedientes e
                             WHERE UPPER(ISNULL(e.Estado,'')) NOT IN ('CERRADO','FINALIZADO','ARCHIVADO')
                               AND (e.FechaCierre IS NOT NULL OR UPPER(ISNULL(e.Estado,'')) LIKE '%PEND%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%PROCESO%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%')" + fExp + @"
@@ -670,65 +670,296 @@
             background: #f1f5f9;
             margin: 5px 8px;
         }
-        .legal-notif-item {
+        /* ===== CENTRO DE ALERTAS LEGALES (.legal-notifications AISLADO DE theme-polish.css) ===== */
+        #popLegalNotif.legal-notifications {
+            width: 460px;
+            max-width: calc(100vw - 24px);
+            background: #FFFFFF !important;
+            background-image: none !important;
+            border: 1px solid #E5E7EB !important;
+            border-radius: 16px !important;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.10) !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #111827;
+            padding: 0;
+            overflow: hidden;
+            text-align: left;
+        }
+        html body .app-content .legal-notifications *,
+        html body .app-content .legal-notifications *::before,
+        html body .app-content .legal-notifications *::after {
+            box-sizing: border-box;
+            background-image: none !important;
+            text-shadow: none !important;
+        }
+        html body .app-content .legal-notifications button,
+        html body .app-content .legal-notifications button:hover,
+        html body .app-content .legal-notifications button:focus,
+        html body .app-content .legal-notifications button:active {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            min-height: 0 !important;
+            height: auto !important;
+            padding: 0 !important;
+            margin: 0;
+            box-shadow: none !important;
+            transform: none !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            line-height: 1.3 !important;
+            letter-spacing: normal !important;
+            outline: none !important;
+        }
+        .ln-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            background: #0F315F;
+            color: #FFFFFF;
+        }
+        .ln-head-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .ln-head-ic {
+            color: #93C5FD;
+            display: inline-flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .ln-head-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #FFFFFF;
+            letter-spacing: -0.01em;
+            line-height: 1.25;
+            margin: 0;
+        }
+        .ln-head-sub {
+            font-size: 11.5px;
+            font-weight: 400;
+            color: #CBD5E1;
+            margin-top: 1px;
+        }
+        .ln-unread-pill {
+            font-size: 11px;
+            font-weight: 600;
+            color: #E2E8F0;
+            background: rgba(255, 255, 255, 0.14);
+            padding: 3px 9px;
+            border-radius: 9999px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .ln-unread-pill.has-unread {
+            color: #0F315F;
+            background: #FFFFFF;
+        }
+        .ln-tabs {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 0 18px;
+            border-bottom: 1px solid #E5E7EB;
+            background: #FFFFFF;
+            overflow: hidden;
+        }
+        html body .app-content .legal-notifications .ln-tab {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 0 9px !important;
+            border: 0 !important;
+            border-bottom: 2px solid transparent !important;
+            margin-bottom: -1px !important;
+            background: transparent !important;
+            color: #6B7280 !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color .12s, border-color .12s;
+        }
+        html body .app-content .legal-notifications .ln-tab:hover { color: #0F315F !important; }
+        html body .app-content .legal-notifications .ln-tab.is-active {
+            color: #0F315F !important;
+            font-weight: 600 !important;
+            border-bottom: 2px solid #0F315F !important;
+        }
+        .ln-tab-cnt {
+            font-size: 11px;
+            color: #9CA3AF;
+            font-weight: 500;
+        }
+        .ln-tab.is-active .ln-tab-cnt { color: #0F315F; }
+        .ln-actions-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 18px;
+            border-bottom: 1px solid #F3F4F6;
+            background: #FFFFFF;
+        }
+        html body .app-content .legal-notifications .ln-act-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            color: #0F315F !important;
+            font-size: 11.5px !important;
+            font-weight: 500 !important;
+            cursor: pointer;
+            transition: color .12s, opacity .12s;
+            white-space: nowrap;
+        }
+        html body .app-content .legal-notifications .ln-act-btn:hover { opacity: 0.75; text-decoration: underline; }
+        html body .app-content .legal-notifications .ln-act-btn--muted { color: #6B7280 !important; }
+        html body .app-content .legal-notifications .ln-act-btn--muted:hover { color: #111827 !important; opacity: 1; }
+        .ln-list {
+            max-height: 340px;
+            overflow-y: auto;
+            background: #FFFFFF;
+            scrollbar-width: thin;
+            scrollbar-color: #E5E7EB transparent;
+        }
+        .ln-list::-webkit-scrollbar { width: 5px; }
+        .ln-list::-webkit-scrollbar-track { background: transparent; }
+        .ln-list::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 9999px; }
+        .ln-list::-webkit-scrollbar-thumb:hover { background: #D1D5DB; }
+        .ln-item {
             display: flex;
             align-items: flex-start;
-            gap: 9px;
-            padding: 10px 12px;
-            margin-bottom: 6px;
-            border-radius: 10px;
-            border: 1px solid #cbd5e1;
-            background: #e2e8f0;
-            font-size: 12.5px;
-            color: #1e293b;
+            gap: 10px;
+            padding: 10px 16px;
+            border-bottom: 1px solid #F3F4F6;
+            background: #FFFFFF;
             cursor: pointer;
-            transition: background .15s, border-color .15s;
+            transition: background .12s;
         }
-        .legal-notif-item:hover { background: #cbd5e1; border-color: #94a3b8; }
-        .legal-notif-item.is-read { background: #ffffff; border-color: #f1f5f9; color: #475569; }
-        .legal-notif-item.is-read:hover { background: #f8fafc; }
-        .legal-notif-dot {
-            width: 8px;
-            height: 8px;
+        .ln-item:last-of-type { border-bottom: none; }
+        .ln-item:hover { background: #F9FAFB; }
+        .ln-prio-dot {
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
             margin-top: 5px;
             flex-shrink: 0;
+            background: #3B82F6;
         }
-        .legal-notif-close {
-            width: 20px; height: 20px; border-radius: 999px; flex-shrink: 0;
-            display: inline-flex; align-items: center; justify-content: center;
-            font-size: 11px; font-weight: 700; color: #64748b; cursor: pointer;
+        .ln-item.tone-danger .ln-prio-dot { background: #EF4444; }
+        .ln-item.tone-warn .ln-prio-dot { background: #F59E0B; }
+        .ln-item.tone-info .ln-prio-dot { background: #3B82F6; }
+        .ln-type-ic {
+            color: #6B7280;
+            margin-top: 2px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+        }
+        .ln-item.is-read .ln-type-ic { color: #9CA3AF; }
+        .ln-body { flex: 1; min-width: 0; }
+        .ln-row-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .ln-tit {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #111827;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ln-item.is-read .ln-tit {
+            font-weight: 500;
+            color: #111827;
+        }
+        .ln-tag {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #6B7280;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .ln-item.tone-danger .ln-tag { color: #DC2626; }
+        .ln-item.tone-warn .ln-tag { color: #D97706; }
+        .ln-item.tone-info .ln-tag { color: #2563EB; }
+        .ln-sub {
+            font-size: 11.5px;
+            color: #6B7280;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+        .ln-close {
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #9CA3AF;
+            opacity: 0.55;
+            cursor: pointer;
+            transition: opacity .12s, background .12s, color .12s;
+        }
+        .ln-item:hover .ln-close { opacity: 1; }
+        .ln-close:hover { background: #F3F4F6; color: #111827; }
+        .ln-empty {
+            text-align: center;
+            padding: 32px 16px;
+            background: #FFFFFF;
+        }
+        .ln-empty-ic {
+            width: 32px;
+            height: 32px;
+            margin: 0 auto 8px;
+            color: #9CA3AF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ln-empty-tit { font-size: 13px; font-weight: 600; color: #111827; }
+        .ln-empty-sub { font-size: 12px; color: #6B7280; margin-top: 2px; }
+        .ln-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 16px;
+            border-top: 1px solid #E5E7EB;
+            background: #FFFFFF;
+        }
+        .ln-foot-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #4B5563;
+            cursor: pointer;
+            padding: 3px 6px;
+            border-radius: 6px;
             transition: background .12s, color .12s;
         }
-        .legal-notif-close:hover { background: #cbd5e1; color: #0f172a; }
-        .legal-notif-actions {
-            display: flex; justify-content: space-between; align-items: center; gap: 8px;
-            padding: 9px 14px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0;
-        }
-        .legal-notif-act-btn {
-            font-size: 11.5px; font-weight: 700; color: #0A54A9; cursor: pointer;
-            padding: 4px 10px; border-radius: 9999px; user-select: none; transition: background .12s;
-        }
-        .legal-notif-act-btn:hover { background: #E0F2FE; }
-        .legal-notif-act-btn--muted { color: #64748B; }
-        .legal-notif-act-btn--muted:hover { background: #E2E8F0; color: #0F172A; }
-        .legal-notif-empty {
-            text-align: center; padding: 26px 18px;
-        }
-        .legal-notif-empty-ic {
-            width: 40px; height: 40px; border-radius: 9999px; margin: 0 auto 10px;
-            background: #ECFDF5; border: 1px solid #A7F3D0; color: #059669;
-            display: inline-flex; align-items: center; justify-content: center;
-        }
-        .legal-notif-empty-tit { font-size: 13.5px; font-weight: 800; color: #0F172A; }
-        .legal-notif-empty-sub { font-size: 12px; color: #64748B; margin-top: 3px; }
-        .legal-notif-footer-btn {
-            display: flex; align-items: center; justify-content: center; gap: 6px;
-            margin: 6px 8px 8px; padding: 9px 12px; border-radius: 10px;
-            background: #F8FAFC; border: 1px solid #E2E8F0; color: #0A54A9;
-            font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all .14s;
-        }
-        .legal-notif-footer-btn:hover { background: #0A54A9; border-color: #0A54A9; color: #FFFFFF; }
+        .ln-foot-link:hover { background: #F3F4F6; color: #111827; }
+        .ln-foot-link--primary { color: #111827; font-weight: 600; }
         .legal-profile-modal-bg {
             display: none;
             position: fixed;
@@ -1180,46 +1411,68 @@
                     <span id="bellBadgeNum" class="legal-bell-badge"><%= TotalNotifSinLeer %></span>
                     <% } %>
                 </span>
-                <div id="popLegalNotif" class="legal-popover" style="width:350px;border-radius:16px;">
-                    <div class="legal-popover-head" style="justify-content:space-between;padding:15px 18px;background:linear-gradient(135deg,#0F315F 0%,#0A54A9 100%);border-bottom:none;">
-                        <div>
-                            <div class="legal-popover-title" style="color:#FFFFFF;font-size:14px;">Alertas del Área Legal</div>
-                            <div class="legal-popover-sub" style="color:#BAE6FD;font-weight:500;">Resumen actual del estudio</div>
-                        </div>
-                        <span id="lblNotifUnreadCount" style="background:<%= TotalNotifSinLeer > 0 ? "#FFFFFF" : "rgba(255,255,255,0.18)" %>;color:<%= TotalNotifSinLeer > 0 ? "#0F315F" : "#E0F2FE" %>;font-size:11px;font-weight:800;padding:4px 10px;border-radius:9999px;"><%= TotalNotifSinLeer %> sin leer</span>
-                    </div>
-                    <div class="legal-notif-actions">
-                        <span role="button" tabindex="0" class="legal-notif-act-btn" onclick="marcarTodasLeidas(event)">✓ Marcar todas como leídas</span>
-                        <span role="button" tabindex="0" class="legal-notif-act-btn legal-notif-act-btn--muted" onclick="limpiarNotifsLeidas(event)">Limpiar leídas</span>
-                    </div>
-                    <div class="legal-popover-list" id="listNotifItems" style="padding:10px 10px 4px;">
-                        <%= HtmlNotifSolicitudes %>
-                        <% if (!string.IsNullOrEmpty(HtmlNotifSolicitudes) && (!NotifUrgDiscarded || !NotifVenDiscarded)) { %><div class="legal-menu-sep"></div><% } %>
-                        <% if (!NotifUrgDiscarded) { %>
-                        <div class="legal-notif-item<%= NotifUrgRead ? " is-read" : "" %>" data-notif-key="<%= HttpUtility.HtmlEncode(NotifUrgKey) %>" onclick="marcarNotifLeida(this, 'Asuntos.aspx')">
-                            <span class="legal-notif-dot" style="background:#ef4444;"></span>
-                            <div style="flex:1;min-width:0;"><strong><%= KpiUrgentes %> asunto(s) urgentes</strong><br /><span style="color:#64748b;font-size:11.5px;">Prioridad alta en seguimiento</span></div>
-                            <span class="legal-notif-close" title="Ocultar alerta" onclick="descartarNotif(this, event)">✕</span>
-                        </div>
-                        <% } %>
-                        <% if (!NotifVenDiscarded) { %>
-                        <div class="legal-notif-item<%= NotifVenRead ? " is-read" : "" %>" data-notif-key="<%= HttpUtility.HtmlEncode(NotifVenKey) %>" onclick="marcarNotifLeida(this, 'Asuntos.aspx')">
-                            <span class="legal-notif-dot" style="background:#f59e0b;"></span>
-                            <div style="flex:1;min-width:0;"><strong><%= KpiVencidas %> vencida(s) · <%= KpiPendientes %> pendientes</strong><br /><span style="color:#64748b;font-size:11.5px;">Revisar fechas límite</span></div>
-                            <span class="legal-notif-close" title="Ocultar alerta" onclick="descartarNotif(this, event)">✕</span>
-                        </div>
-                        <% } %>
-                        <div id="lblNotifEmpty" class="legal-notif-empty" style="<%= (string.IsNullOrEmpty(HtmlNotifSolicitudes) && NotifUrgDiscarded && NotifVenDiscarded) ? "" : "display:none;" %>">
-                            <span class="legal-notif-empty-ic">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <div id="popLegalNotif" class="legal-popover legal-notifications" onclick="if(event)event.stopPropagation();">
+                    <div class="ln-head">
+                        <div class="ln-head-left">
+                            <span class="ln-head-ic" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
                             </span>
-                            <div class="legal-notif-empty-tit">Todo al día</div>
-                            <div class="legal-notif-empty-sub">No tienes alertas pendientes por revisar</div>
+                            <div style="min-width:0;">
+                                <div class="ln-head-title">Centro de Alertas Legales</div>
+                                <div class="ln-head-sub">Plazos críticos, SATJE y solicitudes</div>
+                            </div>
+                        </div>
+                        <span id="lblNotifUnreadCount" class="ln-unread-pill<%= TotalNotifSinLeer > 0 ? " has-unread" : "" %>"><span id="lblNotifUnreadText"><%= TotalNotifSinLeer %> sin leer</span></span>
+                    </div>
+                    <div class="ln-tabs">
+                        <button type="button" class="ln-tab is-active" data-cat-tab="all" onclick="filtrarNotifsCat('all', this, event)">
+                            <span>Todas</span>
+                            <span id="cntTabAll" class="ln-tab-cnt"><%= CntNotifTodas %></span>
+                        </button>
+                        <button type="button" class="ln-tab" data-cat-tab="plazos" onclick="filtrarNotifsCat('plazos', this, event)">
+                            <span>Plazos</span>
+                            <span id="cntTabPlazos" class="ln-tab-cnt"><%= CntNotifPlazos %></span>
+                        </button>
+                        <button type="button" class="ln-tab" data-cat-tab="satje" onclick="filtrarNotifsCat('satje', this, event)">
+                            <span>SATJE</span>
+                            <span id="cntTabSatje" class="ln-tab-cnt"><%= CntNotifSatje %></span>
+                        </button>
+                        <button type="button" class="ln-tab" data-cat-tab="solicitudes" onclick="filtrarNotifsCat('solicitudes', this, event)">
+                            <span>Solicitudes</span>
+                            <span id="cntTabSolicitudes" class="ln-tab-cnt"><%= CntNotifSolicitudes %></span>
+                        </button>
+                    </div>
+                    <div class="ln-actions-bar">
+                        <button type="button" class="ln-act-btn" onclick="marcarTodasLeidas(event)">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span>Marcar todas como leídas</span>
+                        </button>
+                        <button type="button" class="ln-act-btn ln-act-btn--muted" onclick="limpiarNotifsLeidas(event)">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                            <span>Limpiar leídas</span>
+                        </button>
+                    </div>
+                    <div class="ln-list" id="listNotifItems">
+                        <%= HtmlNotifPlazos %>
+                        <%= HtmlNotifSatje %>
+                        <%= HtmlNotifSolicitudes %>
+                        <div id="lblNotifEmpty" class="ln-empty" style="<%= (string.IsNullOrEmpty(HtmlNotifPlazos) && string.IsNullOrEmpty(HtmlNotifSatje) && string.IsNullOrEmpty(HtmlNotifSolicitudes)) ? "" : "display:none;" %>">
+                            <span class="ln-empty-ic">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            </span>
+                            <div class="ln-empty-tit">Todo al día</div>
+                            <div class="ln-empty-sub">No tienes alertas pendientes por revisar</div>
                         </div>
                     </div>
-                    <div class="legal-notif-footer-btn" onclick="window.location.href='Solicitudes.aspx'">
-                        <span>Ir a Bandeja de Solicitudes</span>
-                        <span>→</span>
+                    <div class="ln-footer">
+                        <span role="button" tabindex="0" class="ln-foot-link" onclick="window.location.href='Asuntos.aspx?filtro=vencidas'">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                            <span>Ver vencidas</span>
+                        </span>
+                        <span role="button" tabindex="0" class="ln-foot-link ln-foot-link--primary" onclick="window.location.href='Solicitudes.aspx'">
+                            <span>Bandeja de Solicitudes</span>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        </span>
                     </div>
                 </div>
             </div>
@@ -1465,9 +1718,12 @@
         }
     })();
 
-    function cerrarPopoversLegal() {
+    function cerrarPopoversLegal(incluirNotif) {
         var pops = document.querySelectorAll('.legal-popover');
-        for (var i = 0; i < pops.length; i++) pops[i].classList.remove('open');
+        for (var i = 0; i < pops.length; i++) {
+            if (!incluirNotif && pops[i].id === 'popLegalNotif') continue;
+            pops[i].classList.remove('open');
+        }
         var chip = document.getElementById('btnLegalProfile');
         if (chip) chip.classList.remove('is-open');
     }
@@ -1476,7 +1732,7 @@
         if (ev) ev.stopPropagation();
         var el = document.getElementById(id);
         var wasOpen = el && el.classList.contains('open');
-        cerrarPopoversLegal();
+        cerrarPopoversLegal(true);
         if (el && !wasOpen) {
             el.classList.add('open');
             if (id === 'popLegalProfile') {
@@ -1490,22 +1746,56 @@
         }
     }
 
+    var notifCatActual = 'all';
+
+    function filtrarNotifsCat(cat, btn, ev) {
+        if (ev) ev.stopPropagation();
+        notifCatActual = cat || 'all';
+        var tabs = document.querySelectorAll('#popLegalNotif .ln-tab');
+        for (var i = 0; i < tabs.length; i++) {
+            tabs[i].classList.toggle('is-active', tabs[i].getAttribute('data-cat-tab') === notifCatActual);
+        }
+        actualizarContadorNotifs();
+    }
+
     function actualizarContadorNotifs() {
         var badge = document.getElementById('bellBadgeNum');
         var lblCnt = document.getElementById('lblNotifUnreadCount');
-        var itemsAll = document.querySelectorAll('#popLegalNotif .legal-notif-item');
-        var restantes = document.querySelectorAll('#popLegalNotif .legal-notif-item:not(.is-read)').length;
+        var lblTxt = document.getElementById('lblNotifUnreadText');
+        var itemsAll = document.querySelectorAll('#popLegalNotif .ln-item');
+        var restantes = document.querySelectorAll('#popLegalNotif .ln-item:not(.is-read)').length;
+        var visiblesEnTab = 0;
+        var cntPlazos = 0, cntSatje = 0, cntSol = 0;
+        for (var i = 0; i < itemsAll.length; i++) {
+            var it = itemsAll[i];
+            var cat = it.getAttribute('data-cat') || 'plazos';
+            if (cat === 'satje') cntSatje++;
+            else if (cat === 'solicitudes') cntSol++;
+            else cntPlazos++;
+            var show = (notifCatActual === 'all') || (cat === notifCatActual);
+            it.style.display = show ? '' : 'none';
+            if (show) visiblesEnTab++;
+        }
+        var elAll = document.getElementById('cntTabAll');
+        var elPlz = document.getElementById('cntTabPlazos');
+        var elSat = document.getElementById('cntTabSatje');
+        var elSol = document.getElementById('cntTabSolicitudes');
+        if (elAll) elAll.textContent = itemsAll.length;
+        if (elPlz) elPlz.textContent = cntPlazos;
+        if (elSat) elSat.textContent = cntSatje;
+        if (elSol) elSol.textContent = cntSol;
+
         if (badge) {
             if (restantes > 0) { badge.textContent = restantes; badge.style.display = ''; }
             else { badge.style.display = 'none'; }
         }
         if (lblCnt) {
-            lblCnt.textContent = restantes + ' sin leer';
-            lblCnt.style.background = restantes > 0 ? '#FFFFFF' : 'rgba(255,255,255,0.18)';
-            lblCnt.style.color = restantes > 0 ? '#0F315F' : '#E0F2FE';
+            if (lblTxt) lblTxt.textContent = restantes + ' sin leer';
+            else lblCnt.textContent = restantes + ' sin leer';
+            lblCnt.classList.toggle('has-unread', restantes > 0);
         }
         var emptyEl = document.getElementById('lblNotifEmpty');
-        if (emptyEl) emptyEl.style.display = (itemsAll.length === 0) ? '' : 'none';
+        if (emptyEl) emptyEl.style.display = (visiblesEnTab === 0) ? '' : 'none';
     }
 
     function marcarNotifLeida(el, url) {
@@ -1516,7 +1806,7 @@
             actualizarContadorNotifs();
             if (key) {
                 fetch('GuardarPerfilUsuario.ashx?accion=leernotif&key=' + encodeURIComponent(key), {
-                    method: 'POST', keepalive: true
+                    method: 'POST', credentials: 'same-origin', keepalive: true
                 }).catch(function () { });
             }
         }
@@ -1527,21 +1817,21 @@
 
     function descartarNotif(btn, ev) {
         if (ev) ev.stopPropagation();
-        var item = btn ? btn.closest('.legal-notif-item') : null;
+        var item = btn ? btn.closest('.ln-item') : null;
         if (!item) return;
         var key = item.getAttribute('data-notif-key') || '';
         item.parentNode.removeChild(item);
         actualizarContadorNotifs();
         if (key) {
             fetch('GuardarPerfilUsuario.ashx?accion=descartarnotif&key=' + encodeURIComponent(key), {
-                method: 'POST', keepalive: true
+                method: 'POST', credentials: 'same-origin', keepalive: true
             }).catch(function () { });
         }
     }
 
     function marcarTodasLeidas(ev) {
         if (ev) ev.stopPropagation();
-        var items = document.querySelectorAll('#popLegalNotif .legal-notif-item:not(.is-read)');
+        var items = document.querySelectorAll('#popLegalNotif .ln-item:not(.is-read)');
         var keys = [];
         for (var i = 0; i < items.length; i++) {
             items[i].classList.add('is-read');
@@ -1550,21 +1840,32 @@
         }
         actualizarContadorNotifs();
         if (keys.length) {
-            fetch('GuardarPerfilUsuario.ashx?accion=marcartodas&keys=' + encodeURIComponent(keys.join(',')), {
-                method: 'POST', keepalive: true
+            fetch('GuardarPerfilUsuario.ashx?accion=marcartodas', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: 'keys=' + encodeURIComponent(keys.join(',')),
+                keepalive: true
             }).catch(function () { });
         }
     }
 
     function limpiarNotifsLeidas(ev) {
         if (ev) ev.stopPropagation();
-        var items = document.querySelectorAll('#popLegalNotif .legal-notif-item.is-read');
+        var items = document.querySelectorAll('#popLegalNotif .ln-item.is-read');
+        var keys = [];
         for (var i = 0; i < items.length; i++) {
+            var k = items[i].getAttribute('data-notif-key');
+            if (k) keys.push(k);
             items[i].parentNode.removeChild(items[i]);
         }
         actualizarContadorNotifs();
         fetch('GuardarPerfilUsuario.ashx?accion=limpiarnotifs', {
-            method: 'POST', keepalive: true
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: 'keys=' + encodeURIComponent(keys.join(',')),
+            keepalive: true
         }).catch(function () { });
     }
 
@@ -1620,7 +1921,7 @@
             '.mini-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9;font-size:12px;} .mini-row:last-child{border-bottom:none;}' +
             '.rpt-foot{margin-top:18px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:10.5px;color:#94a3b8;display:flex;justify-content:space-between;}' +
             '</style></head><body>' +
-            '<div class="rpt-head"><div><div class="rpt-brand">Numeros-Asesoría Legal y Tributaria</div><div class="rpt-sub">Informe Ejecutivo de Gestión — <%= HttpUtility.JavaScriptStringEncode(PeriodoEtiqueta) %></div></div>' +
+            '<div class="rpt-head"><div style="display:flex;align-items:center;gap:12px;"><img src="<%= ResolveUrl("~/Legal/img/numeros-one-logo.jpg") %>" alt="Números - Asesoría Legal y Tributaria" style="height:44px;width:auto;object-fit:contain;" /><div><div class="rpt-brand">Números - Asesoría Legal y Tributaria</div><div class="rpt-sub">Informe Ejecutivo de Gestión — <%= HttpUtility.JavaScriptStringEncode(PeriodoEtiqueta) %></div></div></div>' +
             '<div class="rpt-meta">Emitido: ' + fechaHoy + '<br/>Responsable: ' + usuario + '</div></div>' +
             '<div class="kpis">' +
             '  <div class="kpi"><div class="kpi-l">Asuntos Activos</div><div class="kpi-v"><%= KpiActivos %></div></div>' +
@@ -1634,7 +1935,7 @@
             '  <div class="box"><h2 style="margin-top:0;">Distribución por País (' + '<%= TotalExpedientes %>' + ')</h2>' + (paisHtml || '<div style="color:#64748b;">Sin datos</div>') + '</div>' +
             '  <div class="box"><h2 style="margin-top:0;">Carga por Abogada</h2>' + (cargaHtml || '<div style="color:#64748b;">Sin datos</div>') + '</div>' +
             '</div>' +
-            '<div class="rpt-foot"><span>Numeros-Asesoría Legal y Tributaria</span><span>Documento interno de gestión</span></div>' +
+            '<div class="rpt-foot"><span>Números - Asesoría Legal y Tributaria</span><span>Documento interno de gestión</span></div>' +
             '</body></html>';
 
         var frm = document.getElementById('frmPrintLegal');
@@ -1654,7 +1955,13 @@
         }, 180);
     }
 
-    document.addEventListener('click', function () { cerrarPopoversLegal(); });
+    document.addEventListener('click', function (e) {
+        if (e && e.target && (e.target.closest('#popLegalNotif') || e.target.closest('#btnLegalBell'))) return;
+        cerrarPopoversLegal(true);
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e && e.key === 'Escape') cerrarPopoversLegal(true);
+    });
 
     var legalPerfilActual = <%= new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new { nombre = PerfilNombre, rol = PerfilCargo, iniciales = PerfilIniciales, foto = PerfilFoto }) %>;
 
@@ -2168,29 +2475,39 @@
 </script>
 <script>
 (function () {
+    var _bibLeidas = <%= JsonNotifLeidas %>;
+    var _bibDescartadas = <%= JsonNotifDescartadas %>;
     fetch('BibliotecaOperacion.ashx?accion=avisos_resumen', { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (res) {
             if (!res || !res.ok || !res.total) return;
+            var bibKey = 'BIB-AVISOS-' + res.total;
+            if (_bibDescartadas.indexOf(bibKey) >= 0) return;
+            var isRead = _bibLeidas.indexOf(bibKey) >= 0;
             var list = document.getElementById('listNotifItems');
-            var empty = document.getElementById('lblNotifEmpty');
             if (!list) return;
-            if (empty) empty.style.display = 'none';
             var item = document.createElement('div');
-            item.className = 'legal-notif-item';
-            item.onclick = function () { window.location.href = 'BibliotecaJuridica.aspx?tab=AVISOS'; };
-            item.innerHTML = '<span class="legal-notif-dot" style="background:#f59e0b;"></span>' +
-                '<div style="flex:1;min-width:0;"><strong>' + res.total + ' norma(s) con aviso de reforma</strong><br />' +
-                '<span style="color:#64748b;font-size:11.5px;">' + (res.enUso > 0 ? (res.enUso + ' vinculada(s) a asuntos · ') : '') + 'Requiere verificación manual</span></div>';
+            item.className = 'ln-item tone-warn' + (isRead ? ' is-read' : '');
+            item.setAttribute('data-cat', 'plazos');
+            item.setAttribute('data-notif-key', bibKey);
+            item.onclick = function () { marcarNotifLeida(item, 'BibliotecaJuridica.aspx?tab=AVISOS'); };
+            item.innerHTML = '<span class="ln-prio-dot" aria-hidden="true"></span>' +
+                '<span class="ln-type-ic" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>' +
+                '<div class="ln-body"><div class="ln-row-top"><span class="ln-tit">' + res.total + ' norma(s) con aviso de reforma</span><span class="ln-tag">NORMATIVO</span></div>' +
+                '<div class="ln-sub">' + (res.enUso > 0 ? (res.enUso + ' vinculada(s) a asuntos · ') : '') + 'Requiere verificación manual</div></div>' +
+                '<span role="button" tabindex="0" class="ln-close" title="Ocultar alerta" onclick="descartarNotif(this, event)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>';
             list.insertBefore(item, list.firstChild);
+            actualizarContadorNotifs();
 
-            var bell = document.getElementById('btnLegalBell');
-            if (bell && !bell.querySelector('.legal-bell-dot')) {
-                var dot = document.createElement('span');
-                dot.className = 'legal-bell-dot';
-                dot.style.cssText = 'position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:9999px;background:#ef4444;';
-                bell.style.position = 'relative';
-                bell.appendChild(dot);
+            if (!isRead) {
+                var bell = document.getElementById('btnLegalBell');
+                if (bell && !bell.querySelector('.legal-bell-dot')) {
+                    var dot = document.createElement('span');
+                    dot.className = 'legal-bell-dot';
+                    dot.style.cssText = 'position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:9999px;background:#ef4444;';
+                    bell.style.position = 'relative';
+                    bell.appendChild(dot);
+                }
             }
         })
         .catch(function () { });

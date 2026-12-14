@@ -104,6 +104,12 @@ namespace AspxMvc.GestionTributaria
 
         internal static void Guardar(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int usuarioId, string json)
         {
+            Guardar(db, ventaId, usuarioId, json, copiarFacturas: false);
+        }
+
+        internal static void Guardar(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int usuarioId, string json,
+            bool copiarFacturas)
+        {
             var datos = Leer(json);
             var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(v => v.sec == ventaId);
             if (venta == null || venta.estadoEliminado == "SI" || venta.estado == "ELIMINADO"
@@ -115,7 +121,13 @@ namespace AspxMvc.GestionTributaria
                 GuardarPaquete(db, ventaId, usuarioId, datos.Paquete);
             else if (FacturacionElectronicaFlujoService.EsFacturacionElectronica(servicio)
                 && !FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio) && datos.Facturas != null)
-                FacturacionElectronicaFlujoService.RegistrarFacturasVenta(db,ventaId,usuarioId,datos.Facturas);
+            {
+                if (copiarFacturas)
+                    foreach (var factura in datos.Facturas)
+                        factura.IdFactura = 0;
+
+                FacturacionElectronicaFlujoService.RegistrarFacturasVenta(db, ventaId, usuarioId, datos.Facturas);
+            }
         }
 
         internal static void ActualizarPaquete(int ventaId, int usuarioId, string json)
