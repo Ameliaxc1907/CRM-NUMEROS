@@ -132,7 +132,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlFiltroVenta;
         protected global::System.Web.UI.WebControls.DropDownList ddlFiltroEtiqueta;
         protected global::System.Web.UI.WebControls.Label lblFiltrosActivos;
-        protected global::System.Web.UI.WebControls.Repeater rptHistorial;
+        protected global::System.Web.UI.WebControls.Repeater rptGruposFecha;
         protected global::System.Web.UI.WebControls.Panel pnlPaginacionHistorial;
         protected global::System.Web.UI.WebControls.Label lblPaginaHistorial;
         protected global::System.Web.UI.WebControls.Button btnHistorialAnterior;

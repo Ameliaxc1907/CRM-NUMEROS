@@ -328,7 +328,7 @@ namespace AspxMvc.GestionTributaria
                 if (!string.IsNullOrEmpty(rutaFisica))
                     fuEvidencia.SaveAs(rutaFisica);
                 string error;
-                string resumenFinal = string.IsNullOrEmpty(rutaVirtual) ? "Gestión finalizada." : "Gestión finalizada con evidencia.";
+                string resumenFinal = string.IsNullOrEmpty(rutaVirtual) ? "Gestión finalizada con evidencia existente." : "Gestión finalizada con evidencia.";
                 bool finalizada = FacturacionElectronicaFlujoService.FinalizarGestion(ventaId, UsuarioActual,
                     txtReferenciaEfact.Text, fechaFinalizacion, fechaVencimiento, resumenFinal,
                     string.Empty, nombreOriginal, rutaVirtual, tipoArchivo,
@@ -898,6 +898,7 @@ namespace AspxMvc.GestionTributaria
             btnEditarServicio.Enabled = true;
             btnEditarServicio.Attributes.Remove("disabled");
             LimpiarNuevaFactura();
+            CargarResumenEconomicoVenta(ventaId);
             if (permiteFacturas)
             {
                 CargarDatosOrdenFactura(ventaId);
@@ -1521,43 +1522,7 @@ namespace AspxMvc.GestionTributaria
 
         private void ActualizarEstadoEmisionOrden(int ventaId, List<FacturaProcesoElectronico> facturas)
         {
-            bool soloLectura = Convert.ToBoolean(ViewState["FacturaSoloLectura"]);
-            bool saldoValido = Convert.ToBoolean(ViewState["EfactSaldoValido"] ?? false);
-            string motivoSaldo = Convert.ToString(ViewState["EfactSaldoMotivo"] ?? string.Empty);
-            if (soloLectura)
-            {
-                btnNuevaFactura.Visible = false;
-                return;
-            }
-
-            bool tieneFacturaAutorizada = facturas != null && facturas.Any(f =>
-                f.FacturaAutorizada == true
-                || string.Equals(f.EstadoEfact, "CONFIRMADA", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(f.EstadoSRI, "AUTORIZADO", StringComparison.OrdinalIgnoreCase));
-
-            bool tieneOperacionEnTramite = facturas != null && facturas.Any(f =>
-                string.Equals(f.EstadoEfact, "PENDIENTE", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(f.EstadoEfact, "RESULTADO_DESCONOCIDO", StringComparison.OrdinalIgnoreCase));
-
-            btnNuevaFactura.Visible = true;
-            if (tieneFacturaAutorizada)
-            {
-                btnNuevaFactura.Text = "Ver factura emitida";
-                btnNuevaFactura.CssClass = "fe-btn fe-btn--secondary radPreventDecorate";
-                btnNuevaFactura.ToolTip = "Esta orden cuenta con una factura autorizada por el SRI.";
-            }
-            else if (tieneOperacionEnTramite)
-            {
-                btnNuevaFactura.Text = "Ver factura en verificación";
-                btnNuevaFactura.CssClass = "fe-btn fe-btn--secondary radPreventDecorate";
-                btnNuevaFactura.ToolTip = "La factura se encuentra en verificación o trámite con el SRI.";
-            }
-            else
-            {
-                btnNuevaFactura.Text = (facturas != null && facturas.Count > 0) ? "Información del cliente" : "Nueva factura";
-                btnNuevaFactura.CssClass = "fe-btn radPreventDecorate";
-                btnNuevaFactura.ToolTip = string.Empty;
-            }
+            // El botón de registro manual fue retirado de esta vista; la información proviene de Comercial.
         }
 
         private void ConfigurarModalSegunEstado(FacturaProcesoElectronico factura)
@@ -1663,25 +1628,6 @@ namespace AspxMvc.GestionTributaria
             btnAgregarFactura.Text = "Guardar cambios";
             lblFacturaMensaje.Visible = false;
             ConfigurarModalSegunEstado(factura);
-            hfFacturaModalAbierto.Value = "1";
-        }
-
-        protected void btnNuevaFactura_Click(object sender, EventArgs e)
-        {
-            if (Convert.ToBoolean(ViewState["FacturaSoloLectura"])) return;
-            int ventaId;
-            if (int.TryParse(hfVentaId.Value, out ventaId) && ventaId > 0)
-            {
-                ActualizarIndicadorSaldoModal(ventaId);
-                var facturas = FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId);
-                if (facturas != null && facturas.Count > 0)
-                {
-                    CargarFacturaEnModal(facturas[0]);
-                    return;
-                }
-            }
-            LimpiarNuevaFactura();
-            ConfigurarModalSegunEstado(null);
             hfFacturaModalAbierto.Value = "1";
         }
 
@@ -1851,6 +1797,121 @@ namespace AspxMvc.GestionTributaria
             CargarInformacionFacturacionComercial(ventaId, facturas);
         }
 
+        private void CargarResumenEconomicoVenta(int ventaId)
+        {
+            try
+            {
+                var resumen = VentasFlujoService.ObtenerResumenEconomico(ventaId);
+                if (resumen == null)
+                {
+                    pnlResumenEconomicoVenta.Visible = false;
+                    return;
+                }
+                Func<decimal, string> moneda = v => "$" + v.ToString("0.00", CultureInfo.InvariantCulture);
+                lblEcoTotal.Text = moneda(resumen.TotalVenta);
+                lblEcoAnticipo.Text = moneda(resumen.Anticipo);
+                lblEcoPagado.Text = moneda(resumen.TotalPagado);
+                lblEcoSaldo.Text = moneda(resumen.SaldoPendiente);
+                lblEcoCondicion.Text = HttpUtility.HtmlEncode(resumen.CondicionPago ?? "No especificada");
+                bool pagada = resumen.SaldoPendiente <= 0m
+                    && (string.Equals(resumen.EstadoPago, "PAGADA", StringComparison.OrdinalIgnoreCase) || resumen.TotalVenta > 0m);
+                lblEcoEstadoPago.Text = pagada ? "PAGADA" : "PENDIENTE DE COBRO";
+                lblEcoEstadoPago.CssClass = pagada ? "fe-badge fe-badge--success" : "fe-badge fe-badge--warning";
+                pnlResumenEconomicoVenta.Visible = true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("FacturacionElectronica CargarResumenEconomicoVenta({0}): {1}", ventaId, ex);
+                pnlResumenEconomicoVenta.Visible = false;
+            }
+        }
+
+        internal sealed class FacturaComercialCardVm
+        {
+            public int IdFactura { get; set; }
+            public string NumeroComprobanteVisible { get; set; }
+            public string EstadoTexto { get; set; }
+            public string EstadoClase { get; set; }
+            public bool EsEmitida { get; set; }
+            public bool ExpandidaPorDefecto { get; set; }
+            public string ClienteNumeros { get; set; }
+            public string ClienteFactura { get; set; }
+            public string Ruc { get; set; }
+            public string Telefono { get; set; }
+            public string Direccion { get; set; }
+            public string Correo { get; set; }
+            public string Asesor { get; set; }
+            public string SistemaFacturacion { get; set; }
+            public string FechaEmision { get; set; }
+            public string FormaPagoDescripcion { get; set; }
+            public string Concepto { get; set; }
+            public string Detalle { get; set; }
+            public string CantidadFormateada { get; set; }
+            public string PrecioUnitarioFormateado { get; set; }
+            public string ImporteFormateado { get; set; }
+            public string Base0Formateada { get; set; }
+            public string Base15Formateada { get; set; }
+            public string Iva15Formateado { get; set; }
+            public string TotalFormateado { get; set; }
+            public decimal TotalValor { get; set; }
+        }
+
+        internal static List<FacturaComercialCardVm> ConstruirTarjetasFacturacionComercial(List<FacturaProcesoElectronico> lista)
+        {
+            var tarjetas = new List<FacturaComercialCardVm>();
+            if (lista == null) return tarjetas;
+
+            Func<string, string> texto = s => string.IsNullOrWhiteSpace(s) ? "—" : s.Trim();
+            Func<decimal, string> moneda = v => "$" + v.ToString("#,##0.00", CultureInfo.InvariantCulture);
+
+            for (int i = 0; i < lista.Count; i++)
+            {
+                FacturaProcesoElectronico f = lista[i];
+                string estadoTexto, estadoClase;
+                FacturacionElectronicaFlujoService.DeterminarEstadoPresentacion(f, out estadoTexto, out estadoClase);
+
+                bool emitida = f.FacturaAutorizada == true
+                    || string.Equals(f.EstadoEfact, "CONFIRMADA", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(f.EstadoSRI, "AUTORIZADO", StringComparison.OrdinalIgnoreCase)
+                    || f.Finalizada;
+
+                decimal importeLinea = decimal.Round(f.Cantidad * f.ValorUnitario, 2, MidpointRounding.AwayFromZero);
+
+                tarjetas.Add(new FacturaComercialCardVm
+                {
+                    IdFactura = f.IdFactura,
+                    NumeroComprobanteVisible = string.IsNullOrWhiteSpace(f.NumFactura) ? "Pendiente de asignación" : f.NumFactura.Trim(),
+                    EstadoTexto = estadoTexto,
+                    EstadoClase = estadoClase,
+                    EsEmitida = emitida,
+                    ExpandidaPorDefecto = i == 0,
+                    ClienteNumeros = texto(f.ClienteNumeros),
+                    ClienteFactura = texto(f.ClienteFactura),
+                    Ruc = texto(f.Ruc),
+                    Telefono = texto(f.Telefono),
+                    Direccion = texto(f.Direccion),
+                    Correo = texto(f.Correo),
+                    Asesor = texto(f.Asesor),
+                    SistemaFacturacion = texto(f.SistemaFacturacion),
+                    FechaEmision = texto(f.FechaEmision),
+                    FormaPagoDescripcion = string.IsNullOrWhiteSpace(f.FormaPagoDescripcion) || f.FormaPagoDescripcion == "—"
+                        ? "Sin especificar" : f.FormaPagoDescripcion,
+                    Concepto = texto(f.Concepto),
+                    Detalle = texto(f.Detalle),
+                    CantidadFormateada = f.Cantidad.ToString("0.####", CultureInfo.InvariantCulture),
+                    PrecioUnitarioFormateado = "$" + f.ValorUnitario.ToString("#,##0.00##", CultureInfo.InvariantCulture),
+                    ImporteFormateado = moneda(importeLinea),
+                    Base0Formateada = moneda(f.FacturacionIva0),
+                    Base15Formateada = moneda(f.FacturacionIva15),
+                    Iva15Formateado = moneda(f.Iva15),
+                    TotalFormateado = moneda(f.Total),
+                    TotalValor = f.Total
+                });
+            }
+
+            return tarjetas;
+        }
+
         private void CargarInformacionFacturacionComercial(int ventaId, List<FacturaProcesoElectronico> facturas = null)
         {
             try
@@ -1858,37 +1919,23 @@ namespace AspxMvc.GestionTributaria
                 List<FacturaProcesoElectronico> lista = facturas ?? FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId);
                 if (lista == null || lista.Count == 0)
                 {
+                    pnlFacturacionResumenInline.Visible = false;
                     pnlFacturacionComercialVacia.Visible = true;
                     pnlFacturacionComercialDatos.Visible = false;
-                    rptDetalleFacturacionComercial.DataSource = null;
-                    rptDetalleFacturacionComercial.DataBind();
+                    rptFacturasComercial.DataSource = null;
+                    rptFacturasComercial.DataBind();
                     return;
                 }
 
-                FacturaProcesoElectronico primera = lista[0];
-                Func<string, string> texto = s => string.IsNullOrWhiteSpace(s) ? "—" : s.Trim();
-                Func<decimal, string> moneda = v => "$" + v.ToString("0.00##", CultureInfo.InvariantCulture);
+                List<FacturaComercialCardVm> tarjetas = ConstruirTarjetasFacturacionComercial(lista);
+                decimal totalFacturado = tarjetas.Sum(t => t.TotalValor);
 
-                lblFacClienteNumeros.Text = HttpUtility.HtmlEncode(texto(primera.ClienteNumeros));
-                lblFacClienteNombre.Text = HttpUtility.HtmlEncode(texto(primera.ClienteFactura));
-                lblFacRuc.Text = HttpUtility.HtmlEncode(texto(primera.Ruc));
-                lblFacDireccion.Text = HttpUtility.HtmlEncode(texto(primera.Direccion));
-                lblFacTelefono.Text = HttpUtility.HtmlEncode(texto(primera.Telefono));
-                lblFacCorreo.Text = HttpUtility.HtmlEncode(texto(primera.Correo));
+                lblFacKpiCantidad.Text = tarjetas.Count == 1 ? "1 factura" : tarjetas.Count.ToString(CultureInfo.InvariantCulture) + " facturas";
+                lblFacKpiTotal.Text = "$" + totalFacturado.ToString("#,##0.00", CultureInfo.InvariantCulture);
+                pnlFacturacionResumenInline.Visible = true;
 
-                lblFacAsesor.Text = HttpUtility.HtmlEncode(texto(primera.Asesor));
-                lblFacSistema.Text = HttpUtility.HtmlEncode(texto(primera.SistemaFacturacion));
-                lblFacFechaEmision.Text = HttpUtility.HtmlEncode(texto(primera.FechaEmision));
-                lblFacFormaPago.Text = HttpUtility.HtmlEncode(
-                    string.IsNullOrWhiteSpace(primera.FormaPagoDescripcion) ? "Sin especificar" : primera.FormaPagoDescripcion);
-
-                rptDetalleFacturacionComercial.DataSource = lista;
-                rptDetalleFacturacionComercial.DataBind();
-
-                lblFacBase0.Text = moneda(lista.Sum(f => f.FacturacionIva0));
-                lblFacBase15.Text = moneda(lista.Sum(f => f.FacturacionIva15));
-                lblFacIva15.Text = moneda(lista.Sum(f => f.Iva15));
-                lblFacTotal.Text = moneda(lista.Sum(f => f.Total));
+                rptFacturasComercial.DataSource = tarjetas;
+                rptFacturasComercial.DataBind();
 
                 pnlFacturacionComercialVacia.Visible = false;
                 pnlFacturacionComercialDatos.Visible = true;
@@ -1896,6 +1943,7 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError("FacturacionElectronica CargarInformacionFacturacionComercial({0}): {1}", ventaId, ex);
+                pnlFacturacionResumenInline.Visible = false;
                 pnlFacturacionComercialVacia.Visible = true;
                 pnlFacturacionComercialDatos.Visible = false;
             }

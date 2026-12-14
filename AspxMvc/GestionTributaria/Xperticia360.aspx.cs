@@ -48,7 +48,7 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["PaginaDocumentos"] = value; }
         }
 
-        private const int TamanoPaginaHistorial = 10;
+        private const int TamanoPaginaHistorial = 5;
 
         private int PaginaHistorial
         {
@@ -1794,6 +1794,64 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             }
         }
 
+        private sealed class GrupoFechaHistorial
+        {
+            public string FechaClave { get; set; }
+            public string FechaTitulo { get; set; }
+            public int Cantidad { get; set; }
+            public string CantidadTexto { get; set; }
+            public bool ExpandidoPorDefecto { get; set; }
+            public DataTable Registros { get; set; }
+        }
+
+        private static List<GrupoFechaHistorial> AgruparAtencionesPorFecha(DataTable atenciones)
+        {
+            var grupos = new List<GrupoFechaHistorial>();
+            var mapa = new Dictionary<string, GrupoFechaHistorial>(StringComparer.Ordinal);
+            var cultura = CultureInfo.GetCultureInfo("es-EC");
+
+            foreach (DataRow fila in atenciones.Rows)
+            {
+                DateTime fecha = fila["FechaOrden"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(fila["FechaOrden"]);
+                string clave = fecha == DateTime.MinValue ? "sin-fecha" : fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                GrupoFechaHistorial grupo;
+                if (!mapa.TryGetValue(clave, out grupo))
+                {
+                    string titulo = fecha == DateTime.MinValue ? "Sin fecha" : fecha.ToString("d 'de' MMMM 'de' yyyy", cultura);
+                    grupo = new GrupoFechaHistorial
+                    {
+                        FechaClave = clave,
+                        FechaTitulo = titulo,
+                        ExpandidoPorDefecto = grupos.Count == 0,
+                        Registros = atenciones.Clone()
+                    };
+                    mapa[clave] = grupo;
+                    grupos.Add(grupo);
+                }
+                grupo.Registros.ImportRow(fila);
+            }
+
+            foreach (var g in grupos)
+            {
+                g.Cantidad = g.Registros.Rows.Count;
+                g.CantidadTexto = g.Cantidad == 1 ? "1 gestión" : g.Cantidad + " gestiones";
+            }
+            return grupos;
+        }
+
+        protected void rptGruposFecha_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        {
+            if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem) return;
+            var grupo = e.Item.DataItem as GrupoFechaHistorial;
+            if (grupo == null) return;
+            var rpt = e.Item.FindControl("rptHistorial") as Repeater;
+            if (rpt != null)
+            {
+                rpt.DataSource = grupo.Registros;
+                rpt.DataBind();
+            }
+        }
+
         protected void rptHistorial_ItemDataBound(object sender, RepeaterItemEventArgs e)
         {
             if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem) return;
@@ -1844,8 +1902,8 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             CargarTareasPorAtencion(atenciones);
             CargarEtiquetasPorAtencion(atenciones);
             ActualizarResumenFiltrosActivos();
-            rptHistorial.DataSource = atenciones;
-            rptHistorial.DataBind();
+            rptGruposFecha.DataSource = AgruparAtencionesPorFecha(atenciones);
+            rptGruposFecha.DataBind();
             lblSinHistorial.Visible = atenciones.Rows.Count == 0;
 
             int totalFilas = atenciones.Rows.Count > 0 ? Convert.ToInt32(atenciones.Rows[0]["TotalFilas"]) : 0;

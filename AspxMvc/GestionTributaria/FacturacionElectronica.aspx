@@ -184,10 +184,316 @@
         }
 
         #fePage .fe-comercial-box {
-            border: 1px solid #dbe6f6;
-            border-radius: 12px;
-            background: #f8fbff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #fff;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        #fePage .fe-fact-hero {
+            background: #fff;
+            padding: 14px 18px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        #fePage .fe-fact-hero-title {
+            margin: 0;
+            font-size: .95rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        #fePage .fe-fact-hero-sub {
+            margin: 2px 0 0;
+            font-size: .78rem;
+            color: #64748b;
+        }
+
+        #fePage .fe-fact-summary-inline {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: .82rem;
+            color: #475569;
+        }
+
+        #fePage .fe-fact-summary-inline strong {
+            color: #0f2d6b;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #fePage .fe-fact-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px 16px 14px;
+            background: #f8fafc;
+        }
+
+        #fePage .fe-fact-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: border-color .15s ease;
+        }
+
+        #fePage .fe-fact-card.is-open {
+            border-color: #cbd5e1;
+        }
+
+        #fePage .fe-fact-card-head {
+            width: 100%;
+            border: 0;
+            background: #fff;
+            padding: 11px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+        }
+
+        #fePage .fe-fact-card.is-open .fe-fact-card-head {
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        #fePage .fe-fact-card-head:hover {
+            background: #f8fafc;
+        }
+
+        #fePage .fe-fact-card-left {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        #fePage .fe-fact-card-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        #fePage .fe-fact-num {
+            font-size: .84rem;
+            font-weight: 700;
+            color: #0f2d6b;
+        }
+
+        #fePage .fe-fact-comp {
+            font-size: .74rem;
+            color: #64748b;
+        }
+
+        #fePage .fe-fact-card-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-size: .79rem;
+            color: #334155;
+        }
+
+        #fePage .fe-fact-card-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        #fePage .fe-fact-card-total {
+            text-align: right;
+            font-size: .92rem;
+            font-weight: 700;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #fePage .fe-fact-chevron {
+            color: #1d4ed8;
+            font-size: .7rem;
+            transition: transform .18s ease;
+        }
+
+        #fePage .fe-fact-card.is-open .fe-fact-chevron {
+            transform: rotate(180deg);
+        }
+
+        #fePage .fe-fact-card-body {
+            display: none;
             padding: 14px 16px;
+            background: #fff;
+        }
+
+        #fePage .fe-fact-card.is-open .fe-fact-card-body {
+            display: block;
+        }
+
+        #fePage .fe-fact-sec {
+            margin-bottom: 14px;
+        }
+
+        #fePage .fe-fact-sec:last-child {
+            margin-bottom: 0;
+        }
+
+        #fePage .fe-fact-sec-title {
+            margin: 0 0 8px;
+            font-size: .76rem;
+            font-weight: 700;
+            color: #1e3a8a;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        #fePage .fe-fact-kv {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 7px 18px;
+        }
+
+        #fePage .fe-fact-kv-item {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            min-width: 0;
+        }
+
+        #fePage .fe-fact-kv-item span {
+            font-size: .71rem;
+            color: #64748b;
+        }
+
+        #fePage .fe-fact-kv-item strong {
+            font-size: .81rem;
+            font-weight: 600;
+            color: #0f172a;
+            overflow-wrap: anywhere;
+        }
+
+        #fePage .fe-fact-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: .81rem;
+        }
+
+        #fePage .fe-fact-table th {
+            padding: 7px 8px;
+            background: #f8fafc;
+            color: #475569;
+            font-size: .72rem;
+            font-weight: 700;
+            text-align: left;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        #fePage .fe-fact-table td {
+            padding: 8px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #0f172a;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        #fePage .fe-fact-concept-sub {
+            display: block;
+            font-size: .74rem;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        #fePage .fe-fact-num {
+            text-align: right !important;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #fePage .fe-fact-trib {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+            overflow: hidden;
+        }
+
+        #fePage .fe-fact-trib-item {
+            padding: 8px 12px;
+            border-right: 1px solid #e2e8f0;
+        }
+
+        #fePage .fe-fact-trib-item:last-child {
+            border-right: 0;
+            background: #f1f5f9;
+        }
+
+        #fePage .fe-fact-trib-item span {
+            display: block;
+            font-size: .7rem;
+            color: #64748b;
+            margin-bottom: 2px;
+        }
+
+        #fePage .fe-fact-trib-item strong {
+            font-size: .88rem;
+            font-weight: 700;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #fePage .fe-fact-trib-item:last-child strong {
+            color: #0f2d6b;
+        }
+
+        #fePage .fe-fact-empty {
+            padding: 20px 16px;
+            text-align: center;
+            color: #64748b;
+            font-size: .82rem;
+        }
+
+        #fePage .fe-fact-empty strong {
+            display: block;
+            color: #0f172a;
+            font-size: .88rem;
+            margin-bottom: 3px;
+        }
+
+        @media (max-width: 768px) {
+            #fePage .fe-fact-kv,
+            #fePage .fe-fact-trib {
+                grid-template-columns: 1fr;
+            }
+
+            #fePage .fe-fact-trib-item {
+                border-right: 0;
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            #fePage .fe-fact-trib-item:last-child {
+                border-bottom: 0;
+            }
+
+            #fePage .fe-fact-table {
+                table-layout: auto;
+            }
         }
 
         #fePage .fe-comercial-head {
@@ -1150,81 +1456,126 @@
                         <label for="<%= txtFechaFinalizacion.ClientID %>">Fecha de finalización *</label>
                         <asp:TextBox ID="txtFechaFinalizacion" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
                     </div>
-                    <div class="fe-field fe-field--wide fe-comercial-box">
+                    <asp:Panel ID="pnlResumenEconomicoVenta" runat="server" Visible="false" CssClass="fe-field fe-field--wide fe-comercial-box">
                         <div class="fe-comercial-head">
                             <div>
-                                <label class="fe-section-subtitle" style="font-weight:800;color:#1e3a8a;display:block;margin-bottom:2px;">INFORMACIÓN DE FACTURACIÓN</label>
-                                <span class="fe-help" style="margin:0;">Datos registrados desde Comercial para emitir el comprobante electrónico.</span>
+                                <label class="fe-section-subtitle" style="font-weight:800;color:#1e3a8a;display:block;margin-bottom:2px;">RESUMEN ECONÓMICO DE LA VENTA</label>
+                                <span class="fe-help" style="margin:0;">Valor comercial del servicio registrado desde Comercial y estado de cobro.</span>
                             </div>
+                            <asp:Label ID="lblEcoEstadoPago" runat="server" CssClass="fe-badge fe-badge--neutral" />
+                        </div>
+                        <div class="fe-comercial-totals" style="grid-template-columns:repeat(5,minmax(0,1fr));">
+                            <div class="fe-comercial-total-item"><span>Valor total del servicio</span><strong><asp:Label ID="lblEcoTotal" runat="server" /></strong></div>
+                            <div class="fe-comercial-total-item"><span>Anticipo recibido</span><strong><asp:Label ID="lblEcoAnticipo" runat="server" /></strong></div>
+                            <div class="fe-comercial-total-item"><span>Pagos registrados</span><strong><asp:Label ID="lblEcoPagado" runat="server" /></strong></div>
+                            <div class="fe-comercial-total-item is-total"><span>Saldo pendiente</span><strong><asp:Label ID="lblEcoSaldo" runat="server" /></strong></div>
+                            <div class="fe-comercial-total-item"><span>Condición de pago</span><strong><asp:Label ID="lblEcoCondicion" runat="server" /></strong></div>
+                        </div>
+                    </asp:Panel>
+                    <div class="fe-field fe-field--wide fe-comercial-box">
+                        <div class="fe-fact-hero">
+                            <div>
+                                <h3 class="fe-fact-hero-title">Facturación del servicio</h3>
+                                <p class="fe-fact-hero-sub">Comprobantes registrados desde Comercial.</p>
+                            </div>
+                            <asp:Panel ID="pnlFacturacionResumenInline" runat="server" Visible="false" CssClass="fe-fact-summary-inline">
+                                <span><asp:Label ID="lblFacKpiCantidad" runat="server" /></span>
+                                <span>&middot; Total facturado: <strong><asp:Label ID="lblFacKpiTotal" runat="server" /></strong></span>
+                            </asp:Panel>
                         </div>
 
-                        <asp:Panel ID="pnlFacturacionComercialVacia" runat="server" CssClass="fe-comercial-empty" Visible="false">
-                            Todavía no se ha registrado información de facturación para esta venta desde Comercial.
+                        <asp:Panel ID="pnlFacturacionComercialVacia" runat="server" CssClass="fe-fact-empty" Visible="false">
+                            <strong>No hay facturas registradas</strong>
+                            <span>Todavía no se han recibido comprobantes desde Comercial para esta orden.</span>
                         </asp:Panel>
 
                         <asp:Panel ID="pnlFacturacionComercialDatos" runat="server" Visible="false">
-                            <div class="fe-comercial-subgrid">
-                                <div class="fe-comercial-card">
-                                    <h4 class="fe-comercial-card-title">A. Información del cliente</h4>
-                                    <div class="fe-comercial-kv">
-                                        <div class="fe-comercial-kv-item"><span>Cliente de Números</span><strong><asp:Label ID="lblFacClienteNumeros" runat="server" /></strong></div>
-                                        <div class="fe-comercial-kv-item"><span>Nombre del cliente</span><strong><asp:Label ID="lblFacClienteNombre" runat="server" /></strong></div>
-                                        <div class="fe-comercial-kv-item"><span>Cédula / RUC</span><strong><asp:Label ID="lblFacRuc" runat="server" /></strong></div>
-                                        <div class="fe-comercial-kv-item"><span>Teléfono</span><strong><asp:Label ID="lblFacTelefono" runat="server" /></strong></div>
-                                        <div class="fe-comercial-kv-item"><span>Dirección</span><strong><asp:Label ID="lblFacDireccion" runat="server" /></strong></div>
-                                        <div class="fe-comercial-kv-item"><span>Correo electrónico</span><strong><asp:Label ID="lblFacCorreo" runat="server" /></strong></div>
-                                    </div>
-                                </div>
-                                <div class="fe-comercial-card">
-                                    <h4 class="fe-comercial-card-title">B. Información de emisión</h4>
-                                    <div class="fe-comercial-kv">
-                                        <div class="fe-comercial-kv-item"><span>Asesor</span><strong><asp:Label ID="lblFacAsesor" runat="server" /></strong></div>
-                                        <div class="fe-comercial-kv-item"><span>Sistema de facturación</span><strong><asp:Label ID="lblFacSistema" runat="server" /></strong></div>
-                                        <div class="fe-comercial-kv-item"><span>Fecha de emisión</span><strong><asp:Label ID="lblFacFechaEmision" runat="server" /></strong></div>
-                                        <div class="fe-comercial-kv-item"><span>Forma de pago</span><strong><asp:Label ID="lblFacFormaPago" runat="server" /></strong></div>
-                                    </div>
-                                </div>
-                            </div>
+                            <div class="fe-fact-list">
+                                <asp:Repeater ID="rptFacturasComercial" runat="server">
+                                    <ItemTemplate>
+                                        <div class='<%# Convert.ToBoolean(Eval("ExpandidaPorDefecto")) ? "fe-fact-card is-open" : "fe-fact-card" %>'>
+                                            <button type="button" class="fe-fact-card-head" aria-expanded='<%# Convert.ToBoolean(Eval("ExpandidaPorDefecto")) ? "true" : "false" %>' onclick="feToggleFacturaCard(this)">
+                                                <div class="fe-fact-card-left">
+                                                    <div class="fe-fact-card-top">
+                                                        <span class="fe-fact-num">Factura #<%# Eval("IdFactura") %></span>
+                                                        <span class="fe-fact-comp"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("NumeroComprobanteVisible"))) %></span>
+                                                        <span class='<%# Eval("EstadoClase") %>'><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("EstadoTexto"))) %></span>
+                                                    </div>
+                                                    <div class="fe-fact-card-meta">
+                                                        <span><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("ClienteFactura"))) %></span>
+                                                        <span>&middot; <%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Ruc"))) %></span>
+                                                        <span>&middot; <%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("FechaEmision"))) %></span>
+                                                    </div>
+                                                </div>
+                                                <div class="fe-fact-card-right">
+                                                    <span class="fe-fact-card-total"><%# Eval("TotalFormateado") %></span>
+                                                    <span class="fe-fact-chevron" aria-hidden="true">&#9660;</span>
+                                                </div>
+                                            </button>
+                                            <div class="fe-fact-card-body">
+                                                <div class="fe-fact-sec">
+                                                    <h4 class="fe-fact-sec-title">1. Datos generales</h4>
+                                                    <div class="fe-fact-kv">
+                                                        <div class="fe-fact-kv-item"><span>Cliente de Números</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("ClienteNumeros"))) %></strong></div>
+                                                        <div class="fe-fact-kv-item"><span>Nombre del cliente</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("ClienteFactura"))) %></strong></div>
+                                                        <div class="fe-fact-kv-item"><span>Cédula / RUC</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Ruc"))) %></strong></div>
+                                                        <div class="fe-fact-kv-item"><span>Dirección</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Direccion"))) %></strong></div>
+                                                        <div class="fe-fact-kv-item"><span>Teléfono</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Telefono"))) %></strong></div>
+                                                        <div class="fe-fact-kv-item"><span>Correo electrónico</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Correo"))) %></strong></div>
+                                                        <div class="fe-fact-kv-item"><span>Asesor</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Asesor"))) %></strong></div>
+                                                        <div class="fe-fact-kv-item"><span>Sistema de facturación</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("SistemaFacturacion"))) %></strong></div>
+                                                        <div class="fe-fact-kv-item"><span>Fecha de emisión</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("FechaEmision"))) %></strong></div>
+                                                        <div class="fe-fact-kv-item"><span>Forma de pago</span><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("FormaPagoDescripcion"))) %></strong></div>
+                                                    </div>
+                                                </div>
 
-                            <div class="fe-comercial-table-wrap">
-                                <table class="fe-comercial-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Concepto</th>
-                                            <th>Detalle</th>
-                                            <th class="fe-comercial-num">Cantidad</th>
-                                            <th class="fe-comercial-num">Precio unitario</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <asp:Repeater ID="rptDetalleFacturacionComercial" runat="server">
-                                            <ItemTemplate>
-                                                <tr>
-                                                    <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Concepto"))) %></td>
-                                                    <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Detalle"))) %></td>
-                                                    <td class="fe-comercial-num"><%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.####}", Eval("Cantidad")) %></td>
-                                                    <td class="fe-comercial-num">$<%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00##}", Eval("ValorUnitario")) %></td>
-                                                </tr>
-                                            </ItemTemplate>
-                                        </asp:Repeater>
-                                    </tbody>
-                                </table>
-                            </div>
+                                                <div class="fe-fact-sec">
+                                                    <h4 class="fe-fact-sec-title">2. Conceptos facturados</h4>
+                                                    <table class="fe-fact-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th style="width:48%;">Concepto</th>
+                                                                <th class="fe-fact-num" style="width:14%;">Cantidad</th>
+                                                                <th class="fe-fact-num" style="width:19%;">Precio unitario</th>
+                                                                <th class="fe-fact-num" style="width:19%;">Importe</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr>
+                                                                <td>
+                                                                    <strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Concepto"))) %></strong>
+                                                                    <span class="fe-fact-concept-sub"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Detalle"))) %></span>
+                                                                </td>
+                                                                <td class="fe-fact-num"><%# Eval("CantidadFormateada") %></td>
+                                                                <td class="fe-fact-num"><%# Eval("PrecioUnitarioFormateado") %></td>
+                                                                <td class="fe-fact-num"><%# Eval("ImporteFormateado") %></td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
 
-                            <div class="fe-comercial-totals">
-                                <div class="fe-comercial-total-item"><span>Base imponible 0%</span><strong><asp:Label ID="lblFacBase0" runat="server" /></strong></div>
-                                <div class="fe-comercial-total-item"><span>Base imponible 15%</span><strong><asp:Label ID="lblFacBase15" runat="server" /></strong></div>
-                                <div class="fe-comercial-total-item"><span>IVA 15%</span><strong><asp:Label ID="lblFacIva15" runat="server" /></strong></div>
-                                <div class="fe-comercial-total-item is-total"><span>Total de la factura</span><strong><asp:Label ID="lblFacTotal" runat="server" /></strong></div>
+                                                <div class="fe-fact-sec">
+                                                    <h4 class="fe-fact-sec-title">3. Resumen tributario</h4>
+                                                    <div class="fe-fact-trib">
+                                                        <div class="fe-fact-trib-item"><span>Base imponible 0%</span><strong><%# Eval("Base0Formateada") %></strong></div>
+                                                        <div class="fe-fact-trib-item"><span>Base imponible 15%</span><strong><%# Eval("Base15Formateada") %></strong></div>
+                                                        <div class="fe-fact-trib-item"><span>IVA 15%</span><strong><%# Eval("Iva15Formateado") %></strong></div>
+                                                        <div class="fe-fact-trib-item"><span>Total de factura</span><strong><%# Eval("TotalFormateado") %></strong></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </ItemTemplate>
+                                </asp:Repeater>
                             </div>
                         </asp:Panel>
                     </div>
 
-                    <div class="fe-field fe-field--wide fe-evidence-section" style="display:none;">
-                        <label class="fe-section-subtitle" style="font-weight:700;color:#1e3a8a;display:block;margin-bottom:6px;">Evidencias de la orden</label>
-                        <span class="fe-help" style="margin-bottom:12px;">Comprobantes automáticos de Numérica/Efact y evidencia de soporte del servicio.</span>
+                    <div class="fe-field fe-field--wide fe-evidence-section">
+                        <label class="fe-section-subtitle" style="font-weight:800;color:#1e3a8a;display:block;margin-bottom:4px;">EVIDENCIA DE RESPALDO / FINALIZACIÓN</label>
+                        <span class="fe-help" style="margin-bottom:10px;">Adjunte el comprobante de respaldo o finalización (PDF, JPG o PNG. Máximo 8 MB). Se conservará en Cliente 360 &rarr; Documentos.</span>
 
-                        <div class="fe-evidence-grid">
+                        <div class="fe-evidence-grid" style="display:none;">
                             <!-- Cuadro de Aprobación de la operación Efact -->
                             <div class="fe-evidence-card">
                                 <div class="fe-evidence-card-head">
@@ -1259,9 +1610,11 @@
                         <!-- Carga manual de respaldo / finalización -->
                         <div class="fe-evidence-manual-box">
                             <label for="<%= fuEvidencia.ClientID %>">Evidencia manual de respaldo / finalización *</label>
-                            <asp:FileUpload ID="fuEvidencia" runat="server" CssClass="fe-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+                            <asp:FileUpload ID="fuEvidencia" runat="server" CssClass="fe-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onchange="feActualizarNombreEvidencia(this)" />
+                            <span id="feEvidenciaSeleccionada" class="fe-help" style="display:block;font-weight:600;color:#1e3a8a;margin-top:6px;">Ningún archivo seleccionado</span>
+                            <span id="feEvidenciaErrorCliente" class="fe-help" style="display:none;color:#b91c1c;font-weight:700;margin-top:4px;"></span>
                             <span class="fe-help">Adjunta o reemplaza la captura que demuestre la finalización (PDF, JPG o PNG. Máximo 8 MB).</span>
-                            <asp:Label ID="lblEvidenciaActual" runat="server" CssClass="fe-help" style="font-weight:600;color:#0369a1;margin-top:6px;"></asp:Label>
+                            <asp:Label ID="lblEvidenciaActual" runat="server" CssClass="fe-help" style="font-weight:600;color:#0369a1;margin-top:6px;display:block;"></asp:Label>
                             <asp:LinkButton ID="btnDescargarEvidencia" runat="server" Text="DESCARGAR ARCHIVO REGISTRADO" CssClass="fe-row-action" Visible="False" OnClick="btnDescargarEvidencia_Click" CausesValidation="False" OnClientClick="setTimeout(function(){if(window.AppGlobalLoader)window.AppGlobalLoader.hide();},600);"></asp:LinkButton>
                         </div>
 
@@ -1279,10 +1632,9 @@
                 </div>
                 <section id="seccionFacturas" runat="server" visible="false" class="fe-invoice-section" aria-labelledby="feFacturasProcesoTitulo">
                     <div class="fe-invoice-toolbar">
-                        <asp:Button ID="btnNuevaFactura" runat="server" Text="Información del cliente" CssClass="fe-btn radPreventDecorate" CausesValidation="False" OnClientClick="if (typeof feNuevaFactura === 'function') return feNuevaFactura();" OnClick="btnNuevaFactura_Click" />
                         <div>
                             <h3 id="feFacturasProcesoTitulo">Información registrada</h3>
-                            <p>Consulta los registros de esta orden o agrega una nueva factura.</p>
+                            <p>Consulta los registros de esta orden.</p>
                         </div>
                     </div>
                     <asp:HiddenField ID="hfFechaVentaOriginal" runat="server" />
@@ -1587,6 +1939,37 @@
                 modal.style.display = 'flex';
                 modal.querySelector('.fe-return-body').scrollTop = 0;
                 if (window.AppGlobalLoader) window.AppGlobalLoader.hide();
+            }
+
+            function feToggleFacturaCard(btn) {
+                var card = btn && btn.closest ? btn.closest('.fe-fact-card') : null;
+                if (!card) return;
+                var open = card.classList.toggle('is-open');
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+
+            function feActualizarNombreEvidencia(input) {
+                var lbl = document.getElementById('feEvidenciaSeleccionada');
+                var err = document.getElementById('feEvidenciaErrorCliente');
+                if (err) { err.style.display = 'none'; err.textContent = ''; }
+                if (!input || !input.files || !input.files.length) {
+                    if (lbl) lbl.textContent = 'Ningún archivo seleccionado';
+                    return;
+                }
+                var file = input.files[0];
+                if (lbl) lbl.textContent = 'Archivo seleccionado: ' + file.name;
+                var extOk = /\.(pdf|jpg|jpeg|png)$/i.test(file.name || '');
+                if (!extOk && err) {
+                    err.textContent = 'Formato no permitido. Seleccione un archivo PDF, JPG o PNG.';
+                    err.style.display = 'block';
+                    return;
+                }
+                if (file.size <= 0 || file.size > 8 * 1024 * 1024) {
+                    if (err) {
+                        err.textContent = 'El archivo está vacío o supera el límite de 8 MB.';
+                        err.style.display = 'block';
+                    }
+                }
             }
 
             function feAbrirCorreo() {

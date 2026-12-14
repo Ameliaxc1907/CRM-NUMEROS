@@ -1130,6 +1130,59 @@ namespace AspxMvc.GestionTributaria
                     .Where(a => a.idServicio == venta.idServicio)
                     .Select(a => a.descripcion)
                     .FirstOrDefault();
+
+                string evidenciaNombreAnterior = null;
+                string evidenciaRutaAnterior = null;
+                string evidenciaTipoAnterior = null;
+                int? evidenciaTamanoAnterior = null;
+                using (var cmdPrev = db.Database.Connection.CreateCommand())
+                {
+                    cmdPrev.Transaction = transaccion.UnderlyingTransaction;
+                    cmdPrev.CommandText = "SELECT TOP (1) EvidenciaNombre, EvidenciaRuta, EvidenciaTipo, EvidenciaTamanoBytes FROM dbo.FacturacionElectronicaGestion WHERE VentaId = @venta";
+                    var pVenta = cmdPrev.CreateParameter();
+                    pVenta.ParameterName = "@venta";
+                    pVenta.Value = ventaId;
+                    cmdPrev.Parameters.Add(pVenta);
+                    using (var rd = cmdPrev.ExecuteReader())
+                    {
+                        if (rd.Read())
+                        {
+                            evidenciaNombreAnterior = rd.IsDBNull(0) ? null : rd.GetString(0);
+                            evidenciaRutaAnterior = rd.IsDBNull(1) ? null : rd.GetString(1);
+                            evidenciaTipoAnterior = rd.IsDBNull(2) ? null : rd.GetString(2);
+                            evidenciaTamanoAnterior = rd.IsDBNull(3) ? (int?)null : rd.GetInt32(3);
+                        }
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(evidenciaRuta) && string.IsNullOrWhiteSpace(evidenciaRutaAnterior))
+                {
+                    error = "Adjunte un PDF, JPG o PNG que demuestre la finalización en E-fact.";
+                    return false;
+                }
+
+                if (!string.IsNullOrWhiteSpace(evidenciaRuta)
+                    && !string.IsNullOrWhiteSpace(evidenciaRutaAnterior)
+                    && !string.Equals(evidenciaRutaAnterior.Trim(), evidenciaRuta.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    db.Database.ExecuteSqlCommand(@"
+                        IF OBJECT_ID(N'dbo.Xperticia360Atencion', N'U') IS NOT NULL
+                           AND NOT EXISTS (SELECT 1 FROM dbo.Xperticia360Atencion WHERE ClienteId = @cliente AND ArchivoRuta = @ruta)
+                        BEGIN
+                            INSERT INTO dbo.Xperticia360Atencion
+                                (ClienteId, UsuarioId, FechaAtencion, TipoAtencion, Estado, Comentario, ArchivoNombre, ArchivoRuta, ArchivoTipo, ArchivoTamanoBytes)
+                            VALUES
+                                (@cliente, @usuario, GETDATE(), N'Evidencia de servicio electrónico (histórica)', N'RESUELTO',
+                                 @comentario, @nombre, @ruta, @tipo, @tamano);
+                        END",
+                        new SqlParameter("@cliente", venta.idCliente ?? 0),
+                        new SqlParameter("@usuario", usuarioId),
+                        new SqlParameter("@comentario", "Respaldo histórico reemplazado. Venta #" + ventaId + "."),
+                        new SqlParameter("@nombre", (object)evidenciaNombreAnterior ?? DBNull.Value),
+                        new SqlParameter("@ruta", evidenciaRutaAnterior),
+                        new SqlParameter("@tipo", (object)evidenciaTipoAnterior ?? DBNull.Value),
+                        new SqlParameter("@tamano", (object)evidenciaTamanoAnterior ?? DBNull.Value));
+                }
                 bool esFirmaElectronica = Normalizar(descripcionServicio) == "FIRMA ELECTRONICA";
                 if (esFirmaElectronica && !fechaVencimiento.HasValue)
                 {
@@ -1207,6 +1260,8 @@ namespace AspxMvc.GestionTributaria
 
             Cliente360ActividadService.RegistrarVenta(ventaId, usuarioId, "Gestión E-fact finalizada con evidencia");
             VentasFlujoService.ActualizarEstadoPago(ventaId);
+            try { new Clases.CobranzaDataAccess().SincronizarDocumentos(true); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("FinalizarGestion SincronizarDocumentos: " + ex.Message); }
             return true;
         }
 

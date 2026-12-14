@@ -3,6 +3,33 @@
 
 <asp:Content ID="EstilosProspectos" ContentPlaceHolderID="head" runat="server">
     <link href="<%= ResolveUrl("~/Content/crm-preanalisis.css") %>" rel="stylesheet" />
+    <style>
+        .pro-page .pro-grid .RadGrid .rgPager { background:#f8fafc!important; border-top:1px solid #e2e8f0!important; font-size:12.5px!important; color:#475569!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .rgPagerCell { display:table-cell!important; vertical-align:middle!important; padding:10px 14px!important; white-space:nowrap!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .rgWrap { display:inline-flex!important; flex-wrap:nowrap!important; align-items:center!important; vertical-align:middle!important; gap:4px!important; width:auto!important; float:none!important; margin:0 6px 0 0!important; padding:0!important; box-sizing:border-box!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .rgInfoPart { float:right!important; margin:4px 0 0 12px!important; font-size:12px!important; font-weight:600!important; color:#475569!important; white-space:nowrap!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .rgAdvPart { gap:8px!important; margin-left:14px!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .rgPagerLabel { margin:0!important; font-size:12px!important; font-weight:600!important; color:#475569!important; white-space:nowrap!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .RadComboBox { width:88px!important; min-width:88px!important; display:inline-block!important; vertical-align:middle!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .RadComboBox .rcbInner { display:flex!important; align-items:center!important; min-height:30px!important; height:30px!important; padding:0 30px 0 8px!important; border:1px solid #cbd5e1!important; border-radius:6px!important; background:#fff!important; box-sizing:border-box!important; position:relative!important; overflow:hidden!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .RadComboBox .rcbInput { width:100%!important; min-height:0!important; height:26px!important; line-height:26px!important; padding:0!important; margin:0!important; border:0!important; border-radius:0!important; background:transparent!important; box-shadow:none!important; font-size:12.5px!important; font-weight:600!important; color:#0f172a!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .RadComboBox .rcbActionButton { width:28px!important; min-width:28px!important; height:28px!important; min-height:28px!important; padding:0!important; margin:0!important; top:0!important; right:0!important; border-radius:0!important; }
+        @media (max-width:1100px) { .pro-page .pro-grid .RadGrid .rgPager .rgPagerCell { white-space:normal!important; } .pro-page .pro-grid .RadGrid .rgPager .rgWrap { margin-bottom:6px!important; } .pro-page .pro-grid .RadGrid .rgPager .rgInfoPart { float:none!important; margin-left:0!important; } }
+        .pro-page .pro-grid .RadGrid .rgPager .rgNumPart a,
+        .pro-page .pro-grid .RadGrid .rgPager .rgArrPart1 .rgActionButton,
+        .pro-page .pro-grid .RadGrid .rgPager .rgArrPart2 .rgActionButton { display:inline-flex!important; align-items:center!important; justify-content:center!important; min-width:30px!important; width:auto!important; height:30px!important; min-height:30px!important; padding:0 8px!important; margin:0!important; border:1px solid #dbe3ee!important; border-radius:6px!important; background:#ffffff!important; background-image:none!important; box-shadow:none!important; color:#0f172a!important; font-size:12.5px!important; font-weight:600!important; line-height:1!important; text-decoration:none!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .rgNumPart a:hover:not(.rgCurrentPage),
+        .pro-page .pro-grid .RadGrid .rgPager .rgArrPart1 .rgActionButton:hover:not(:disabled),
+        .pro-page .pro-grid .RadGrid .rgPager .rgArrPart2 .rgActionButton:hover:not(:disabled) { background:#eff6ff!important; border-color:#93c5fd!important; color:#1e40af!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .rgNumPart a.rgCurrentPage { background:#1e40af!important; border-color:#1e40af!important; color:#ffffff!important; cursor:default!important; }
+        .pro-page .pro-grid .RadGrid .rgPager .rgActionButton:disabled,
+        .pro-page .pro-grid .RadGrid .rgPager .rgActionButton.rgDisabled { background:#f8fafc!important; border-color:#e2e8f0!important; color:#cbd5e1!important; opacity:1!important; cursor:not-allowed!important; }
+        body.crm-dark .pro-page .pro-grid .RadGrid .rgPager { background:#0f172a!important; border-top-color:#1e293b!important; color:#cbd5e1!important; }
+        body.crm-dark .pro-page .pro-grid .RadGrid .rgPager .rgNumPart a,
+        body.crm-dark .pro-page .pro-grid .RadGrid .rgPager .rgArrPart1 .rgActionButton,
+        body.crm-dark .pro-page .pro-grid .RadGrid .rgPager .rgArrPart2 .rgActionButton { background:#1e293b!important; border-color:#334155!important; color:#e2e8f0!important; }
+        body.crm-dark .pro-page .pro-grid .RadGrid .rgPager .rgNumPart a.rgCurrentPage { background:#1d4ed8!important; border-color:#1d4ed8!important; color:#ffffff!important; }
+    </style>
 </asp:Content>
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server">
@@ -36,7 +63,7 @@
 
                 <asp:Panel ID="pnlGridProspectos" runat="server" CssClass="crm-flow-card crm-flow-scroll pro-grid"
                     role="region" aria-label="Listado de prospectos" tabindex="0">
-                    <telerik:RadGrid ID="rgProspectos" runat="server" AutoGenerateColumns="False" AllowPaging="True" PageSize="20"
+                    <telerik:RadGrid ID="rgProspectos" runat="server" RenderMode="Lightweight" AutoGenerateColumns="False" AllowPaging="True" PageSize="20"
                         OnNeedDataSource="rgProspectos_NeedDataSource" OnItemCommand="rgProspectos_ItemCommand"
                         OnItemDataBound="rgProspectos_ItemDataBound" Skin="Bootstrap">
                         <MasterTableView DataKeyNames="idClienteSuperintendencia, ruc, nombre, email1, telf1, CrmIndicador, CrmObservacion" CommandItemDisplay="None">

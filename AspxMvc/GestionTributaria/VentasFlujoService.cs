@@ -487,6 +487,11 @@ namespace AspxMvc
                     new SqlParameter("@usuario", usuarioId)).FirstOrDefault();
                 if (venta == null) return false;
                 int anterior = venta.estadoProceso.GetValueOrDefault();
+                bool esVentaDevoluciones = GestionTributaria.VentaRevisionService.Obtener(ventaId).EsVentaDevoluciones
+                    || GestionTributaria.OrdenesDevolucionesService.ServiciosDevolucionIds.Contains(venta.idServicio.GetValueOrDefault())
+                    || db.Database.SqlQuery<int>("SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES WHERE VentaId=@venta",
+                        new SqlParameter("@venta", ventaId)).Single() > 0;
+
                 if (estado == "1")
                 {
                     if (GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(ventaId))
@@ -500,15 +505,53 @@ namespace AspxMvc
                         && !GestionTributaria.AnexoPatrimonialStore.ObtenerEstadoAnalisis(ventaId).PuedeFinalizar)
                         throw new InvalidOperationException("Complete la validación del Anexo Patrimonial antes de finalizar.");
                 }
+
+                bool retornarAComercial = estado == "1" && !esVentaDevoluciones;
                 venta.estadoProceso = estado == "1" ? 1 : 3;
-                venta.asignacionUsuario = estado == "3" ? (int?)null : venta.asignacionUsuario.GetValueOrDefault() > 0
-                    ? venta.asignacionUsuario : usuarioId;
+                if (retornarAComercial)
+                    venta.asignacionUsuario = null;
+                else
+                    venta.asignacionUsuario = estado == "3" ? (int?)null : venta.asignacionUsuario.GetValueOrDefault() > 0
+                        ? venta.asignacionUsuario : usuarioId;
+
                 if (anterior != venta.estadoProceso)
                     GestionTributaria.HistorialDevueltasService.Registrar(db, ventaId, anterior,
                         venta.estadoProceso.Value, estado == "1" ? "FINALIZAR" : "REABRIR",
-                        estado == "1" ? "Servicio finalizado por Servicio al Cliente." : "Servicio reabierto en Servicio al Cliente.", usuarioId);
+                        retornarAComercial
+                            ? "Servicio finalizado por Servicio al Cliente. Retorno a flujo comercial."
+                            : (estado == "1" ? "Servicio finalizado por Servicio al Cliente." : "Servicio reabierto en Servicio al Cliente."),
+                        usuarioId);
+
                 db.SaveChanges();
+
+                if (retornarAComercial)
+                {
+                    db.Database.ExecuteSqlCommand(@"
+                        UPDATE GTCLIENTESSERVICIOS
+                           SET FechaFinalizacionAnalisis = COALESCE(FechaFinalizacionAnalisis, GETDATE()),
+                               FechaLimiteCobroComercial = COALESCE(FechaLimiteCobroComercial, DATEADD(DAY, 10, GETDATE()))
+                         WHERE sec = @venta", new SqlParameter("@venta", ventaId));
+
+                    List<int> comerciales = ObtenerReceptoresComerciales(db, venta);
+                    CrearNotificaciones(db, ventaId, usuarioId, comerciales,
+                        "Servicio finalizado por Servicio al Cliente. Comercial dispone de 10 días para cobrar el saldo pendiente.", "FLUJO",
+                        NotificacionesAutomaticasService.FinalizadaCobroComercial,
+                        "Servicio al Cliente finalizó el servicio. Comercial dispone de 10 días para cobrar el saldo pendiente.");
+                    db.SaveChanges();
+                }
+
                 transaccion.Commit();
+
+                if (retornarAComercial)
+                {
+                    try { Cliente360ActividadService.RegistrarVenta(ventaId, usuarioId, "Servicio finalizado por Servicio al Cliente"); }
+                    catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("GestionarServicioCliente actividad: " + ex.Message); }
+                    try { ActualizarEstadoPago(ventaId); }
+                    catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("GestionarServicioCliente ActualizarEstadoPago: " + ex.Message); }
+                    try { new Clases.CobranzaDataAccess().SincronizarDocumentos(true); }
+                    catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("GestionarServicioCliente SincronizarDocumentos: " + ex.Message); }
+                }
+
                 return true;
             }
         }
@@ -576,6 +619,84 @@ namespace AspxMvc
                 System.Diagnostics.Trace.TraceWarning("SincronizarSaldoFavor FinalizarVenta: " + ex.Message);
             }
             return true;
+        }
+
+        internal sealed class ResumenEconomicoVenta
+        {
+            public int VentaId { get; set; }
+            public string Proceso { get; set; }
+            public string Cliente { get; set; }
+            public string Servicio { get; set; }
+            public decimal TotalVenta { get; set; }
+            public decimal Anticipo { get; set; }
+            public decimal TotalPagado { get; set; }
+            public decimal SaldoPendiente { get; set; }
+            public string CondicionPago { get; set; }
+            public string EstadoPago { get; set; }
+        }
+
+        internal static ResumenEconomicoVenta ObtenerResumenEconomico(int ventaId)
+        {
+            if (ventaId <= 0) return null;
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                bool condonaciones = db.Database.SqlQuery<int>(@"SELECT CASE WHEN OBJECT_ID('dbo.GTLiquidacionDevolucionDetalleDeuda','U') IS NOT NULL
+ AND OBJECT_ID('dbo.GTLiquidacionDevolucion','U') IS NOT NULL THEN 1 ELSE 0 END").Single() == 1;
+                string condonadoSql = condonaciones ? @"ISNULL((SELECT SUM(detalle.MontoCondonado)
+FROM dbo.GTLiquidacionDevolucionDetalleDeuda detalle JOIN dbo.GTLiquidacionDevolucion l ON l.Id=detalle.LiquidacionId
+JOIN dbo.CobranzaDocumento deuda ON deuda.IdDocumentoCartera=detalle.IdDocumentoCartera
+WHERE l.Estado='PAGADA' AND deuda.OrigenDocumento='GTCLIENTESSERVICIOS' AND deuda.IdOrigen=s.sec),0)" : "CAST(0 AS decimal(18,2))";
+
+                string sql = @"
+                    SELECT
+                        s.sec AS VentaId,
+                        ISNULL(NULLIF(LTRIM(RTRIM(s.proceso)), ''), CONVERT(varchar(20), s.sec)) AS Proceso,
+                        ISNULL(c.nombreRazonSocial, '') AS Cliente,
+                        ISNULL(sv.descripcion, '') AS Servicio,
+                        CAST(ISNULL(s.total, 0) AS decimal(18,2)) AS TotalVenta,
+                        CAST(ISNULL(s.anticipo, 0) AS decimal(18,2)) AS Anticipo,
+                        CAST(
+                            ISNULL((SELECT SUM(p.pago) FROM dbo.GTPAGOSERVICIOS p
+                                    WHERE p.idServicio = s.sec AND ISNULL(p.estado, '') <> 'ELIMINADO' AND ISNULL(p.estado, '') <> 'ANULADO'), 0)
+                          + ISNULL((SELECT SUM(cp.MontoPagado)
+                                    FROM dbo.CobranzaDocumento d
+                                    INNER JOIN dbo.CobranzaPago cp ON cp.IdDocumentoCartera = d.IdDocumentoCartera
+                                    WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND d.IdOrigen = s.sec
+                                      AND ISNULL(cp.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')), 0)
+                        AS decimal(18,2)) AS TotalPagado,
+                        CAST(CASE
+                            WHEN ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) - " + condonadoSql + @"
+                                 - ISNULL((SELECT SUM(p.pago) FROM dbo.GTPAGOSERVICIOS p
+                                           WHERE p.idServicio = s.sec AND ISNULL(p.estado, '') <> 'ELIMINADO' AND ISNULL(p.estado, '') <> 'ANULADO'), 0)
+                                 - ISNULL((SELECT SUM(cp.MontoPagado)
+                                           FROM dbo.CobranzaDocumento d
+                                           INNER JOIN dbo.CobranzaPago cp ON cp.IdDocumentoCartera = d.IdDocumentoCartera
+                                           WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND d.IdOrigen = s.sec
+                                             AND ISNULL(cp.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')), 0) < 0
+                            THEN 0
+                            ELSE ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) - " + condonadoSql + @"
+                                 - ISNULL((SELECT SUM(p.pago) FROM dbo.GTPAGOSERVICIOS p
+                                           WHERE p.idServicio = s.sec AND ISNULL(p.estado, '') <> 'ELIMINADO' AND ISNULL(p.estado, '') <> 'ANULADO'), 0)
+                                 - ISNULL((SELECT SUM(cp.MontoPagado)
+                                           FROM dbo.CobranzaDocumento d
+                                           INNER JOIN dbo.CobranzaPago cp ON cp.IdDocumentoCartera = d.IdDocumentoCartera
+                                           WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND d.IdOrigen = s.sec
+                                             AND ISNULL(cp.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')), 0)
+                        END AS decimal(18,2)) AS SaldoPendiente,
+                        CASE TRY_CONVERT(int, s.condicionesPago)
+                            WHEN 1 THEN N'Contado'
+                            WHEN 2 THEN N'Crédito'
+                            WHEN 3 THEN N'Sin anticipo'
+                            ELSE N'No especificada'
+                        END AS CondicionPago,
+                        UPPER(LTRIM(RTRIM(ISNULL(NULLIF(s.EstadoPago, ''), CASE WHEN ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) <= 0 THEN 'PAGADA' ELSE 'PENDIENTE' END)))) AS EstadoPago
+                    FROM dbo.GTCLIENTESSERVICIOS s
+                    LEFT JOIN dbo.CLIENTES c ON c.codCliente = s.idCliente
+                    LEFT JOIN dbo.GTSERVICIOS sv ON sv.idServicio = s.idServicio
+                    WHERE s.sec = @venta";
+
+                return db.Database.SqlQuery<ResumenEconomicoVenta>(sql, new SqlParameter("@venta", ventaId)).FirstOrDefault();
+            }
         }
 
         internal static void ActualizarEstadoPago(int idVenta)

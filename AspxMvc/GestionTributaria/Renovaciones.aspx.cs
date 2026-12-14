@@ -12,14 +12,14 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class Renovaciones : Page
     {
-        protected Literal litTitulo, litActividad, litDescripcion, litHistorialContexto, litObservacionesHistorial;
+        protected Literal litTitulo, litActividad, litDescripcion, litHistorialContexto, litObservacionesHistorial, litPaginacionBotones, litPaginacionResumen;
         protected Label lblMensaje;
-        protected Panel pnlBandeja, pnlActividad, pnlAccionesGestion;
+        protected Panel pnlBandeja, pnlActividad, pnlAccionesGestion, pnlPaginacion;
         protected Telerik.Web.UI.RadAutoCompleteBox acbCliente;
-        protected HiddenField hdnClienteId;
+        protected HiddenField hdnClienteId, hdnPaginaDestino;
         protected TextBox txtMes, txtProceso;
-        protected DropDownList ddlServicio, ddlPeriodicidad, ddlEstado, ddlResponsable;
-        protected Button btnGuardarGestion, btnGestionar, btnActualizarRenovaciones;
+        protected DropDownList ddlServicio, ddlPeriodicidad, ddlEstado, ddlResponsable, ddlTamanoPagina;
+        protected Button btnGuardarGestion, btnGestionar, btnActualizarRenovaciones, btnCambiarPagina;
         protected RadioButtonList rblAlcance;
         protected GridView gridHistorial, gridSerieHistorial;
         protected RadGrid gridRenovaciones;
@@ -50,6 +50,8 @@ namespace AspxMvc.GestionTributaria
                 gridRenovaciones.MasterTableView.GetColumn("Seleccion").Visible = Gestion;
                 gridRenovaciones.MasterTableView.GetColumn("InicioServicio").Visible = !Gestion;
                 gridRenovaciones.MasterTableView.GetColumn("Gestion").HeaderText = Gestion ? "GESTIÓN" : "HISTORIAL";
+                gridRenovaciones.PagerStyle.Visible = false;
+                gridRenovaciones.MasterTableView.PagerStyle.Visible = false;
                 if (!Gestion) pnlActividad.Visible = false;
                 string claveSync = "SC_Renovaciones.UltimaSync";
             DateTime ultimaSync;
@@ -80,6 +82,8 @@ namespace AspxMvc.GestionTributaria
                     foreach (var responsable in filas.Where(f => f.ResponsableId > 0).GroupBy(a => a.ResponsableId).Select(g => g.First()).OrderBy(a => a.Responsable))
                         ddlResponsable.Items.Add(new ListItem(responsable.Responsable, responsable.ResponsableId.ToString()));
                     if (Gestion) ddlEstado.Items.Remove(ddlEstado.Items.FindByValue("RENOVADA"));
+                    if (ddlTamanoPagina != null && ddlTamanoPagina.Items.FindByValue(gridRenovaciones.PageSize.ToString()) != null)
+                        ddlTamanoPagina.SelectedValue = gridRenovaciones.PageSize.ToString();
                 }
             }
             catch (Exception ex) { disponible = pnlBandeja.Visible = false; MostrarError(ex); }
@@ -111,10 +115,26 @@ namespace AspxMvc.GestionTributaria
                 periodicidadId, ddlEstado.SelectedValue, responsableId);
         }
 
+        private void CargarDatosGrid(List<RenovacionPendiente> datos)
+        {
+            var lista = datos ?? new List<RenovacionPendiente>();
+            int total = lista.Count;
+            ViewState["RenTotalRegistros"] = total;
+            int tamano = Math.Max(1, gridRenovaciones.PageSize);
+            int totalPaginas = total == 0 ? 0 : (int)Math.Ceiling(total / (double)tamano);
+            if (totalPaginas == 0)
+                gridRenovaciones.CurrentPageIndex = 0;
+            else if (gridRenovaciones.CurrentPageIndex >= totalPaginas)
+                gridRenovaciones.CurrentPageIndex = totalPaginas - 1;
+            else if (gridRenovaciones.CurrentPageIndex < 0)
+                gridRenovaciones.CurrentPageIndex = 0;
+            gridRenovaciones.DataSource = lista;
+        }
+
         protected void Grid_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
         {
-            try { gridRenovaciones.DataSource = Filas(); }
-            catch (Exception ex) { MostrarError(ex); gridRenovaciones.DataSource = new List<RenovacionPendiente>(); }
+            try { CargarDatosGrid(Filas()); }
+            catch (Exception ex) { MostrarError(ex); CargarDatosGrid(new List<RenovacionPendiente>()); }
         }
         protected void Grid_ItemDataBound(object sender, GridItemEventArgs e)
         {
@@ -143,9 +163,35 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 gridRenovaciones.CurrentPageIndex = 0;
-                var datos = Filas();
-                gridRenovaciones.DataSource = datos;
+                CargarDatosGrid(Filas());
                 gridRenovaciones.DataBind();
+            }
+            catch (Exception ex) { MostrarError(ex); }
+        }
+        protected void CambiarPagina_Click(object sender, EventArgs e)
+        {
+            if (!disponible) return;
+            try
+            {
+                int destino;
+                bool valido = int.TryParse(hdnPaginaDestino.Value, out destino) && destino >= 0;
+                hdnPaginaDestino.Value = string.Empty;
+                if (!valido) return;
+                gridRenovaciones.CurrentPageIndex = destino;
+                gridRenovaciones.Rebind();
+            }
+            catch (Exception ex) { MostrarError(ex); }
+        }
+        protected void TamanoPagina_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (!disponible) return;
+            try
+            {
+                int nuevoTamano;
+                if (!int.TryParse(ddlTamanoPagina.SelectedValue, out nuevoTamano) || nuevoTamano <= 0) nuevoTamano = 15;
+                gridRenovaciones.PageSize = nuevoTamano;
+                gridRenovaciones.CurrentPageIndex = 0;
+                gridRenovaciones.Rebind();
             }
             catch (Exception ex) { MostrarError(ex); }
         }
@@ -266,6 +312,119 @@ namespace AspxMvc.GestionTributaria
         {
             base.OnPreRender(e);
             SincronizarEstadoSeleccionTodos();
+            RenderizarPaginacionPropia();
+        }
+
+        private void RenderizarPaginacionPropia()
+        {
+            if (pnlPaginacion == null) return;
+            pnlPaginacion.Visible = disponible;
+            if (!disponible) return;
+
+            int total = ViewState["RenTotalRegistros"] is int ? (int)ViewState["RenTotalRegistros"] : 0;
+            int tamano = Math.Max(1, gridRenovaciones.PageSize);
+            int totalPaginas = total == 0 ? 0 : (int)Math.Ceiling(total / (double)tamano);
+            int actual = totalPaginas == 0 ? 0 : Math.Min(Math.Max(0, gridRenovaciones.CurrentPageIndex), totalPaginas - 1);
+
+            var cultura = CultureInfo.GetCultureInfo("es-EC");
+            if (total == 0)
+            {
+                litPaginacionResumen.Text = "Mostrando 0 de 0 registros";
+            }
+            else
+            {
+                int desde = actual * tamano + 1;
+                int hasta = Math.Min(total, (actual + 1) * tamano);
+                litPaginacionResumen.Text = string.Format(
+                    cultura,
+                    "Mostrando {0:N0}-{1:N0} de {2:N0} registros",
+                    desde,
+                    hasta,
+                    total);
+            }
+
+            if (ddlTamanoPagina != null && ddlTamanoPagina.Items.FindByValue(tamano.ToString()) != null)
+                ddlTamanoPagina.SelectedValue = tamano.ToString();
+
+            var sb = new System.Text.StringBuilder();
+            bool puedeRetroceder = totalPaginas > 0 && actual > 0;
+            bool puedeAvanzar = totalPaginas > 0 && actual < totalPaginas - 1;
+
+            sb.Append(CrearBotonNav(0, "Primera página", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"11 17 6 12 11 7\"></polyline><polyline points=\"18 17 13 12 18 7\"></polyline></svg>", puedeRetroceder));
+            sb.Append(CrearBotonNav(Math.Max(0, actual - 1), "Página anterior", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"15 18 9 12 15 6\"></polyline></svg>", puedeRetroceder));
+
+            if (totalPaginas > 0)
+            {
+                foreach (int? pagina in ConstruirPaginasVisibles(actual, totalPaginas))
+                {
+                    if (!pagina.HasValue)
+                    {
+                        sb.Append("<span class=\"ren-pager-ellipsis\" aria-hidden=\"true\">...</span>");
+                        continue;
+                    }
+                    int p = pagina.Value;
+                    bool esActual = p == actual;
+                    sb.Append("<button type=\"button\" class=\"ren-pager-btn");
+                    if (esActual) sb.Append(" is-active");
+                    sb.Append("\"");
+                    if (esActual)
+                        sb.Append(" aria-current=\"page\" onclick=\"return false;\"");
+                    else
+                        sb.Append(" onclick=\"return crmRenovacionesIrPagina(").Append(p).Append(");\"");
+                    sb.Append(" aria-label=\"Página ").Append(p + 1).Append("\">").Append((p + 1).ToString(cultura)).Append("</button>");
+                }
+            }
+
+            sb.Append(CrearBotonNav(Math.Min(Math.Max(0, totalPaginas - 1), actual + 1), "Página siguiente", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"9 18 15 12 9 6\"></polyline></svg>", puedeAvanzar));
+            sb.Append(CrearBotonNav(Math.Max(0, totalPaginas - 1), "Última página", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"13 17 18 12 13 7\"></polyline><polyline points=\"6 17 11 12 6 7\"></polyline></svg>", puedeAvanzar));
+
+            litPaginacionBotones.Text = sb.ToString();
+        }
+
+        private static string CrearBotonNav(int indiceDestino, string etiqueta, string iconoSvg, bool habilitado)
+        {
+            if (!habilitado)
+                return "<button type=\"button\" class=\"ren-pager-btn\" disabled=\"disabled\" aria-label=\"" + HttpUtility.HtmlAttributeEncode(etiqueta) + "\" title=\"" + HttpUtility.HtmlAttributeEncode(etiqueta) + "\">" + iconoSvg + "</button>";
+
+            return "<button type=\"button\" class=\"ren-pager-btn\" onclick=\"return crmRenovacionesIrPagina(" + indiceDestino + ");\" aria-label=\"" + HttpUtility.HtmlAttributeEncode(etiqueta) + "\" title=\"" + HttpUtility.HtmlAttributeEncode(etiqueta) + "\">" + iconoSvg + "</button>";
+        }
+
+        private static IEnumerable<int?> ConstruirPaginasVisibles(int actual, int totalPaginas)
+        {
+            if (totalPaginas <= 7)
+            {
+                for (int i = 0; i < totalPaginas; i++) yield return i;
+                yield break;
+            }
+
+            var indices = new SortedSet<int> { 0, totalPaginas - 1, actual };
+            if (actual <= 2)
+            {
+                indices.Add(1);
+                indices.Add(2);
+                indices.Add(3);
+            }
+            else if (actual >= totalPaginas - 3)
+            {
+                indices.Add(totalPaginas - 4);
+                indices.Add(totalPaginas - 3);
+                indices.Add(totalPaginas - 2);
+            }
+            else
+            {
+                indices.Add(actual - 1);
+                indices.Add(actual + 1);
+            }
+
+            int? previo = null;
+            foreach (int idx in indices)
+            {
+                if (idx < 0 || idx >= totalPaginas) continue;
+                if (previo.HasValue && idx - previo.Value > 1)
+                    yield return null;
+                yield return idx;
+                previo = idx;
+            }
         }
 
         private void SincronizarEstadoSeleccionTodos()

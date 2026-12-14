@@ -198,7 +198,7 @@ WHERE V.idCliente=@cliente AND NULLIF(D.RutaArchivo,'') IS NOT NULL");
 G.FechaActualizacion,G.ResponsableId,G.Estado,NULL FROM dbo.FacturacionElectronicaGestion G
 JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=G.VentaId
 WHERE V.idCliente=@cliente AND NULLIF(G.EvidenciaRuta,'') IS NOT NULL
- AND EXISTS(SELECT 1 FROM dbo.Usuario WHERE usu_secuencial=@usuario AND (tipoUsuario IN (1,7,13) OR V.idUser=@usuario OR V.asignacionUsuario=@usuario))");
+ AND EXISTS(SELECT 1 FROM dbo.Usuario WHERE usu_secuencial=@usuario AND (tipoUsuario IN (1,5,7,8,13) OR V.idUser=@usuario OR V.asignacionUsuario=@usuario OR G.ResponsableId=@usuario))");
 
             if (tiene("VentaPaqueteFacturacion", "VentaId,NombrePdf,DocumentoPdf,FechaActualizacion,ActualizadoPor"))
                 consultas.Add(@"SELECT 'PAQUETE',P.VentaId,V.sec,N'Requisitos de paquete de facturación',P.NombrePdf,NULL,

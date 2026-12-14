@@ -25,8 +25,22 @@
         .sc-renovaciones .RadGrid .rgRow td,.sc-renovaciones .RadGrid .rgAltRow td { padding:10px 12px!important; border:none!important; border-bottom:1px solid #f1f5f9!important; font-size:12.5px!important; color:#1e293b!important; background:#fff!important; }
         .sc-renovaciones .RadGrid .rgAltRow td { background:#fafcff!important; }
         .sc-renovaciones .RadGrid .rgRow:hover td,.sc-renovaciones .RadGrid .rgAltRow:hover td { background:#f1f5f9!important; }
-        .sc-renovaciones .RadGrid .rgPager { background:#f8fafc!important; border-top:1px solid #e2e8f0!important; padding:8px 12px!important; }
-        .sc-renovaciones .RadGrid .rgNumPart a.rgCurrentPage { background:#1e40af!important; color:#fff!important; border-radius:6px!important; border-color:#1e40af!important; }
+        .sc-renovaciones .ren-pager-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:10px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; }
+        .sc-renovaciones .ren-pager-nav { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+        .sc-renovaciones .ren-pager-bar .ren-pager-nav button.ren-pager-btn { display:inline-flex!important; align-items:center!important; justify-content:center!important; min-width:30px!important; height:30px!important; min-height:30px!important; padding:0 8px!important; margin:0!important; border:1px solid #dbe3ee!important; border-radius:6px!important; background:#ffffff!important; background-image:none!important; box-shadow:none!important; text-shadow:none!important; transform:none!important; color:#0f172a!important; font-family:inherit!important; font-size:12.5px!important; font-weight:600!important; line-height:1!important; cursor:pointer!important; transition:background-color .15s ease, border-color .15s ease, color .15s ease!important; }
+        .sc-renovaciones .ren-pager-bar .ren-pager-nav button.ren-pager-btn:hover:not(:disabled):not(.is-active) { background:#eff6ff!important; background-image:none!important; border-color:#93c5fd!important; color:#1e40af!important; box-shadow:none!important; transform:none!important; }
+        .sc-renovaciones .ren-pager-bar .ren-pager-nav button.ren-pager-btn:active:not(:disabled):not(.is-active) { background:#dbeafe!important; border-color:#60a5fa!important; color:#1e3a8a!important; transform:none!important; }
+        .sc-renovaciones .ren-pager-bar .ren-pager-nav button.ren-pager-btn:focus-visible { outline:2px solid #1d4ed8!important; outline-offset:2px!important; }
+        .sc-renovaciones .ren-pager-bar .ren-pager-nav button.ren-pager-btn.is-active,
+        .sc-renovaciones .ren-pager-bar .ren-pager-nav button.ren-pager-btn.is-active:hover { background:#1e40af!important; background-image:none!important; border-color:#1e40af!important; color:#ffffff!important; box-shadow:none!important; cursor:default!important; }
+        .sc-renovaciones .ren-pager-bar .ren-pager-nav button.ren-pager-btn:disabled { background:#f8fafc!important; background-image:none!important; border-color:#e2e8f0!important; color:#cbd5e1!important; box-shadow:none!important; opacity:1!important; cursor:not-allowed!important; }
+        .sc-renovaciones .ren-pager-bar .ren-pager-nav button.ren-pager-btn svg { width:14px; height:14px; display:block; pointer-events:none; stroke:currentColor; }
+        .sc-renovaciones .ren-pager-ellipsis { display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:30px; color:#64748b; font-size:12.5px; font-weight:600; user-select:none; }
+        .sc-renovaciones .ren-pager-meta { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-left:auto; }
+        .sc-renovaciones .ren-pager-size { display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:#475569; }
+        .sc-renovaciones select.ren-pager-select { width:auto; min-width:68px; min-height:32px; height:32px; padding:3px 26px 3px 10px; border:1px solid #cbd5e1; border-radius:7px; background:#fff; color:#0f172a; font-size:12.5px; font-weight:600; }
+        .sc-renovaciones .ren-pager-summary { font-size:12.5px; font-weight:600; color:#475569; white-space:nowrap; }
+        @media(max-width:768px) { .sc-renovaciones .ren-pager-bar { flex-direction:column; align-items:flex-start; } .sc-renovaciones .ren-pager-meta { margin-left:0; width:100%; justify-content:space-between; } }
         .sc-renovaciones .ren-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; align-items:center; }
         .sc-renovaciones .ren-muted { color:#637b90; font-size:13px; }
         .sc-renovaciones .ren-message { display:block; padding:14px; margin-bottom:15px; background:#fff5dc; border-radius:9px; color:#704e08; }
@@ -73,7 +87,7 @@
     </style>
 </asp:Content>
 <asp:Content ID="Main" ContentPlaceHolderID="MainContent" runat="server">
-    <div class="sc-renovaciones" data-editor-id="<%= ventanaEditarRenovacion.ClientID %>" data-refresh-id="<%= btnActualizarRenovaciones.ClientID %>">
+    <div class="sc-renovaciones" data-editor-id="<%= ventanaEditarRenovacion.ClientID %>" data-refresh-id="<%= btnActualizarRenovaciones.ClientID %>" data-page-input-id="<%= hdnPaginaDestino.ClientID %>" data-page-btn-id="<%= btnCambiarPagina.ClientID %>">
         <div class="ren-card ren-heading">
             <span class="ren-muted" style="font-size:11px;font-weight:700;letter-spacing:.06em;">SERVICIO AL CLIENTE / SERVICIOS RECURRENTES</span>
             <div class="ren-title-row">
@@ -103,7 +117,8 @@
             <div class="ren-card">
                 <div class="ren-scroll">
                     <telerik:RadGrid ID="gridRenovaciones" runat="server" RenderMode="Lightweight" AutoGenerateColumns="false" AllowPaging="true" PageSize="15" OnNeedDataSource="Grid_NeedDataSource" OnItemCommand="Grid_ItemCommand" OnItemDataBound="Grid_ItemDataBound" Skin="Bootstrap">
-                        <MasterTableView DataKeyNames="Id,Elegible" NoMasterRecordsText="No hay renovaciones para estos filtros."><Columns>
+                        <PagerStyle Visible="false" />
+                        <MasterTableView DataKeyNames="Id,Elegible" NoMasterRecordsText="No hay renovaciones para estos filtros." PagerStyle-Visible="false"><Columns>
                             <telerik:GridTemplateColumn UniqueName="Seleccion" HeaderText="SELECCIÓN" HeaderStyle-CssClass="ren-centered" ItemStyle-CssClass="ren-centered">
                                 <HeaderTemplate>
                                     <div class="ren-select-header" title="Seleccionar o desmarcar todos los registros visibles">
@@ -134,6 +149,43 @@
                         </Columns></MasterTableView>
                     </telerik:RadGrid>
                 </div>
+                <asp:Panel ID="pnlPaginacion" runat="server" CssClass="ren-pager-bar" aria-label="Paginación de renovaciones">
+                    <div class="ren-pager-nav">
+                        <asp:Literal ID="litPaginacionBotones" runat="server" Mode="PassThrough" />
+                    </div>
+                    <div class="ren-pager-meta">
+                        <div class="ren-pager-size">
+                            <span>Mostrar</span>
+                            <asp:DropDownList ID="ddlTamanoPagina" runat="server" AutoPostBack="true" OnSelectedIndexChanged="TamanoPagina_SelectedIndexChanged" CssClass="ren-pager-select" aria-label="Cantidad de registros por página">
+                                <asp:ListItem Value="10">10</asp:ListItem>
+                                <asp:ListItem Value="15" Selected="True">15</asp:ListItem>
+                                <asp:ListItem Value="25">25</asp:ListItem>
+                                <asp:ListItem Value="50">50</asp:ListItem>
+                                <asp:ListItem Value="100">100</asp:ListItem>
+                            </asp:DropDownList>
+                            <span>registros</span>
+                        </div>
+                        <span class="ren-pager-summary"><asp:Literal ID="litPaginacionResumen" runat="server" Mode="Encode" /></span>
+                    </div>
+                    <asp:HiddenField ID="hdnPaginaDestino" runat="server" />
+                    <asp:Button ID="btnCambiarPagina" runat="server" Text="" Style="display:none" CausesValidation="false" UseSubmitBehavior="false" OnClick="CambiarPagina_Click" />
+                </asp:Panel>
+                <script type="text/javascript">
+                    window.crmRenovacionesIrPagina = function (paginaBaseCero) {
+                        var input = document.getElementById('<%= hdnPaginaDestino.ClientID %>');
+                        if (!input) return false;
+                        var indice = parseInt(paginaBaseCero, 10);
+                        if (isNaN(indice) || indice < 0) return false;
+                        input.value = String(indice);
+                        if (typeof window.__doPostBack === "function") {
+                            window.__doPostBack('<%= btnCambiarPagina.UniqueID %>', '');
+                        } else {
+                            var boton = document.getElementById('<%= btnCambiarPagina.ClientID %>');
+                            if (boton) boton.click();
+                        }
+                        return false;
+                    };
+                </script>
                 <asp:Panel ID="pnlAccionesGestion" runat="server" CssClass="ren-actions">
                     <asp:Button ID="btnGuardarGestion" runat="server" Text="GUARDAR" OnClick="GuardarGestion_Click" CssClass="ren-button" />
                     <asp:Button ID="btnGestionar" runat="server" Text="GESTIONAR" OnClick="Gestionar_Click" CssClass="ren-button ren-primary" />

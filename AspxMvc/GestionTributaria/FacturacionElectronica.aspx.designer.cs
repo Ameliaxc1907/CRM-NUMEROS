@@ -503,15 +503,6 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl seccionFacturas;
 
         /// <summary>
-        /// Control btnNuevaFactura.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnNuevaFactura;
-
-        /// <summary>
         /// Control hfFacturaModalAbierto.
         /// </summary>
         /// <remarks>
@@ -968,20 +959,16 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlVacio;
         protected global::System.Web.UI.WebControls.Panel pnlFacturacionComercialVacia;
         protected global::System.Web.UI.WebControls.Panel pnlFacturacionComercialDatos;
-        protected global::System.Web.UI.WebControls.Label lblFacClienteNumeros;
-        protected global::System.Web.UI.WebControls.Label lblFacClienteNombre;
-        protected global::System.Web.UI.WebControls.Label lblFacRuc;
-        protected global::System.Web.UI.WebControls.Label lblFacTelefono;
-        protected global::System.Web.UI.WebControls.Label lblFacDireccion;
-        protected global::System.Web.UI.WebControls.Label lblFacCorreo;
-        protected global::System.Web.UI.WebControls.Label lblFacAsesor;
-        protected global::System.Web.UI.WebControls.Label lblFacSistema;
-        protected global::System.Web.UI.WebControls.Label lblFacFechaEmision;
-        protected global::System.Web.UI.WebControls.Label lblFacFormaPago;
-        protected global::System.Web.UI.WebControls.Repeater rptDetalleFacturacionComercial;
-        protected global::System.Web.UI.WebControls.Label lblFacBase0;
-        protected global::System.Web.UI.WebControls.Label lblFacBase15;
-        protected global::System.Web.UI.WebControls.Label lblFacIva15;
-        protected global::System.Web.UI.WebControls.Label lblFacTotal;
+        protected global::System.Web.UI.WebControls.Panel pnlFacturacionResumenInline;
+        protected global::System.Web.UI.WebControls.Label lblFacKpiCantidad;
+        protected global::System.Web.UI.WebControls.Label lblFacKpiTotal;
+        protected global::System.Web.UI.WebControls.Repeater rptFacturasComercial;
+        protected global::System.Web.UI.WebControls.Panel pnlResumenEconomicoVenta;
+        protected global::System.Web.UI.WebControls.Label lblEcoEstadoPago;
+        protected global::System.Web.UI.WebControls.Label lblEcoTotal;
+        protected global::System.Web.UI.WebControls.Label lblEcoAnticipo;
+        protected global::System.Web.UI.WebControls.Label lblEcoPagado;
+        protected global::System.Web.UI.WebControls.Label lblEcoSaldo;
+        protected global::System.Web.UI.WebControls.Label lblEcoCondicion;
     }
 }

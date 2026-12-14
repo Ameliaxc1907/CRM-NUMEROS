@@ -95,4 +95,16 @@
         var actualizar = pagina && document.getElementById(pagina.getAttribute("data-refresh-id"));
         if (actualizar) actualizar.click();
     };
+    window.crmRenovacionesIrPagina = function (paginaBaseCero) {
+        var pagina = document.querySelector(".sc-renovaciones");
+        if (!pagina) return false;
+        var input = document.getElementById(pagina.getAttribute("data-page-input-id"));
+        var boton = document.getElementById(pagina.getAttribute("data-page-btn-id"));
+        if (!input || !boton) return false;
+        var indice = parseInt(paginaBaseCero, 10);
+        if (isNaN(indice) || indice < 0) return false;
+        input.value = String(indice);
+        boton.click();
+        return false;
+    };
 }());
