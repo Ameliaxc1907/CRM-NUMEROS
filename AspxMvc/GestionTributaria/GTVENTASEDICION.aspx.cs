@@ -346,10 +346,18 @@ namespace AspxMvc.GestionTributaria
         private bool ValidarNumerosObligatorios()
         {
             txtCotizacion.Text = (txtCotizacion.Text ?? string.Empty).Trim();
-            if (EsOperacionActualCotizacion() && txtCotizacion.Text == string.Empty)
+            if (EsOperacionActualCotizacion())
             {
-                mostrarMensaje("INGRESE EL NÚMERO DE COTIZACIÓN");
-                return false;
+                if (txtCotizacion.Text.Length == 0 || txtCotizacion.Text.Length > txtCotizacion.MaxLength)
+                {
+                    string mensaje = txtCotizacion.Text.Length == 0
+                        ? "INGRESE EL NÚMERO DE COTIZACIÓN"
+                        : "EL NÚMERO DE COTIZACIÓN DEBE TENER HASTA 50 CARACTERES";
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox",
+                        "Swal.fire({text:" + HttpUtility.JavaScriptStringEncode(mensaje, true) + "});", true);
+                    return false;
+                }
+                return true;
             }
 
             lblNumProceso.Text = (lblNumProceso.Text ?? string.Empty).Trim();
@@ -518,6 +526,8 @@ namespace AspxMvc.GestionTributaria
 
         void asegurarProceso()
         {
+            if (EsOperacionActualCotizacion())
+                return;
             lblNumProceso.Text = (lblNumProceso.Text ?? "").Trim();
             if (lblNumProceso.Text == "")
                 numProceso();
@@ -637,7 +647,7 @@ namespace AspxMvc.GestionTributaria
                 && AspxMvc.ContratoServicios.RequiereContrato(ddlServicios.SelectedItem.Text);
         }
 
-        bool EsOperacionActualCotizacion()
+        protected bool EsOperacionActualCotizacion()
         {
             return Convert.ToBoolean(ViewState["EsOperacionCotizacion"] ?? false);
         }
@@ -783,6 +793,7 @@ namespace AspxMvc.GestionTributaria
                 c = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idVenta);
                 ViewState["ServicioConfiguracionOriginal"] = c.idServicio.ToString();
                 ViewState["EsOperacionCotizacion"] = EsCotizacion(c);
+                txtCotizacion.Attributes["aria-required"] = EsOperacionActualCotizacion() ? "true" : "false";
                 ViewState["AnticipoRegistrado"] = EsCotizacion(c) ? 0m : c.anticipo.GetValueOrDefault();
                 txtFechaVenta.SelectedDate = c.FechaVenta;
                 txtCotizacion.Text = c.NumCotizacion;

@@ -15,6 +15,8 @@ namespace AspxMvc
         private sealed class VentaServicioPendiente
         {
             public string Token { get; set; }
+            public int CotizacionId { get; set; }
+            public string RevisionCotizacion { get; set; }
             public int IdCliente { get; set; }
             public string Cliente { get; set; }
             public int IdServicio { get; set; }
@@ -143,8 +145,7 @@ namespace AspxMvc
 
         private bool EsServicioPagoInmediatoSeleccionado()
         {
-            Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
-            return servicio != null && EsServicioPagoInmediato(servicio.descripcion);
+            return EsServicioPagoInmediato(ddlServicios.SelectedItem?.Text);
         }
 
         private const bool ExigirDatosComprobanteVenta = false;
@@ -173,11 +174,21 @@ namespace AspxMvc
             return !EsModoCotizacion() && EsServicioDevolucionSeleccionado();
         }
 
-        private static bool EsServicioPagoInmediato(string nombre)
+        internal static bool EsServicioPagoInmediato(string nombre)
         {
             string normalizado = NormalizarTextoCotizacion(nombre);
             return normalizado.Contains("FACTURACION ELECTRONICA") || normalizado.Contains("PAQUETE DE FACTURACION") ||
                    normalizado.Contains("FIRMA ELECTRONICA");
+        }
+
+        internal static void LimitarPagoAContado(DropDownList condiciones)
+        {
+            for (int i = condiciones.Items.Count - 1; i >= 0; i--)
+                if (condiciones.Items[i].Value != CondicionContado)
+                    condiciones.Items.RemoveAt(i);
+
+            if (condiciones.Items.Count > 0)
+                condiciones.SelectedValue = CondicionContado;
         }
 
         internal static bool EsContadoAlFinalizar(string condicion, bool devolucion, string servicio)
@@ -209,7 +220,11 @@ namespace AspxMvc
                 }
             }
 
-            if (EsFlujoVentaDefinitivaOContinuacionPreanalisis())
+            if (pagoInmediato)
+            {
+                LimitarPagoAContado(ddlCondiciones);
+            }
+            else if (EsFlujoVentaDefinitivaOContinuacionPreanalisis())
             {
                 if (ddlCondiciones.Items.FindByValue(CondicionContado) == null)
                     cargaCondiciones();
@@ -252,7 +267,7 @@ namespace AspxMvc
                 if (ddlCondiciones.Items.FindByValue(CondicionCredito) != null)
                     ddlCondiciones.SelectedValue = CondicionCredito;
             }
-            else if (pagoInmediato || anticipoPosterior)
+            else if (anticipoPosterior)
             {
                 ListItem credito = ddlCondiciones.Items.FindByValue(CondicionCredito);
                 if (credito != null)
@@ -293,9 +308,12 @@ namespace AspxMvc
             }
 
             string datosElectronicosPendientes = null;
+            int? cantidadFacturas;
+            DateTime? vencimientoServicio;
             try
             {
-                LeerFacturasRevision(); LeerVencimientoRevision();
+                cantidadFacturas = LeerFacturasRevision();
+                vencimientoServicio = LeerVencimientoRevision();
                 if (EsServicioFacturacionSeleccionado()) datosElectronicosPendientes = datosElectronicos.Exportar(EsPaqueteFacturacionSeleccionado());
             }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
@@ -394,8 +412,8 @@ namespace AspxMvc
                 NumCotizacion = txtCotizacion.Text,
                 Proceso = lblNumProceso.Text,
                 Cantidad = ObtenerCantidadVenta(),
-                CantidadFacturasEmitir = LeerFacturasRevision(),
-                FechaVencimientoServicio = LeerVencimientoRevision(),
+                CantidadFacturasEmitir = cantidadFacturas,
+                FechaVencimientoServicio = vencimientoServicio,
                 EsVentaDevoluciones = devolucion,
                 ObligadoContabilidadIva = registraObligacionContable ? (bool?)chkObligadoContabilidadIva.Checked : null,
                 NegociacionConNumeros = GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(idServicio) && chkNegociacionConNumeros.Checked,
@@ -445,7 +463,7 @@ namespace AspxMvc
 
         protected void btnAgregarOtroServicio_Click(object sender, EventArgs e)
         {
-            if (Convert.ToInt32(ViewState["VentaIncompletaEditada"] ?? 0) > 0)
+            if (IdLineaCotizada > 0 || Convert.ToInt32(ViewState["VentaIncompletaEditada"] ?? 0) > 0)
                 return;
             VentaServicioPendiente pendiente;
             if (!CapturarServicioActual(out pendiente, true))
@@ -476,7 +494,7 @@ namespace AspxMvc
 
         protected void RadGridServiciosPendientes_ItemCommand(object sender, GridCommandEventArgs e)
         {
-            if (!string.Equals(e.CommandName, "EliminarPendiente", StringComparison.OrdinalIgnoreCase))
+            if (IdLineaCotizada > 0 || !string.Equals(e.CommandName, "EliminarPendiente", StringComparison.OrdinalIgnoreCase))
                 return;
 
             GridDataItem fila = e.Item as GridDataItem;
@@ -495,6 +513,7 @@ namespace AspxMvc
             List<VentaServicioPendiente> servicios = ServiciosPendientes;
             pnlServiciosPendientes.Visible = servicios.Count > 0;
             lblCantidadServiciosPendientes.Text = servicios.Count == 1 ? "1 servicio" : servicios.Count + " servicios";
+            RadGridServiciosPendientes.MasterTableView.GetColumn("EliminarPendiente").Visible = IdLineaCotizada == 0;
             RadGridServiciosPendientes.DataSource = servicios.Select(item => new
             {
                 TOKEN = item.Token,
@@ -543,7 +562,7 @@ namespace AspxMvc
 
         private static bool ExisteVentaGuardada(
             Datos.DB_9AE444_facturacionAvEntities contexto,
-            VentaServicioPendiente servicio, int ventaExcluida = 0)
+            VentaServicioPendiente servicio, int ventaExcluida, int? oportunidadCotizacion)
         {
             string proceso = (servicio.Proceso ?? string.Empty).Trim().ToUpperInvariant();
             string numero = (servicio.NumCotizacion ?? string.Empty).Trim().ToUpperInvariant();
@@ -552,6 +571,17 @@ namespace AspxMvc
                 a.idServicio == servicio.IdServicio &&
                 (a.estado ?? "") != "ELIMINADO" &&
                 (a.estado ?? "") != "COTIZACION");
+
+            if (servicio.CotizacionId > 0)
+            {
+                // El número de proceso es común a las líneas de una cotización.
+                var otrasLineas = LineasPorNumero(contexto, servicio.IdCliente, numero)
+                    .Where(a => a.OportunidadId == oportunidadCotizacion && a.sec != servicio.CotizacionId)
+                    .Select(a => a.sec);
+                return ventas.Any(a => a.CotizacionOrigenId == servicio.CotizacionId
+                    || ((a.proceso ?? "").Trim().ToUpper() == proceso
+                        && (!a.CotizacionOrigenId.HasValue || !otrasLineas.Contains(a.CotizacionOrigenId.Value))));
+            }
 
             if (!string.IsNullOrEmpty(proceso))
                 return ventas.Any(a => (a.proceso ?? "").Trim().ToUpper() == proceso);
@@ -610,23 +640,37 @@ namespace AspxMvc
             }
 
             bool esCotizacion = EsModoCotizacion();
+            string numeroCotizacionLote = esCotizacion ? txtCotizacion.Text.Trim() : null;
+            if (esCotizacion && numeroCotizacionLote.Length == 0)
+            {
+                mostrarMensaje("INGRESE EL NÚMERO DE COTIZACIÓN");
+                return;
+            }
+            if (esCotizacion && numeroCotizacionLote.Length > txtCotizacion.MaxLength)
+            {
+                mostrarMensaje("EL NÚMERO DE COTIZACIÓN DEBE TENER HASTA 50 CARACTERES");
+                return;
+            }
             bool guardarIncompleta = estadoAprobado == VentasFlujoService.EstadoIncompleta;
             int idBorrador = Convert.ToInt32(ViewState["VentaIncompletaEditada"] ?? 0);
             int idCotizacionOrigen = esCotizacion ? 0 : ObtenerCotizacionOrigenId();
-            if (idCotizacionOrigen > 0 && !CotizacionOrigenDisponibleParaVenta())
+            List<VentaServicioPendiente> servicios;
+            if (idCotizacionOrigen > 0)
             {
-                mostrarMensaje("LA COTIZACIÓN YA FUE CONVERTIDA O YA NO ESTÁ DISPONIBLE");
-                return;
-            }
-
-            List<VentaServicioPendiente> servicios = new List<VentaServicioPendiente>(ServiciosPendientes);
-            if (v.validaNumInt(ddlServicios.SelectedValue) > 0)
-            {
-                VentaServicioPendiente actual;
-                if (!CapturarServicioActual(out actual, true,
-                    EsModoDevoluciones() && estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis, guardarIncompleta))
+                if (guardarIncompleta || !PrepararConversionCotizacion(out servicios))
                     return;
-                servicios.Add(actual);
+            }
+            else
+            {
+                servicios = new List<VentaServicioPendiente>(ServiciosPendientes);
+                if (v.validaNumInt(ddlServicios.SelectedValue) > 0)
+                {
+                    VentaServicioPendiente actual;
+                    if (!CapturarServicioActual(out actual, true,
+                        EsModoDevoluciones() && estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis, guardarIncompleta))
+                        return;
+                    servicios.Add(actual);
+                }
             }
 
             if (idBorrador > 0 && (servicios.Count != 1 || v.validaNumInt(ddlServicios.SelectedValue) <= 0))
@@ -801,7 +845,7 @@ namespace AspxMvc
                 return;
             }
 
-            if (!esCotizacion && servicios.GroupBy(ClaveUnicaVenta).Any(grupo => grupo.Count() > 1))
+            if (!esCotizacion && idCotizacionOrigen == 0 && servicios.GroupBy(ClaveUnicaVenta).Any(grupo => grupo.Count() > 1))
             {
                 mostrarMensaje("EL MISMO SERVICIO EST\u00c1 REPETIDO EN LA VENTA");
                 return;
@@ -837,11 +881,7 @@ namespace AspxMvc
             }
 
             int idUsuario = (int)Session["userId"];
-            int oportunidadId = ObtenerOportunidadOrigenId(idCliente, idCotizacionOrigen);
-            string numeroCotizacionLote = esCotizacion
-                ? servicios.Select(item => (item.NumCotizacion ?? string.Empty).Trim())
-                    .FirstOrDefault(numero => !string.IsNullOrEmpty(numero))
-                : null;
+            int oportunidadId = idCotizacionOrigen == 0 ? ObtenerOportunidadOrigenId(idCliente) : 0;
             List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>> guardados =
                 new List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>>();
             var renovacionesGrupo1PorItem = new Dictionary<VentaServicioPendiente, int>();
@@ -871,19 +911,14 @@ namespace AspxMvc
 
                     if (idCotizacionOrigen > 0)
                     {
-                        int cotizacionesActualizadas = contexto.Database.ExecuteSqlCommand(
-                            @"UPDATE GTCLIENTESSERVICIOS
-                              SET estadoAprobado = 'CONVERTIDA',
-                                  aprobacion = 'CONVERTIDA A VENTA',
-                                  vendido = 1
-                              WHERE sec = @idCotizacion
-                                AND UPPER(LTRIM(RTRIM(ISNULL(estado,'')))) = 'COTIZACION'
-                                AND UPPER(LTRIM(RTRIM(ISNULL(estadoAprobado,'')))) <> 'CONVERTIDA'",
-                            new SqlParameter("@idCotizacion", idCotizacionOrigen));
-
-                        if (cotizacionesActualizadas != 1)
-                            throw new CotizacionNoDisponibleException();
+                        if (!puedeVincularOrigen)
+                            throw new InvalidOperationException("Falta el vínculo de origen en la base de datos de ventas.");
+                        oportunidadId = ConfirmarLineasCotizadas(contexto, idCotizacionOrigen, servicios);
                     }
+
+                    if (esCotizacion
+                        && LineasPorNumero(contexto, idCliente, numeroCotizacionLote).Any())
+                        throw new InvalidOperationException("Ya existe una cotización con ese número para el cliente.");
 
                     Datos.GTCLIENTESSERVICIOS borrador = null;
                     if (idBorrador > 0)
@@ -897,7 +932,8 @@ namespace AspxMvc
                             throw new InvalidOperationException("La venta incompleta ya no está disponible para edición.");
                     }
 
-                    if (!esCotizacion && servicios.Any(item => ExisteVentaGuardada(contexto, item, idBorrador)))
+                    if (!esCotizacion && servicios.Any(item =>
+                        ExisteVentaGuardada(contexto, item, idBorrador, oportunidadId > 0 ? (int?)oportunidadId : null)))
                         throw new VentaDuplicadaException();
 
                     foreach (VentaServicioPendiente item in servicios)
@@ -906,8 +942,9 @@ namespace AspxMvc
                         registro.fechaRegistro = item.FechaVenta;
                         registro.FechaVenta = item.FechaVenta;
                         registro.NumCotizacion = esCotizacion ? numeroCotizacionLote : item.NumCotizacion;
-                        registro.proceso = item.Proceso;
+                        registro.proceso = esCotizacion ? null : item.Proceso;
                         registro.total = item.Total;
+                        registro.cantidad = item.Cantidad;
                         registro.iva = item.Iva;
                         registro.anticipo = item.Anticipo;
                         registro.condicionesPago = item.CondicionPago;
@@ -990,16 +1027,6 @@ namespace AspxMvc
                                 GestionTributaria.OrdenesDevolucionesService.RegistrarGrupoTerceraEdad(
                                     contexto, guardado.Key.IdCliente, idUsuario);
 
-                    if (esCotizacion && string.IsNullOrWhiteSpace(numeroCotizacionLote))
-                    {
-                        int primerId = guardados.Min(item => item.Value.sec);
-                        numeroCotizacionLote = "COT-" + DateTime.Today.Year.ToString(CultureInfo.InvariantCulture)
-                            + "-" + primerId.ToString("D6", CultureInfo.InvariantCulture);
-                        foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
-                            guardado.Value.NumCotizacion = numeroCotizacionLote;
-                        contexto.SaveChanges();
-                    }
-
                     if (idBorrador == 0 && puedeVincularOrigen)
                     {
                         foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
@@ -1010,7 +1037,7 @@ namespace AspxMvc
                                        CotizacionOrigenId=@cotizacion
                                  WHERE sec=@sec",
                                 new SqlParameter("@oportunidad", oportunidadId > 0 ? (object)oportunidadId : DBNull.Value),
-                                new SqlParameter("@cotizacion", idCotizacionOrigen > 0 ? (object)idCotizacionOrigen : DBNull.Value),
+                                new SqlParameter("@cotizacion", guardado.Key.CotizacionId > 0 ? (object)guardado.Key.CotizacionId : DBNull.Value),
                                 new SqlParameter("@sec", guardado.Value.sec));
                         }
                     }
@@ -1044,11 +1071,18 @@ namespace AspxMvc
                         if (!string.IsNullOrEmpty(guardado.Key.TipoRequisitosFirma))
                             GestionTributaria.VentaRevisionService.GuardarTipoFirma(contexto, guardado.Value.sec, guardado.Key.TipoRequisitosFirma);
                         if (!string.IsNullOrEmpty(guardado.Key.DatosElectronicos))
-                            GestionTributaria.VentaElectronicaDatosService.Guardar(contexto, guardado.Value.sec, idUsuario, guardado.Key.DatosElectronicos);
+                            GestionTributaria.VentaElectronicaDatosService.Guardar(contexto, guardado.Value.sec,
+                                idUsuario, guardado.Key.DatosElectronicos, copiarFacturas: guardado.Key.CotizacionId > 0);
                         if (idBorrador > 0 || guardado.Key.ConfiguracionServicio.Count > 0)
                             GestionTributaria.VentaRevisionService.GuardarConfiguracion(contexto, guardado.Value.sec, guardado.Key.ConfiguracionServicio);
                         GestionTributaria.VentaRevisionService.GuardarRequisitos(contexto, guardado.Value.sec,
                             guardado.Key.Requisitos, idBorrador > 0);
+                        if (guardado.Key.CotizacionId > 0
+                            && !string.IsNullOrWhiteSpace(guardado.Key.PayloadPatrimonial)
+                            && guardado.Key.PayloadPatrimonial != "[]")
+                            GestionTributaria.AnexoPatrimonialStore.GuardarEnTransaccion(
+                                (SqlTransaction)transaccion.UnderlyingTransaction,
+                                guardado.Value.sec, idUsuario, guardado.Key.PayloadPatrimonial);
                     }
 
                     foreach (var guardado in guardados)
@@ -1084,6 +1118,8 @@ namespace AspxMvc
                     }
 
                     contexto.SaveChanges();
+                    if (idCotizacionOrigen > 0 && oportunidadId > 0)
+                        MarcarOportunidadCotizadaComoGanada(contexto, oportunidadId, idUsuario);
                     if (EsSolicitudRenovacion)
                         GestionTributaria.RenovacionesService.VincularVenta(contexto, renovacionActual, idUsuario, guardados.Single().Value.sec, guardados.Single().Key.Periodicidad);
                     transaccion.Commit();
@@ -1097,7 +1133,7 @@ namespace AspxMvc
             }
             catch (CotizacionNoDisponibleException)
             {
-                mostrarMensaje("LA COTIZACI\u00d3N YA FUE CONVERTIDA O CAMBI\u00d3 DE ESTADO");
+                mostrarMensaje("LA COTIZACIÓN YA FUE CONVERTIDA O CAMBIÓ. VUELVA AL REPOSITORIO.");
                 return;
             }
             catch (InvalidOperationException ex)
@@ -1126,16 +1162,8 @@ namespace AspxMvc
                 if (guardado.Value.estado == "COORDINADORC" && estadoInicial != guardado.Value.estado)
                     VentasFlujoService.RegistrarHistorialSinAnticipo(idRegistro, idUsuario, estadoInicial);
 
-                try
-                {
-                    GuardarCantidadVenta(idRegistro, item.Cantidad);
-                }
-                catch
-                {
-                    advertencias.Add("cantidad de " + item.Servicio);
-                }
-
-                if (!string.IsNullOrWhiteSpace(item.PayloadPatrimonial) && item.PayloadPatrimonial != "[]")
+                if (item.CotizacionId == 0
+                    && !string.IsNullOrWhiteSpace(item.PayloadPatrimonial) && item.PayloadPatrimonial != "[]")
                 {
                     try
                     {
@@ -1217,6 +1245,11 @@ namespace AspxMvc
             LimpiarServiciosPendientes();
             limpiarDespuesDeGuardar();
             EnlazarServiciosPendientes();
+            if (idCotizacionOrigen > 0)
+            {
+                ViewState.Remove("IdLineaCotizada");
+                Button4.Visible = false;
+            }
 
             string mensajeFinal;
             bool esPreanalisisDevolucion = estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
@@ -1229,7 +1262,7 @@ namespace AspxMvc
             }
             else if (idCotizacionOrigen > 0)
             {
-                mensajeFinal = "VENTA CREADA DESDE LA COTIZACIÓN";
+                mensajeFinal = "VENTA CREADA DESDE LA COTIZACIÓN (" + cantidadGuardada + " SERVICIOS)";
             }
             else if (esPreanalisisDevolucion)
             {

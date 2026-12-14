@@ -138,7 +138,7 @@ namespace AspxMvc
                 pnlAnexoPatrimonial.Attributes["data-anio-fiscal"] = txtAnioInicio.Text;
             }
 
-            int idVenta = v.validaNumInt(lblIdVenta.Text);
+            int idVenta = IdLineaCotizada > 0 ? IdLineaCotizada : v.validaNumInt(lblIdVenta.Text);
             if (idVenta > 0 && hfPatrimonialLoadedFor.Value != idVenta.ToString(CultureInfo.InvariantCulture))
             {
                 string errorCarga;

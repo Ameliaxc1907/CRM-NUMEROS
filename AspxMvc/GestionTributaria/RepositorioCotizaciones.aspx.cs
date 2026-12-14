@@ -3,7 +3,6 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Collections.Generic;
-using System.Linq;
 using System.Web.UI.WebControls;
 
 namespace AspxMvc.GestionTributaria
@@ -43,6 +42,8 @@ namespace AspxMvc.GestionTributaria
 
             grdCotizaciones.DataSource = cotizaciones;
             grdCotizaciones.DataBind();
+            if (grdCotizaciones.HeaderRow != null)
+                grdCotizaciones.HeaderRow.TableSection = TableRowSection.TableHeader;
             CargarResumen(cotizaciones);
         }
 
@@ -63,16 +64,19 @@ namespace AspxMvc.GestionTributaria
                 parametros.Add(new SqlParameter("@idServicio", servicio));
             }
 
-            if (txtDesde.SelectedDate.HasValue)
+            DateTime desde;
+            if (DateTime.TryParseExact(txtDesde.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out desde))
             {
                 filtros += " AND GTCLIENTESSERVICIOS.fechaRegistro >= @fechaDesde";
-                parametros.Add(new SqlParameter("@fechaDesde", txtDesde.SelectedDate.Value.Date));
+                parametros.Add(new SqlParameter("@fechaDesde", SqlDbType.DateTime2) { Value = desde });
             }
 
-            if (txtHasta.SelectedDate.HasValue)
+            DateTime hasta;
+            if (DateTime.TryParseExact(txtHasta.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out hasta)
+                && hasta < DateTime.MaxValue.Date)
             {
                 filtros += " AND GTCLIENTESSERVICIOS.fechaRegistro < @fechaHasta";
-                parametros.Add(new SqlParameter("@fechaHasta", txtHasta.SelectedDate.Value.Date.AddDays(1)));
+                parametros.Add(new SqlParameter("@fechaHasta", SqlDbType.DateTime2) { Value = hasta.AddDays(1) });
             }
 
             string texto = (txtBuscar.Text ?? string.Empty).Trim();
@@ -98,7 +102,11 @@ namespace AspxMvc.GestionTributaria
                 FROM GTCLIENTESSERVICIOS
                 LEFT JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente
                 LEFT JOIN GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio
-                LEFT JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario
+                OUTER APPLY (
+                    SELECT TOP (1) v.nombre FROM VENDEDOR v
+                    WHERE GTCLIENTESSERVICIOS.idVendedor1 = v.sec OR GTCLIENTESSERVICIOS.idVendedor1 = v.idUsuario
+                    ORDER BY CASE WHEN GTCLIENTESSERVICIOS.idVendedor1 = v.sec THEN 0 ELSE 1 END, v.sec
+                ) VENDEDOR
                 LEFT JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idUser = UsuarioVendedor.usu_secuencial
                 WHERE ISNULL(GTCLIENTESSERVICIOS.estado,'') <> 'ELIMINADO'
                   AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI'
@@ -118,6 +126,8 @@ namespace AspxMvc.GestionTributaria
                 WHEN ISNULL(GTCLIENTESSERVICIOS.vendido,0)=1
                   OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,''))))='CONVERTIDA'
                   OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.aprobacion,'')))) LIKE 'CONVERTIDA%' THEN 'CONVERTIDA'
+                WHEN UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) = 'RECHAZADO'
+                  OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.aprobacion,'')))) LIKE 'RECHAZAD%' THEN 'RECHAZADA'
                 ELSE 'REGISTRADA'
             END";
         }
@@ -145,7 +155,7 @@ namespace AspxMvc.GestionTributaria
         {
             lblTotal.Text = cotizaciones.Rows.Count.ToString();
             lblConvertida.Text = ContarEstado(cotizaciones, "CONVERTIDA").ToString();
-            lblBorrador.Text = (cotizaciones.Rows.Count - ContarEstado(cotizaciones, "CONVERTIDA")).ToString();
+            lblBorrador.Text = ContarEstado(cotizaciones, "REGISTRADA").ToString();
         }
 
         private int ContarEstado(DataTable cotizaciones, string estado)
@@ -170,8 +180,8 @@ namespace AspxMvc.GestionTributaria
         {
             ddlEstado.SelectedIndex = 0;
             ddlServicio.SelectedIndex = 0;
-            txtDesde.Clear();
-            txtHasta.Clear();
+            txtDesde.Text = string.Empty;
+            txtHasta.Text = string.Empty;
             txtBuscar.Text = string.Empty;
             grdCotizaciones.PageIndex = 0;
             CargarCotizaciones();
@@ -182,6 +192,7 @@ namespace AspxMvc.GestionTributaria
         {
             grdCotizaciones.PageIndex = e.NewPageIndex;
             CargarCotizaciones();
+            LimpiarDetalle();
         }
 
         protected void grdCotizaciones_RowCommand(object sender, GridViewCommandEventArgs e)
@@ -202,7 +213,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     CargarCotizaciones();
                     ClientScript.RegisterStartupScript(GetType(), "cotizacionNoDisponible",
-                        "alert('La cotización ya fue convertida o no está disponible.');", true);
+                        "Swal.fire({icon:'info',text:'La cotización ya fue convertida o no está disponible.'});", true);
                     return;
                 }
 
@@ -236,22 +247,21 @@ namespace AspxMvc.GestionTributaria
             }
 
             DataRow fila = detalle.Rows[0];
-            lblDetalleNumero.Text = Convert.ToString(fila["NumCotizacion"]);
-            lblDetalleCliente.Text = Convert.ToString(fila["Cliente"]);
-            lblDetalleServicio.Text = Convert.ToString(fila["Servicio"]);
+            lblDetalleNumero.Text = Server.HtmlEncode(Convert.ToString(fila["NumCotizacion"]));
+            lblDetalleCliente.Text = Server.HtmlEncode(Convert.ToString(fila["Cliente"]));
+            lblDetalleServicio.Text = Server.HtmlEncode(Convert.ToString(fila["Servicio"]));
             lblDetalleEstado.Text = EstadoLegible(fila["Estado"]);
-            lblDetalleVendedor.Text = Convert.ToString(fila["Vendedor"]);
+            lblDetalleEstado.CssClass = EstadoCss(fila["Estado"]);
+            lblDetalleVendedor.Text = Server.HtmlEncode(Convert.ToString(fila["Vendedor"]));
             lblDetalleFecha.Text = Convert.ToString(fila["Fecha"]);
-            lblDetalleDescripcion.Text = Convert.ToString(fila["Detalle"]);
+            lblDetalleDescripcion.Text = Server.HtmlEncode(Convert.ToString(fila["Detalle"]));
             lblDetalleTotal.Text = FormatearValor(fila["Total"]);
-            pnlSinDetalle.Visible = false;
-            pnlDatosDetalle.Visible = true;
+            pnlDetalle.Visible = true;
         }
 
         private void LimpiarDetalle()
         {
-            pnlSinDetalle.Visible = true;
-            pnlDatosDetalle.Visible = false;
+            pnlDetalle.Visible = false;
         }
 
         private DataTable Consultar(string consulta, SqlParameter[] parametros)
@@ -274,15 +284,15 @@ namespace AspxMvc.GestionTributaria
         protected string EstadoCss(object valor)
         {
             string estado = Convert.ToString(valor).ToUpperInvariant();
-            if (estado == "REGISTRADA") return "state state-accepted";
-            if (estado == "CONVERTIDA") return "state state-converted";
-            return "state";
+            if (estado == "CONVERTIDA") return "quote-state quote-state--converted";
+            if (estado == "RECHAZADA") return "quote-state quote-state--rejected";
+            return "quote-state";
         }
 
         protected bool PuedeConvertir(object valor)
         {
             string estado = Convert.ToString(valor).Trim().ToUpperInvariant();
-            return estado != "CONVERTIDA";
+            return estado == "REGISTRADA";
         }
 
         protected string FormatearValor(object valor)

@@ -3,6 +3,10 @@
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <% if (EsModoCotizacion() || Request.QueryString["cotizacionId"] != null) { %>
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+        <style>.swal2-container { z-index: 20000 !important; }</style>
+    <% } %>
     <asp:PlaceHolder ID="phRenovacionPopupHead" runat="server" Visible="false">
         <style>
             body.app-body.sidebar-v2.page-gtventas .app-sidebar,
@@ -2275,13 +2279,15 @@
 
                                 <div class="form-group col-side">
                                     <div class="form-item">
-                                        <label class="label-modern" title="Opcional; si lo deja vac&iacute;o se genera autom&aacute;ticamente">N.&ordm; de cotizaci&oacute;n <span class="gtv-label-help">(opcional)</span></label>
-                                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern" aria-required="false" placeholder="Autom&aacute;tico si se deja vac&iacute;o" ToolTip="Opcional; si lo deja vac&iacute;o se genera autom&aacute;ticamente"></asp:TextBox>
+                                        <label class="label-modern" for="<%= txtCotizacion.ClientID %>">N.&ordm; de cotizaci&oacute;n <% if (EsModoCotizacion()) { %>*<% } %></label>
+                                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern" MaxLength="50"></asp:TextBox>
                                     </div>
+                                    <% if (!EsModoCotizacion()) { %>
                                     <div class="form-item">
-                                        <label class="label-modern">N.&ordm; de proceso *</label>
+                                        <label class="label-modern" for="<%= lblNumProceso.ClientID %>">N.&ordm; de proceso *</label>
                                         <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern" aria-required="true"></asp:TextBox>
                                     </div>
+                                    <% } %>
                                 </div>
                             </div>
 
@@ -2293,7 +2299,8 @@
                     <span>Servicios con periodicidad</span>
                 </div>--%>
 
-                    <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo" style='<%= EsSolicitudRenovacion || (Request.QueryString["popup"] == "1") || ((Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("DEVOLUCION")) || (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) && !(Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("COT")) ? "display:none;" : "" %>'>
+                    <% if (!EsModoCotizacion()) { %>
+                    <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo" style='<%= EsSolicitudRenovacion || Request.QueryString["popup"] == "1" || (Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("DEVOLUCION") || string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? "display:none;" : "" %>'>
                         <div id="salesAssignmentHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaAsignacionTitulo">ASIGNACI&Oacute;N COMERCIAL (INFORMATIVO)</h3>
@@ -2332,6 +2339,7 @@
                             </div>
                         </div>
                     </section>
+                    <% } %>
 
                     <div class="main-card-service sales-service-card sales-service-card--regular crm-section" aria-labelledby="crmVentaServicioTitulo">
                         <div id="salesServiceHeader" class="section-header-modern crm-section-header sales-section-heading">
@@ -5323,6 +5331,7 @@
 
                     // Update price
                     var txtPrecio = document.querySelector("[id$='txtValorSolicitar']");
+                    if (txtPrecio && txtPrecio.readOnly) return;
                     if (txtPrecio) txtPrecio.value = precio;
 
                     // Read IVA %
@@ -6499,6 +6508,7 @@
                 }
 
                 var txtPrecio = document.getElementById('<%= txtValorSolicitar.ClientID %>');
+                if (txtPrecio && txtPrecio.readOnly) return;
                 if (txtPrecio) txtPrecio.value = precio;
 
                 var ddlIva = document.getElementById('<%= ddlIva.ClientID %>');

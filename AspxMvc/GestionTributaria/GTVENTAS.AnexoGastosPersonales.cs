@@ -54,6 +54,11 @@ namespace AspxMvc
                 GestionTributaria.FormularioVentaCampos.RestaurarConfiguracion(ConfiguracionVentaPorRestaurar, PanelesConfiguracionServicio());
             if (Convert.ToInt32(ViewState["VentaIncompletaEditada"] ?? 0) > 0)
                 btnAgregarOtroServicio.Visible = false;
+            if (IdLineaCotizada > 0)
+            {
+                AplicarBloqueoCotizacion();
+                calculoTotal();
+            }
             base.OnPreRender(e);
         }
 

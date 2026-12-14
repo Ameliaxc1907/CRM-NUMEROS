@@ -1,89 +1,305 @@
-<%@ Page Title="Repositorio de cotizaciones" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="RepositorioCotizaciones.aspx.cs" Inherits="AspxMvc.GestionTributaria.RepositorioCotizaciones" %>
+﻿<%@ Page Title="Repositorio de cotizaciones" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="RepositorioCotizaciones.aspx.cs" Inherits="AspxMvc.GestionTributaria.RepositorioCotizaciones" ResponseEncoding="utf-8" %>
 <asp:Content ID="RepositorioHead" ContentPlaceHolderID="head" runat="server">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function confirmarVentaCotizada(enlace) {
+            Swal.fire({
+                icon: 'question',
+                text: 'Confirme que el cliente aceptó la cotización. Podrá revisar todos los servicios pendientes antes de generar la venta.',
+                showCancelButton: true,
+                confirmButtonText: 'Revisar cotización',
+                cancelButtonText: 'Cancelar'
+            }).then(function (resultado) {
+                if (!resultado.isConfirmed) return;
+                enlace.onclick = null;
+                enlace.click();
+            });
+            return false;
+        }
+    </script>
     <style>
-        .quotes-page { max-width: 1500px; margin: 0 auto; padding: 24px; color: #17304e; }
-        .quotes-header { display: flex; justify-content: space-between; gap: 20px; align-items: center; margin-bottom: 20px; }
-        .quotes-header h1 { margin: 0; font-size: 30px; font-weight: 750; color: #133866; }
-        .quotes-header p { margin: 5px 0 0; color: #63738a; }
-        .quote-button { display: inline-block; border-radius: 7px; padding: 11px 17px; text-decoration: none; font-weight: 700; border: 1px solid #004494 !important; background: #0056b3 !important; background-color: #0056b3 !important; color: #fff !important; box-shadow: 0 2px 5px rgba(0, 86, 179, 0.25); }
-        .quote-button:hover { color: #fff !important; background: #004494 !important; background-color: #004494 !important; border-color: #003366 !important; text-decoration: none; }
-        .quote-card { background: #fff; border: 1px solid #e1e8f1; border-radius: 9px; box-shadow: 0 2px 9px rgba(18, 47, 84, .06); padding: 18px; margin-bottom: 18px; }
-        .quotes-filters { display: grid; grid-template-columns: 1fr 1fr 150px 150px 1.3fr auto; gap: 14px; align-items: end; }
-        .quotes-filters label { display: block; font-size: 12px; font-weight: 700; color: #52647b; margin-bottom: 6px; }
-        .quotes-filters select, .quotes-filters input[type=text] { width: 100%; height: 35px; padding: 6px 9px; border: 1px solid #cfdbe8; border-radius: 5px; color: #263c56; background: #fff; }
-        .filter-actions { white-space: nowrap; }
-        .filter-actions a { display: inline-block; padding: 9px 13px; border-radius: 5px; text-decoration: none; font-size: 13px; font-weight: 700; }
-        .filter-search { background: #1d5ed8; color: #fff; border: 1px solid #1d5ed8; }
-        .filter-clear { color: #536981; border: 1px solid #cfdbe8; margin-left: 5px; background: #fff; }
-        .quotes-summary { display: grid; grid-template-columns: repeat(6, minmax(115px, 1fr)); gap: 12px; margin-bottom: 18px; }
-        .summary-item { border: 1px solid #e2e9f2; border-radius: 8px; padding: 12px 14px; border-top: 3px solid #2d68d8; background: #fff; }
-        .summary-item.pending { border-top-color: #e89d14; }.summary-item.accepted { border-top-color: #178c5f; }.summary-item.rejected { border-top-color: #dc4d50; }.summary-item.converted { border-top-color: #1685a8; }.summary-item.total { border-top-color: #744ee8; }
-        .summary-label { display: block; color: #66778e; font-size: 12px; }.summary-value { display: block; color: #1a3559; font-size: 23px; font-weight: 750; margin-top: 4px; }
-        .quotes-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
-        .quote-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-        .quote-table th { padding: 10px 8px; color: #617188; text-align: left; border-bottom: 1px solid #dbe4ee; font-weight: 700; white-space: nowrap; }
-        .quote-table td { padding: 11px 8px; color: #334a65; vertical-align: middle; border-bottom: 1px solid #edf1f6; }
-        .quote-table tr:hover td { background: #f7faff; }.quote-table .quote-code { color: #1c5ed4; font-weight: 700; }.quote-table .quote-client { font-weight: 700; color: #294666; }
-        .state { display: inline-block; border-radius: 12px; padding: 3px 8px; font-size: 10px; font-weight: 700; white-space: nowrap; background: #edf1f5; color: #607086; }.state-accepted { background: #e1f5ea; color: #168254; }.state-pending { background: #fff4d8; color: #a66b03; }.state-rejected { background: #fde8e9; color: #c33c42; }.state-draft { background: #e8efff; color: #3560b7; }.state-converted { background: #e0f4fa; color: #13718d; }
-        .detail-action { display: inline-block; color: #1c5ed4; border: 1px solid #ccdaf1; background: #fff; border-radius: 5px; padding: 5px 8px; text-decoration: none; font-weight: 700; margin: 2px; }.detail-action:hover { background: #eef4ff; text-decoration: none; }.send-action { color: #fff; background: #b86a08; border-color: #b86a08; }.send-action:hover { color: #fff; background: #965606; }.sale-action { color: #fff; background: #1d5ed8; border-color: #1d5ed8; }.sale-action:hover { color: #fff; background: #174eaf; }
-        .quotes-empty { padding: 35px; text-align: center; color: #718198; }.quote-detail { min-height: 245px; }.quote-detail h3 { margin: 0 0 14px; color: #21476f; font-size: 16px; }.detail-code { color: #1d5ed8; font-size: 17px; font-weight: 750; margin-bottom: 12px; }.detail-row { border-bottom: 1px solid #edf1f6; padding: 8px 0; }.detail-label { display: block; color: #78879b; font-size: 11px; }.detail-value { color: #2b4767; font-size: 13px; font-weight: 600; word-break: break-word; }.detail-total { margin-top: 15px; padding: 11px; border-radius: 6px; background: #e9f7ef; color: #14734b; font-size: 16px; font-weight: 750; }
-        .pager { padding-top: 14px; text-align: right; }.pager a, .pager span { display: inline-block; padding: 5px 9px; margin-left: 3px; border: 1px solid #d9e2ec; border-radius: 4px; color: #315f9e; text-decoration: none; }.pager span { background: #1d5ed8; color: #fff; }
-        @media (max-width: 1100px) { .quotes-filters { grid-template-columns: 1fr 1fr; }.quotes-layout { grid-template-columns: 1fr; }.quotes-summary { grid-template-columns: repeat(3, 1fr); } }
-        @media (max-width: 640px) { .quotes-page { padding: 14px; }.quotes-header { align-items: flex-start; flex-direction: column; }.quotes-summary { grid-template-columns: 1fr 1fr; }.quotes-filters { grid-template-columns: 1fr; }.quote-card { overflow-x: auto; } }
+        .swal2-container { z-index: 20000 !important; }
+        .quotes-page {
+            container-type: inline-size;
+            min-width: 0;
+            color: var(--crm-text, var(--corp-text));
+        }
+        .quotes-page .quotes-title { margin: 0; }
+        .app-content .quotes-page .quote-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            white-space: nowrap;
+            background-image: none !important;
+            box-shadow: none !important;
+        }
+        .app-content .quotes-page .quote-button.btn-default {
+            border-color: var(--crm-border-strong, var(--corp-border-strong)) !important;
+            background-color: var(--crm-surface, var(--corp-surface)) !important;
+            color: var(--crm-primary-dark, var(--corp-primary-dark)) !important;
+        }
+        .app-content .quotes-page .quote-button.btn-primary {
+            border-color: var(--ref-primary, var(--corp-primary)) !important;
+            background-color: var(--ref-primary, var(--corp-primary)) !important;
+            color: #fff !important;
+        }
+        .app-content .quotes-page .quote-row-actions .btn-primary {
+            border-color: var(--crm-border-strong, var(--corp-border-strong)) !important;
+            background-color: var(--crm-primary-soft, var(--corp-primary-soft)) !important;
+            color: var(--crm-primary-dark, var(--corp-primary-dark)) !important;
+        }
+        .app-content .quotes-page .quote-button:hover { filter: brightness(.94); }
+        .app-content .quotes-page .crm-section-header h2 {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+
+        .quotes-page .quotes-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin: 0 0 16px;
+        }
+        .quotes-page .quotes-stat {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 3px;
+            margin: 0;
+            padding: 12px 15px;
+            border: 1px solid var(--crm-border, var(--corp-border));
+            border-radius: var(--crm-radius, 12px);
+            background: var(--crm-surface, var(--corp-surface));
+        }
+        .quotes-page .quotes-stat dt { color: var(--crm-muted, var(--corp-muted)); font-size: 12px; font-weight: 700; }
+        .quotes-page .quotes-stat dd {
+            margin: 3px 0 0;
+            color: var(--crm-primary-dark, var(--corp-primary-dark));
+            font-size: 24px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.1;
+        }
+
+        .quotes-page .quotes-filters {
+            display: grid;
+            grid-template-columns: minmax(190px, 1.55fr) minmax(130px, .95fr) minmax(155px, 1.15fr) repeat(2, minmax(132px, .8fr)) auto;
+            gap: 12px;
+            align-items: end;
+        }
+        .quotes-page .quote-field { display: grid; gap: 5px; min-width: 0; }
+        .quotes-page .quote-field > label { margin: 0; }
+        .quotes-page .quote-field > :is(input, select) {
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+            margin: 0 !important;
+            padding-inline: 10px;
+        }
+        .quotes-page .quotes-actions, .quotes-page .quote-row-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .quotes-page .quotes-actions .quote-button { min-height: 40px; }
+
+        .quotes-page .quotes-scroll {
+            overflow-x: auto;
+            scrollbar-gutter: auto;
+            border-radius: 0 0 var(--crm-radius, 12px) var(--crm-radius, 12px);
+        }
+        .quotes-page .quote-table {
+            width: 100%;
+            min-width: 770px;
+            margin: 0;
+            border-spacing: 0;
+            border-collapse: separate;
+            color: var(--crm-text, var(--corp-text));
+            font-size: 13px;
+        }
+        .quotes-page .quote-table :is(th, td) {
+            padding: 10px 13px;
+            border: 0;
+            border-bottom: 1px solid var(--crm-border, var(--corp-border));
+            text-align: left;
+            vertical-align: middle;
+        }
+        .quotes-page .quote-table th { white-space: nowrap; }
+        .quotes-page .quote-table:not(:has(th)) { min-width: 0; }
+        .quotes-page .quote-table tbody tr:last-child td { border-bottom: 0; }
+        .quotes-page .quote-table tbody tr:hover > td { background: var(--crm-surface-soft, var(--corp-surface-soft)); }
+        .quotes-page .quote-table .quote-code { color: var(--crm-primary-dark, var(--corp-primary-dark)) !important; }
+        .quotes-page .quote-table .quote-client { font-weight: 700; }
+        .quotes-page .quote-table .quote-money { text-align: right; font-weight: 750; }
+        .quotes-page .quote-money, .quotes-page .quote-date {
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .quotes-page .quote-row-actions { flex-wrap: nowrap; }
+        .quotes-page .quote-row-actions .quote-button { min-height: 32px; padding: 5px 8px !important; font-size: 12px !important; }
+        .quotes-page .quote-state {
+            display: inline-block;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--crm-primary-soft, var(--corp-primary-soft));
+            color: var(--crm-primary-dark, var(--corp-primary-dark));
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .quotes-page .quote-state--converted {
+            color: var(--crm-success, #1b684d);
+            background: var(--crm-success-soft, #e5f5ee);
+        }
+        .quotes-page .quote-state--rejected {
+            color: var(--crm-danger, #9a2e32);
+            background: var(--crm-danger-soft, #fcebee);
+        }
+        .quotes-page .quote-pager td { text-align: right; }
+        .quotes-page .quote-pager table { margin-inline-start: auto; }
+        .quotes-page .quote-pager table td { padding: 2px 3px !important; border: 0; }
+        .quotes-page .quote-pager :is(a, span) {
+            display: inline-grid;
+            min-width: 30px;
+            min-height: 30px;
+            place-items: center;
+            border-radius: 6px;
+        }
+        .quotes-page .quote-pager span { background: var(--crm-primary-soft, var(--corp-primary-soft)); font-weight: 800; }
+        .quotes-page .quotes-empty { margin: 0; text-align: center !important; }
+
+        .quotes-page .quote-detail summary { cursor: pointer; list-style: none; }
+        .quotes-page .quote-detail summary::-webkit-details-marker { display: none; }
+        .quotes-page .quote-detail summary .quote-caret { margin-inline-start: auto; }
+        .quotes-page .quote-detail[open] summary .quote-caret { transform: rotate(180deg); }
+        .quotes-page .quote-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin: 0;
+        }
+        .quotes-page .quote-detail-grid div { min-width: 0; }
+        .quotes-page .quote-detail-grid dt { font-size: 12px; }
+        .quotes-page .quote-detail-grid dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+        .quotes-page .quote-description { grid-column: 1 / -1; }
+        .quotes-page .quote-description dd { white-space: pre-wrap; }
+
+        @container (max-width: 1080px) {
+            .quotes-page .quotes-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @container (max-width: 640px) {
+            .quotes-page .quotes-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .quotes-page .quote-search { grid-column: 1 / -1; }
+            .quotes-page .quotes-summary { gap: 6px; }
+            .quotes-page .quotes-stat { padding: 9px 8px; }
+            .quotes-page .quotes-stat dd { font-size: 20px; }
+            .quotes-page .crm-page-header { flex-wrap: wrap; }
+        }
+        @container (max-width: 340px) {
+            .quotes-page .quotes-filters { grid-template-columns: minmax(0, 1fr); }
+        }
     </style>
 </asp:Content>
 <asp:Content ID="RepositorioBody" ContentPlaceHolderID="MainContent" runat="server">
-    <div class="quotes-page">
-        <div class="quotes-header">
-            <div><h1>Repositorio de cotizaciones</h1><p>Consulta, filtra y revisa las cotizaciones generadas en el CRM.</p></div>
-            <asp:HyperLink ID="lnkNuevaCotizacion" runat="server" CssClass="quote-button" style="background: #0056b3 !important; background-color: #0056b3 !important; border-color: #004494 !important; color: #ffffff !important;" NavigateUrl="~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION">+ Nueva cotización</asp:HyperLink>
-        </div>
-        <div class="quote-card">
-            <div class="quotes-filters" data-filtros-auto="1">
-                <div><label for="ddlEstado">Estado</label><asp:DropDownList ID="ddlEstado" runat="server"><asp:ListItem Value="">Todos los estados</asp:ListItem><asp:ListItem Value="REGISTRADA">Registrada</asp:ListItem><asp:ListItem Value="CONVERTIDA">Convertida a venta</asp:ListItem></asp:DropDownList></div>
-                <div><label for="ddlServicio">Servicio</label><asp:DropDownList ID="ddlServicio" runat="server" /></div>
-                <div><label for="txtDesde">Desde</label><telerik:RadDatePicker ID="txtDesde" runat="server" Width="100%" RenderMode="Lightweight" /></div>
-                <div><label for="txtHasta">Hasta</label><telerik:RadDatePicker ID="txtHasta" runat="server" Width="100%" RenderMode="Lightweight" /></div>
-                <div><label for="txtBuscar">Buscar</label><asp:TextBox ID="txtBuscar" runat="server" placeholder="N.º, cliente o servicio" /></div>
-                <div class="filter-actions"><asp:LinkButton ID="btnBuscar" runat="server" data-consultar-auto="1" CausesValidation="false" CssClass="filter-search" OnClick="btnBuscar_Click">Buscar</asp:LinkButton><asp:LinkButton ID="btnLimpiar" runat="server" CssClass="filter-clear" OnClick="btnLimpiar_Click">Limpiar</asp:LinkButton></div>
+    <div class="commercial-workflow crm-reference-layout quotes-page">
+        <header class="crm-page-header">
+            <h1 class="main-title quotes-title">Repositorio de cotizaciones</h1>
+            <asp:HyperLink ID="lnkNuevaCotizacion" runat="server" CssClass="btn btn-primary quote-button" NavigateUrl="~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION">
+                <i class="fas fa-plus" aria-hidden="true"></i> Nueva cotización
+            </asp:HyperLink>
+        </header>
+
+        <dl class="quotes-summary" aria-label="Resumen de los resultados">
+            <div class="quotes-stat"><dt>Generadas</dt><dd><asp:Label ID="lblTotal" runat="server" /></dd></div>
+            <div class="quotes-stat"><dt>Disponibles para venta</dt><dd><asp:Label ID="lblBorrador" runat="server" /></dd></div>
+            <div class="quotes-stat"><dt>Convertidas</dt><dd><asp:Label ID="lblConvertida" runat="server" /></dd></div>
+        </dl>
+
+        <section class="crm-section" aria-labelledby="tituloFiltrosCotizaciones">
+            <div class="crm-section-header"><h2 id="tituloFiltrosCotizaciones">Filtros</h2></div>
+            <div class="crm-section-body quotes-filters" data-filtros-auto="1">
+                <div class="quote-field quote-search">
+                    <asp:Label runat="server" AssociatedControlID="txtBuscar" Text="Buscar" />
+                    <asp:TextBox ID="txtBuscar" runat="server" CssClass="input-modern" placeholder="N.º, cliente o servicio" />
+                </div>
+                <div class="quote-field">
+                    <asp:Label runat="server" AssociatedControlID="ddlEstado" Text="Estado" />
+                    <asp:DropDownList ID="ddlEstado" runat="server" CssClass="input-modern">
+                        <asp:ListItem Value="">Todos los estados</asp:ListItem>
+                        <asp:ListItem Value="REGISTRADA">Registrada</asp:ListItem>
+                        <asp:ListItem Value="CONVERTIDA">Convertida a venta</asp:ListItem>
+                    </asp:DropDownList>
+                </div>
+                <div class="quote-field">
+                    <asp:Label runat="server" AssociatedControlID="ddlServicio" Text="Servicio" />
+                    <asp:DropDownList ID="ddlServicio" runat="server" CssClass="input-modern" />
+                </div>
+                <div class="quote-field">
+                    <asp:Label runat="server" AssociatedControlID="txtDesde" Text="Desde" />
+                    <asp:TextBox ID="txtDesde" runat="server" CssClass="input-modern" TextMode="Date" />
+                </div>
+                <div class="quote-field">
+                    <asp:Label runat="server" AssociatedControlID="txtHasta" Text="Hasta" />
+                    <asp:TextBox ID="txtHasta" runat="server" CssClass="input-modern" TextMode="Date" />
+                </div>
+                <div class="quotes-actions">
+                    <asp:LinkButton ID="btnBuscar" runat="server" data-consultar-auto="1" CausesValidation="false" CssClass="btn btn-primary quote-button" OnClick="btnBuscar_Click">Buscar</asp:LinkButton>
+                    <asp:LinkButton ID="btnLimpiar" runat="server" CausesValidation="false" CssClass="btn btn-default quote-button" OnClick="btnLimpiar_Click">Limpiar filtros</asp:LinkButton>
+                </div>
             </div>
-        </div>
-        <div class="quotes-summary">
-            <div class="summary-item total"><span class="summary-label">Generadas</span><asp:Label ID="lblTotal" runat="server" CssClass="summary-value" /></div>
-            <div class="summary-item"><span class="summary-label">Disponibles para venta</span><asp:Label ID="lblBorrador" runat="server" CssClass="summary-value" /></div>
-            <div class="summary-item converted"><span class="summary-label">Convertidas</span><asp:Label ID="lblConvertida" runat="server" CssClass="summary-value" /></div>
-        </div>
-        <div class="quotes-layout">
-            <div class="quote-card">
-                <asp:GridView ID="grdCotizaciones" runat="server" AutoGenerateColumns="False" CssClass="quote-table" GridLines="None" DataKeyNames="Id" AllowPaging="True" PageSize="15" OnPageIndexChanging="grdCotizaciones_PageIndexChanging" OnRowCommand="grdCotizaciones_RowCommand" EmptyDataText="No se encontraron cotizaciones con los filtros seleccionados.">
+        </section>
+
+        <asp:Panel ID="pnlDetalle" runat="server" CssClass="crm-section" Visible="false">
+            <details open class="quote-detail">
+                <summary class="crm-section-header">
+                    <strong>Detalle de <asp:Label ID="lblDetalleNumero" runat="server" /></strong>
+                    <span class="quote-caret" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="crm-section-body">
+                    <dl class="quote-detail-grid">
+                        <div><dt>Cliente</dt><dd><asp:Label ID="lblDetalleCliente" runat="server" /></dd></div>
+                        <div><dt>Servicio</dt><dd><asp:Label ID="lblDetalleServicio" runat="server" /></dd></div>
+                        <div><dt>Estado</dt><dd><asp:Label ID="lblDetalleEstado" runat="server" /></dd></div>
+                        <div><dt>Vendedor</dt><dd><asp:Label ID="lblDetalleVendedor" runat="server" /></dd></div>
+                        <div><dt>Fecha de registro</dt><dd><asp:Label ID="lblDetalleFecha" runat="server" /></dd></div>
+                        <div><dt>Total</dt><dd class="quote-money"><asp:Label ID="lblDetalleTotal" runat="server" /></dd></div>
+                        <div class="quote-description"><dt>Detalle</dt><dd><asp:Label ID="lblDetalleDescripcion" runat="server" /></dd></div>
+                    </dl>
+                </div>
+            </details>
+        </asp:Panel>
+
+        <section class="crm-section" aria-labelledby="tituloResultadosCotizaciones">
+            <div class="crm-section-header"><h2 id="tituloResultadosCotizaciones">Cotizaciones</h2></div>
+            <div class="crm-scroll-region quotes-scroll" role="region" aria-labelledby="tituloResultadosCotizaciones" tabindex="0">
+                <asp:GridView ID="grdCotizaciones" runat="server" AutoGenerateColumns="False" CssClass="crm-data-table quote-table" GridLines="None" DataKeyNames="Id" AllowPaging="True" PageSize="15" OnPageIndexChanging="grdCotizaciones_PageIndexChanging" OnRowCommand="grdCotizaciones_RowCommand" EmptyDataText="No se encontraron cotizaciones con los filtros seleccionados.">
                     <Columns>
                         <asp:BoundField DataField="NumCotizacion" HeaderText="N.º cotización" ItemStyle-CssClass="quote-code" />
                         <asp:BoundField DataField="Cliente" HeaderText="Cliente" ItemStyle-CssClass="quote-client" />
                         <asp:BoundField DataField="Servicio" HeaderText="Servicio" />
-                        <asp:TemplateField HeaderText="Estado"><ItemTemplate><span class='<%# EstadoCss(Eval("Estado")) %>'><%# EstadoLegible(Eval("Estado")) %></span></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Valor total"><ItemTemplate><%# FormatearValor(Eval("Total")) %></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Estado">
+                            <ItemTemplate><span class='<%# EstadoCss(Eval("Estado")) %>'><%# EstadoLegible(Eval("Estado")) %></span></ItemTemplate>
+                        </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Total" HeaderStyle-CssClass="quote-money" ItemStyle-CssClass="quote-money">
+                            <ItemTemplate><%# FormatearValor(Eval("Total")) %></ItemTemplate>
+                        </asp:TemplateField>
                         <asp:BoundField DataField="Vendedor" HeaderText="Vendedor" />
-                        <asp:BoundField DataField="Fecha" HeaderText="Fecha" />
-                        <asp:TemplateField HeaderText="Acciones"><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" CssClass="detail-action" CommandName="Detalle" CommandArgument='<%# Eval("Id") %>'>Ver</asp:LinkButton><asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="detail-action sale-action" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado")) %>' OnClientClick="return confirm('Confirme que el cliente aceptó la cotización. Se abrirá la venta con sus datos precargados.');">Aprobar y generar venta</asp:LinkButton></ItemTemplate></asp:TemplateField>
+                        <asp:BoundField DataField="Fecha" HeaderText="Fecha" ItemStyle-CssClass="quote-date" />
+                        <asp:TemplateField HeaderText="Acciones">
+                            <ItemTemplate>
+                                <div class="quote-row-actions">
+                                    <asp:LinkButton ID="btnDetalle" runat="server" CssClass="btn btn-default quote-button" CommandName="Detalle" CommandArgument='<%# Eval("Id") %>' ToolTip="Ver detalle">Ver</asp:LinkButton>
+                                    <asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="btn btn-primary quote-button" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado")) %>' OnClientClick="return confirmarVentaCotizada(this);">Generar venta</asp:LinkButton>
+                                </div>
+                            </ItemTemplate>
+                        </asp:TemplateField>
                     </Columns>
-                    <PagerStyle CssClass="pager" />
+                    <PagerStyle CssClass="quote-pager" />
                     <EmptyDataRowStyle CssClass="quotes-empty" />
                 </asp:GridView>
             </div>
-            <asp:Panel ID="pnlDetalle" runat="server" CssClass="quote-card quote-detail">
-                <h3>Detalle de la cotización</h3>
-                <asp:Panel ID="pnlSinDetalle" runat="server" CssClass="quotes-empty">Seleccione una cotización para consultar sus datos.</asp:Panel>
-                <asp:Panel ID="pnlDatosDetalle" runat="server" Visible="false">
-                    <div class="detail-code"><asp:Label ID="lblDetalleNumero" runat="server" /></div>
-                    <div class="detail-row"><span class="detail-label">Cliente</span><span class="detail-value"><asp:Label ID="lblDetalleCliente" runat="server" /></span></div>
-                    <div class="detail-row"><span class="detail-label">Servicio</span><span class="detail-value"><asp:Label ID="lblDetalleServicio" runat="server" /></span></div>
-                    <div class="detail-row"><span class="detail-label">Estado</span><span class="detail-value"><asp:Label ID="lblDetalleEstado" runat="server" /></span></div>
-                    <div class="detail-row"><span class="detail-label">Vendedor</span><span class="detail-value"><asp:Label ID="lblDetalleVendedor" runat="server" /></span></div>
-                    <div class="detail-row"><span class="detail-label">Fecha de registro</span><span class="detail-value"><asp:Label ID="lblDetalleFecha" runat="server" /></span></div>
-                    <div class="detail-row"><span class="detail-label">Detalle</span><span class="detail-value"><asp:Label ID="lblDetalleDescripcion" runat="server" /></span></div>
-                    <div class="detail-total">Total: <asp:Label ID="lblDetalleTotal" runat="server" /></div>
-                </asp:Panel>
-            </asp:Panel>
-        </div>
+        </section>
     </div>
 </asp:Content>

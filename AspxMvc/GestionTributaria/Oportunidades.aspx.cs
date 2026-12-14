@@ -372,9 +372,9 @@ namespace AspxMvc.GestionTributaria
                     try
                     {
                         GuardarDetalleEtapas(conexion, transaccion, OportunidadActual);
-                        if (etapa == "PROPUESTA" || etapa == "COTIZACION")
+                        if (etapa == "PROPUESTA")
                             CambiarEtapa(conexion, transaccion, etapa, "GANADA");
-                        else if (etapa != "GANADA")
+                        else if (etapa != "GANADA" && etapa != "COTIZACION")
                             throw new InvalidOperationException("La venta sólo puede generarse desde propuesta, cotización o ganada.");
                         transaccion.Commit();
                     }
@@ -398,6 +398,9 @@ namespace AspxMvc.GestionTributaria
                 SELECT o.ClienteId,o.Etapa,
                        (SELECT TOP 1 q.sec FROM GTCLIENTESSERVICIOS q
                          WHERE q.OportunidadId=o.Id AND UPPER(LTRIM(RTRIM(ISNULL(q.estado,''))))='COTIZACION'
+                           AND ISNULL(q.estadoEliminado,'NO')<>'SI'
+                           AND NULLIF(LTRIM(RTRIM(q.NumCotizacion)), '') IS NOT NULL
+                           AND NOT EXISTS (SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES od WHERE od.VentaId=q.sec)
                          ORDER BY q.sec DESC) AS CotizacionId,
                        CASE WHEN c.codCliente IS NOT NULL
                                   AND NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)),'') IS NOT NULL
@@ -415,11 +418,16 @@ namespace AspxMvc.GestionTributaria
                 FROM ComercialOportunidad o
                 LEFT JOIN CLIENTES c ON c.codCliente=o.ClienteId
                 WHERE o.Id=@id AND o.Estado='ACTIVA'", new SqlParameter("@id", OportunidadActual));
-            if (datos.Rows.Count == 0 || Convert.ToString(datos.Rows[0]["Etapa"]) != "GANADA")
-                throw new InvalidOperationException("La oportunidad debe estar ganada antes de generar la venta.");
+            if (datos.Rows.Count == 0)
+                throw new InvalidOperationException("La oportunidad ya no está disponible.");
 
             int clienteId = datos.Rows[0]["ClienteId"] == DBNull.Value ? 0 : Convert.ToInt32(datos.Rows[0]["ClienteId"]);
             int cotizacionId = datos.Rows[0]["CotizacionId"] == DBNull.Value ? 0 : Convert.ToInt32(datos.Rows[0]["CotizacionId"]);
+            string etapa = Convert.ToString(datos.Rows[0]["Etapa"]);
+            if (etapa == "COTIZACION" && cotizacionId == 0)
+                throw new InvalidOperationException("Guarde la cotización antes de generar la venta.");
+            if (etapa != "GANADA" && etapa != "COTIZACION")
+                throw new InvalidOperationException("La oportunidad debe estar en cotización o ganada.");
             if (!Convert.ToBoolean(datos.Rows[0]["ClienteCompleto"]))
             {
                 string completar = "../Mantenimientos/Clientes.aspx?oportunidadId=" + OportunidadActual + "&destino=VENTA";

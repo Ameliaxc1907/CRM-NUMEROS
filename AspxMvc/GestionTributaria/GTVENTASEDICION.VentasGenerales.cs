@@ -25,10 +25,7 @@ namespace AspxMvc.GestionTributaria
 
         private bool EsServicioPagoInmediatoSeleccionado()
         {
-            string servicio = ddlServicios.SelectedItem == null ? string.Empty : ddlServicios.SelectedItem.Text;
-            string normalizado = NormalizarNombreServicioEdicion(servicio);
-            return normalizado.Contains("FACTURACION ELECTRONICA") || normalizado.Contains("PAQUETE DE FACTURACION") ||
-                   normalizado.Contains("FIRMA ELECTRONICA");
+            return GTVENTAS.EsServicioPagoInmediato(ddlServicios.SelectedItem?.Text);
         }
 
         private void AplicarRestriccionesPagoServicio()
@@ -48,16 +45,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             if (pagoInmediato)
-            {
-                ListItem credito = ddlCondiciones.Items.FindByValue(CondicionCredito);
-                if (credito != null)
-                    ddlCondiciones.Items.Remove(credito);
-                ListItem sinAnticipo = ddlCondiciones.Items.FindByValue(CondicionSinAnticipo);
-                if (sinAnticipo != null)
-                    ddlCondiciones.Items.Remove(sinAnticipo);
-                if (ddlCondiciones.Items.FindByValue(CondicionContado) != null)
-                    ddlCondiciones.SelectedValue = CondicionContado;
-            }
+                GTVENTAS.LimitarPagoAContado(ddlCondiciones);
 
             AplicarCondicionPagoEdicion(v.validaNum(lblTotal.Text));
             ConfigurarFacturacionElectronicaEdicion();
