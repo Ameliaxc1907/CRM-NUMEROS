@@ -290,7 +290,7 @@
                 <p>Directorio de empresas y personas locales e internacionales</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <span role="button" tabindex="0" class="btn-cli-primary" style="background:#fff;color:#0F172A;border:1px solid #CBD5E1;" onclick="LegalImport.abrir({ modulo: 'CLIENTES', onSuccess: function(){ location.reload(); } })">Importar</span>
+                <span role="button" tabindex="0" class="btn-cli-primary legal-theme-secondary" style="background:#fff;color:#0F172A;border:1px solid #CBD5E1;" onclick="LegalImport.abrir({ modulo: 'CLIENTES', onSuccess: function(){ location.reload(); } })">Importar</span>
                 <span role="button" tabindex="0" class="btn-cli-primary" onclick="abrirModalCliente(0)">＋ Nuevo cliente</span>
             </div>
         </div>

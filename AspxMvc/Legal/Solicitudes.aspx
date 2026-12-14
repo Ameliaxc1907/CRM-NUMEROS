@@ -452,7 +452,7 @@
                 <p>Registro centralizado de pedidos por WhatsApp, correo, reunión o gerencia antes de convertirse en trámite o tarea</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <span role="button" tabindex="0" class="btn-sol-primary" style="background:#fff;color:#0F172A;border:1px solid #CBD5E1;" onclick="LegalImport.abrir({ modulo: 'SOLICITUDES', onSuccess: function(){ location.reload(); } })">Importar</span>
+                <span role="button" tabindex="0" class="btn-sol-primary legal-theme-secondary" style="background:#fff;color:#0F172A;border:1px solid #CBD5E1;" onclick="LegalImport.abrir({ modulo: 'SOLICITUDES', onSuccess: function(){ location.reload(); } })">Importar</span>
                 <span role="button" tabindex="0" class="btn-sol-primary" onclick="abrirModalSolicitud(0)">＋ Nueva solicitud</span>
             </div>
         </div>
@@ -1094,5 +1094,13 @@
                 ban.classList.add('show');
             });
         }
+
+        (function () {
+            var sp = new URLSearchParams(window.location.search || '');
+            var sid = parseInt(sp.get('id') || '0', 10);
+            if (sid > 0 && typeof abrirModalSolicitud === 'function') {
+                setTimeout(function () { abrirModalSolicitud(sid); }, 120);
+            }
+        })();
     </script>
 </asp:Content>

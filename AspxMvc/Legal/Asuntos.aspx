@@ -65,6 +65,9 @@
                         string vence = r["FechaCierre"] != DBNull.Value
                             ? Convert.ToDateTime(r["FechaCierre"]).ToString("dd/MM/yyyy")
                             : "Por definir";
+                        string venceIso = r["FechaCierre"] != DBNull.Value
+                            ? Convert.ToDateTime(r["FechaCierre"]).ToString("yyyy-MM-dd")
+                            : "";
 
                         string badgeCls = "proceso";
                         string dotCls = "dot-amber";
@@ -80,7 +83,7 @@
                             : "";
                         string agendarBtnHtml = " <a href=\"Calendario.aspx?asunto=" + HttpUtility.UrlEncode(codigo) + "&abrir=MEETING\" onclick=\"event.stopPropagation();\" title=\"Agendar Reunión / Plazo\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#0f4c81;border:1px solid #BFDBFE;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg> Agendar</a>";
                         sb.AppendFormat(
-                            "<tr data-id=\"{0}\" data-scope=\"{1}\" data-pais=\"{2}\" data-cliente=\"{3}\" data-tipo=\"{4}\" data-estado=\"{5}\" data-responsable=\"{12}\">" +
+                            "<tr data-id=\"{0}\" data-scope=\"{1}\" data-pais=\"{2}\" data-cliente=\"{3}\" data-tipo=\"{4}\" data-estado=\"{5}\" data-responsable=\"{12}\" data-vence=\"{13}\">" +
                             "<td><span class=\"dot-circle {6}\"></span><strong>{7}</strong>" + campanaHtml + "</td>" +
                             "<td>{8}</td>" +
                             "<td>{3}</td>" +
@@ -102,7 +105,8 @@
                             badgeCls,
                             HttpUtility.HtmlEncode(resp),
                             HttpUtility.HtmlEncode(vence),
-                            HttpUtility.HtmlAttributeEncode(resp)
+                            HttpUtility.HtmlAttributeEncode(resp),
+                            HttpUtility.HtmlAttributeEncode(venceIso)
                         );
                     }
                 }
@@ -730,6 +734,24 @@
         };
         window.sincronizarFiltroResponsable();
 
+        var urlFiltroEspecial = '';
+        (function initFiltrosDesdeUrl() {
+            var sp = new URLSearchParams(window.location.search || '');
+            var f = (sp.get('filtro') || '').toLowerCase();
+            var est = sp.get('estado') || '';
+            var q = sp.get('q') || '';
+            if (f === 'vencidas' || f === 'pendientes') urlFiltroEspecial = f;
+            if (est && fltEstado) {
+                for (var i = 0; i < fltEstado.options.length; i++) {
+                    if (fltEstado.options[i].value.toLowerCase() === est.toLowerCase()) {
+                        fltEstado.value = fltEstado.options[i].value;
+                        break;
+                    }
+                }
+            }
+            if (q && txtBuscar) txtBuscar.value = q;
+        })();
+
         function aplicarFiltros() {
             var rows = tbody.querySelectorAll('tr');
             var paisVal = (fltPais.value || '').toLowerCase();
@@ -737,6 +759,7 @@
             var tipoVal = (fltTipo.value || '').toLowerCase();
             var estadoVal = (fltEstado.value || '').toLowerCase();
             var query = (txtBuscar.value || '').trim().toLowerCase();
+            var hoyIso = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
             var visibles = 0;
 
             for (var i = 0; i < rows.length; i++) {
@@ -746,6 +769,7 @@
                 var rowCliente = (row.getAttribute('data-cliente') || '').toLowerCase();
                 var rowTipo = (row.getAttribute('data-tipo') || '').toLowerCase();
                 var rowEstado = (row.getAttribute('data-estado') || '').toLowerCase();
+                var rowVence = row.getAttribute('data-vence') || '';
                 var rowText = row.textContent.toLowerCase();
 
                 var okScope = (currentScope === 'ALL') || (rowScope === currentScope);
@@ -755,15 +779,39 @@
                 var okEstado = !estadoVal || (rowEstado.indexOf(estadoVal) >= 0);
                 var okSearch = !query || (rowText.indexOf(query) >= 0);
 
+                var cerrado = rowEstado.indexOf('cerrad') >= 0 || rowEstado.indexOf('finaliz') >= 0 || rowEstado.indexOf('archiv') >= 0;
+                var okEspecial = true;
+                if (urlFiltroEspecial === 'vencidas') {
+                    okEspecial = !cerrado && !!rowVence && rowVence < hoyIso;
+                } else if (urlFiltroEspecial === 'pendientes') {
+                    okEspecial = !cerrado && (!!rowVence || rowEstado.indexOf('pend') >= 0 || rowEstado.indexOf('proces') >= 0 || rowEstado.indexOf('urgen') >= 0);
+                }
+
                 var okResponsable = !fltResponsable.value || (row.dataset.responsable || '').trim().toLowerCase() === fltResponsable.value;
-                var match = okScope && okPais && okCliente && okTipo && okEstado && okSearch && okResponsable;
+                var match = okScope && okPais && okCliente && okTipo && okEstado && okSearch && okResponsable && okEspecial;
                 row.style.display = match ? '' : 'none';
                 if (match) visibles++;
             }
 
-            lblContador.textContent = 'Mostrando ' + (visibles > 0 ? '1 - ' + visibles : '0') + ' de ' + rows.length;
+            if (urlFiltroEspecial) {
+                var tagTxt = urlFiltroEspecial === 'vencidas' ? 'Vencidas' : 'Pendientes';
+                lblContador.innerHTML = 'Mostrando ' + (visibles > 0 ? '1 - ' + visibles : '0') + ' de ' + rows.length +
+                    ' <button type="button" onclick="limpiarFiltroUrlAsuntos()" style="margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid #bfdbfe;background:#eff6ff;color:#0a54a9;font-size:11px;font-weight:700;cursor:pointer;">Filtro: ' + tagTxt + ' ✕</button>';
+            } else {
+                lblContador.textContent = 'Mostrando ' + (visibles > 0 ? '1 - ' + visibles : '0') + ' de ' + rows.length;
+            }
         }
+        window.limpiarFiltroUrlAsuntos = function () {
+            urlFiltroEspecial = '';
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', window.location.pathname);
+            }
+            aplicarFiltros();
+        };
         window.aplicarFiltrosAsuntos = aplicarFiltros;
+        if (urlFiltroEspecial || (fltEstado && fltEstado.value) || (txtBuscar && txtBuscar.value)) {
+            aplicarFiltros();
+        }
 
         for (var p = 0; p < pills.length; p++) {
             pills[p].addEventListener('click', function () {

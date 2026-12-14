@@ -14,6 +14,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Xml;
+using OfficeOpenXml;
 
 namespace AspxMvc.Legal.Datos
 {
@@ -572,8 +573,40 @@ namespace AspxMvc.Legal.Datos
         {
             if (bytes == null || bytes.Length == 0) return "";
             string ext = Path.GetExtension(nombreArchivo ?? "").ToLowerInvariant();
-            if (ext == ".txt" || ext == ".csv" || ext == ".md" || ext == ".json")
+            if (ext == ".txt" || ext == ".csv" || ext == ".md" || ext == ".json" || ext == ".xml" || ext == ".eml" || ext == ".log" || ext == ".tsv" || ext == ".html" || ext == ".htm" || ext == ".rtf")
                 return Encoding.UTF8.GetString(bytes);
+            if (ext == ".xlsx" || ext == ".xlsm")
+            {
+                try
+                {
+                    using (var ms = new MemoryStream(bytes))
+                    using (var pkg = new ExcelPackage(ms))
+                    {
+                        var sbX = new StringBuilder();
+                        foreach (var ws in pkg.Workbook.Worksheets)
+                        {
+                            if (ws.Dimension == null) continue;
+                            sbX.AppendLine("[Hoja: " + ws.Name + "]");
+                            int maxR = Math.Min(ws.Dimension.End.Row, 400);
+                            int maxC = Math.Min(ws.Dimension.End.Column, 25);
+                            for (int r = ws.Dimension.Start.Row; r <= maxR; r++)
+                            {
+                                var vals = new List<string>();
+                                bool tieneAlgo = false;
+                                for (int c = ws.Dimension.Start.Column; c <= maxC; c++)
+                                {
+                                    string v = (ws.Cells[r, c].Text ?? "").Trim();
+                                    if (!string.IsNullOrEmpty(v)) tieneAlgo = true;
+                                    vals.Add(v);
+                                }
+                                if (tieneAlgo) sbX.AppendLine(string.Join(" | ", vals));
+                            }
+                        }
+                        return sbX.ToString();
+                    }
+                }
+                catch { return ""; }
+            }
             if (ext != ".docx") return "";
 
             try

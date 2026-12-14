@@ -332,6 +332,23 @@ namespace AspxMvc.Legal
                                 string fullPath = Path.Combine(dirFis, diskName);
                                 byte[] bytes;
                                 using (var ms = new MemoryStream()) { fileFirma.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
+
+                                if (tipoFirma == "ELECTRONICA")
+                                {
+                                    var valRes = AspxMvc.GestionTributaria.PdfFirmaElectronicaValidator.Validar(
+                                        safeName, bytes, null, null, context.Server.MapPath("~"));
+                                    if (!valRes.TieneFirmaDigital || !valRes.IntegridadValida ||
+                                        valRes.EstadoClasificacion == AspxMvc.GestionTributaria.PdfFirmaElectronicaValidator.EstadoFirmaElectronicaInvalida)
+                                    {
+                                        string detErr = !string.IsNullOrWhiteSpace(valRes.MotivoInvalidez) ? valRes.MotivoInvalidez : valRes.ResumenValidacion;
+                                        throw new InvalidOperationException("El PDF no supera la validación criptográfica de firma electrónica (FirmaEC): " + detErr);
+                                    }
+                                    string infoCripto = "FirmaEC válida · Firmante: " + (valRes.FirmanteNombre ?? "N/D") +
+                                        (string.IsNullOrWhiteSpace(valRes.EntidadCertificadora) ? "" : " · CA: " + valRes.EntidadCertificadora) +
+                                        (valRes.FechaFirma.HasValue ? " · " + valRes.FechaFirma.Value.ToString("dd/MM/yyyy HH:mm") : "");
+                                    validacion = string.IsNullOrWhiteSpace(validacion) ? infoCripto : (validacion + " | " + infoCripto);
+                                }
+
                                 File.WriteAllBytes(fullPath, bytes);
                                 respaldoNombre = safeName;
                                 respaldoRuta = "RespaldosFirma/" + diskName;
@@ -659,6 +676,38 @@ namespace AspxMvc.Legal
                         cmdT.Parameters.AddWithValue("@F", fechaTarea);
                         cmdT.Parameters.AddWithValue("@C", cidJson);
                         cmdT.ExecuteNonQuery();
+                    }
+
+                    using (SqlCommand cmdObl = new SqlCommand(@"
+                        IF OBJECT_ID('dbo.LegalMatrizObligaciones','U') IS NOT NULL
+                        INSERT INTO dbo.LegalMatrizObligaciones
+                            (Pais, Materia, TituloObligacion, FundamentoNormativo, Autoridad, Periodicidad, FechaVencimiento,
+                             ProfesionalLocal, Estado, Validada, Observaciones, UsuarioRegistro)
+                        SELECT
+                            COALESCE(NULLIF(Pais,''), N'Ecuador'),
+                            N'Contractual',
+                            LEFT(N'Obligaciones contrato ' + CodigoContrato + N': ' + Titulo, 250),
+                            LEFT(N'Contrato ' + CodigoContrato + N' (' + ISNULL(LeyAplicable, N'Régimen contractual') + N')', 500),
+                            LEFT(COALESCE(NULLIF(Contraparte,''), N'Partes contratantes'), 180),
+                            CASE WHEN FechaRenovacion IS NOT NULL THEN N'ANUAL' ELSE N'UNICA' END,
+                            COALESCE(FechaRenovacion, FechaVencimiento),
+                            LEFT(COALESCE(NULLIF(ProfesionalPais,''), NULLIF(@Rseg,''), NULLIF(AbogadaResponsable,''), @U), 180),
+                            N'PENDIENTE_VALIDACION',
+                            0,
+                            LEFT(NULLIF(@ObsObl,''), 1000),
+                            @U
+                        FROM dbo.LegalContratos c
+                        WHERE c.ContratoId = @C
+                          AND NOT EXISTS (
+                              SELECT 1 FROM dbo.LegalMatrizObligaciones m
+                              WHERE m.FundamentoNormativo LIKE N'Contrato ' + c.CodigoContrato + N' (%'
+                          )", con))
+                    {
+                        cmdObl.Parameters.AddWithValue("@U", usuario);
+                        cmdObl.Parameters.AddWithValue("@Rseg", respSeg ?? "");
+                        cmdObl.Parameters.AddWithValue("@ObsObl", obligaciones ?? "");
+                        cmdObl.Parameters.AddWithValue("@C", cidJson);
+                        cmdObl.ExecuteNonQuery();
                     }
                 }
                 catch { }

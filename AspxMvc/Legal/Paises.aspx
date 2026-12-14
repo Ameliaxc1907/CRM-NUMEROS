@@ -104,6 +104,7 @@
                 <p>Control por país (qué está haciendo, último avance, siguiente paso), alertas de inactividad, directorio de corresponsales y presupuestos externos</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <span role="button" tabindex="0" class="p-btn-sec" onclick="imprimirReporteEjecutivoPaises()">Reporte Ejecutivo</span>
                 <span role="button" tabindex="0" class="p-btn-sec" onclick="abrirModalAdminPaises()">Administrar países</span>
                 <span role="button" tabindex="0" class="p-btn-sec" onclick="abrirDrawerCorresponsal(0)">+ Nuevo Profesional</span>
                 <span role="button" tabindex="0" class="p-btn-sec" onclick="abrirDrawerHonorario(0)">+ Registrar Honorario</span>
@@ -408,6 +409,83 @@
             document.getElementById('kpiSegAlertas').textContent = alertas;
             document.getElementById('kpiDirTotal').textContent = (P_DATA.corresponsales || []).length;
             document.getElementById('kpiHonPend').textContent = '$' + pendTot.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+
+        function imprimirReporteEjecutivoPaises() {
+            var segs = P_DATA.seguimientos || [];
+            var hons = P_DATA.honorarios || [];
+            var fp = (document.getElementById('filPaisSeg') || {}).value || '';
+            var lista = fp ? segs.filter(function (s) { return s.pais === fp; }) : segs;
+            var honLista = fp ? hons.filter(function (h) { return h.pais === fp; }) : hons;
+            var alertas = lista.filter(function (s) { return s.alertaInactividad; }).length;
+            var aprobTot = honLista.reduce(function (a, h) { return a + (Number(h.aprobado) || 0); }, 0);
+            var pendTot = honLista.reduce(function (a, h) { return a + (Number(h.pendiente) || 0); }, 0);
+            var fechaStr = new Date().toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
+            var logoUrl = '<%= ResolveUrl("~/Legal/img/numeros-one-logo.jpg") %>';
+
+            var rowsSeg = lista.length ? lista.map(function (s) {
+                return '<tr>' +
+                    '<td><strong>' + escP(s.pais) + '</strong></td>' +
+                    '<td>' + escP(s.asunto) + '</td>' +
+                    '<td>' + escP(s.profesional) + '</td>' +
+                    '<td>' + escP(s.queHace) + ' <span class="pill ' + (s.alertaInactividad ? 'pill-red' : 'pill-ok') + '">' + escP(s.estado) + '</span></td>' +
+                    '<td><strong>' + escP(s.fechaUltimoAvanceFmt) + ':</strong> ' + escP(s.ultimoAvance) + (s.alertaInactividad ? '<div class="alerta">' + escP(s.alertaMotivo) + '</div>' : '') + '</td>' +
+                    '<td>' + escP(s.siguientePaso) + '<div class="sub">Compromiso: ' + escP(s.fechaComprometidaFmt) + '</div></td>' +
+                '</tr>';
+            }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748B;">Sin gestiones registradas.</td></tr>';
+
+            var rowsHon = honLista.length ? honLista.map(function (h) {
+                return '<tr>' +
+                    '<td><strong>' + escP(h.pais) + '</strong></td>' +
+                    '<td>' + escP(h.sociedad || '-') + '</td>' +
+                    '<td>' + escP(h.asunto || '-') + '</td>' +
+                    '<td style="text-align:right;">$' + (Number(h.aprobado) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) + '</td>' +
+                    '<td style="text-align:right;">$' + (Number(h.anticipos) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) + '</td>' +
+                    '<td style="text-align:right;font-weight:700;color:#B45309;">$' + (Number(h.pendiente) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) + '</td>' +
+                '</tr>';
+            }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748B;">Sin honorarios registrados.</td></tr>';
+
+            var docHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Reporte Ejecutivo Internacional</title><style>' +
+                '@page{size:A4 landscape;margin:12mm;} body{font-family:"Segoe UI",Arial,sans-serif;color:#0F172A;margin:0;font-size:11.5px;}' +
+                '.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0F315F;padding-bottom:10px;margin-bottom:14px;}' +
+                '.hd-l{display:flex;align-items:center;gap:12px;} .hd-l img{height:44px;width:auto;object-fit:contain;}' +
+                '.brand{font-size:10px;font-weight:800;color:#0A54A9;text-transform:uppercase;letter-spacing:.06em;}' +
+                'h1{margin:2px 0 0;font-size:18px;color:#0F315F;} .meta{text-align:right;font-size:11px;color:#475569;}' +
+                '.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}' +
+                '.kpi{border:1px solid #CBD5E1;border-radius:8px;padding:8px 12px;background:#F8FAFC;}' +
+                '.kpi-l{font-size:9.5px;font-weight:700;color:#64748B;text-transform:uppercase;} .kpi-v{font-size:18px;font-weight:800;color:#0F315F;margin-top:2px;}' +
+                'h2{font-size:12px;text-transform:uppercase;color:#0F315F;margin:14px 0 6px;border-left:3px solid #0A54A9;padding-left:8px;}' +
+                'table{width:100%;border-collapse:collapse;margin-bottom:12px;} th{background:#0F315F;color:#fff;text-align:left;padding:7px 8px;font-size:10px;text-transform:uppercase;}' +
+                'td{border:1px solid #E2E8F0;padding:6px 8px;vertical-align:top;} tr:nth-child(even) td{background:#F8FAFC;}' +
+                '.pill{display:inline-block;padding:1px 6px;border-radius:99px;font-size:9.5px;font-weight:700;} .pill-ok{background:#DBEAFE;color:#0F315F;} .pill-red{background:#FEE2E2;color:#B91C1C;}' +
+                '.alerta{color:#B91C1C;font-weight:700;font-size:10px;margin-top:2px;} .sub{color:#64748B;font-size:10px;margin-top:2px;}' +
+                '.ft{margin-top:12px;border-top:1px solid #CBD5E1;padding-top:6px;display:flex;justify-content:space-between;font-size:10px;color:#64748B;}' +
+                '</style></head><body>' +
+                '<div class="hd"><div class="hd-l"><img src="' + logoUrl + '" alt="Números" /><div><div class="brand">Números - Asesoría Legal y Tributaria</div><h1>Reporte Ejecutivo Internacional por País' + (fp ? (' — ' + escP(fp)) : '') + '</h1></div></div><div class="meta">Emitido: ' + escP(fechaStr) + '</div></div>' +
+                '<div class="kpis">' +
+                '  <div class="kpi"><div class="kpi-l">Gestiones activas</div><div class="kpi-v">' + lista.length + '</div></div>' +
+                '  <div class="kpi"><div class="kpi-l">Alertas sin novedades</div><div class="kpi-v" style="color:#B91C1C;">' + alertas + '</div></div>' +
+                '  <div class="kpi"><div class="kpi-l">Honorarios aprobados</div><div class="kpi-v">$' + aprobTot.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + '</div></div>' +
+                '  <div class="kpi"><div class="kpi-l">Saldo pendiente</div><div class="kpi-v" style="color:#B45309;">$' + pendTot.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + '</div></div>' +
+                '</div>' +
+                '<h2>Situación operativa por país</h2>' +
+                '<table><thead><tr><th>País</th><th>Asunto</th><th>Profesional / Firma</th><th>Qué está haciendo</th><th>Último avance</th><th>Siguiente paso</th></tr></thead><tbody>' + rowsSeg + '</tbody></table>' +
+                '<h2>Control de honorarios y presupuestos externos</h2>' +
+                '<table><thead><tr><th>País</th><th>Sociedad</th><th>Asunto</th><th style="text-align:right;">Aprobado</th><th style="text-align:right;">Anticipos</th><th style="text-align:right;">Pendiente</th></tr></thead><tbody>' + rowsHon + '</tbody></table>' +
+                '<div class="ft"><span>Números - Asesoría Legal y Tributaria</span><span>Reporte gerencial consolidado</span></div>' +
+                '</body></html>';
+
+            var frm = document.getElementById('frmPrintPaises');
+            if (!frm) {
+                frm = document.createElement('iframe');
+                frm.id = 'frmPrintPaises';
+                frm.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+                document.body.appendChild(frm);
+            }
+            frm.contentWindow.document.open();
+            frm.contentWindow.document.write(docHtml);
+            frm.contentWindow.document.close();
+            setTimeout(function () { frm.contentWindow.focus(); frm.contentWindow.print(); }, 250);
         }
 
         function renderSeguimientos() {

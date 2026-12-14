@@ -2398,5 +2398,12 @@
                 });
         }
         setTimeout(cargarPapelesInsistirHoy, 200);
+        (function () {
+            var sp = new URLSearchParams(window.location.search || '');
+            var tid = parseInt(sp.get('id') || '0', 10);
+            if (tid > 0 && typeof abrirModalTarea === 'function') {
+                setTimeout(function () { abrirModalTarea(tid); }, 150);
+            }
+        })();
     </script>
 </asp:Content>

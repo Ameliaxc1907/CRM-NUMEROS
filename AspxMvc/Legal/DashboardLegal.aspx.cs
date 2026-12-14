@@ -52,13 +52,15 @@ namespace AspxMvc.Legal
         protected string PerfilFoto = "";
         protected int KpiSolicitudesNuevas = 0;
         protected string HtmlNotifSolicitudes = "";
+        protected string HtmlNotifPlazos = "";
+        protected string HtmlNotifSatje = "";
+        protected int CntNotifPlazos = 0;
+        protected int CntNotifSatje = 0;
+        protected int CntNotifSolicitudes = 0;
+        protected int CntNotifTodas = 0;
         protected int TotalNotifSinLeer = 0;
-        protected string NotifUrgKey = "";
-        protected bool NotifUrgRead = false;
-        protected string NotifVenKey = "";
-        protected bool NotifVenRead = false;
-        protected bool NotifUrgDiscarded = false;
-        protected bool NotifVenDiscarded = false;
+        protected string JsonNotifLeidas = "[]";
+        protected string JsonNotifDescartadas = "[]";
         protected string PeriodoActual = "semana";
         protected string PeriodoEtiqueta = "Esta semana";
 
@@ -436,6 +438,9 @@ namespace AspxMvc.Legal
                             }
                         }
                     }
+                    var jsSerNotif = new System.Web.Script.Serialization.JavaScriptSerializer();
+                    JsonNotifLeidas = jsSerNotif.Serialize(leidas.ToArray());
+                    JsonNotifDescartadas = jsSerNotif.Serialize(descartadas.ToArray());
 
                     using (SqlCommand cmdSolCnt = new SqlCommand(
                         "SELECT COUNT(*) FROM dbo.LegalSolicitudes WHERE Estado <> 'FINALIZADA'", con))
@@ -444,54 +449,206 @@ namespace AspxMvc.Legal
                     }
 
                     int sinLeer = 0;
-                    if (KpiSolicitudesNuevas > 0)
+                    var culNotif = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+
+                    // 5a. Plazos críticos, vencimientos y asuntos urgentes individuales con enlace directo
+                    var sbPlazos = new StringBuilder();
+                    using (var cmdPlz = new SqlCommand())
                     {
-                        var sbSolNotif = new StringBuilder();
-                        string sqlSolTop = @"
-                            SELECT TOP 6
-                                s.CodigoSolicitud, s.Titulo, s.CanalOrigen, s.Prioridad,
-                                ISNULL(c.NombreRazonSocial, ISNULL(NULLIF(s.SolicitanteTexto,''), 'Cliente')) AS Solicitante
-                            FROM dbo.LegalSolicitudes s
-                            LEFT JOIN dbo.LegalClientes c ON s.ClienteId = c.ClienteId
-                            WHERE s.Estado <> 'FINALIZADA'
-                            ORDER BY s.FechaSolicitud DESC, s.SolicitudId DESC";
-                        using (SqlCommand cmdTop = new SqlCommand(sqlSolTop, con))
-                        using (SqlDataReader rs = cmdTop.ExecuteReader())
+                        cmdPlz.Connection = con;
+                        string fTarN = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdPlz, "nt", uCtx.Nombres, "t.Responsable"));
+                        string fExpN = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdPlz, "ne", uCtx.Nombres, "e.AbogadaResponsable"));
+                        string fCtrN = uCtx.EsAdmin ? "" : (" AND " + ConstruirInParametrizado(cmdPlz, "nc", uCtx.Nombres, "c.AbogadaResponsable"));
+
+                        cmdPlz.CommandText = @"
+                            SELECT TOP 12 ItemKey, FechaRef, EsUrgente, Titulo, Subtitulo, DestinoUrl FROM (
+                                SELECT
+                                    'PLZ-TAR-' + CAST(t.TareaId AS VARCHAR(12)) AS ItemKey,
+                                    t.FechaLimite AS FechaRef,
+                                    CASE WHEN UPPER(ISNULL(t.Prioridad,'')) = 'URGENTE' THEN 1 ELSE 0 END AS EsUrgente,
+                                    ISNULL(t.Titulo, 'Tarea pendiente') AS Titulo,
+                                    'Tarea' + CASE WHEN ISNULL(t.Responsable,'') <> '' THEN ' · ' + t.Responsable ELSE '' END AS Subtitulo,
+                                    CASE WHEN ISNULL(t.ExpedienteId, 0) > 0
+                                         THEN 'FichaAsunto.aspx?id=EXP-' + CAST(t.ExpedienteId AS VARCHAR(12)) + '&tab=tareas'
+                                         ELSE 'Tareas.aspx?id=' + CAST(t.TareaId AS VARCHAR(12))
+                                    END AS DestinoUrl
+                                FROM dbo.LegalTareas t
+                                WHERE UPPER(ISNULL(t.Estado,'')) NOT IN ('COMPLETADA','CERRADA','CANCELADA')" + fTarN + @"
+                                UNION ALL
+                                SELECT
+                                    'PLZ-CTR-' + CAST(c.ContratoId AS VARCHAR(12)) AS ItemKey,
+                                    c.FechaVencimiento AS FechaRef,
+                                    0 AS EsUrgente,
+                                    ISNULL(c.Titulo, 'Contrato por vencer') AS Titulo,
+                                    'Contrato · ' + ISNULL(NULLIF(c.EtapaActual,''), 'Activo') AS Subtitulo,
+                                    'Contratos.aspx?id=' + CAST(c.ContratoId AS VARCHAR(12)) AS DestinoUrl
+                                FROM dbo.LegalContratos c
+                                WHERE c.FechaVencimiento IS NOT NULL
+                                  AND UPPER(ISNULL(c.EtapaActual,'')) NOT IN ('ARCHIVO','RESCINDIDO','ANULADO')" + fCtrN + @"
+                                UNION ALL
+                                SELECT
+                                    'PLZ-EXP-' + CAST(e.ExpedienteId AS VARCHAR(12)) AS ItemKey,
+                                    e.FechaCierre AS FechaRef,
+                                    CASE WHEN UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%' THEN 1 ELSE 0 END AS EsUrgente,
+                                    ISNULL(e.Titulo, 'Asunto legal') AS Titulo,
+                                    ISNULL(e.CodigoIdentificador, 'EXP-' + CAST(e.ExpedienteId AS VARCHAR(12))) + ' · ' + ISNULL(e.Estado, 'Pendiente') AS Subtitulo,
+                                    'FichaAsunto.aspx?id=EXP-' + CAST(e.ExpedienteId AS VARCHAR(12)) AS DestinoUrl
+                                FROM dbo.LegalExpedientes e
+                                WHERE UPPER(ISNULL(e.Estado,'')) NOT IN ('CERRADO','FINALIZADO','ARCHIVADO')
+                                  AND (e.FechaCierre IS NOT NULL OR UPPER(ISNULL(e.Estado,'')) LIKE '%PEND%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%PROCESO%' OR UPPER(ISNULL(e.Estado,'')) LIKE '%URGEN%')" + fExpN + @"
+                            ) x
+                            ORDER BY
+                                CASE WHEN x.FechaRef IS NOT NULL AND x.FechaRef < @HoyN THEN 0
+                                     WHEN x.FechaRef IS NOT NULL AND x.FechaRef = @HoyN THEN 1
+                                     WHEN x.EsUrgente = 1 THEN 2
+                                     WHEN x.FechaRef IS NOT NULL THEN 3
+                                     ELSE 4 END,
+                                x.FechaRef ASC";
+                        cmdPlz.Parameters.AddWithValue("@HoyN", hoy);
+                        using (var rpl = cmdPlz.ExecuteReader())
                         {
-                            while (rs.Read())
+                            while (rpl.Read())
                             {
-                                string codS = Convert.ToString(rs["CodigoSolicitud"]);
-                                string titS = Convert.ToString(rs["Titulo"]);
-                                string canS = Convert.ToString(rs["CanalOrigen"]);
-                                string priS = Convert.ToString(rs["Prioridad"]);
-                                string solS = Convert.ToString(rs["Solicitante"]);
-                                string nKey = "SOL-" + codS;
+                                string nKey = Convert.ToString(rpl["ItemKey"]);
                                 if (descartadas.Contains(nKey)) continue;
                                 bool isRead = leidas.Contains(nKey);
                                 if (!isRead) sinLeer++;
-                                string dotCol = priS == "URGENTE" ? "#ef4444" : (priS == "ALTA" ? "#f59e0b" : "#2563eb");
-                                string pref = priS == "URGENTE" ? "Solicitud URGENTE · " : "Nueva solicitud · ";
-                                sbSolNotif.Append("<div class='legal-notif-item" + (isRead ? " is-read" : "") + "' data-notif-key='" + HttpUtility.HtmlEncode(nKey) + "' onclick=\"marcarNotifLeida(this, 'Solicitudes.aspx')\">")
-                                          .Append("<span class='legal-notif-dot' style='background:" + dotCol + ";'></span>")
-                                          .Append("<div style='flex:1;min-width:0;'><strong>" + pref + HttpUtility.HtmlEncode(solS) + "</strong><br />")
-                                          .Append("<span style='color:#64748b;font-size:11.5px;'>" + HttpUtility.HtmlEncode(codS) + " · " + HttpUtility.HtmlEncode(canS) + " — " + HttpUtility.HtmlEncode(titS) + "</span></div>")
-                                          .Append("<span class='legal-notif-close' title='Ocultar alerta' onclick=\"descartarNotif(this, event)\">✕</span>")
-                                          .Append("</div>");
+                                CntNotifPlazos++;
+
+                                DateTime? fRef = rpl["FechaRef"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(rpl["FechaRef"]).Date;
+                                bool esUrg = Convert.ToInt32(rpl["EsUrgente"]) == 1;
+                                string titP = Convert.ToString(rpl["Titulo"]);
+                                string subP = Convert.ToString(rpl["Subtitulo"]);
+                                string urlP = Convert.ToString(rpl["DestinoUrl"]);
+
+                                string badgeTxt = esUrg ? "URGENTE" : "PENDIENTE";
+                                string toneCls = esUrg ? "tone-danger" : "tone-info";
+                                string iconKind = "doc";
+                                if (fRef.HasValue)
+                                {
+                                    int diff = (fRef.Value - hoy).Days;
+                                    if (diff < 0)
+                                    {
+                                        badgeTxt = "VENCIDA · " + fRef.Value.ToString("dd MMM", culNotif).Replace(".", "").ToUpperInvariant();
+                                        toneCls = "tone-danger";
+                                        iconKind = "calendar";
+                                    }
+                                    else if (diff == 0)
+                                    {
+                                        badgeTxt = "VENCE HOY";
+                                        toneCls = "tone-danger";
+                                        iconKind = "calendar";
+                                    }
+                                    else if (diff <= 3)
+                                    {
+                                        badgeTxt = "VENCE EN " + diff + " DÍAS · " + fRef.Value.ToString("dd MMM", culNotif).Replace(".", "").ToUpperInvariant();
+                                        toneCls = "tone-warn";
+                                        iconKind = "calendar";
+                                    }
+                                    else
+                                    {
+                                        badgeTxt = "PLAZO · " + fRef.Value.ToString("dd MMM", culNotif).Replace(".", "").ToUpperInvariant();
+                                        toneCls = esUrg ? "tone-danger" : "tone-info";
+                                        iconKind = "doc";
+                                    }
+                                }
+
+                                sbPlazos.Append(ConstruirNotifCardHtml("plazos", nKey, isRead, toneCls, iconKind, badgeTxt, titP, subP, urlP));
+                            }
+                        }
+                    }
+                    HtmlNotifPlazos = sbPlazos.ToString();
+
+                    // 5b. Notificaciones SATJE recientes
+                    var sbSatje = new StringBuilder();
+                    try
+                    {
+                        using (var cmdSat = new SqlCommand())
+                        {
+                            cmdSat.Connection = con;
+                            string fSatExp = uCtx.EsAdmin ? "" : (" AND (ISNULL(n.ExpedienteId, 0) = 0 OR " + ConstruirInParametrizado(cmdSat, "ns", uCtx.Nombres, "e.AbogadaResponsable") + ")");
+                            cmdSat.CommandText = @"
+                            IF OBJECT_ID('dbo.LegalNotificacionesSatje', 'U') IS NOT NULL
+                                SELECT TOP 6 n.NotificacionId, ISNULL(n.Titulo,'Notificación judicial') AS Titulo,
+                                       n.FechaNotificacion,
+                                       CASE WHEN ISNULL(n.ExpedienteId, 0) > 0 AND (NULLIF(LTRIM(RTRIM(n.EnlaceUrl)),'') IS NULL OR n.EnlaceUrl = 'Asuntos.aspx')
+                                            THEN 'FichaAsunto.aspx?id=EXP-' + CAST(n.ExpedienteId AS VARCHAR(12))
+                                            ELSE ISNULL(NULLIF(n.EnlaceUrl,''), 'Asuntos.aspx')
+                                       END AS EnlaceUrl,
+                                       ISNULL(n.NumeroProceso,'') AS NumeroProceso
+                                FROM dbo.LegalNotificacionesSatje n
+                                LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId = n.ExpedienteId
+                                WHERE UPPER(ISNULL(n.Estado,'')) <> 'DESCARTADA'" + fSatExp + @"
+                                ORDER BY n.FechaNotificacion DESC, n.NotificacionId DESC";
+                            using (var rsj = cmdSat.ExecuteReader())
+                            {
+                                while (rsj.Read())
+                                {
+                                    int sId = Convert.ToInt32(rsj["NotificacionId"]);
+                                    string nKey = "SATJE-" + sId;
+                                    if (descartadas.Contains(nKey)) continue;
+                                    bool isRead = leidas.Contains(nKey);
+                                    if (!isRead) sinLeer++;
+                                    CntNotifSatje++;
+
+                                    string titJ = Convert.ToString(rsj["Titulo"]);
+                                    string procJ = Convert.ToString(rsj["NumeroProceso"]);
+                                    string urlJ = Convert.ToString(rsj["EnlaceUrl"]);
+                                    string fecJ = rsj["FechaNotificacion"] != DBNull.Value
+                                        ? Convert.ToDateTime(rsj["FechaNotificacion"]).ToString("dd MMM HH:mm", culNotif).Replace(".", "")
+                                        : "Reciente";
+
+                                    string subJ = string.IsNullOrEmpty(procJ) ? "Notificación judicial" : "Juicio " + procJ;
+                                    sbSatje.Append(ConstruirNotifCardHtml("satje", nKey, isRead, "tone-info", "scale", "SATJE · " + fecJ.ToUpperInvariant(), titJ, subJ, urlJ));
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+                    HtmlNotifSatje = sbSatje.ToString();
+
+                    // 5c. Solicitudes abiertas con enlace directo al detalle
+                    if (KpiSolicitudesNuevas > 0)
+                    {
+                        var sbSolNotif = new StringBuilder();
+                        using (SqlCommand cmdTop = new SqlCommand())
+                        {
+                            cmdTop.Connection = con;
+                            string fSolResp = uCtx.EsAdmin ? "" : (" AND (ISNULL(LTRIM(RTRIM(s.ResponsableAsignado)),'') = '' OR " + ConstruirInParametrizado(cmdTop, "nsol", uCtx.Nombres, "s.ResponsableAsignado") + ")");
+                            cmdTop.CommandText = @"
+                            SELECT TOP 6
+                                s.SolicitudId, s.CodigoSolicitud, s.Titulo, s.CanalOrigen, s.Prioridad,
+                                ISNULL(c.NombreRazonSocial, ISNULL(NULLIF(s.SolicitanteTexto,''), 'Cliente')) AS Solicitante
+                            FROM dbo.LegalSolicitudes s
+                            LEFT JOIN dbo.LegalClientes c ON s.ClienteId = c.ClienteId
+                            WHERE s.Estado <> 'FINALIZADA'" + fSolResp + @"
+                            ORDER BY s.FechaSolicitud DESC, s.SolicitudId DESC";
+                            using (SqlDataReader rs = cmdTop.ExecuteReader())
+                            {
+                                while (rs.Read())
+                                {
+                                    int solId = Convert.ToInt32(rs["SolicitudId"]);
+                                    string codS = Convert.ToString(rs["CodigoSolicitud"]);
+                                    string titS = Convert.ToString(rs["Titulo"]);
+                                    string canS = Convert.ToString(rs["CanalOrigen"]);
+                                    string priS = Convert.ToString(rs["Prioridad"]);
+                                    string solS = Convert.ToString(rs["Solicitante"]);
+                                    string nKey = "SOL-" + codS;
+                                    if (descartadas.Contains(nKey)) continue;
+                                    bool isRead = leidas.Contains(nKey);
+                                    if (!isRead) sinLeer++;
+                                    CntNotifSolicitudes++;
+                                    string toneS = priS == "URGENTE" ? "tone-danger" : (priS == "ALTA" ? "tone-warn" : "tone-info");
+                                    string pref = priS == "URGENTE" ? "SOLICITUD URGENTE" : "NUEVA SOLICITUD";
+                                    string urlSol = "Solicitudes.aspx?id=" + solId;
+                                    sbSolNotif.Append(ConstruirNotifCardHtml("solicitudes", nKey, isRead, toneS, "mail", pref + " · " + codS, solS + " — " + titS, "Canal: " + canS, urlSol));
+                                }
                             }
                         }
                         HtmlNotifSolicitudes = sbSolNotif.ToString();
                     }
 
-                    NotifUrgKey = "URG-" + KpiUrgentes;
-                    NotifUrgDiscarded = descartadas.Contains(NotifUrgKey);
-                    NotifUrgRead = leidas.Contains(NotifUrgKey);
-                    if (!NotifUrgDiscarded && !NotifUrgRead) sinLeer++;
-
-                    NotifVenKey = "VEN-" + KpiVencidas + "-" + KpiPendientes;
-                    NotifVenDiscarded = descartadas.Contains(NotifVenKey);
-                    NotifVenRead = leidas.Contains(NotifVenKey);
-                    if (!NotifVenDiscarded && !NotifVenRead) sinLeer++;
-
+                    CntNotifTodas = CntNotifPlazos + CntNotifSatje + CntNotifSolicitudes;
                     TotalNotifSinLeer = sinLeer;
                 }
             }
@@ -499,6 +656,33 @@ namespace AspxMvc.Legal
             {
                 System.Diagnostics.Trace.TraceWarning("No se pudo cargar el panel legal. Error SQL {0}.", ex.Number);
             }
+        }
+
+        private static string ObtenerNotifSvgIcon(string kind)
+        {
+            switch (kind)
+            {
+                case "calendar":
+                    return "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='18' rx='2'/><line x1='16' y1='2' x2='16' y2='6'/><line x1='8' y1='2' x2='8' y2='6'/><line x1='3' y1='10' x2='21' y2='10'/></svg>";
+                case "scale":
+                    return "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z'/><path d='M2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z'/><path d='M7 21h10'/><path d='M12 3v18'/><path d='M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2'/></svg>";
+                case "mail":
+                    return "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='4' width='20' height='16' rx='2'/><polyline points='22 6 12 13 2 6'/></svg>";
+                default:
+                    return "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><polyline points='14 2 14 8 20 8'/><line x1='16' y1='13' x2='8' y2='13'/><line x1='16' y1='17' x2='8' y2='17'/></svg>";
+            }
+        }
+
+        private static string ConstruirNotifCardHtml(string cat, string nKey, bool isRead, string toneCls, string iconKind, string badgeTxt, string tit, string sub, string url)
+        {
+            string closeSvg = "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>";
+            return "<div class='ln-item " + toneCls + (isRead ? " is-read" : "") + "' data-cat='" + HttpUtility.HtmlAttributeEncode(cat) + "' data-notif-key='" + HttpUtility.HtmlEncode(nKey) + "' onclick=\"marcarNotifLeida(this, '" + HttpUtility.JavaScriptStringEncode(url) + "')\">" +
+                   "<span class='ln-prio-dot' aria-hidden='true'></span>" +
+                   "<span class='ln-type-ic' aria-hidden='true'>" + ObtenerNotifSvgIcon(iconKind) + "</span>" +
+                   "<div class='ln-body'><div class='ln-row-top'><span class='ln-tit'>" + HttpUtility.HtmlEncode(tit) + "</span><span class='ln-tag'>" + HttpUtility.HtmlEncode(badgeTxt) + "</span></div>" +
+                   "<div class='ln-sub'>" + HttpUtility.HtmlEncode(sub) + "</div></div>" +
+                   "<span role='button' tabindex='0' class='ln-close' title='Ocultar alerta' onclick=\"descartarNotif(this, event)\">" + closeSvg + "</span>" +
+                   "</div>";
         }
     }
 }

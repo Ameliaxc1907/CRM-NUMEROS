@@ -254,17 +254,18 @@
         var normalized = normalizeTheme(theme);
         options = options || {};
         memoryTheme = normalized;
+        var effectiveTheme = window.LegalPalette ? window.LegalPalette.apply(normalized) : normalized;
 
         if (document.documentElement) {
-            document.documentElement.setAttribute('data-theme', normalized);
-            document.documentElement.style.colorScheme = normalized;
+            document.documentElement.setAttribute('data-theme', effectiveTheme);
+            document.documentElement.style.colorScheme = effectiveTheme;
         }
         if (document.body) {
-            document.body.setAttribute('data-theme', normalized);
+            document.body.setAttribute('data-theme', effectiveTheme);
         }
 
-        updateToggleButtons(document, normalized);
-        updateChartsForTheme(window, normalized);
+        updateToggleButtons(document, effectiveTheme);
+        updateChartsForTheme(window, effectiveTheme);
         syncChildIframes(window, normalized);
 
         return normalized;
@@ -285,6 +286,7 @@
     }
 
     function toggleTheme() {
+        if (window.LegalPalette) return window.LegalPalette.toggle();
         var current = readStoredTheme();
         var next = current === 'dark' ? 'light' : 'dark';
         return setTheme(next);
@@ -309,7 +311,7 @@
             (function (delay) {
                 window.setTimeout(function () {
                     var current = readStoredTheme();
-                    updateChartsForTheme(window, current);
+                    updateChartsForTheme(window, document.documentElement.getAttribute('data-theme'));
                     syncChildIframes(window, current);
                 }, delay);
             })(delays[i]);
@@ -340,9 +342,10 @@
                     }
                     if (needsSync) {
                         var current = readStoredTheme();
-                        updateToggleButtons(document, current);
+                        var effectiveTheme = document.documentElement.getAttribute('data-theme');
+                        updateToggleButtons(document, effectiveTheme);
                         bindIframeLoadListeners(document);
-                        updateChartsForTheme(window, current);
+                        updateChartsForTheme(window, effectiveTheme);
                         syncChildIframes(window, current);
                     }
                 });
@@ -411,6 +414,6 @@
         setTheme: setTheme,
         toggleTheme: toggleTheme,
         applyTheme: applyTheme,
-        refreshCharts: function () { updateChartsForTheme(window, readStoredTheme()); }
+        refreshCharts: function () { updateChartsForTheme(window, document.documentElement.getAttribute('data-theme')); }
     };
 })(window, document);

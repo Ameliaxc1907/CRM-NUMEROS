@@ -2649,11 +2649,7 @@
                     '<div class="fmodal-card">' +
                     '<div class="fmodal-head"><h3>Vincular Asunto Relacionado</h3><button type="button" class="fmodal-close" id="btnVincV2Close">&times;</button></div>' +
                     '<div class="fmodal-body">' +
-                    '<div><label class="fmodal-lbl">Motivo del vínculo</label><select id="vincV2Motivo" class="fmodal-inp">' +
-                    '<option value="Juicio e incidente procesal">Juicio e incidente procesal</option>' +
-                    '<option value="Misma compañía cliente">Misma compañía cliente</option>' +
-                    '<option value="Mismo contrato multipaís">Mismo contrato multipaís</option>' +
-                    '<option value="Trámite complementario / Adenda">Trámite complementario / Adenda</option></select></div>' +
+                    '<div><label class="fmodal-lbl">Motivo del vínculo *</label><input type="text" id="vincV2Motivo" class="fmodal-inp" maxlength="150" autocomplete="off" placeholder="Ej. Juicio e incidente procesal, misma compañía, adenda..." /></div>' +
                     '<div><label class="fmodal-lbl">Seleccionar expediente existente</label><select id="vincV2Sel" class="fmodal-inp">' + opts + '</select></div>' +
                     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
                     '<div><label class="fmodal-lbl">Código Expediente</label><input id="vincV2Cod" class="fmodal-inp" readonly value="' + escH(firstItem ? (firstItem.codigo || firstItem.id) : '') + '" style="background:#f8fafc;" /></div>' +
@@ -2680,7 +2676,12 @@
                     var destKey = selEl ? selEl.value : '';
                     if (!destKey) { cerrar(); return; }
                     var dest = ASUNTOS_DB[destKey];
-                    var mot = document.getElementById('vincV2Motivo').value + (dest && dest.pais ? ' · ' + dest.pais : '');
+                    var motTxt = (document.getElementById('vincV2Motivo').value || '').trim();
+                    if (!motTxt) {
+                        if (window.Swal) Swal.fire({ icon: 'warning', title: 'Motivo requerido', text: 'Escribe el motivo del vínculo.' });
+                        return;
+                    }
+                    var mot = motTxt + (dest && dest.pais ? ' · ' + dest.pais : '');
                     fetch('GuardarFichaRelacion.ashx', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -3205,7 +3206,8 @@
 
     // Función principal para cargar datos del asunto
     function cargarAsunto(id) {
-        var firstKey = Object.keys(ASUNTOS_DB)[0]; var asunto = ASUNTOS_DB[id] || (firstKey ? ASUNTOS_DB[firstKey] : null); if (!asunto) return;
+        var normId = (id && /^\d+$/.test(String(id).trim())) ? ('EXP-' + String(id).trim()) : id;
+        var firstKey = Object.keys(ASUNTOS_DB)[0]; var asunto = ASUNTOS_DB[normId] || ASUNTOS_DB[id] || (firstKey ? ASUNTOS_DB[firstKey] : null); if (!asunto) return;
         window.CURRENT_ASUNTO_ID = asunto.id;
 
         // Topbar
@@ -3699,9 +3701,9 @@
             '  @media print { .no-print { display: none !important; } }' +
             '  .doc-wrap { width: 100%; max-width: 760px; margin: 0 auto; }' +
             '  .header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 3px solid #0F315F; padding-bottom: 12px; margin-bottom: 18px; }' +
-            '  .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }' +
-            '  .n1-badge { width: 34px; height: 34px; border-radius: 8px; background: #0F315F; color: #FFFFFF; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; letter-spacing: -.03em; }' +
-            '  .brand-txt { font-size: 10px; font-weight: 800; color: #0A54A9; letter-spacing: .08em; text-transform: uppercase; }' +
+            '  .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }' +
+            '  .brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }' +
+            '  .brand-txt { font-size: 10.5px; font-weight: 800; color: #0A54A9; letter-spacing: .06em; text-transform: uppercase; }' +
             '  .main-title { font-size: 19px; font-weight: 800; color: #0F315F; margin: 0 0 3px 0; letter-spacing: -.02em; }' +
             '  .sub-title { font-size: 12px; color: #475569; margin: 0; font-weight: 500; }' +
             '  .ref-box { border: 1px solid #CBD5E1; background: #F8FAFC; border-radius: 8px; padding: 8px 12px; text-align: right; min-width: 175px; }' +
@@ -3725,7 +3727,7 @@
             '<div class="doc-wrap">' +
             '  <div class="header">' +
             '    <div>' +
-            '      <div class="brand-row"><span class="n1-badge">N1</span><span class="brand-txt">N&Uacute;MEROS ONE &middot; DIVISI&Oacute;N JUR&Iacute;DICA &amp; CORPORATIVA</span></div>' +
+            '      <div class="brand-row"><img src="<%= ResolveUrl("~/Legal/img/numeros-one-logo.jpg") %>" alt="N&uacute;meros - Asesor&iacute;a Legal y Tributaria" class="brand-logo" /><span class="brand-txt">N&Uacute;MEROS - ASESOR&Iacute;A LEGAL Y TRIBUTARIA</span></div>' +
             '      <h1 class="main-title">Informe Ejecutivo de Estado Procesal</h1>' +
             '      <p class="sub-title">' + escH(a.titulo) + ' &middot; <strong>' + escH(codAsunto) + '</strong></p>' +
             '    </div>' +
@@ -3751,7 +3753,7 @@
             '    <tbody>' + rowsHtml + '</tbody>' +
             '  </table>' +
             '  <div class="sign-foot">' +
-            '    <div><div class="sign-line">' + escH(a.responsable) + '</div><div class="sign-sub">&Aacute;rea Legal N&uacute;meros One</div></div>' +
+            '    <div><div class="sign-line">' + escH(a.responsable) + '</div><div class="sign-sub">N&uacute;meros - Asesor&iacute;a Legal y Tributaria</div></div>' +
             '    <div class="conf-lbl">CONFIDENCIAL &middot; USO EXCLUSIVO DEL CLIENTE</div>' +
             '  </div>' +
             '</div></body></html>';
@@ -5777,11 +5779,7 @@
                     '<div class="fmodal-card">' +
                     '<div class="fmodal-head"><h3>Vincular Asunto Relacionado</h3><button type="button" class="fmodal-close" id="btnVincV2Close">&times;</button></div>' +
                     '<div class="fmodal-body">' +
-                    '<div><label class="fmodal-lbl">Motivo del vínculo</label><select id="vincV2Motivo" class="fmodal-inp">' +
-                    '<option value="Juicio e incidente procesal">Juicio e incidente procesal</option>' +
-                    '<option value="Misma compañía cliente">Misma compañía cliente</option>' +
-                    '<option value="Mismo contrato multipaís">Mismo contrato multipaís</option>' +
-                    '<option value="Trámite complementario / Adenda">Trámite complementario / Adenda</option></select></div>' +
+                    '<div><label class="fmodal-lbl">Motivo del vínculo *</label><input type="text" id="vincV2Motivo" class="fmodal-inp" maxlength="150" autocomplete="off" placeholder="Ej. Juicio e incidente procesal, misma compañía, adenda..." /></div>' +
                     '<div><label class="fmodal-lbl">Seleccionar expediente existente</label><select id="vincV2Sel" class="fmodal-inp">' + opts + '</select></div>' +
                     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
                     '<div><label class="fmodal-lbl">Código Expediente</label><input id="vincV2Cod" class="fmodal-inp" readonly value="' + escH(firstItem ? (firstItem.codigo || firstItem.id) : '') + '" style="background:#f8fafc;" /></div>' +
@@ -5808,7 +5806,12 @@
                     var destKey = selEl ? selEl.value : '';
                     if (!destKey) { cerrar(); return; }
                     var dest = ASUNTOS_DB[destKey];
-                    var mot = document.getElementById('vincV2Motivo').value + (dest && dest.pais ? ' · ' + dest.pais : '');
+                    var motTxt = (document.getElementById('vincV2Motivo').value || '').trim();
+                    if (!motTxt) {
+                        if (window.Swal) Swal.fire({ icon: 'warning', title: 'Motivo requerido', text: 'Escribe el motivo del vínculo.' });
+                        return;
+                    }
+                    var mot = motTxt + (dest && dest.pais ? ' · ' + dest.pais : '');
                     fetch('GuardarFichaRelacion.ashx', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json; charset=utf-8' },

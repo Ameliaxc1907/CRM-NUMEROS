@@ -98,6 +98,12 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
                     return;
                 }
 
+                if (op == "respaldo_legal")
+                {
+                    ExportarRespaldoLegalZip(con, context, usuario);
+                    return;
+                }
+
                 throw new InvalidOperationException("Operación no reconocida.");
             }
         }
@@ -390,11 +396,11 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
 
         string subtitulo = "Expediente: " + codigo + " · " + titulo + " | Generado el " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " por " + usuario;
 
-        // Bitácora
+        // Bitácora (solo actuaciones visibles, sin notas internas)
         var bitRows = new List<string[]>();
         using (var cmd = new SqlCommand(@"
-            SELECT FechaActuacion, ISNULL(TipoActuacion,''), ISNULL(UsuarioResponsable,''), ISNULL(EsNotaInterna,0), ISNULL(Descripcion,'')
-            FROM dbo.LegalBitacora WHERE ExpedienteId = @Id ORDER BY FechaActuacion DESC, BitacoraId DESC", con))
+            SELECT FechaActuacion, ISNULL(TipoActuacion,''), ISNULL(UsuarioResponsable,''), ISNULL(Descripcion,'')
+            FROM dbo.LegalBitacora WHERE ExpedienteId = @Id AND ISNULL(EsNotaInterna, 0) = 0 ORDER BY FechaActuacion DESC, BitacoraId DESC", con))
         {
             cmd.Parameters.AddWithValue("@Id", expId);
             using (var r = cmd.ExecuteReader())
@@ -402,7 +408,7 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
                 while (r.Read())
                 {
                     string f = r[0] != DBNull.Value ? Convert.ToDateTime(r[0]).ToString("dd/MM/yyyy HH:mm") : "";
-                    bitRows.Add(new[] { f, r.GetString(1), r.GetString(2), Convert.ToBoolean(r[3]) ? "Nota interna" : "General", r.GetString(4) });
+                    bitRows.Add(new[] { f, r.GetString(1), r.GetString(2), r.GetString(3) });
                 }
             }
         }
@@ -444,7 +450,7 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
         }
 
         string safeCod = LimpiarNombreArchivo(codigo);
-        string bitXls = ConstruirExcelHtml("Bitácora Cronológica", subtitulo, new[] { "Fecha y hora", "Tipo de actuación", "Responsable", "Visibilidad", "Descripción" }, bitRows);
+        string bitXls = ConstruirExcelHtml("Bitácora Cronológica", subtitulo, new[] { "Fecha y hora", "Tipo de actuación", "Responsable", "Descripción" }, bitRows);
         string tarXls = ConstruirExcelHtml("Tareas del Expediente", subtitulo, new[] { "N°", "Tarea", "Responsable", "Prioridad", "Estado", "Avance", "Fecha límite", "Próxima acción" }, tarRows);
         string corXls = ConstruirExcelHtml("Historial de Correos", subtitulo, new[] { "Fecha y hora", "Tipo", "De", "Para", "Asunto", "Mensaje" }, corRows);
 
@@ -491,7 +497,7 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
             else foreach (var rw in rws) { fichaHtml.Append("<tr>"); foreach (var c in rw) fichaHtml.Append("<td>" + HttpUtility.HtmlEncode(c ?? "").Replace("\n", "<br/>") + "</td>"); fichaHtml.AppendLine("</tr>"); }
             fichaHtml.AppendLine("</tbody></table>");
         };
-        appendTbl("Bitácora Cronológica", new[] { "Fecha y hora", "Actuación", "Responsable", "Visibilidad", "Descripción" }, bitRows);
+        appendTbl("Bitácora Cronológica", new[] { "Fecha y hora", "Actuación", "Responsable", "Descripción" }, bitRows);
         appendTbl("Tareas", new[] { "N°", "Tarea", "Responsable", "Prioridad", "Estado", "Avance", "Límite", "Próxima acción" }, tarRows);
         appendTbl("Correos", new[] { "Fecha y hora", "Tipo", "De", "Para", "Asunto", "Mensaje" }, corRows);
         fichaHtml.AppendLine("</div></div></body></html>");
@@ -537,6 +543,249 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
             context.Response.AddHeader("Content-Disposition", "attachment; filename=Expediente_" + safeCod + "_" + DateTime.Now.ToString("yyyyMMdd") + ".zip");
             context.Response.BinaryWrite(zipBytes);
         }
+    }
+
+    private static void ExportarRespaldoLegalZip(SqlConnection con, HttpContext context, string usuario)
+    {
+        var tablas = new[]
+        {
+            new {
+                Tabla = "LegalExpedientes",
+                Titulo = "Expedientes y Asuntos",
+                Sql = @"SELECT e.CodigoIdentificador AS [Código], e.Titulo AS [Asunto], ISNULL(c.Nombre,'-') AS [Cliente],
+                               ISNULL(cp.Nombre,'-') AS [Contraparte], ISNULL(p.Nombre,'Ecuador') AS [País],
+                               e.Ambito AS [Ámbito], e.Materia AS [Materia], e.EntidadJudicatura AS [Entidad / Judicatura],
+                               e.NumeroProceso AS [N° Proceso], e.Estado AS [Estado], e.AbogadaResponsable AS [Abogada Responsable],
+                               e.FechaApertura AS [Fecha Apertura], e.FechaCierre AS [Fecha Cierre]
+                        FROM dbo.LegalExpedientes e
+                        LEFT JOIN dbo.LegalClientes c ON c.ClienteId = e.ClienteId
+                        LEFT JOIN dbo.LegalContrapartes cp ON cp.ContraparteId = e.ContraparteId
+                        LEFT JOIN dbo.LegalPaises p ON p.PaisId = e.PaisId"
+            },
+            new {
+                Tabla = "LegalContratos",
+                Titulo = "Contratos",
+                Sql = @"SELECT CodigoContrato AS [Código], Titulo AS [Contrato], ClienteNombre AS [Cliente],
+                               Contraparte AS [Contraparte], Pais AS [País], Ambito AS [Ámbito],
+                               EtapaActual AS [Etapa Actual], QuienLoTiene AS [Custodia Actual],
+                               AbogadaResponsable AS [Abogada Responsable], TipoFirma AS [Tipo Firma],
+                               Vigencia AS [Vigencia], FechaVencimiento AS [Vencimiento], FechaRenovacion AS [Renovación]
+                        FROM dbo.LegalContratos"
+            },
+            new {
+                Tabla = "LegalTareas",
+                Titulo = "Tareas y Pendientes",
+                Sql = @"SELECT ISNULL(e.CodigoIdentificador,'General') AS [Expediente], t.Titulo AS [Tarea],
+                               t.Responsable AS [Responsable], t.Prioridad AS [Prioridad], t.Estado AS [Estado],
+                               t.PorcentajeAvance AS [Avance %], t.FechaLimite AS [Fecha Límite], t.SiguienteAccion AS [Siguiente Acción]
+                        FROM dbo.LegalTareas t
+                        LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId = t.ExpedienteId"
+            },
+            new {
+                Tabla = "LegalBitacora",
+                Titulo = "Bitácora de Asuntos",
+                Sql = @"SELECT ISNULL(e.CodigoIdentificador,'-') AS [Expediente], b.TipoActuacion AS [Tipo Actuación],
+                               b.Descripcion AS [Detalle], b.UsuarioRegistro AS [Registrado Por], b.FechaRegistro AS [Fecha]
+                        FROM dbo.LegalBitacora b
+                        LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId = b.ExpedienteId"
+            },
+            new {
+                Tabla = "LegalSociedades",
+                Titulo = "Sociedades",
+                Sql = @"SELECT RazonSocial AS [Razón Social], RucIdentificacion AS [RUC / ID], Pais AS [País],
+                               RepresentanteLegal AS [Representante Legal], Estado AS [Estado], FechaConstitucion AS [Constitución]
+                        FROM dbo.LegalSociedades"
+            },
+            new {
+                Tabla = "LegalPoderes",
+                Titulo = "Poderes y Nombramientos",
+                Sql = @"SELECT ISNULL(s.RazonSocial,'-') AS [Sociedad], p.TipoDocumento AS [Tipo], p.Apoderado AS [Apoderado / Representante],
+                               p.Facultades AS [Facultades], p.FechaEmision AS [Emisión], p.FechaVencimiento AS [Vencimiento], p.Estado AS [Estado]
+                        FROM dbo.LegalPoderes p
+                        LEFT JOIN dbo.LegalSociedades s ON s.SociedadId = p.SociedadId"
+            },
+            new {
+                Tabla = "LegalMatrizObligaciones",
+                Titulo = "Matriz de Obligaciones",
+                Sql = @"SELECT Pais AS [País], Materia AS [Materia], TituloObligacion AS [Obligación],
+                               Autoridad AS [Autoridad / Contraparte], Periodicidad AS [Periodicidad],
+                               FechaVencimiento AS [Vencimiento], ProfesionalLocal AS [Responsable Local],
+                               Estado AS [Estado], ValidadoPor AS [Validado Por]
+                        FROM dbo.LegalMatrizObligaciones"
+            },
+            new {
+                Tabla = "LegalTramitesPublicos",
+                Titulo = "Trámites Públicos",
+                Sql = @"SELECT CodigoInterno AS [Código], NumeroIngreso AS [N° Ingreso], Pais AS [País], Entidad AS [Entidad],
+                               AsuntoTramite AS [Asunto], Estado AS [Estado], FechaPresentacion AS [Presentación], SiguienteGestion AS [Siguiente Gestión]
+                        FROM dbo.LegalTramitesPublicos"
+            },
+            new {
+                Tabla = "LegalBibliotecaDocumentos",
+                Titulo = "Biblioteca Jurídica",
+                Sql = @"SELECT Pais AS [País], Categoria AS [Categoría], Titulo AS [Título], EntidadEmisora AS [Entidad],
+                               Estado AS [Estado], FechaPublicacion AS [Publicación], VerificadoPor AS [Verificado Por]
+                        FROM dbo.LegalBibliotecaDocumentos"
+            },
+            new {
+                Tabla = "LegalConsultasCriterios",
+                Titulo = "Consultas y Criterios",
+                Sql = @"SELECT Pais AS [País], Materia AS [Materia], ConsultaFormulada AS [Consulta],
+                               Conclusion AS [Conclusión], AbogadaResponsable AS [Abogada], FechaElaboracion AS [Fecha]
+                        FROM dbo.LegalConsultasCriterios"
+            },
+            new {
+                Tabla = "Legal_CalendarioEventos",
+                Titulo = "Calendario y Vencimientos",
+                Sql = @"SELECT ISNULL(CodigoExpediente,'-') AS [Expediente], Titulo AS [Evento], TipoActuacion AS [Tipo],
+                               CodigoPais AS [País], FechaEvento AS [Fecha], HoraInicioTexto AS [Hora],
+                               Modalidad AS [Modalidad], EstadoEvento AS [Estado]
+                        FROM dbo.Legal_CalendarioEventos"
+            },
+            new {
+                Tabla = "LegalSeguimientoPais",
+                Titulo = "Seguimiento por País",
+                Sql = @"SELECT Pais AS [País], Asunto AS [Asunto], ProfesionalFirma AS [Profesional / Firma],
+                               QueEstaHaciendo AS [Qué está haciendo], UltimoAvance AS [Último Avance],
+                               SiguientePaso AS [Siguiente Paso], FechaComprometida AS [Compromiso], Estado AS [Estado]
+                        FROM dbo.LegalSeguimientoPais"
+            },
+            new {
+                Tabla = "LegalHonorarios",
+                Titulo = "Honorarios Externos",
+                Sql = @"SELECT Pais AS [País], Sociedad AS [Sociedad], Asunto AS [Asunto],
+                               HonorarioCotizado AS [Cotizado], HonorarioAprobado AS [Aprobado],
+                               AnticiposRealizados AS [Anticipos], FacturasRecibidas AS [Facturado], Moneda AS [Moneda]
+                        FROM dbo.LegalHonorarios"
+            }
+        };
+
+        string logoDataUri = "";
+        try
+        {
+            string logoPath = context.Server.MapPath("~/Legal/img/numeros-one-logo.jpg");
+            if (!string.IsNullOrEmpty(logoPath) && File.Exists(logoPath))
+                logoDataUri = "data:image/jpeg;base64," + Convert.ToBase64String(File.ReadAllBytes(logoPath));
+        }
+        catch { }
+
+        var docWord = new StringBuilder();
+        docWord.AppendLine("<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Respaldo Área Legal</title>");
+        docWord.AppendLine("<style>body{font-family:Calibri,Arial,sans-serif;color:#0F172A;font-size:10.5pt;} h1{color:#0F315F;font-size:16pt;margin:4px 0;} h2{color:#0A54A9;font-size:12pt;margin:16px 0 6px;border-bottom:1.5px solid #CBD5E1;padding-bottom:3px;} table{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:8.5pt;} th{background:#0F315F;color:#FFFFFF;padding:5px 6px;text-align:left;border:1px solid #0F315F;} td{padding:4px 6px;border:1px solid #CBD5E1;vertical-align:top;} tr:nth-child(even) td{background:#F8FAFC;}</style></head><body>");
+        docWord.AppendLine("<div style='border-bottom:2.5px solid #0F315F;padding-bottom:8px;margin-bottom:12px;'>" +
+            (string.IsNullOrEmpty(logoDataUri) ? "" : "<img src='" + logoDataUri + "' width='145' height='54' style='width:145px;height:54px;' /><br/>") +
+            "<strong style='color:#0A54A9;font-size:9.5pt;'>NÚMEROS - ASESORÍA LEGAL Y TRIBUTARIA</strong>" +
+            "<h1>Respaldo Integral del Área Legal</h1>" +
+            "<div style='color:#475569;font-size:9.5pt;'>Generado: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " · Usuario: " + HttpUtility.HtmlEncode(usuario) + "</div></div>");
+
+        byte[] zipBytes;
+        using (var ms = new MemoryStream())
+        {
+            using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+            using (var pkg = new ExcelPackage())
+            {
+                foreach (var t in tablas)
+                {
+                    var filas = new List<Dictionary<string, object>>();
+                    var cols = new List<string>();
+                    try
+                    {
+                        using (var cmd = new SqlCommand("IF OBJECT_ID('dbo." + t.Tabla + "', 'U') IS NOT NULL " + t.Sql, con))
+                        using (var rd = cmd.ExecuteReader())
+                        {
+                            for (int i = 0; i < rd.FieldCount; i++) cols.Add(rd.GetName(i));
+                            while (rd.Read())
+                            {
+                                var row = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                                for (int i = 0; i < rd.FieldCount; i++)
+                                {
+                                    object val = rd.IsDBNull(i) ? null : rd.GetValue(i);
+                                    if (val is DateTime) val = ((DateTime)val).ToString("dd/MM/yyyy HH:mm");
+                                    else if (val is byte[]) val = "[Archivo adjunto: " + (((byte[])val).Length / 1024) + " KB]";
+                                    row[cols[i]] = val;
+                                }
+                                filas.Add(row);
+                            }
+                        }
+
+                        // Hoja en Excel legible
+                        string sheetName = t.Titulo.Length > 31 ? t.Titulo.Substring(0, 31) : t.Titulo;
+                        var ws = pkg.Workbook.Worksheets.Add(sheetName);
+                        ws.Cells[1, 1].Value = "NÚMEROS - ASESORÍA LEGAL Y TRIBUTARIA — " + t.Titulo.ToUpperInvariant();
+                        ws.Cells[1, 1].Style.Font.Bold = true;
+                        ws.Cells[1, 1].Style.Font.Size = 12;
+                        ws.Cells[1, 1].Style.Font.Color.SetColor(Color.FromArgb(15, 49, 95));
+                        if (cols.Count > 0)
+                        {
+                            for (int c = 0; c < cols.Count; c++)
+                            {
+                                ws.Cells[3, c + 1].Value = cols[c];
+                                ws.Cells[3, c + 1].Style.Font.Bold = true;
+                                ws.Cells[3, c + 1].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                                ws.Cells[3, c + 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(15, 49, 95));
+                                ws.Cells[3, c + 1].Style.Font.Color.SetColor(Color.White);
+                            }
+                            for (int r = 0; r < filas.Count; r++)
+                            {
+                                for (int c = 0; c < cols.Count; c++)
+                                    ws.Cells[4 + r, c + 1].Value = filas[r][cols[c]] == null ? "" : Convert.ToString(filas[r][cols[c]]);
+                            }
+                            ws.Cells[3, 1, Math.Max(3, 3 + filas.Count), cols.Count].AutoFitColumns(12, 45);
+                        }
+
+                        // Sección en Word legible
+                        docWord.AppendLine("<h2>" + HttpUtility.HtmlEncode(t.Titulo) + " (" + filas.Count + ")</h2>");
+                        if (filas.Count == 0 || cols.Count == 0)
+                        {
+                            docWord.AppendLine("<p style='color:#64748B;'>Sin registros.</p>");
+                        }
+                        else
+                        {
+                            int maxCols = Math.Min(cols.Count, 7);
+                            docWord.AppendLine("<table><thead><tr>");
+                            for (int c = 0; c < maxCols; c++) docWord.Append("<th>" + HttpUtility.HtmlEncode(cols[c]) + "</th>");
+                            docWord.AppendLine("</tr></thead><tbody>");
+                            foreach (var row in filas)
+                            {
+                                docWord.Append("<tr>");
+                                for (int c = 0; c < maxCols; c++)
+                                {
+                                    string v = row[cols[c]] == null ? "" : Convert.ToString(row[cols[c]]);
+                                    if (v.Length > 180) v = v.Substring(0, 180) + "...";
+                                    docWord.Append("<td>" + HttpUtility.HtmlEncode(v) + "</td>");
+                                }
+                                docWord.AppendLine("</tr>");
+                            }
+                            docWord.AppendLine("</tbody></table>");
+                        }
+                    }
+                    catch
+                    {
+                        docWord.AppendLine("<h2>" + HttpUtility.HtmlEncode(t.Titulo) + "</h2><p style='color:#64748B;'>Sin registros disponibles.</p>");
+                    }
+                }
+
+                docWord.AppendLine("</body></html>");
+                var eDoc = zip.CreateEntry("00_Informe_Respaldo_Area_Legal.doc", System.IO.Compression.CompressionLevel.Optimal);
+                using (var swDoc = new StreamWriter(eDoc.Open(), Encoding.UTF8))
+                    swDoc.Write(docWord.ToString());
+
+                var eXls = zip.CreateEntry("01_Base_Consolidada_Area_Legal.xlsx", System.IO.Compression.CompressionLevel.Optimal);
+                byte[] xlsBytes = pkg.GetAsByteArray();
+                using (var sXls = eXls.Open())
+                    sXls.Write(xlsBytes, 0, xlsBytes.Length);
+            }
+            zipBytes = ms.ToArray();
+        }
+
+        RegistrarAuditoria(con, context, usuario, "RESPALDO_LEGAL", "LegalAuditoria", 0, "Descarga de respaldo integral del Área Legal (.ZIP)");
+
+        string nombreZip = "Respaldo_Area_Legal_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".zip";
+        context.Response.Clear();
+        context.Response.ContentType = "application/zip";
+        context.Response.AddHeader("Content-Disposition", "attachment; filename=" + nombreZip);
+        context.Response.BinaryWrite(zipBytes);
+        context.Response.Flush();
     }
 
     private static void AgregarTextoZip(ZipArchive zip, string nombre, string contenido)

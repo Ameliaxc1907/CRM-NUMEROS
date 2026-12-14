@@ -885,7 +885,7 @@
                             </div>
                         </div>
 
-                        <div class="cfg-app-card" data-search="claude anthropic themis ia">
+                        <div class="cfg-app-card" data-search="claude anthropic themis ia" style="display:none;">
                             <div class="cfg-app-card-top">
                                 <div class="cfg-app-card-ico" style="background:#FFF7ED;border-color:#FED7AA;">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5.6 5.6l12.8 12.8M3 12h18M5.6 18.4 18.4 5.6"/></svg>
@@ -907,15 +907,92 @@
                             <h2>Preferencias generales del espacio</h2>
                         </div>
                         <div class="cfg-card-body">
-                            <div class="cfg-grid-2">
+                            <div class="cfg-grid-2 legal-theme-meta">
                                 <div>
-                                    <div style="font-size:11.5px;font-weight:700;color:#718096;text-transform:uppercase;">Espacio de trabajo</div>
-                                    <div style="font-size:14.5px;font-weight:700;color:#0B315B;margin-top:4px;">Números - Asesoría Legal y Tributaria</div>
+                                    <span>Espacio de trabajo</span>
+                                    <strong>Números - Asesoría Legal y Tributaria</strong>
                                 </div>
                                 <div>
-                                    <div style="font-size:11.5px;font-weight:700;color:#718096;text-transform:uppercase;">Zona horaria operativa</div>
-                                    <div style="font-size:14.5px;font-weight:700;color:#0B315B;margin-top:4px;">America/Guayaquil (UTC-05:00)</div>
+                                    <span>Zona horaria operativa</span>
+                                    <strong>America/Guayaquil (UTC-05:00)</strong>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cfg-card legal-theme-card">
+                        <div class="cfg-card-head">
+                            <div>
+                                <h2 id="legalThemesTitle">Temas</h2>
+                                <p>Elige una paleta para cambiar los colores de Legal al instante.</p>
+                            </div>
+                        </div>
+                        <div class="legal-theme-options rfdPreventDecorate" role="radiogroup" aria-labelledby="legalThemesTitle">
+                            <label class="legal-theme-option" data-palette="atlantico">
+                                <input type="radio" name="legalPalette" value="atlantico" checked />
+                                <span>Azul Atlántico</span>
+                                <span class="legal-theme-active" aria-hidden="true">Activo</span>
+                                <span class="legal-theme-swatches" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            </label>
+                            <label class="legal-theme-option" data-palette="bosque">
+                                <input type="radio" name="legalPalette" value="bosque" />
+                                <span>Verde Bosque</span>
+                                <span class="legal-theme-active" aria-hidden="true">Activo</span>
+                                <span class="legal-theme-swatches" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            </label>
+                            <label class="legal-theme-option" data-palette="lavanda">
+                                <input type="radio" name="legalPalette" value="lavanda" />
+                                <span>Lavanda</span>
+                                <span class="legal-theme-active" aria-hidden="true">Activo</span>
+                                <span class="legal-theme-swatches" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            </label>
+                            <label class="legal-theme-option" data-palette="terracota">
+                                <input type="radio" name="legalPalette" value="terracota" />
+                                <span>Terracota</span>
+                                <span class="legal-theme-active" aria-hidden="true">Activo</span>
+                                <span class="legal-theme-swatches" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            </label>
+                            <label class="legal-theme-option" data-palette="arena">
+                                <input type="radio" name="legalPalette" value="arena" />
+                                <span>Arena Dorada</span>
+                                <span class="legal-theme-active" aria-hidden="true">Activo</span>
+                                <span class="legal-theme-swatches" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            </label>
+                            <label class="legal-theme-option" data-palette="petroleo">
+                                <input type="radio" name="legalPalette" value="petroleo" />
+                                <span>Petróleo</span>
+                                <span class="legal-theme-active" aria-hidden="true">Activo</span>
+                                <span class="legal-theme-swatches" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            </label>
+                            <label class="legal-theme-option" data-palette="ciruela">
+                                <input type="radio" name="legalPalette" value="ciruela" />
+                                <span>Ciruela Nocturna</span>
+                                <span class="legal-theme-active" aria-hidden="true">Activo</span>
+                                <span class="legal-theme-swatches" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            </label>
+                            <label class="legal-theme-option" data-palette="grafito">
+                                <input type="radio" name="legalPalette" value="grafito" />
+                                <span>Grafito</span>
+                                <span class="legal-theme-active" aria-hidden="true">Activo</span>
+                                <span class="legal-theme-swatches" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="cfg-card" style="margin-top:16px;">
+                        <div class="cfg-card-head">
+                            <h2>Respaldo y recuperación de información</h2>
+                        </div>
+                        <div class="cfg-conn-row">
+                            <div class="cfg-conn-left">
+                                <div class="cfg-app-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1769C2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+                                <div>
+                                    <div class="cfg-conn-name">Copia de seguridad integral del Área Legal</div>
+                                    <div class="cfg-conn-desc">Descarga un paquete .ZIP con el respaldo estructurado de expedientes, contratos, tareas, sociedades, matriz de obligaciones, biblioteca y calendario.</div>
+                                </div>
+                            </div>
+                            <div class="cfg-conn-right">
+                                <span role="button" tabindex="0" class="cfg-btn-pri" onclick="window.location.href='TransversalOperacion.ashx?op=respaldo_legal';">Descargar respaldo (.ZIP)</span>
                             </div>
                         </div>
                     </div>
@@ -1180,7 +1257,7 @@
                 document.querySelectorAll('.cfg-app-card, .cfg-themis-users, #tbodyRespLegal tr').forEach(function (r) { r.style.display = ''; });
                 return;
             }
-            if ('general preferencias sistema'.indexOf(txt) >= 0) cambiarSeccionCfg('general', document.querySelector('[data-sec="general"]'));
+            if ('general preferencias sistema temas paletas colores apariencia'.indexOf(txt) >= 0) cambiarSeccionCfg('general', document.querySelector('[data-sec="general"]'));
             else if ('usuarios roles responsables abogadas'.indexOf(txt) >= 0) cambiarSeccionCfg('usuarios', document.querySelector('[data-sec="usuarios"]'));
             else if ('notificaciones alertas avisos resumen'.indexOf(txt) >= 0) cambiarSeccionCfg('notificaciones', document.querySelector('[data-sec="notificaciones"]'));
             else if ('seguridad auditoria logs excel'.indexOf(txt) >= 0) cambiarSeccionCfg('seguridad', document.querySelector('[data-sec="seguridad"]'));
