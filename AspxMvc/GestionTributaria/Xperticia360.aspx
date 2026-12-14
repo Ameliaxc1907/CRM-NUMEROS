@@ -57,15 +57,19 @@
         .x360-modal { display:none;position:fixed;z-index:10050;inset:0;box-sizing:border-box;background:rgba(8,20,68,.48);padding:72px 20px 20px; }.x360-modal.is-open { display:flex;align-items:center;justify-content:center; }.x360-modal-content { margin:0;background:#fff;border-radius:12px;width:min(660px,calc(100vw - 32px));max-height:calc(100vh - 96px);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;padding:0;box-shadow:0 18px 50px rgba(0,0,0,.25);position:relative;left:auto !important;top:auto !important;transform:none !important;color:#14256f; }.x360-modal-body { overflow-y:auto;flex:1;min-height:0;padding:18px 22px; }.x360-modal-close { position:absolute;right:14px;top:12px;border:0;background:#1237e8;color:#fff;width:30px;height:30px;border-radius:7px;font-size:20px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center; }.x360-modal-detail { margin:7px 0;color:#40528f;font-size:13px; }.x360-modal-comment { border-top:1px solid #e2e7f6;margin-top:10px;padding-top:10px;white-space:normal;word-break:break-word;line-height:1.5;color:#1d3185; }
         .x360-date-groups { display:flex;flex-direction:column;gap:10px; }
         .x360-date-group { border:1px solid #dbe4f7;border-radius:10px;background:#fff;overflow:hidden; }
-        .x360-date-group-head { width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#f4f7ff;border:0;border-bottom:1px solid transparent;cursor:pointer;text-align:left;color:#10237d;font-family:inherit;transition:background .15s ease; }
+        .x360-date-group.is-today { border-left:3px solid #174fe4; }
+        .x360-date-group.is-today .x360-date-group-head { background:#eef4ff; }
+        .x360-date-group-head { width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#f4f7ff;border:0;border-bottom:1px solid transparent;cursor:pointer;text-align:left;color:#10237d;font-family:inherit;transition:background .15s ease;box-shadow:none !important; }
         .x360-date-group-head:hover { background:#eaf0ff; }
         .x360-date-group.is-open .x360-date-group-head { border-bottom-color:#dbe4f7;background:#edf2ff; }
         .x360-date-group-left { display:flex;align-items:center;gap:10px;min-width:0; }
-        .x360-date-group-cal { width:28px;height:28px;border-radius:7px;background:#e0e9ff;color:#1237e8;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px; }
+        .x360-date-group-cal { width:28px;height:28px;border-radius:7px;background:#e0e9ff;color:#1237e8;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0; }
+        .x360-date-group-cal svg { width:15px !important;height:15px !important;display:block !important;fill:none !important;stroke:currentColor !important;stroke-width:2 !important;stroke-linecap:round !important;stroke-linejoin:round !important; }
         .x360-date-group-title { font-size:13.5px;font-weight:700;color:#10237d; }
         .x360-date-group-right { display:flex;align-items:center;gap:8px;flex-shrink:0; }
         .x360-date-group-count { display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#fff;border:1px solid #c7d6fa;color:#1d45b8;font-size:11px;font-weight:700; }
-        .x360-date-group-chevron { font-size:12px;color:#33508e;transition:transform .18s ease; }
+        .x360-date-group-chevron { width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:#33508e;transition:transform .18s ease; }
+        .x360-date-group-chevron svg { width:15px !important;height:15px !important;display:block !important;fill:none !important;stroke:currentColor !important;stroke-width:2 !important;stroke-linecap:round !important;stroke-linejoin:round !important; }
         .x360-date-group.is-open .x360-date-group-chevron { transform:rotate(180deg); }
         .x360-date-group-body { display:none;padding:10px 12px 6px;background:#fff; }
         .x360-date-group.is-open .x360-date-group-body { display:block; }
@@ -161,7 +165,7 @@
         .app-content .x360-client { padding:15px;border:1px solid #e3eafb;border-radius:12px;background:linear-gradient(135deg,#fbfcff,#f2f6ff); }.app-content .x360-avatar { border:5px solid #fff;box-shadow:0 8px 18px rgba(32,66,157,.12); }.app-content .x360-client-name { font-size:19px;color:#0e2975; }
         .app-content .x360-contact { gap:8px; }.app-content .x360-contact span { display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border-radius:7px;background:#f5f8ff;color:#344a90; }.app-content .x360-contact i { color:#1237e8; }
         .app-content .x360-stat { min-height:84px;display:flex;flex-direction:column;justify-content:center; }.app-content .x360-stat strong { color:#103487; }
-        .app-content .x360-form-group { padding:13px 14px 2px;border:1px solid #e4eafb;border-radius:10px;background:#fbfcff; }.app-content .x360-form-group:focus-within { border-color:#b5c7f5;box-shadow:0 0 0 3px rgba(18,55,232,.06); }.app-content .x360-form-group .x360-input { border-color:#c4d0ed;background:#fff; }.app-content .x360-notice { border:1px solid #d8e4ff;background:linear-gradient(90deg,#eff4ff,#e9efff); }.app-content .x360-file { padding:8px 0; }
+        .app-content .x360-form-group { padding:0;border:0;border-radius:0;background:transparent;margin-bottom:12px; }.app-content .x360-form-group:focus-within { border-color:transparent;box-shadow:none; }.app-content .x360-form-group .x360-input { border-color:#cbd5e1;background:#fff; }.app-content .x360-notice { border:1px solid #d8e4ff;background:linear-gradient(90deg,#eff4ff,#e9efff); }.app-content .x360-file { padding:8px 0; }
         .app-content .x360-timeline { padding-left:31px; }.app-content .x360-timeline:before { left:9px;background:linear-gradient(#1237e8,#cbd7fa); }.app-content .x360-timeline-dot { left:-27px;box-shadow:0 0 0 4px #f4f7ff; }.app-content .x360-user-avatar { background:linear-gradient(135deg,#dce7ff,#f0f4ff);box-shadow:0 4px 10px rgba(31,63,150,.10); }.app-content .x360-tags { margin-top:10px; }.app-content .x360-tag { background:#eaf0ff; }
         .app-content .x360-table-wrap { margin-top:14px;border-radius:10px;box-shadow:0 5px 15px rgba(38,65,144,.04); }.app-content .x360-table th { padding:12px 10px; }.app-content .x360-table td { padding:12px 10px; }.app-content .x360-status { display:inline-flex;align-items:center;min-height:25px; }
         .x360-symbol { width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }.x360-title-icon .x360-symbol { width:29px;height:29px; }
@@ -467,12 +471,13 @@
         .x360-payment-summary-card strong { margin-top:8px;font-size:22px;padding-right:46px;overflow-wrap:anywhere;line-height:1.2; }
         .x360-payment-summary-card:first-child strong { font-size:17px; }
         .x360-payment-documents { padding:0 21px 18px; }
-        .x360-payment-row { grid-template-columns:.8fr 1.1fr 1.1fr 1.1fr 1.1fr .8fr;min-width:880px;padding:12px 10px;font-size:12.5px; }
+        .x360-payment-row { grid-template-columns:.75fr 1.65fr .95fr .95fr 1fr 1fr .7fr;min-width:940px;padding:12px 10px;font-size:12.5px; }
         .x360-payment-row:not(.x360-payment-row-head):nth-of-type(even) { background:#fbfcff; }
         .x360-payment-row:not(.x360-payment-row-head):hover { background:#f2f6ff; }
         .x360-payment-row-head { padding:10px;font-size:10.5px;border-bottom:1px solid #dbe3f8; }
-        .x360-payment-row-head > span:nth-child(4) { text-align:right;justify-self:end; }
+        .x360-payment-row-head > span:nth-child(5) { text-align:right;justify-self:end; }
         .x360-payment-doc { font-variant-numeric:tabular-nums; }
+        .x360-payment-service { font-weight:600;color:#17347d;white-space:normal;word-break:break-word;line-height:1.35; }
         .x360-payment-date { color:#40528f;white-space:nowrap; }
         .x360-payment-money { text-align:right;justify-self:end;font-variant-numeric:tabular-nums;font-weight:700; }
         .x360-payment-state { padding:4px 10px;font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;border:1px solid transparent; }
@@ -516,13 +521,62 @@
         .x360 .x360-radio-group label { display:inline-flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:500;color:#1e3a8a;cursor:pointer;line-height:1.35; }
         .x360 .x360-radio-group input[type="radio"] { accent-color:#174fe4;width:16px;height:16px;margin:0;cursor:pointer;flex:none; }
         .x360 .x360-docs-checklist input[type="checkbox"] { accent-color:#174fe4;width:15px;height:15px;margin:0;cursor:pointer;flex:none; }
-        .x360 .x360-editor-toolbar { display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 8px;background:#f8faff !important;border-bottom:1px solid #dfe7fb !important; }
-        .x360 .x360-editor-btn { display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:4px !important;height:30px !important;min-width:30px !important;padding:0 8px !important;border:1px solid #dbe4f5 !important;border-radius:6px !important;background:#fff !important;color:#1e3a8a !important;font-size:12px !important;font-weight:700 !important;line-height:1 !important;box-shadow:none !important;cursor:pointer !important;transition:background-color .15s ease,color .15s ease,border-color .15s ease; }
-        .x360 .x360-editor-btn:hover,.x360 .x360-editor-btn:focus-visible { background:#e8efff !important;color:#174fe4 !important;border-color:#93c5fd !important;outline:2px solid rgba(23,79,228,.2) !important;outline-offset:1px !important; }
-        .x360 .x360-editor-btn.is-active { background:#dbeafe !important;color:#1d4ed8 !important;border-color:#3b82f6 !important;box-shadow:inset 0 0 0 1px rgba(59,130,246,.25) !important; }
-        .x360 .x360-editor-btn:active { background:#dbe7ff !important; }
-        .x360 .x360-editor-btn svg { width:15px !important;height:15px !important;min-width:15px !important;min-height:15px !important;display:block !important;fill:none !important;stroke:currentColor !important;stroke-width:2 !important;stroke-linecap:round !important;stroke-linejoin:round !important;flex:none !important; }
-        .x360 .x360-template-bar .x360-btn-mini { height:34px !important;padding:0 12px !important;border-radius:8px !important;border:1px solid #cbd5e1 !important;background:#f8fafc !important;color:#1e3a8a !important;font-size:12px !important;font-weight:600 !important;box-shadow:none !important; }
+        .x360 .x360-form-row { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end; }
+        .x360 .x360-form-row .x360-form-group { margin-bottom:12px;min-width:0; }
+        @media(max-width:640px) { .x360 .x360-form-row { grid-template-columns:1fr; } }
+        .x360 input.x360-input,
+        .x360 select.x360-input {
+            width:100% !important;
+            height:38px !important;
+            box-sizing:border-box !important;
+            border:1px solid #cbd5e1 !important;
+            border-radius:8px !important;
+            background-color:#ffffff !important;
+            color:#0f172a !important;
+            font-size:13px !important;
+            box-shadow:none !important;
+            transition:border-color .15s ease,box-shadow .15s ease !important;
+        }
+        .x360 input.x360-input { padding:0 12px !important; }
+        .x360 select.x360-input {
+            appearance:none !important;
+            -webkit-appearance:none !important;
+            padding:0 34px 0 12px !important;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+            background-repeat:no-repeat !important;
+            background-position:right 10px center !important;
+            background-size:15px 15px !important;
+            cursor:pointer !important;
+        }
+        .x360 input.x360-input:hover,
+        .x360 select.x360-input:hover { border-color:#94a3b8 !important; }
+        .x360 input.x360-input:focus,
+        .x360 select.x360-input:focus {
+            border-color:#174fe4 !important;
+            box-shadow:0 0 0 3px rgba(23,79,228,.14) !important;
+            outline:none !important;
+        }
+        .x360 textarea.x360-input {
+            width:100% !important;
+            box-sizing:border-box !important;
+            border:1px solid #cbd5e1 !important;
+            border-radius:8px !important;
+            background:#ffffff !important;
+            color:#0f172a !important;
+            font-size:13px !important;
+            padding:10px 12px !important;
+            box-shadow:none !important;
+        }
+        .x360 textarea.x360-input:focus {
+            border-color:#174fe4 !important;
+            box-shadow:0 0 0 3px rgba(23,79,228,.14) !important;
+            outline:none !important;
+        }
+        .x360 .x360-editor-wrap { border:1px solid #cbd5e1 !important;border-radius:8px !important;background:#fff !important;overflow:hidden; }
+        .x360 .x360-rich-editor { min-height:150px !important;padding:10px 12px !important;font-size:13px !important;line-height:1.5 !important; }
+        .x360 .x360-template-bar { display:flex;gap:8px;align-items:center;margin-bottom:8px; }
+        .x360 .x360-template-bar .x360-input { flex:1;min-width:0; }
+        .x360 .x360-template-bar .x360-btn-mini { height:38px !important;padding:0 14px !important;border-radius:8px !important;border:1px solid #cbd5e1 !important;background:#f8fafc !important;color:#1e3a8a !important;font-size:12px !important;font-weight:600 !important;box-shadow:none !important;white-space:nowrap !important; }
         .x360 .x360-template-bar .x360-btn-mini:hover { background:#eef3ff !important;border-color:#93c5fd !important;color:#174fe4 !important; }
         .x360 .x360-file-wrap { position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc; }
         .x360 .x360-file-native { position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none; }
@@ -1642,7 +1696,7 @@
         <asp:Panel ID="pnlPagosCobranzaCliente" runat="server" ClientIDMode="Static" CssClass="x360-payments-view" Visible="false">
             <div class="x360-payments-head"><div class="x360-payments-title-wrap"><span class="x360-payments-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg></span><div><h3>Pagos y cobranzas</h3><p>Consulta el estado de cuenta y los documentos pendientes del cliente.</p></div></div><span class="x360-payments-count"><asp:Label ID="lblPagosCobranzaTotal" runat="server" /> documentos</span></div>
             <div class="x360-payments-summary"><div class="x360-payment-summary-card"><small>Cliente</small><strong><asp:Label ID="lblPagosCobranzaCliente" runat="server" /></strong><span class="x360-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-4 3.4-6 7.5-6s6.7 2 7.5 6"></path></svg></span></div><div class="x360-payment-summary-card"><small>Total pendiente</small><strong><asp:Label ID="lblPagosCobranzaPendiente" runat="server" /></strong><span class="x360-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M16 7.5c0-1.6-1.8-2.5-4-2.5S8 5.9 8 7.5 9.8 10 12 10s4 1 4 2.5S14.2 15 12 15s-4-.9-4-2.5"></path></svg></span></div><div class="x360-payment-summary-card"><small>Documentos vencidos</small><strong><asp:Label ID="lblPagosCobranzaVencidos" runat="server" /></strong><span class="x360-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 21 20H3L12 4Z"></path><path d="M12 9v5m0 3h.01"></path></svg></span></div></div>
-            <div class="x360-payment-documents"><div class="x360-payment-row x360-payment-row-head"><span>Documento</span><span>Emisión</span><span>Vencimiento</span><span>Saldo pendiente</span><span>Estado</span><span>Días mora</span></div><asp:Repeater ID="rptPagosCobranzaCliente" runat="server"><ItemTemplate><div class="x360-payment-row"><strong class="x360-payment-doc"><%# Encode(Eval("NumeroDocumento")) %></strong><span class="x360-payment-date"><%# FormatearFecha(Eval("FechaEmision")) %></span><span class="x360-payment-date"><%# FormatearFecha(Eval("FechaVencimiento")) %></span><span class="x360-payment-money"><%# Moneda(Eval("SaldoPendiente")) %></span><span><span class='<%# ClaseEstadoCobranza(Eval("EstadoCobranza")) %>'><%# Encode(Eval("EstadoCobranza")) %></span></span><%# MoraHtml(Eval("DiasMora")) %></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinPagosCobranzaCliente" runat="server" CssClass="x360-payment-empty" Text="Este cliente no registra documentos pendientes." Visible="false" /></div>
+            <div class="x360-payment-documents"><div class="x360-payment-row x360-payment-row-head"><span>Documento</span><span>Servicio</span><span>Emisión</span><span>Vencimiento</span><span>Saldo pendiente</span><span>Estado</span><span>Días mora</span></div><asp:Repeater ID="rptPagosCobranzaCliente" runat="server"><ItemTemplate><div class="x360-payment-row"><strong class="x360-payment-doc"><%# Encode(Eval("NumeroDocumento")) %></strong><span class="x360-payment-service"><%# Encode(Eval("Servicio")) %></span><span class="x360-payment-date"><%# FormatearFecha(Eval("FechaEmision")) %></span><span class="x360-payment-date"><%# FormatearFecha(Eval("FechaVencimiento")) %></span><span class="x360-payment-money"><%# Moneda(Eval("SaldoPendiente")) %></span><span><span class='<%# ClaseEstadoCobranza(Eval("EstadoCobranza")) %>'><%# Encode(Eval("EstadoCobranza")) %></span></span><%# MoraHtml(Eval("DiasMora")) %></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinPagosCobranzaCliente" runat="server" CssClass="x360-payment-empty" Text="Este cliente no registra documentos pendientes." Visible="false" /></div>
         </asp:Panel>
         <asp:Panel ID="pnlDocumentosCliente" runat="server" ClientIDMode="Static" CssClass="x360-documents-view" Visible="false">
             <div class="x360-documents-head">
@@ -1786,18 +1840,7 @@
                             <button type="button" class="x360-btn-mini" onclick="x360InsertarPlantilla('x360EditorNota','x360PlantillaNota','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">Insertar</button>
                         </div>
                         <div class="x360-editor-wrap">
-                            <div class="x360-editor-toolbar" role="toolbar" aria-label="Formato de nota" onmousedown="if(event.target&&event.target.closest&&event.target.closest('.x360-editor-btn'))event.preventDefault();">
-                                <button type="button" class="x360-editor-btn" data-cmd="formatBlock" data-val="h3" aria-pressed="false" aria-label="Título H3" title="Título (H3)" onclick="x360AplicarFormato('x360EditorNota','formatBlock','h3','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">H3</button>
-                                <button type="button" class="x360-editor-btn" data-cmd="formatBlock" data-val="h4" aria-pressed="false" aria-label="Subtítulo H4" title="Subtítulo (H4)" onclick="x360AplicarFormato('x360EditorNota','formatBlock','h4','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">H4</button>
-                                <button type="button" class="x360-editor-btn" data-cmd="bold" aria-pressed="false" aria-label="Negrita" title="Negrita" onclick="x360AplicarFormato('x360EditorNota','bold',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">B</button>
-                                <button type="button" class="x360-editor-btn" data-cmd="italic" aria-pressed="false" aria-label="Cursiva" title="Cursiva" onclick="x360AplicarFormato('x360EditorNota','italic',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><em>I</em></button>
-                                <button type="button" class="x360-editor-btn" data-cmd="underline" aria-pressed="false" aria-label="Subrayado" title="Subrayado" onclick="x360AplicarFormato('x360EditorNota','underline',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><u>U</u></button>
-                                <button type="button" class="x360-editor-btn" data-cmd="insertUnorderedList" aria-pressed="false" aria-label="Lista con viñetas" title="Lista con viñetas" onclick="x360AplicarFormato('x360EditorNota','insertUnorderedList',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></button>
-                                <button type="button" class="x360-editor-btn" data-cmd="insertOrderedList" aria-pressed="false" aria-label="Lista numerada" title="Lista numerada" onclick="x360AplicarFormato('x360EditorNota','insertOrderedList',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg></button>
-                                <button type="button" class="x360-editor-btn" aria-label="Insertar tabla" title="Insertar tabla sencilla" onclick="x360AplicarFormato('x360EditorNota','TABLE',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"></path><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></svg></button>
-                                <button type="button" class="x360-editor-btn" aria-label="Limpiar formato" title="Limpiar formato" onclick="x360AplicarFormato('x360EditorNota','CLEAR',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path><path d="M22 21H7"></path><path d="m5 11 9 9"></path></svg></button>
-                            </div>
-                            <div id="x360EditorNota" class="x360-rich-editor" contenteditable="true" data-placeholder="Escribe aquí los detalles relevantes de la conversación..." onkeyup="x360ActualizarEstadoToolbar('x360EditorNota')" onmouseup="x360ActualizarEstadoToolbar('x360EditorNota')" onfocus="x360ActualizarEstadoToolbar('x360EditorNota')" oninput="x360ActualizarEstadoToolbar('x360EditorNota')"></div>
+                            <div id="x360EditorNota" class="x360-rich-editor" contenteditable="true" data-placeholder="Escribe aquí los detalles relevantes de la conversación..."></div>
                         </div>
                         <asp:HiddenField ID="hfResumenHtml" runat="server" ValidateRequestMode="Disabled" />
                         <asp:TextBox ID="txtComentario" runat="server" TextMode="MultiLine" style="display:none;" />
@@ -1898,15 +1941,15 @@
                     <asp:Repeater ID="rptGruposFecha" runat="server" OnItemDataBound="rptGruposFecha_ItemDataBound">
                         <HeaderTemplate><div class="x360-date-groups"></HeaderTemplate>
                         <ItemTemplate>
-                            <div class='<%# Convert.ToBoolean(Eval("ExpandidoPorDefecto")) ? "x360-date-group is-open" : "x360-date-group" %>'>
+                            <div class='<%# "x360-date-group" + (Convert.ToBoolean(Eval("ExpandidoPorDefecto")) ? " is-open" : "") + (Convert.ToBoolean(Eval("EsHoy")) ? " is-today" : "") %>'>
                                 <button type="button" class="x360-date-group-head" aria-expanded='<%# Convert.ToBoolean(Eval("ExpandidoPorDefecto")) ? "true" : "false" %>' onclick="x360ToggleGrupoFecha(this)">
                                     <span class="x360-date-group-left">
-                                        <span class="x360-date-group-cal" aria-hidden="true"><i class="fa fa-calendar"></i></span>
+                                        <span class="x360-date-group-cal" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>
                                         <span class="x360-date-group-title"><%# Encode(Eval("FechaTitulo")) %></span>
                                     </span>
                                     <span class="x360-date-group-right">
                                         <span class="x360-date-group-count"><%# Encode(Eval("CantidadTexto")) %></span>
-                                        <i class="fa fa-chevron-down x360-date-group-chevron" aria-hidden="true"></i>
+                                        <span class="x360-date-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
                                     </span>
                                 </button>
                                 <div class="x360-date-group-body">

@@ -130,5 +130,12 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadGrid RadGridVentas;
+
+        protected global::System.Web.UI.WebControls.HyperLink lnkSeguimientoComercial;
+        protected global::System.Web.UI.WebControls.Panel pnlSeguimientoComercial;
+        protected global::System.Web.UI.WebControls.TextBox txtBuscarSeguimiento;
+        protected global::System.Web.UI.WebControls.Button btnBuscarSeguimiento;
+        protected global::System.Web.UI.WebControls.Label lblErrorSeguimiento;
+        protected global::Telerik.Web.UI.RadGrid RadGridSeguimiento;
     }
 }

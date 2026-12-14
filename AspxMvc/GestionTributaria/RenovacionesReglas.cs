@@ -26,8 +26,9 @@ namespace AspxMvc.GestionTributaria
             int intervalo = Meses(periodicidad);
             if (intervalo == 0) yield break;
             DateTime origen = Mes(inicio), limite = Mes(hasta);
-            for (int n = intervalo; n <= (limite.Year - origen.Year) * 12 + limite.Month - origen.Month; n += intervalo)
-                yield return origen.AddMonths(n);
+            DateTime siguiente = origen.AddMonths(intervalo);
+            if (siguiente <= limite)
+                yield return siguiente;
         }
 
         internal static string Categoria(string servicio)

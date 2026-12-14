@@ -982,6 +982,54 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             return ObtenerDocumentosPendientesPago(0, true, sincronizar, true, busqueda, inicio, cantidad);
         }
 
+        internal DataTable ObtenerVentasFinalizadasPagadasComercial(string busqueda, int inicio, int cantidad)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return new DataTable();
+
+            SincronizarDocumentos(true);
+
+            string filtroPlazoComercial = FiltroPlazoCobroComercial(true, true);
+            string filtroRetencion = ExisteObjeto("dbo.GTLiquidacionDevolucion", "U")
+                ? " AND NOT (documento.OrigenDocumento='GTCLIENTESSERVICIOS' AND "
+                    + GestionTributaria.DevolucionLiquidacionService.VentaConRetencionSql("documento.IdOrigen") + ")"
+                : string.Empty;
+
+            return EjecutarTabla(
+                @"SELECT documento.IdDocumentoCartera,
+                         documento.IdCliente,
+                         clienteServicio.sec AS VentaId,
+                         documento.NumeroDocumento,
+                         cliente.nombreRazonSocial AS Cliente,
+                         ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio,
+                         clienteServicio.FechaFinalizacionAnalisis,
+                         " + FechaLimiteComercialSql + @" AS FechaLimite,
+                         ISNULL(clienteServicio.total, documento.MontoOriginal) AS TotalVenta,
+                         ISNULL(NULLIF(LTRIM(RTRIM(clienteServicio.EstadoPago)), ''), 'PAGADA') AS EstadoPago,
+                         COUNT(*) OVER () AS TotalRegistros
+                    FROM dbo.CobranzaDocumento documento
+                    INNER JOIN dbo.GTCLIENTESSERVICIOS clienteServicio
+                            ON documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                           AND documento.IdOrigen = clienteServicio.sec
+                    INNER JOIN dbo.CLIENTES cliente
+                            ON cliente.codCliente = documento.IdCliente
+                    LEFT JOIN dbo.GTSERVICIOS servicio
+                           ON servicio.idServicio = clienteServicio.idServicio
+                   WHERE ISNULL(documento.SaldoPendiente, 0) <= 0
+                     " + filtroPlazoComercial + filtroRetencion + @"
+                     AND (@Busqueda = N'' OR CHARINDEX(@Busqueda, cliente.nombreRazonSocial) > 0
+                          OR CHARINDEX(@Busqueda, documento.NumeroDocumento) > 0
+                          OR CHARINDEX(@Busqueda, servicio.descripcion) > 0)
+                   ORDER BY clienteServicio.FechaFinalizacionAnalisis DESC, documento.IdDocumentoCartera DESC
+                   OFFSET @Inicio ROWS FETCH NEXT @Cantidad ROWS ONLY",
+                new[]
+                {
+                    new SqlParameter("@Busqueda", (busqueda ?? string.Empty).Trim()),
+                    new SqlParameter("@Inicio", Math.Max(0, inicio)),
+                    new SqlParameter("@Cantidad", Math.Max(1, cantidad))
+                });
+        }
+
         internal DataTable ObtenerDocumentosPendientesPago(int idCliente, bool soloPlazoComercial, bool sincronizar,
             bool soloVentasRegulares = false, string busqueda = "", int inicio = 0, int cantidad = 0)
         {

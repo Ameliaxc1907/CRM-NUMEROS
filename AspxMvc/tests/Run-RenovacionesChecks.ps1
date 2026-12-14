@@ -1,4 +1,4 @@
-param([switch]$CompileMarkup)
+﻿param([switch]$CompileMarkup)
 $ErrorActionPreference = 'Stop'
 $renRoot = Split-Path $PSScriptRoot -Parent
 $renChecks = '$renRoot = ''' + $renRoot.Replace("'", "''") + "';" + @'
@@ -16,8 +16,7 @@ foreach($start in @([datetime]'2026-01-01',[datetime]'2026-01-31',[datetime]'202
   $period=[int]$case[0]; $months=[int]$case[1]
   $origin=[datetime]::new($start.Year,$start.Month,1)
   $due=@(Rule 'Pendientes' @($start,$period,$origin.AddMonths(24)))
-  Check ($due.Count -eq 24/$months) 'Cantidad de renovaciones y recuperación de meses omitidos'
-  for($i=0;$i -lt $due.Count;$i++) { Check ($due[$i] -eq $origin.AddMonths(($i+1)*$months) -and $due[$i].Day -eq 1) 'Anclaje al inicio original, siempre al primer día del mes' }
+  Check ($due.Count -eq 1 -and $due[0] -eq $origin.AddMonths($months) -and $due[0].Day -eq 1) 'Genera únicamente el siguiente período pendiente por ciclo sin acumular meses omitidos'
   Check (@(Rule 'Pendientes' @($start,$period,$origin)).Count -eq 0) 'No renovar durante el mes inicial'
   Check (@(Rule 'Pendientes' @($start,$period,$origin.AddMonths(-1))).Count -eq 0) 'No renovar antes del inicio'
   Check ((@(Rule 'Pendientes' @($start,$period,$origin.AddMonths(13))) -join ',') -eq ((@(Rule 'Pendientes' @($start,$period,$origin.AddMonths(13).AddDays(20)))) -join ',')) 'El día de consulta no cambia el período'
@@ -33,7 +32,7 @@ foreach($actual in @(@(1,1),@(2,3),@(6,6),@(7,12))){
  foreach($nueva in @(@(1,1),@(2,3),@(6,6),@(7,12))){
   Check (@(Rule 'Pendientes' @($renovado,[int]$nueva[0],$renovado.AddMonths($nueva[1]).AddDays(-1))).Count -eq 0) 'Cada cambio de periodicidad respeta el nuevo plazo completo'
   $siguientes=@(Rule 'Pendientes' @($renovado,[int]$nueva[0],$renovado.AddMonths(2*$nueva[1])))
-  Check ($siguientes.Count -eq 2 -and $siguientes[0] -eq $renovado.AddMonths($nueva[1]) -and $siguientes[1] -eq $renovado.AddMonths(2*$nueva[1])) 'Mensual, trimestral, semestral y anual generan solo sus vencimientos al inicio del mes'
+  Check ($siguientes.Count -eq 1 -and $siguientes[0] -eq $renovado.AddMonths($nueva[1])) 'Mensual, trimestral, semestral y anual habilitan un único siguiente período tras completar el anterior'
  }
 }
 foreach($case in @(@('DECLARACIÓN IVA','IVA'),@('DECLARACION RENTA','RENTA'),@('NÓMINA PAQUETE BÁSICO','NOMINA'),@('NOMINA PAQUETE IDEAL','NOMINA'),@('NOMINA PAQUETE PREMIUM','NOMINA'),@('DEVOLUCION IVA TERCERA EDAD','IVA_TERCERA_EDAD'),@('DEVOLUCIÓN DE IVA TERCERA EDAD','IVA_TERCERA_EDAD'),@('DEVOLUCION IVA DISCAPACITADOS','IVA_DISCAPACIDAD'),@('DEVOLUCIÓN IVA DISCAPACIDAD','IVA_DISCAPACIDAD'),@('RECLAMO DE RENTA NATURALES','GENERAL'),@('ANEXO GASTOS PERSONALES','GENERAL'))){

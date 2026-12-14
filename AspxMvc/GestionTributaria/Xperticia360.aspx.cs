@@ -1801,6 +1801,7 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             public int Cantidad { get; set; }
             public string CantidadTexto { get; set; }
             public bool ExpandidoPorDefecto { get; set; }
+            public bool EsHoy { get; set; }
             public DataTable Registros { get; set; }
         }
 
@@ -1809,6 +1810,7 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             var grupos = new List<GrupoFechaHistorial>();
             var mapa = new Dictionary<string, GrupoFechaHistorial>(StringComparer.Ordinal);
             var cultura = CultureInfo.GetCultureInfo("es-EC");
+            string hoyClave = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
             foreach (DataRow fila in atenciones.Rows)
             {
@@ -1817,12 +1819,14 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
                 GrupoFechaHistorial grupo;
                 if (!mapa.TryGetValue(clave, out grupo))
                 {
+                    bool esHoy = string.Equals(clave, hoyClave, StringComparison.Ordinal);
                     string titulo = fecha == DateTime.MinValue ? "Sin fecha" : fecha.ToString("d 'de' MMMM 'de' yyyy", cultura);
                     grupo = new GrupoFechaHistorial
                     {
                         FechaClave = clave,
                         FechaTitulo = titulo,
-                        ExpandidoPorDefecto = grupos.Count == 0,
+                        EsHoy = esHoy,
+                        ExpandidoPorDefecto = esHoy,
                         Registros = atenciones.Clone()
                     };
                     mapa[clave] = grupo;

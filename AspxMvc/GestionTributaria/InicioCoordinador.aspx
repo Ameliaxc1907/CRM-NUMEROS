@@ -377,6 +377,7 @@
         <main class="coord-repository">
             <nav class="coord-tabs" aria-label="Pendientes de Comercial">
                 <asp:HyperLink ID="lnkCobros" runat="server" CssClass="coord-tab" NavigateUrl="~/GestionTributaria/InicioCoordinador.aspx">Cobros pendientes</asp:HyperLink>
+                <asp:HyperLink ID="lnkSeguimientoComercial" runat="server" CssClass="coord-tab" NavigateUrl="~/GestionTributaria/InicioCoordinador.aspx?vista=seguimiento">Finalizadas y pagadas</asp:HyperLink>
                 <asp:HyperLink ID="lnkVentasSinAnticipo" runat="server" CssClass="coord-tab" Visible="false" NavigateUrl="~/GestionTributaria/InicioCoordinador.aspx?vista=sin-anticipo">Ventas sin anticipo</asp:HyperLink>
             </nav>
 
@@ -417,6 +418,49 @@
                                                 Visible='<%# Convert.ToDecimal(Eval("SaldoPendiente")) > 0m %>'
                                                 NavigateUrl='<%# string.Format("~/GestionTributaria/Cobranza/RegistroPago.aspx?origen=pendientes&idCli={0}&idDoc={1}", Eval("IdCliente"), Eval("IdDocumentoCartera")) %>'>Registrar cobro</asp:HyperLink>
                                             <asp:Label runat="server" Text="En validación" Visible='<%# Convert.ToDecimal(Eval("SaldoPendiente")) <= 0m %>' />
+                                        </ItemTemplate>
+                                    </telerik:GridTemplateColumn>
+                                </Columns>
+                            </MasterTableView>
+                        </telerik:RadGrid>
+                    </div>
+                </section>
+            </asp:Panel>
+
+            <asp:Panel ID="pnlSeguimientoComercial" runat="server" Visible="false" DefaultButton="btnBuscarSeguimiento">
+                <section class="coord-header">
+                    <div class="coord-header-copy">
+                        <span class="coord-kicker">Comercial</span>
+                        <h1>Finalizadas y pagadas</h1>
+                        <p>Servicios finalizados en Análisis o Facturación Electrónica sin saldo pendiente dentro del plazo comercial de 10 días.</p>
+                    </div>
+                </section>
+
+                <section class="coord-card">
+                    <div class="coord-card-header"><h2>Seguimiento comercial</h2></div>
+                    <div class="coord-search">
+                        <asp:Label runat="server" AssociatedControlID="txtBuscarSeguimiento" Text="Buscar" />
+                        <asp:TextBox ID="txtBuscarSeguimiento" runat="server" CssClass="coord-reason" MaxLength="100" placeholder="Cliente, proceso o servicio" />
+                        <asp:Button ID="btnBuscarSeguimiento" runat="server" CssClass="coord-btn coord-btn-approve" Text="Buscar" OnClick="btnBuscarSeguimiento_Click" />
+                    </div>
+                    <asp:Label ID="lblErrorSeguimiento" runat="server" CssClass="coord-error" role="alert" Visible="false" />
+                    <div class="coord-grid-wrap">
+                        <telerik:RadGrid ID="RadGridSeguimiento" runat="server" CssClass="coord-grid coord-cobros" RenderMode="Lightweight" GridLines="None"
+                            AllowPaging="true" AllowCustomPaging="true" PageSize="25" OnNeedDataSource="RadGridSeguimiento_NeedDataSource">
+                            <MasterTableView AutoGenerateColumns="false">
+                                <PagerStyle Mode="NextPrevAndNumeric" />
+                                <NoRecordsTemplate><div class="coord-empty">No hay ventas finalizadas y pagadas en el plazo reciente.</div></NoRecordsTemplate>
+                                <Columns>
+                                    <telerik:GridBoundColumn DataField="NumeroDocumento" HeaderText="Nº Proceso" HtmlEncode="true" />
+                                    <telerik:GridBoundColumn DataField="Cliente" HeaderText="Cliente" HtmlEncode="true" />
+                                    <telerik:GridBoundColumn DataField="Servicio" HeaderText="Servicio" HtmlEncode="true" />
+                                    <telerik:GridBoundColumn DataField="FechaFinalizacionAnalisis" HeaderText="Finalización" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                    <telerik:GridBoundColumn DataField="TotalVenta" HeaderText="Total ($)" DataFormatString="{0:N2}" />
+                                    <telerik:GridBoundColumn DataField="EstadoPago" HeaderText="Estado pago" HtmlEncode="true" />
+                                    <telerik:GridTemplateColumn HeaderText="Seguimiento">
+                                        <ItemTemplate>
+                                            <asp:HyperLink runat="server" CssClass="coord-btn coord-btn-approve"
+                                                NavigateUrl='<%# string.Format("~/GestionTributaria/Cliente360.aspx?clienteId={0}&ventaId={1}", Eval("IdCliente"), Eval("VentaId")) %>'>Ver en Cliente 360</asp:HyperLink>
                                         </ItemTemplate>
                                     </telerik:GridTemplateColumn>
                                 </Columns>

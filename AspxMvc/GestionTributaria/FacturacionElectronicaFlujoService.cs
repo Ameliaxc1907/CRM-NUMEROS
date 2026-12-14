@@ -1368,6 +1368,7 @@ namespace AspxMvc.GestionTributaria
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
                      WHERE V.estadoProceso = @estado
+                       AND V.idServicio <> 62
                        AND (V.asignacionUsuario = @usuario OR EXISTS(SELECT 1 FROM Usuario A
                            WHERE A.usu_secuencial=@usuario AND A.usu_estado='A' AND A.tipoUsuario=1))
                        AND G.Estado = 'EN_GESTION'
@@ -1412,6 +1413,7 @@ namespace AspxMvc.GestionTributaria
                       INNER JOIN dbo.FacturacionElectronicaGestionHistorial H ON H.VentaId = V.sec
                       LEFT JOIN Usuario U ON U.usu_secuencial = H.UsuarioId
                      WHERE V.estadoProceso = @estado
+                       AND V.idServicio <> 62
                        AND (V.asignacionUsuario = @usuario OR EXISTS(SELECT 1 FROM Usuario A
                            WHERE A.usu_secuencial=@usuario AND A.usu_estado='A' AND A.tipoUsuario=1))
                        AND G.Estado = 'EN_GESTION'

@@ -176,7 +176,7 @@ namespace AspxMvc
         private static bool EsServicioPagoInmediato(string nombre)
         {
             string normalizado = NormalizarTextoCotizacion(nombre);
-            return normalizado.Contains("FACTURACION ELECTRONICA") || normalizado.Contains("PAQUETE DE FACTURACION") ||
+            return normalizado.Contains("PAQUETE DE FACTURACION") ||
                    normalizado.Contains("FIRMA ELECTRONICA");
         }
 

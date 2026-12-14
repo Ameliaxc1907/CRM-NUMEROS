@@ -27,12 +27,15 @@ namespace AspxMvc.GestionTributaria
             }
 
             bool puedeRevisarVentas = VentasFlujoService.PuedeResolverExcepcionSinAnticipo(ObtenerUsuarioId(), ObtenerTipoUsuario());
-            bool verVentas = puedeRevisarVentas && Request.QueryString["vista"] == "sin-anticipo";
+            string vista = (Request.QueryString["vista"] ?? string.Empty).Trim().ToLowerInvariant();
+            bool verVentas = puedeRevisarVentas && vista == "sin-anticipo";
+            bool verSeguimiento = vista == "seguimiento";
             pnlVentasSinAnticipo.Visible = verVentas;
-            pnlCobros.Visible = !verVentas;
+            pnlSeguimientoComercial.Visible = verSeguimiento;
+            pnlCobros.Visible = !verVentas && !verSeguimiento;
             lnkVentasSinAnticipo.Visible = puedeRevisarVentas;
             lnkAsignacionPagos.Visible = Clases.CobranzaAuthorization.PuedeGestionar(Session);
-            HyperLink tabActivo = verVentas ? lnkVentasSinAnticipo : lnkCobros;
+            HyperLink tabActivo = verVentas ? lnkVentasSinAnticipo : (verSeguimiento ? lnkSeguimientoComercial : lnkCobros);
             tabActivo.CssClass = "coord-tab is-active";
             tabActivo.Attributes["aria-current"] = "page";
         }
@@ -83,6 +86,45 @@ namespace AspxMvc.GestionTributaria
         {
             RadGridCobros.CurrentPageIndex = 0;
             RadGridCobros.Rebind();
+        }
+
+        protected void RadGridSeguimiento_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+        {
+            if (!pnlSeguimientoComercial.Visible)
+            {
+                RadGridSeguimiento.DataSource = new DataTable();
+                return;
+            }
+
+            try
+            {
+                int cantidad = RadGridSeguimiento.PageSize;
+                string busqueda = txtBuscarSeguimiento.Text.Trim();
+                DataTable datos = cobranza.ObtenerVentasFinalizadasPagadasComercial(busqueda,
+                    RadGridSeguimiento.CurrentPageIndex * cantidad, cantidad);
+                if (datos.Rows.Count == 0 && RadGridSeguimiento.CurrentPageIndex > 0)
+                {
+                    RadGridSeguimiento.CurrentPageIndex = 0;
+                    datos = cobranza.ObtenerVentasFinalizadasPagadasComercial(busqueda, 0, cantidad);
+                }
+                RadGridSeguimiento.VirtualItemCount = datos.Rows.Count == 0 ? 0 : Convert.ToInt32(datos.Rows[0]["TotalRegistros"]);
+                RadGridSeguimiento.DataSource = datos;
+                lblErrorSeguimiento.Visible = false;
+            }
+            catch (SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Seguimiento comercial de Comercial: {0}", ex);
+                RadGridSeguimiento.VirtualItemCount = 0;
+                RadGridSeguimiento.DataSource = new DataTable();
+                lblErrorSeguimiento.Text = "No se pudo consultar el seguimiento comercial. Vuelva a intentarlo.";
+                lblErrorSeguimiento.Visible = true;
+            }
+        }
+
+        protected void btnBuscarSeguimiento_Click(object sender, EventArgs e)
+        {
+            RadGridSeguimiento.CurrentPageIndex = 0;
+            RadGridSeguimiento.Rebind();
         }
 
         protected void RadGridVentas_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)

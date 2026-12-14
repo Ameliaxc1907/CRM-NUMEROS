@@ -104,7 +104,7 @@ namespace AspxMvc.GestionTributaria
                 new SqlParameter("@usuario", usuario), new SqlParameter("@ruta", ruta), new SqlParameter("@vista", vista)).Single() > 0;
         }
 
-        // Detección mensual a la primera visita autorizada; recupera todos los meses omitidos.
+        // Detección por ciclo: genera únicamente el siguiente período pendiente por serie activa cuando corresponde.
         // FechaVenta es la fecha inicial persistida en la venta, sin sustituirla por fechaRegistro/hoy.
         internal static void Sincronizar(int usuario, DateTime hoy)
         {
@@ -130,20 +130,39 @@ namespace AspxMvc.GestionTributaria
                          AND NOT EXISTS(SELECT 1 FROM dbo.SC_Renovacion R WHERE R.VentaNuevaId=V.sec)
                          AND NOT EXISTS(SELECT 1 FROM dbo.SC_RenovacionSerie E WHERE E.VentaOriginalId=V.sec)",
                         new SqlParameter("@mes", mes.AddMonths(1).AddDays(-1)));
-                    db.Database.ExecuteSqlCommand(@";WITH Fechas AS (
-                        SELECT E.Id,CASE E.Periodicidad WHEN 1 THEN 1 WHEN 2 THEN 3 WHEN 6 THEN 6 ELSE 12 END AS Meses,
-                          DATEADD(month,CASE E.Periodicidad WHEN 1 THEN 1 WHEN 2 THEN 3 WHEN 6 THEN 6 ELSE 12 END,
-                            COALESCE(Completada.Periodo,DATEFROMPARTS(YEAR(E.FechaInicio),MONTH(E.FechaInicio),1))) AS Periodo
-                        FROM dbo.SC_RenovacionSerie E JOIN dbo.CLIENTES C ON C.codCliente=E.ClienteId
-                        OUTER APPLY(SELECT MAX(R.Periodo) AS Periodo FROM dbo.SC_Renovacion R
-                            WHERE R.SerieId=E.Id AND R.Estado='RENOVADA') Completada
-                        WHERE E.Activa=1 AND C.estado='A'
-                        UNION ALL SELECT Id,Meses,DATEADD(month,Meses,Periodo) FROM Fechas WHERE DATEADD(month,Meses,Periodo)<=@mes
-                    ) INSERT dbo.SC_Renovacion(SerieId,Periodo)
-                      SELECT F.Id,F.Periodo FROM Fechas F WHERE F.Periodo<=@mes
-                      AND NOT EXISTS(SELECT 1 FROM dbo.SC_Renovacion R WHERE R.SerieId=F.Id AND R.Periodo=F.Periodo)
-                      OPTION(MAXRECURSION 0);
-                      UPDATE dbo.SC_RenovacionControl SET UltimoMes=@mes WHERE Id=1;", new SqlParameter("@mes", mes));
+                    db.Database.ExecuteSqlCommand(@"
+                        INSERT dbo.SC_Renovacion(SerieId,Periodo)
+                        SELECT Siguiente.Id, Siguiente.Periodo
+                        FROM (
+                            SELECT E.Id,
+                                   DATEADD(month,
+                                       CASE E.Periodicidad WHEN 1 THEN 1 WHEN 2 THEN 3 WHEN 6 THEN 6 WHEN 7 THEN 12 ELSE 0 END,
+                                       COALESCE(Completada.Periodo, DATEFROMPARTS(YEAR(E.FechaInicio), MONTH(E.FechaInicio), 1))) AS Periodo
+                            FROM dbo.SC_RenovacionSerie E
+                            JOIN dbo.CLIENTES C ON C.codCliente = E.ClienteId
+                            OUTER APPLY (
+                                SELECT MAX(R.Periodo) AS Periodo
+                                FROM dbo.SC_Renovacion R
+                                WHERE R.SerieId = E.Id AND R.Estado = 'RENOVADA'
+                            ) Completada
+                            WHERE E.Activa = 1
+                              AND C.estado = 'A'
+                              AND E.Periodicidad IN (1, 2, 6, 7)
+                              AND NOT EXISTS (
+                                  SELECT 1
+                                  FROM dbo.SC_Renovacion RAbierta
+                                  WHERE RAbierta.SerieId = E.Id
+                                    AND RAbierta.Estado IN ('PENDIENTE', 'CONFIRMADA')
+                                    AND RAbierta.VentaNuevaId IS NULL
+                              )
+                        ) Siguiente
+                        WHERE Siguiente.Periodo <= @mes
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM dbo.SC_Renovacion R
+                              WHERE R.SerieId = Siguiente.Id AND R.Periodo = Siguiente.Periodo
+                          );
+                        UPDATE dbo.SC_RenovacionControl SET UltimoMes=@mes WHERE Id=1;", new SqlParameter("@mes", mes));
                     tx.Commit();
                 }
             }

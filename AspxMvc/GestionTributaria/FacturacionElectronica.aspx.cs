@@ -1020,6 +1020,12 @@ namespace AspxMvc.GestionTributaria
         protected void btnEmitirEfact_Click(object sender, EventArgs e)
         {
             if (!EfactApiFabrica.IntegracionHabilitada) return;
+            int facturaEdicionId;
+            if (int.TryParse(hfFacturaId.Value, out facturaEdicionId) && facturaEdicionId > 0)
+            {
+                MostrarErrorFactura("La emisión a Efact no está permitida durante la edición de una factura existente.");
+                return;
+            }
             int ventaId;
             if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
             {
@@ -1359,7 +1365,7 @@ namespace AspxMvc.GestionTributaria
         {
             string num = valor != null ? valor.ToString().Trim() : string.Empty;
             if (string.IsNullOrWhiteSpace(num))
-                return "<span style=\"color:#64748b;font-style:italic;\">Pendiente de asignación</span>";
+                return "<span style=\"color:#64748b;font-style:italic;\">Sin número asignado</span>";
             return HttpUtility.HtmlEncode(num);
         }
 
@@ -1530,7 +1536,8 @@ namespace AspxMvc.GestionTributaria
             bool soloLectura = Convert.ToBoolean(ViewState["FacturaSoloLectura"]);
             bool saldoValido = Convert.ToBoolean(ViewState["EfactSaldoValido"] ?? false);
             string motivoSaldo = Convert.ToString(ViewState["EfactSaldoMotivo"] ?? string.Empty);
-            if (factura == null)
+            bool esEdicion = factura != null && factura.IdFactura > 0;
+            if (!esEdicion)
             {
                 btnEmitirEfact.Visible = EfactApiFabrica.IntegracionHabilitada && !soloLectura;
                 btnEmitirEfact.Enabled = !soloLectura && saldoValido;
@@ -1548,9 +1555,13 @@ namespace AspxMvc.GestionTributaria
             bool enTramite = string.Equals(factura.EstadoEfact, "PENDIENTE", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(factura.EstadoEfact, "RESULTADO_DESCONOCIDO", StringComparison.OrdinalIgnoreCase);
 
+            btnEmitirEfact.Visible = false;
+            btnEmitirEfact.Enabled = false;
+            btnEmitirEfact.Text = "Emitir a Efact";
+            btnEmitirEfact.ToolTip = string.Empty;
+
             if (autorizada)
             {
-                btnEmitirEfact.Visible = false;
                 btnAgregarFactura.Visible = false;
                 lblFacturaMensaje.Text = "Factura autorizada por el SRI. N° Comprobante: " + (factura.NumFactura ?? "Asignado");
                 lblFacturaMensaje.CssClass = "fe-invoice-msg--info";
@@ -1559,10 +1570,6 @@ namespace AspxMvc.GestionTributaria
             }
             else if (enTramite)
             {
-                btnEmitirEfact.Visible = EfactApiFabrica.IntegracionHabilitada;
-                btnEmitirEfact.Enabled = false;
-                btnEmitirEfact.Text = "Emisión en proceso";
-                btnEmitirEfact.ToolTip = "La solicitud está en verificación o pendiente de autorización. No se permite reemitir.";
                 btnAgregarFactura.Visible = false;
                 lblFacturaMensaje.Text = "La operación está en proceso o verificación previa en Efact. No vuelva a emitir.";
                 lblFacturaMensaje.CssClass = "fe-invoice-msg--warning";
@@ -1571,10 +1578,6 @@ namespace AspxMvc.GestionTributaria
             }
             else
             {
-                btnEmitirEfact.Visible = EfactApiFabrica.IntegracionHabilitada && !soloLectura;
-                btnEmitirEfact.Enabled = !soloLectura && saldoValido;
-                btnEmitirEfact.Text = "Emitir a Efact";
-                btnEmitirEfact.ToolTip = !saldoValido ? motivoSaldo : string.Empty;
                 btnAgregarFactura.Visible = !soloLectura;
                 EstablecerCamposFacturaSoloLectura(soloLectura);
             }
@@ -1880,7 +1883,7 @@ namespace AspxMvc.GestionTributaria
                 tarjetas.Add(new FacturaComercialCardVm
                 {
                     IdFactura = f.IdFactura,
-                    NumeroComprobanteVisible = string.IsNullOrWhiteSpace(f.NumFactura) ? "Pendiente de asignación" : f.NumFactura.Trim(),
+                    NumeroComprobanteVisible = string.IsNullOrWhiteSpace(f.NumFactura) ? "Sin número asignado" : f.NumFactura.Trim(),
                     EstadoTexto = estadoTexto,
                     EstadoClase = estadoClase,
                     EsEmitida = emitida,
@@ -2199,6 +2202,7 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN Usuario UE ON UE.usu_secuencial = C.idEjecutivoCuenta
                 LEFT JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
                 WHERE S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'PAQUETE DE FACTURACION')
+                  AND V.idServicio <> 62
                   AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
                   AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
                   AND V.estadoProceso IN (1, 2, 3, 6, 7, 10, 11)";

@@ -289,6 +289,10 @@
             flex-wrap: wrap;
         }
 
+        #fePage .fe-fact-table th.fe-fact-num {
+            white-space: normal;
+        }
+
         #fePage .fe-fact-num {
             font-size: .84rem;
             font-weight: 700;
@@ -387,10 +391,19 @@
         }
 
         #fePage .fe-fact-table {
-            width: 100%;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
             border-collapse: collapse;
-            table-layout: fixed;
+            table-layout: fixed !important;
             font-size: .81rem;
+        }
+
+        #fePage .fe-fact-table th,
+        #fePage .fe-fact-table td {
+            box-sizing: border-box;
+            min-width: 0;
         }
 
         #fePage .fe-fact-table th {
@@ -417,6 +430,10 @@
             font-size: .74rem;
             color: #64748b;
             margin-top: 2px;
+        }
+
+        #fePage .fe-fact-table th.fe-fact-num {
+            white-space: normal;
         }
 
         #fePage .fe-fact-num {
@@ -1534,10 +1551,10 @@
                                                     <table class="fe-fact-table">
                                                         <thead>
                                                             <tr>
-                                                                <th style="width:48%;">Concepto</th>
-                                                                <th class="fe-fact-num" style="width:14%;">Cantidad</th>
-                                                                <th class="fe-fact-num" style="width:19%;">Precio unitario</th>
-                                                                <th class="fe-fact-num" style="width:19%;">Importe</th>
+                                                                <th style="width:44%;">Concepto</th>
+                                                                <th class="fe-fact-num" style="width:12%;">Cantidad</th>
+                                                                <th class="fe-fact-num" style="width:22%;">Precio unitario</th>
+                                                                <th class="fe-fact-num" style="width:22%;">Importe</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
@@ -1753,25 +1770,6 @@
                                         <%# FormatearNumeroComprobante(Eval("NumFactura")) %>
                                     </ItemTemplate>
                                 </asp:TemplateField>
-                                <asp:TemplateField HeaderText="Estado" ItemStyle-CssClass="fe-invoice-text">
-                                    <ItemTemplate>
-                                        <div class="fe-invoice-status-cell">
-                                            <span class='<%# ObtenerClaseEstadoFactura(Container.DataItem) %>'>
-                                            <%# ObtenerTextoEstadoFactura(Container.DataItem) %>
-                                        </span>
-                                            <%# ObtenerAlertaEstadoFactura(Container.DataItem) %>
-                                            <%# ObtenerDetalleEstadoFactura(Container.DataItem) %>
-                                            <asp:LinkButton ID="btnConsultarEstadoFactura" runat="server"
-                                                CommandName="ConsultarEstado"
-                                                CommandArgument='<%# Eval("IdFactura") %>'
-                                                Visible='<%# AspxMvc.Clases.EfactApiFabrica.IntegracionHabilitada && TieneCodFactura(Container.DataItem) %>'
-                                                CssClass="fe-btn-consultar-estado"
-                                                ToolTip="Consultar estado actualizado en Efact">
-                                                &#8635; Consultar estado
-                                            </asp:LinkButton>
-                                        </div>
-                                    </ItemTemplate>
-                                </asp:TemplateField>
                                 <asp:BoundField DataField="ClienteFactura" HeaderText="Cliente" ItemStyle-CssClass="fe-invoice-text" />
                                 <asp:BoundField DataField="Ruc" HeaderText="RUC" ItemStyle-CssClass="fe-invoice-text" />
                                 <asp:BoundField DataField="Concepto" HeaderText="Concepto" ItemStyle-CssClass="fe-invoice-text" />
@@ -1781,6 +1779,18 @@
                                 <asp:BoundField DataField="Iva15" HeaderText="IVA 15%" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
                                 <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
                                 <asp:BoundField DataField="FormaPagoDescripcion" HeaderText="Forma de pago" ItemStyle-CssClass="fe-invoice-text" />
+                                <asp:TemplateField HeaderText="Acciones" ItemStyle-CssClass="fe-invoice-text">
+                                    <ItemTemplate>
+                                        <asp:LinkButton ID="btnConsultarEstadoFactura" runat="server"
+                                            CommandName="ConsultarEstado"
+                                            CommandArgument='<%# Eval("IdFactura") %>'
+                                            Visible='<%# AspxMvc.Clases.EfactApiFabrica.IntegracionHabilitada && TieneCodFactura(Container.DataItem) %>'
+                                            CssClass="fe-btn-consultar-estado"
+                                            ToolTip="Consultar estado actualizado en Efact">
+                                            &#8635; Consultar estado
+                                        </asp:LinkButton>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
                             </Columns>
                         </asp:GridView>
                     </div>
