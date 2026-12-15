@@ -30,6 +30,8 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
     public void ProcessRequest(HttpContext context)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
+        context.Response.TrySkipIisCustomErrors = true;
+        context.Response.SuppressFormsAuthenticationRedirect = true;
         var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
 
         string usuario = context.Session != null

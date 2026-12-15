@@ -96,7 +96,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 lote.Usuario = usuario;
                 lote.Confirmado = false;
                 lote.Token = FirmarBatch(context, batchId, usuario, modulo);
-                context.Session["LegalImportBatch_" + batchId] = lote;
+                GuardarLoteEnSesion(context, batchId, lote, js);
 
                 context.Response.Write(js.Serialize(SerializarPreview(lote, hojas)));
                 return;
@@ -111,7 +111,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 if (reqObj == null) throw new InvalidOperationException("Solicitud inválida.");
                 string batchId = Str(reqObj, "batchId");
                 string token = Str(reqObj, "token");
-                var lote = context.Session["LegalImportBatch_" + batchId] as LoteImportacion;
+                var lote = LeerLoteDeSesion(context, batchId, js);
                 if (lote == null) throw new InvalidOperationException("El lote expiró. Vuelve a subir el archivo.");
                 ValidarBatchToken(context, batchId, token, usuario, lote.Modulo);
 
@@ -141,7 +141,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
             {
                 string batchId = (context.Request["batchId"] ?? "").Trim();
                 string token = (context.Request["token"] ?? "").Trim();
-                var lote = context.Session["LegalImportBatch_" + batchId] as LoteImportacion;
+                var lote = LeerLoteDeSesion(context, batchId, js);
                 if (lote == null) throw new InvalidOperationException("El lote expiró. Vuelve a subir el archivo.");
                 ValidarBatchToken(context, batchId, token, usuario, lote.Modulo);
                 if (string.IsNullOrWhiteSpace(lote.TextoLibre))
@@ -174,7 +174,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
 
                 string batchId = Str(reqObj, "batchId");
                 string token = Str(reqObj, "token");
-                var lote = context.Session["LegalImportBatch_" + batchId] as LoteImportacion;
+                var lote = LeerLoteDeSesion(context, batchId, js);
                 if (lote == null) throw new InvalidOperationException("El lote expiró o no existe. Sube el archivo nuevamente.");
                 ValidarBatchToken(context, batchId, token, usuario, lote.Modulo);
                 if (!TienePermisoModulo(context, usuario, lote.Modulo, true))
@@ -1009,6 +1009,10 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
 
                 lote.CamposModulo = ObtenerEsquemaModulo(modulo);
                 lote.MapeoAplicado = AutoMapearCampos(lote.CamposModulo, lote.EncabezadosDetectados);
+                bool faltaRequerido = lote.CamposModulo.Any(c => c.Required && !lote.MapeoAplicado.ContainsKey(c.Key));
+                int minCols = Math.Min(2, lote.CamposModulo.Count);
+                if (maxNonEmpty < 2 || lote.MapeoAplicado.Count < minCols || faltaRequerido)
+                    throw new InvalidOperationException("No se encontraron campos que coincidan con lo que se solicita para el módulo " + modulo + ". Verifica que el archivo tenga una tabla con encabezados válidos.");
                 AplicarMapeoGenerico(lote);
             }
             else if (sbLibre.Length > 0)
@@ -1667,7 +1671,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 {
                     new CampoDef { Key = "titulo", Label = "Título / Asunto", Required = true, Aliases = new[] { "titulo", "título", "solicitud", "asunto", "tema" } },
                     new CampoDef { Key = "descripcion", Label = "Descripción", Required = false, Aliases = new[] { "descripcion", "descripción", "detalle" } },
-                    new CampoDef { Key = "solicitante", Label = "Solicitante / Cliente", Required = false, Aliases = new[] { "solicitante", "cliente", "area" } },
+                    new CampoDef { Key = "solicitante", Label = "Solicitante / Cliente", Required = false, Aliases = new[] { "solicitante", "cliente", "area solicitante" } },
                     new CampoDef { Key = "materia", Label = "Materia", Required = false, Aliases = new[] { "materia", "categoria" } },
                     new CampoDef { Key = "prioridad", Label = "Prioridad", Required = false, Aliases = new[] { "prioridad", "urgencia" } },
                     new CampoDef { Key = "responsable", Label = "Responsable", Required = false, Aliases = new[] { "responsable", "abogada", "asignado" } },
@@ -1775,7 +1779,9 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
             for (int i = 0; i < encabezados.Count; i++)
             {
                 if (usados.Contains(i)) continue;
-                string h = NormalizarSinTildes(encabezados[i]);
+                string rawH = (encabezados[i] ?? "").Trim();
+                if (rawH.Length == 0 || rawH.Length > 45) continue;
+                string h = NormalizarSinTildes(rawH);
                 if (c.Aliases.Any(a => h.Contains(NormalizarSinTildes(a))))
                 {
                     map[c.Key] = i;
@@ -2104,6 +2110,22 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
             }
         }
         return ins;
+    }
+
+    private static void GuardarLoteEnSesion(HttpContext ctx, string batchId, LoteImportacion lote, JavaScriptSerializer js)
+    {
+        if (ctx != null && ctx.Session != null)
+            ctx.Session["LegalImportBatch_" + batchId] = js.Serialize(lote);
+    }
+
+    private static LoteImportacion LeerLoteDeSesion(HttpContext ctx, string batchId, JavaScriptSerializer js)
+    {
+        if (ctx == null || ctx.Session == null) return null;
+        object v = ctx.Session["LegalImportBatch_" + batchId];
+        if (v is LoteImportacion) return (LoteImportacion)v;
+        string s = v as string;
+        if (string.IsNullOrEmpty(s)) return null;
+        try { return js.Deserialize<LoteImportacion>(s); } catch { return null; }
     }
 
     private static object SerializarPreview(LoteImportacion lote, List<HojaExtraida> hojas)
