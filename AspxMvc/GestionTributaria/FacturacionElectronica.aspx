@@ -2166,6 +2166,6 @@
     <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-forma-pago") %>"></script>
     <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261020-observaciones") %>"></script>
 
-    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261019-forma-pago") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261214-editar-sin-efact") %>"></script>
 
 </asp:Content>

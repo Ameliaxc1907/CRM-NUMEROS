@@ -67,7 +67,19 @@ namespace AspxMvc.GestionTributaria
                     AND (@cliente='' OR C.nombreRazonSocial COLLATE Latin1_General_CI_AI LIKE @cliente OR C.numeroIdentificacion COLLATE Latin1_General_CI_AI LIKE @cliente)
                     AND (@proceso='' OR V.proceso COLLATE Latin1_General_CI_AI LIKE @proceso) AND (@servicio=0 OR E.ServicioId=@servicio)
                     AND (@mes IS NULL OR R.Periodo=@mes) AND (@periodicidad=0 OR COALESCE(Renovada.periodicidad,E.Periodicidad)=@periodicidad)
-                    AND (@estado='' OR (@estado='BORRADOR' AND E.Activa=1 AND R.Estado='PENDIENTE' AND NULLIF(R.Borrador,'') IS NOT NULL)
+                    AND (
+                        (@estado = '' AND NOT (
+                            R.Estado = 'INACTIVA'
+                            AND R.VentaNuevaId IS NULL
+                            AND EXISTS (
+                                SELECT 1
+                                FROM dbo.SC_RenovacionHistorial HD
+                                WHERE HD.RenovacionId = R.Id
+                                  AND HD.Id = (SELECT MAX(HD2.Id) FROM dbo.SC_RenovacionHistorial HD2 WHERE HD2.RenovacionId = R.Id)
+                                  AND HD.Accion = 'DEPURACION_ACUMULADA'
+                            )
+                        ))
+                        OR (@estado='BORRADOR' AND E.Activa=1 AND R.Estado='PENDIENTE' AND NULLIF(R.Borrador,'') IS NOT NULL)
                         OR (@estado='PENDIENTE' AND E.Activa=1 AND R.Estado='PENDIENTE' AND NULLIF(R.Borrador,'') IS NULL)
                         OR (@estado='INACTIVA' AND (R.Estado='INACTIVA' OR E.Activa=0)) OR (@estado='CONFIRMADA' AND E.Activa=1 AND R.Estado=@estado)
                         OR (@estado='RENOVADA' AND R.Estado=@estado))

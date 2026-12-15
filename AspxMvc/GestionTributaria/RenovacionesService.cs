@@ -131,38 +131,68 @@ namespace AspxMvc.GestionTributaria
                          AND NOT EXISTS(SELECT 1 FROM dbo.SC_RenovacionSerie E WHERE E.VentaOriginalId=V.sec)",
                         new SqlParameter("@mes", mes.AddMonths(1).AddDays(-1)));
                     db.Database.ExecuteSqlCommand(@"
+                        DECLARE @PendientesCiclo TABLE (Id int NOT NULL, Periodo date NOT NULL);
+                        INSERT INTO @PendientesCiclo (Id, Periodo)
+                        SELECT E.Id,
+                               DATEADD(month,
+                                   CASE E.Periodicidad WHEN 1 THEN 1 WHEN 2 THEN 3 WHEN 6 THEN 6 WHEN 7 THEN 12 ELSE 0 END,
+                                   COALESCE(Completada.Periodo, DATEFROMPARTS(YEAR(E.FechaInicio), MONTH(E.FechaInicio), 1))) AS Periodo
+                        FROM dbo.SC_RenovacionSerie E
+                        JOIN dbo.CLIENTES C ON C.codCliente = E.ClienteId
+                        OUTER APPLY (
+                            SELECT MAX(R.Periodo) AS Periodo
+                            FROM dbo.SC_Renovacion R
+                            WHERE R.SerieId = E.Id AND R.Estado = 'RENOVADA'
+                        ) Completada
+                        WHERE E.Activa = 1
+                          AND C.estado = 'A'
+                          AND E.Periodicidad IN (1, 2, 6, 7)
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM dbo.SC_Renovacion RAbierta
+                              WHERE RAbierta.SerieId = E.Id
+                                AND RAbierta.Estado IN ('PENDIENTE', 'CONFIRMADA')
+                                AND RAbierta.VentaNuevaId IS NULL
+                          );
+
+                        -- Reactivar período legítimo previamente depurado por acumulación (solo si no fue inactivado manualmente)
+                        DECLARE @Reactivados TABLE (Id int NOT NULL, SerieId int NOT NULL);
+                        UPDATE R
+                           SET R.EstadoAnterior = R.Estado,
+                               R.Estado = 'PENDIENTE',
+                               R.Version = R.Version + 1
+                        OUTPUT INSERTED.Id, INSERTED.SerieId INTO @Reactivados (Id, SerieId)
+                        FROM dbo.SC_Renovacion R
+                        INNER JOIN @PendientesCiclo P ON P.Id = R.SerieId AND P.Periodo = R.Periodo
+                        OUTER APPLY (
+                            SELECT TOP (1) H.Accion
+                            FROM dbo.SC_RenovacionHistorial H
+                            WHERE H.RenovacionId = R.Id
+                            ORDER BY H.Id DESC
+                        ) Ultima
+                        WHERE P.Periodo <= @mes
+                          AND R.Estado = 'INACTIVA'
+                          AND R.VentaNuevaId IS NULL
+                          AND R.Aceptada = 0
+                          AND R.ConfirmadoPor IS NULL
+                          AND NULLIF(R.Borrador, '') IS NULL
+                          AND Ultima.Accion = 'DEPURACION_ACUMULADA';
+
+                        INSERT dbo.SC_RenovacionHistorial (RenovacionId, UsuarioId, Accion, Detalle, SerieId, EstadoAnterior, EstadoNuevo)
+                        SELECT Id, @usuario, 'REACTIVACION', N'Período legítimo reactivado al corresponder en el calendario.', SerieId, 'INACTIVA', 'PENDIENTE'
+                        FROM @Reactivados;
+
                         INSERT dbo.SC_Renovacion(SerieId,Periodo)
-                        SELECT Siguiente.Id, Siguiente.Periodo
-                        FROM (
-                            SELECT E.Id,
-                                   DATEADD(month,
-                                       CASE E.Periodicidad WHEN 1 THEN 1 WHEN 2 THEN 3 WHEN 6 THEN 6 WHEN 7 THEN 12 ELSE 0 END,
-                                       COALESCE(Completada.Periodo, DATEFROMPARTS(YEAR(E.FechaInicio), MONTH(E.FechaInicio), 1))) AS Periodo
-                            FROM dbo.SC_RenovacionSerie E
-                            JOIN dbo.CLIENTES C ON C.codCliente = E.ClienteId
-                            OUTER APPLY (
-                                SELECT MAX(R.Periodo) AS Periodo
-                                FROM dbo.SC_Renovacion R
-                                WHERE R.SerieId = E.Id AND R.Estado = 'RENOVADA'
-                            ) Completada
-                            WHERE E.Activa = 1
-                              AND C.estado = 'A'
-                              AND E.Periodicidad IN (1, 2, 6, 7)
-                              AND NOT EXISTS (
-                                  SELECT 1
-                                  FROM dbo.SC_Renovacion RAbierta
-                                  WHERE RAbierta.SerieId = E.Id
-                                    AND RAbierta.Estado IN ('PENDIENTE', 'CONFIRMADA')
-                                    AND RAbierta.VentaNuevaId IS NULL
-                              )
-                        ) Siguiente
-                        WHERE Siguiente.Periodo <= @mes
+                        SELECT P.Id, P.Periodo
+                        FROM @PendientesCiclo P
+                        WHERE P.Periodo <= @mes
                           AND NOT EXISTS (
                               SELECT 1
                               FROM dbo.SC_Renovacion R
-                              WHERE R.SerieId = Siguiente.Id AND R.Periodo = Siguiente.Periodo
+                              WHERE R.SerieId = P.Id AND R.Periodo = P.Periodo
                           );
-                        UPDATE dbo.SC_RenovacionControl SET UltimoMes=@mes WHERE Id=1;", new SqlParameter("@mes", mes));
+                        UPDATE dbo.SC_RenovacionControl SET UltimoMes=@mes WHERE Id=1;",
+                        new SqlParameter("@mes", mes), new SqlParameter("@usuario", usuario));
                     tx.Commit();
                 }
             }

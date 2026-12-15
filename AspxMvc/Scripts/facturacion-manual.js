@@ -135,8 +135,12 @@
             || factura.EstadoEfact === 'RESULTADO_DESCONOCIDO';
         var btnEmitir = modal.querySelector('input[id$="btnEmitirEfact"]');
         var btnGuardar = modal.querySelector('input[id$="btnAgregarFactura"]');
+        if (btnEmitir) {
+            btnEmitir.style.display = 'none';
+            btnEmitir.disabled = true;
+            btnEmitir.classList.remove('fe-btn--loading');
+        }
         if (autorizada) {
-            if (btnEmitir) btnEmitir.style.display = 'none';
             if (btnGuardar) btnGuardar.style.display = 'none';
             if (mensaje) {
                 mensaje.textContent = 'Factura autorizada por el SRI. N° Comprobante: ' + (factura.NumFactura || '');
@@ -144,13 +148,6 @@
                 mensaje.style.display = 'block';
             }
         } else if (enTramite) {
-            if (btnEmitir) {
-                btnEmitir.style.display = '';
-                btnEmitir.disabled = true;
-                btnEmitir.value = 'Emisión en proceso';
-                btnEmitir.title = 'La solicitud está en verificación o trámite. No se permite reemitir.';
-                btnEmitir.classList.remove('fe-btn--loading');
-            }
             if (btnGuardar) btnGuardar.style.display = 'none';
             if (mensaje) {
                 mensaje.textContent = 'La factura está en proceso o verificación previa. No vuelva a emitir.';
@@ -158,14 +155,6 @@
                 mensaje.style.display = 'block';
             }
         } else {
-            if (btnEmitir) {
-                btnEmitir.style.display = '';
-                verificarSaldoDocumental(btnEmitir);
-                btnEmitir.value = 'Emitir a Efact';
-            verificarSaldoDocumental(btnEmitir);
-
-                btnEmitir.classList.remove('fe-btn--loading');
-            }
             if (btnGuardar) btnGuardar.style.display = '';
         }
 
@@ -175,6 +164,9 @@
 
     window.feEmisionEnCurso = false;
     window.feConfirmarYBloquearEmision = function (btn) {
+        var modal = modalFactura();
+        var idEdit = modal ? modal.querySelector('input[id$="hfFacturaId"]') : null;
+        if (idEdit && idEdit.value && parseInt(idEdit.value, 10) > 0) return false;
         var saldoValido = document.querySelector('input[id$="hfSaldoDocumentalValido"]');
         if (saldoValido && saldoValido.value !== '1') {
             var saldoMsg = document.querySelector('input[id$="hfSaldoDocumentalMensaje"]');
@@ -243,9 +235,13 @@
         var estado = document.querySelector('input[id$="hfFacturaModalAbierto"]');
         if (estado) estado.value = '1';
         var id = modal.querySelector('input[id$="hfFacturaId"]');
-        document.getElementById('feFacturaModalTitulo').textContent = id && id.value ? 'Editar factura' : 'Nueva factura';
+        var esEdicion = !!(id && id.value && parseInt(id.value, 10) > 0);
+        document.getElementById('feFacturaModalTitulo').textContent = esEdicion ? 'Editar factura' : 'Nueva factura';
         var btnEmitirModal = modal.querySelector('input[id$="btnEmitirEfact"]');
-        if (btnEmitirModal && btnEmitirModal.style.display !== 'none' && btnEmitirModal.value === 'Emitir a Efact') {
+        if (esEdicion && btnEmitirModal) {
+            btnEmitirModal.style.display = 'none';
+            btnEmitirModal.disabled = true;
+        } else if (btnEmitirModal && btnEmitirModal.style.display !== 'none' && btnEmitirModal.value === 'Emitir a Efact') {
             verificarSaldoDocumental(btnEmitirModal);
         }
         var mensaje = modal.querySelector('[id$="lblFacturaMensaje"]');
