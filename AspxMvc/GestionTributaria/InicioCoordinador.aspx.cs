@@ -1,6 +1,7 @@
 using System;
 using System.Data;
 using System.Data.SqlClient;
+using System.Linq;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using Telerik.Web.UI;
@@ -23,6 +24,13 @@ namespace AspxMvc.GestionTributaria
             if (!Clases.CobranzaAuthorization.PuedeCobrarEnComercial(Session))
             {
                 Response.Redirect("~/Principal.aspx");
+                return;
+            }
+
+            int idDocEstadoCuenta = v.validaNumInt(Request.QueryString["estadoCuentaDoc"]);
+            if (idDocEstadoCuenta > 0)
+            {
+                GenerarEstadoCuentaPendiente(idDocEstadoCuenta, v.validaNumInt(Request.QueryString["idCli"]));
                 return;
             }
 
@@ -86,6 +94,33 @@ namespace AspxMvc.GestionTributaria
         {
             RadGridCobros.CurrentPageIndex = 0;
             RadGridCobros.Rebind();
+        }
+
+        private void GenerarEstadoCuentaPendiente(int idDocumentoCartera, int idCliente)
+        {
+            if (idDocumentoCartera <= 0 || idCliente <= 0)
+            {
+                MostrarErrorCobros("Parámetros inválidos para generar el estado de cuenta.");
+                return;
+            }
+
+            try
+            {
+                string motivoRechazo;
+                if (!cobranza.EsElegibleEstadoCuentaComercial(idCliente, idDocumentoCartera, out motivoRechazo))
+                {
+                    MostrarErrorCobros(motivoRechazo);
+                    return;
+                }
+
+                DataRow datosBasicos = cobranza.ObtenerDatosBasicosClienteCobranza(idCliente);
+                Cobranza.EstadoCuenta.DescargarPdfDocumentoPendiente(Response, cobranza, idCliente, idDocumentoCartera, datosBasicos);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Generación de estado de cuenta en Comercial: {0}", ex);
+                MostrarErrorCobros("No se pudo generar el estado de cuenta del servicio seleccionado.");
+            }
         }
 
         protected void RadGridSeguimiento_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)

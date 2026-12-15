@@ -1123,6 +1123,13 @@ namespace AspxMvc.GestionTributaria
             if (e.Item is GridDataItem)
             {
                 GridDataItem item = (GridDataItem)e.Item;
+                LinkButton btnSolicitarBajaFlujo = item.FindControl("btnSolicitarBajaFlujo") as LinkButton;
+                if (btnSolicitarBajaFlujo != null && btnSolicitarBajaFlujo.Visible)
+                {
+                    int codVenta = v.validaNumInt(Convert.ToString(DataBinder.Eval(item.DataItem, "COD") ?? string.Empty));
+                    int idUsuarioBaja = v.validaNumInt(Convert.ToString(Session["userId"] ?? string.Empty));
+                    BajaServicioAutorizacionService.ConfigurarControlSolicitudBaja(btnSolicitarBajaFlujo, codVenta, idUsuarioBaja);
+                }
                 string prioridadValor = Convert.ToString(DataBinder.Eval(item.DataItem, "PRIORIDADVALOR")).Trim().ToLowerInvariant();
                 item.CssClass = (item.CssClass + " value-priority-row value-priority-row-" + prioridadValor).Trim();
                 string COD = item["COD"].Text;
@@ -1378,6 +1385,17 @@ namespace AspxMvc.GestionTributaria
                 {
                     ScriptManager.RegisterClientScriptBlock(this, GetType(), "flujoBajaNoExiste",
                         "alert('No se encontró la venta seleccionada.');", true);
+                    return;
+                }
+
+                var solicitudVigente = BajaServicioAutorizacionService.ObtenerSolicitudVigente(idVenta);
+                if (solicitudVigente != null)
+                {
+                    string msgVigente = solicitudVigente.UsuarioSolicitanteId != idUsuario
+                        ? string.Format("Este servicio ya fue solicitado de baja por otro asesor ({0}).", solicitudVigente.NombreSolicitante)
+                        : string.Format("Ya existe una solicitud de baja vigente (#{0}, estado: {1}) para este servicio.", solicitudVigente.SolicitudId, solicitudVigente.Estado);
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "flujoBajaDuplicada",
+                        "alert('" + HttpUtility.JavaScriptStringEncode(msgVigente) + "');", true);
                     return;
                 }
 

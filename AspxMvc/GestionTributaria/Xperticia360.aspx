@@ -100,7 +100,17 @@
         .x360-docs-filter-field label { display:block;font-size:11px;font-weight:700;color:#40528f;margin-bottom:4px; }
         .x360-docs-filter-input { width:100%;box-sizing:border-box;border:1px solid #c4d0ed;border-radius:7px;padding:6px 9px;font-size:12.5px;color:#14256f;background:#fff;height:34px; }
         .x360-docs-filter-count { font-size:12px;font-weight:600;color:#53649c;white-space:nowrap; }
-        .x360-docs-clear-link { background:none;border:0;padding:4px 8px;color:#1237e8;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;display:none; }
+        .x360-docs-clear-link { background:none;border:0;padding:4px 8px;color:#1237e8;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline; }
+        .x360-docs-cats { display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #e6ecf8; }
+        .x360-doc-cat-tab { display:inline-flex !important;align-items:center;gap:6px;padding:6px 12px !important;border-radius:999px !important;border:1px solid #d7e0f5 !important;background:#ffffff !important;color:#334a8a !important;font-size:12px !important;font-weight:600 !important;text-decoration:none !important;cursor:pointer;transition:all .15s ease;line-height:1.2;box-shadow:none !important; }
+        .x360-doc-cat-tab:hover { background:#f0f4ff !important;border-color:#adc0f2 !important;color:#10237d !important; }
+        .x360-doc-cat-tab.is-active { background:#1237e8 !important;border-color:#1237e8 !important;color:#ffffff !important; }
+        .x360-doc-cat-count { display:inline-flex;align-items:center;justify-content:center;padding:1px 7px;border-radius:999px;background:rgba(16,35,125,.08);color:inherit;font-size:11px;font-weight:700; }
+        .x360-doc-cat-tab.is-active .x360-doc-cat-count { background:rgba(255,255,255,.22);color:#ffffff; }
+        .x360-doc-proc-pill { display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.01em;margin-bottom:3px;width:fit-content; }
+        .x360-doc-proc-pill.is-asesor { background:#e8f2ff;color:#1747b0;border:1px solid #c6dcff; }
+        .x360-doc-proc-pill.is-sistema { background:#eef2ff;color:#4338ca;border:1px solid #d5dcff; }
+        .x360-doc-proc-pill.is-unknown { background:#f3f4f6;color:#4b5563;border:1px solid #e5e7eb; }
         .x360-docs-btn-sm { min-height:36px !important;padding:6px 12px !important;font-size:12px !important;display:inline-flex;align-items:center;gap:6px;box-shadow:none !important; }
         .x360-docs-btn-sm svg { width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
         .x360-documents-table { overflow-x:auto;border:1px solid #e2e8f6;border-radius:10px; }
@@ -1538,95 +1548,20 @@
                 return '<span class="x360-docs-kpi"><small>' + c.lbl + ':</small><strong>' + c.val + '</strong></span>';
             }).join('');
         }
-        function x360AplicarFiltrosDocs() {
-            var tbody = document.getElementById('x360DocsTbody');
-            if (!tbody) return;
-            var filas = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
-            var q = ((document.getElementById('x360DocSearch') || {}).value || '').trim().toLowerCase();
-            var fTipo = ((document.getElementById('x360DocTipo') || {}).value || '');
-            var fEst = ((document.getElementById('x360DocEstado') || {}).value || '');
-            var fSrv = ((document.getElementById('x360DocServicio') || {}).value || '');
-            var visibles = 0;
-            for (var i = 0; i < filas.length; i++) {
-                var tr = filas[i];
-                var tipo = tr.getAttribute('data-tipo') || '';
-                var nombre = tr.getAttribute('data-nombre') || '';
-                var venta = tr.getAttribute('data-venta') || '';
-                var proceso = tr.getAttribute('data-proceso') || '';
-                var servicio = tr.getAttribute('data-servicio') || '';
-                var origen = tr.getAttribute('data-origen') || '';
-                var estado = tr.getAttribute('data-estado') || '';
-                var ok = true;
-                if (q) {
-                    var texto = (tipo + ' ' + nombre + ' ' + venta + ' ' + proceso + ' ' + servicio + ' ' + origen).toLowerCase();
-                    if (texto.indexOf(q) < 0) ok = false;
-                }
-                if (ok && fTipo && tipo !== fTipo) ok = false;
-                if (ok && fEst && estado !== fEst) ok = false;
-                if (ok && fSrv && servicio !== fSrv) ok = false;
-                tr.style.display = ok ? '' : 'none';
-                if (ok) visibles++;
-            }
-            var cnt = document.getElementById('x360DocFilterCount');
-            if (cnt) {
-                cnt.textContent = filas.length === 0
-                    ? ''
-                    : (visibles === filas.length
-                        ? visibles + ' documento(s)'
-                        : visibles + ' de ' + filas.length);
-            }
-            var clearBtn = document.getElementById('x360DocClear');
-            if (clearBtn) {
-                clearBtn.style.display = (q || fTipo || fEst || fSrv) ? 'inline-block' : 'none';
-            }
-            var vacio = document.getElementById('x360DocFilterEmpty');
-            if (vacio) vacio.style.display = (filas.length > 0 && visibles === 0) ? 'block' : 'none';
-        }
-        function x360LimpiarFiltrosDocs() {
-            ['x360DocSearch', 'x360DocTipo', 'x360DocEstado', 'x360DocServicio'].forEach(function (id) {
-                var el = document.getElementById(id);
-                if (el) el.value = '';
-            });
-            x360AplicarFiltrosDocs();
-        }
-        function x360ToggleFiltrosDocs() {
-            var extra = document.getElementById('x360DocsFiltersExtra');
-            var btn = document.getElementById('btnToggleFiltrosDocs');
-            if (!extra) return;
-            var abierto = extra.classList.toggle('is-open');
-            if (btn) btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
-        }
         function x360InitDocumentosUI() {
             var panel = document.getElementById('pnlDocumentosCliente');
             var tbody = document.getElementById('x360DocsTbody');
             if (!panel || !tbody) return;
             var filas = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
-            var tipos = {}, estados = {}, servicios = {};
             for (var i = 0; i < filas.length; i++) {
-                var tr = filas[i];
-                x360DecorarFilaDocumento(tr);
-                var t = (tr.getAttribute('data-tipo') || '').trim();
-                var e = (tr.getAttribute('data-estado') || '').trim();
-                var s = (tr.getAttribute('data-servicio') || '').trim();
-                if (t) tipos[t] = true;
-                if (e) estados[e] = true;
-                if (s) servicios[s] = true;
+                x360DecorarFilaDocumento(filas[i]);
             }
-            x360PoblarSelectDocs('x360DocTipo', Object.keys(tipos));
-            x360PoblarSelectDocs('x360DocEstado', Object.keys(estados));
-            x360PoblarSelectDocs('x360DocServicio', Object.keys(servicios));
             x360RenderizarResumenDocs(filas);
-            var filtrosBox = document.getElementById('x360DocsFilters');
-            if (filtrosBox && !filtrosBox.getAttribute('data-bound')) {
-                filtrosBox.setAttribute('data-bound', '1');
-                var qEl = document.getElementById('x360DocSearch');
-                if (qEl) { qEl.addEventListener('input', x360AplicarFiltrosDocs); qEl.addEventListener('change', x360AplicarFiltrosDocs); }
-                ['x360DocTipo', 'x360DocEstado', 'x360DocServicio'].forEach(function (id) {
-                    var el = document.getElementById(id);
-                    if (el) el.addEventListener('change', x360AplicarFiltrosDocs);
-                });
+            var cnt = document.getElementById('x360DocFilterCount');
+            var totalFiltrado = parseInt(tbody.getAttribute('data-total-registros') || String(filas.length), 10);
+            if (cnt) {
+                cnt.textContent = totalFiltrado === 0 ? '0 documento(s)' : (filas.length < totalFiltrado ? filas.length + ' de ' + totalFiltrado + ' documento(s)' : totalFiltrado + ' documento(s)');
             }
-            x360AplicarFiltrosDocs();
         }
         if (window.Sys && Sys.Application) Sys.Application.add_load(cargarCliente360); else window.addEventListener('load', cargarCliente360);
         if (window.Sys && Sys.Application) Sys.Application.add_load(x360InitDocumentosUI); else window.addEventListener('load', x360InitDocumentosUI);
@@ -1687,7 +1622,7 @@
                     <button type="button" class="x360-srv-btn primary" onclick="return x360AplicarFiltrosServicios();">Buscar</button>
                 </div>
             </div>
-            <div class="x360-services-table"><div class="x360-services-row x360-services-row-head"><span>N.º de proceso</span><span>Línea</span><span>Servicio / trámite</span><span>Período</span><span>Área actual</span><span>Etapa actual</span><span>Fecha de ingreso</span><span>Estado</span><span>Tipo</span><span>Tarifa</span><span>Fecha</span><span>Valor</span><span>Saldo</span><span>Solicitud</span><span>Acción</span></div><asp:Repeater ID="rptServiciosDetalle" runat="server" OnItemCommand="rptServiciosDetalle_ItemCommand"><ItemTemplate><div class='x360-services-row' data-linea='<%# Atributo(Eval("Linea")) %>' data-servicio='<%# Atributo(Eval("Servicio")) %>' data-area='<%# Atributo(Eval("AreaActual")) %>' data-etapa='<%# Atributo(Eval("EtapaActual")) %>' data-estado='<%# Atributo(Eval("EstadoGestion")) %>' data-periodo='<%# Atributo(Eval("Periodo")) %>' data-fecha-ingreso='<%# FechaIso(Eval("FechaIngresoArea")) %>' data-proceso='<%# Atributo(Eval("NumeroProceso")) %>'><span class="x360-service-result" title='<%# Atributo(Eval("NumeroProceso")) %>'><%# Encode(Eval("NumeroProceso")) %></span><span class="x360-service-line-detail"><%# Encode(Eval("Linea")) %></span><strong class="x360-service-name"><%# Encode(Eval("Servicio")) %></strong><span class="x360-service-period"><%# PeriodoHtml(Eval("Periodo")) %></span><span class='<%# ClaseAreaServicio(Eval("AreaActual")) %>'><span class="x360-area-dot" aria-hidden="true"></span><%# Encode(Eval("AreaActual")) %></span><span class="x360-service-stage"><%# EtapaHtml(Eval("EtapaActual"), Eval("AreaActual")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFechaIngreso(Eval("FechaIngresoArea")) %></span><span><span class='<%# ClaseEstadoGestion(Eval("EstadoGestion")) %>'><%# Encode(Eval("EstadoGestion")) %></span></span><span class="x360-service-kind"><%# Encode(Eval("Periodicidad")) %></span><span class="x360-services-money"><%# Moneda(Eval("Honorarios")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFecha(Eval("Fecha")) %></span><span class="x360-services-money"><%# Moneda(Eval("Valor")) %></span><span class='<%# ClaseSaldoServicio(Eval("Saldo")) %>'><%# Moneda(Eval("Saldo")) %></span><span class='<%# ClaseSolicitudServicio(Eval("EstadoSolicitud")) %>'><%# Encode(Eval("EstadoSolicitud")) %></span><span><asp:LinkButton ID="btnSolicitarBajaX360" runat="server" CssClass="x360-btn-mini x360-service-baja" CommandName="SolicitarBaja" CommandArgument='<%# Eval("VentaId") %>' Visible='<%# PuedeSolicitarBajaFilaX360(Eval("VentaId")) %>' CausesValidation="false" ToolTip="Solicitar baja de este servicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9.5 12.5 5 5M14.5 12.5l-5 5"></path></svg>Solicitar baja</asp:LinkButton></span></div></ItemTemplate></asp:Repeater><div id="x360SrvEmptyFiltro" class="x360-services-empty" style="display:none;">No existen servicios que coincidan con los filtros seleccionados.</div><asp:Label ID="lblSinServiciosDetalle" runat="server" CssClass="x360-services-empty" Text="Este cliente no registra servicios ni trámites activos." Visible="false" /></div>
+            <div class="x360-services-table"><div class="x360-services-row x360-services-row-head"><span>N.º de proceso</span><span>Línea</span><span>Servicio / trámite</span><span>Período</span><span>Área actual</span><span>Etapa actual</span><span>Fecha de ingreso</span><span>Estado</span><span>Tipo</span><span>Tarifa</span><span>Fecha</span><span>Valor</span><span>Saldo</span><span>Solicitud</span><span>Acción</span></div><asp:Repeater ID="rptServiciosDetalle" runat="server" OnItemCommand="rptServiciosDetalle_ItemCommand" OnItemDataBound="rptServiciosDetalle_ItemDataBound"><ItemTemplate><div class='x360-services-row' data-linea='<%# Atributo(Eval("Linea")) %>' data-servicio='<%# Atributo(Eval("Servicio")) %>' data-area='<%# Atributo(Eval("AreaActual")) %>' data-etapa='<%# Atributo(Eval("EtapaActual")) %>' data-estado='<%# Atributo(Eval("EstadoGestion")) %>' data-periodo='<%# Atributo(Eval("Periodo")) %>' data-fecha-ingreso='<%# FechaIso(Eval("FechaIngresoArea")) %>' data-proceso='<%# Atributo(Eval("NumeroProceso")) %>'><span class="x360-service-result" title='<%# Atributo(Eval("NumeroProceso")) %>'><%# Encode(Eval("NumeroProceso")) %></span><span class="x360-service-line-detail"><%# Encode(Eval("Linea")) %></span><strong class="x360-service-name"><%# Encode(Eval("Servicio")) %></strong><span class="x360-service-period"><%# PeriodoHtml(Eval("Periodo")) %></span><span class='<%# ClaseAreaServicio(Eval("AreaActual")) %>'><span class="x360-area-dot" aria-hidden="true"></span><%# Encode(Eval("AreaActual")) %></span><span class="x360-service-stage"><%# EtapaHtml(Eval("EtapaActual"), Eval("AreaActual")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFechaIngreso(Eval("FechaIngresoArea")) %></span><span><span class='<%# ClaseEstadoGestion(Eval("EstadoGestion")) %>'><%# Encode(Eval("EstadoGestion")) %></span></span><span class="x360-service-kind"><%# Encode(Eval("Periodicidad")) %></span><span class="x360-services-money"><%# Moneda(Eval("Honorarios")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFecha(Eval("Fecha")) %></span><span class="x360-services-money"><%# Moneda(Eval("Valor")) %></span><span class='<%# ClaseSaldoServicio(Eval("Saldo")) %>'><%# Moneda(Eval("Saldo")) %></span><span class='<%# ClaseSolicitudServicio(Eval("EstadoSolicitud")) %>'><%# Encode(Eval("EstadoSolicitud")) %></span><span><asp:LinkButton ID="btnSolicitarBajaX360" runat="server" CssClass="x360-btn-mini x360-service-baja" CommandName="SolicitarBaja" CommandArgument='<%# Eval("VentaId") %>' Visible='<%# PuedeSolicitarBajaFilaX360(Eval("VentaId")) %>' CausesValidation="false" ToolTip="Solicitar baja de este servicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9.5 12.5 5 5M14.5 12.5l-5 5"></path></svg>Solicitar baja</asp:LinkButton></span></div></ItemTemplate></asp:Repeater><div id="x360SrvEmptyFiltro" class="x360-services-empty" style="display:none;">No existen servicios que coincidan con los filtros seleccionados.</div><asp:Label ID="lblSinServiciosDetalle" runat="server" CssClass="x360-services-empty" Text="Este cliente no registra servicios ni trámites activos." Visible="false" /></div>
         </asp:Panel>
         <asp:Panel ID="pnlCotizacionesCliente" runat="server" CssClass="x360-quotes-view" Visible="false">
             <div class="x360-quotes-head"><div class="x360-quotes-title-wrap"><span class="x360-quotes-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></span><div><h3>Cotizaciones</h3><p>Consulta las cotizaciones registradas para este cliente.</p></div></div><span class="x360-quotes-count"><asp:Label ID="lblCotizacionesDetalleTotal" runat="server" /> registros</span></div>
@@ -1714,36 +1649,34 @@
 
             <div id="x360DocsSummary" class="x360-docs-summary"></div>
 
+            <div class="x360-docs-cats" role="tablist" aria-label="Categorías documentales">
+                <asp:Repeater ID="rptCategoriasDocs" runat="server" OnItemCommand="rptCategoriasDocs_ItemCommand">
+                    <ItemTemplate>
+                        <asp:LinkButton ID="lnkCategoriaDoc" runat="server"
+                            CommandName="FiltrarCategoria"
+                            CommandArgument='<%# Eval("Codigo") %>'
+                            CssClass='<%# ClaseTabCategoriaDocs(Eval("Codigo")) %>'
+                            CausesValidation="false">
+                            <span><%# Encode(Eval("Etiqueta")) %></span>
+                            <span class="x360-doc-cat-count"><%# Eval("Cantidad") %></span>
+                        </asp:LinkButton>
+                    </ItemTemplate>
+                </asp:Repeater>
+            </div>
+
             <div id="x360DocsFilters" class="x360-docs-toolbar">
                 <div class="x360-docs-search-row">
                     <div class="x360-docs-search-wrap">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <input id="x360DocSearch" type="search" class="x360-docs-search-input" placeholder="Buscar por documento, archivo, venta o proceso..." />
+                        <asp:TextBox ID="txtDocSearch" runat="server" ClientIDMode="Static" CssClass="x360-docs-search-input" placeholder="Buscar por documento, archivo, venta, proceso o responsable..." onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('btnAplicarFiltrosDocs').click();}" />
                     </div>
                     <span id="x360DocFilterCount" class="x360-docs-filter-count"></span>
-                    <button type="button" id="x360DocClear" class="x360-docs-clear-link" onclick="x360LimpiarFiltrosDocs()">Limpiar</button>
-                    <button type="button" id="btnToggleFiltrosDocs" class="x360-btn x360-docs-btn-sm" onclick="x360ToggleFiltrosDocs()" aria-expanded="false">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
-                        Filtros
-                    </button>
-                </div>
-                <div id="x360DocsFiltersExtra" class="x360-docs-filters-extra">
-                    <div class="x360-docs-filter-field">
-                        <label for="x360DocTipo">Tipo de documento</label>
-                        <select id="x360DocTipo" class="x360-docs-filter-input"><option value="">Todos</option></select>
-                    </div>
-                    <div class="x360-docs-filter-field">
-                        <label for="x360DocEstado">Estado</label>
-                        <select id="x360DocEstado" class="x360-docs-filter-input"><option value="">Todos</option></select>
-                    </div>
-                    <div class="x360-docs-filter-field">
-                        <label for="x360DocServicio">Servicio</label>
-                        <select id="x360DocServicio" class="x360-docs-filter-input"><option value="">Todos</option></select>
-                    </div>
+                    <asp:Button ID="btnAplicarFiltrosDocs" runat="server" ClientIDMode="Static" Text="Buscar" CssClass="x360-btn x360-docs-btn-sm" OnClick="AplicarFiltrosDocumentos_Click" CausesValidation="false" />
+                    <asp:Button ID="btnLimpiarFiltrosDocs" runat="server" ClientIDMode="Static" Text="Limpiar" CssClass="x360-docs-clear-link" OnClick="LimpiarFiltrosDocumentos_Click" CausesValidation="false" Visible="false" />
                 </div>
             </div>
 
-            <div class="x360-documents-table"><table><thead><tr><th>Documento</th><th>Venta</th><th>Proceso de la venta</th><th>Servicio</th><th>Origen / registro</th><th>Fecha / registrado por</th><th>Estado</th><th>Consulta</th></tr></thead><tbody id="x360DocsTbody">
+            <div class="x360-documents-table"><table><thead><tr><th>Documento</th><th>Venta</th><th>Proceso de la venta</th><th>Servicio</th><th>Procedencia / origen</th><th>Fecha / responsable</th><th>Estado</th><th>Consulta</th></tr></thead><tbody id="x360DocsTbody" data-total-registros='<%= ViewState["TotalDocsFiltrados"] ?? 0 %>'>
                 <asp:Repeater ID="rptDocumentosCliente" runat="server"><ItemTemplate><tr
                     data-tipo='<%# Atributo(Eval("TipoVisible")) %>'
                     data-nombre='<%# Atributo(Eval("NombreVisible")) %>'
@@ -1756,7 +1689,7 @@
                     <td><%# Encode(Eval("VentaVisible")) %></td>
                     <td><strong><%# Encode(Eval("ProcesoVisible")) %></strong></td>
                     <td class="x360-document-service"><%# Encode(Eval("ServicioVisible")) %></td>
-                    <td><%# Encode(Eval("OrigenVisible")) %><small>Registro #<%# Encode(Eval("DocumentoId")) %></small></td>
+                    <td><span class='<%# ClasePillProcedenciaDoc(Eval("ProcedenciaCodigo")) %>'><%# Encode(Eval("ProcedenciaTexto")) %></span><div><%# Encode(Eval("OrigenVisible")) %></div><small>Registro #<%# Encode(Eval("DocumentoId")) %></small></td>
                     <td><%# FormatearFecha(Eval("Fecha")) %><small><%# Encode(Eval("Usuario")) %></small></td>
                     <td><span class="x360-doc-badge is-neutral"><%# Encode(Eval("Estado")) %></span></td>
                     <td><a class='<%# String.IsNullOrWhiteSpace(Convert.ToString(Eval("VistaUrl"))) ? "x360-btn x360-doc-preview-btn is-disabled" : "x360-btn x360-doc-preview-btn" %>' href='<%# Atributo(Eval("VistaUrl")) %>' data-nombre='<%# Atributo(Eval("NombreVisible")) %>' title='<%# "Previsualizar " + Atributo(Eval("NombreVisible")) %>' target="_blank" rel="noopener" onclick="if(this.classList.contains('is-disabled'))return false;previsualizarDocumento(this);return false;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Previsualizar</a></td>

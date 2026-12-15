@@ -1227,6 +1227,34 @@ namespace AspxMvc
             ddlEjecutivoCuenta.DataSource = dt;
             ddlEjecutivoCuenta.DataBind();
             ddlEjecutivoCuenta.Items.Insert(0, new ListItem("Seleccione un ejecutivo", ""));
+            if (string.IsNullOrEmpty(Request.QueryString["nhcl"]))
+                SeleccionarEjecutivoPorDefecto();
+            else
+                SeleccionarEjecutivoConMenosClientes();
+        }
+
+        void SeleccionarEjecutivoPorDefecto()
+        {
+            try
+            {
+                sqlMetodos sql = new sqlMetodos();
+                DataTable dt = sql.EjecutarConsulta(
+                    "SELECT TOP 1 usu_secuencial FROM Usuario WHERE usu_estado = 'A' AND UPPER(LTRIM(RTRIM(usu_nombre))) = 'CARLOS SALAZAR' ORDER BY usu_secuencial",
+                    null).Tables[0];
+                if (dt.Rows.Count > 0)
+                {
+                    string idEjecutivo = dt.Rows[0][0].ToString();
+                    if (ddlEjecutivoCuenta.Items.FindByValue(idEjecutivo) != null)
+                    {
+                        ddlEjecutivoCuenta.SelectedValue = idEjecutivo;
+                        return;
+                    }
+                }
+            }
+            catch
+            {
+            }
+
             SeleccionarEjecutivoConMenosClientes();
         }
 

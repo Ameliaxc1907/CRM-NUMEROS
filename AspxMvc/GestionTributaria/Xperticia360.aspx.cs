@@ -253,6 +253,7 @@ namespace AspxMvc.GestionTributaria
             pnlPagosCobranzaCliente.Visible = false;
             pnlDocumentosCliente.Visible = false;
             PaginaDocumentos = 0;
+            LimpiarControlesFiltroDocumentos();
             PaginaHistorial = 0;
             VistaHistorial = "CONVERSACIONES";
             pnlNavegacionCliente.Visible = false;
@@ -370,10 +371,59 @@ namespace AspxMvc.GestionTributaria
             return catalogoDocsRequest;
         }
 
+        private string CategoriaDocumentosActual
+        {
+            get { return Convert.ToString(ViewState["CategoriaDocumentos"] ?? "TODOS"); }
+            set { ViewState["CategoriaDocumentos"] = string.IsNullOrWhiteSpace(value) ? "TODOS" : value; }
+        }
+
+        private void LimpiarControlesFiltroDocumentos()
+        {
+            CategoriaDocumentosActual = "TODOS";
+            if (txtDocSearch != null) txtDocSearch.Text = string.Empty;
+        }
+
+        private FiltroDocumentosCliente ObtenerFiltroDocumentosActual()
+        {
+            return new FiltroDocumentosCliente
+            {
+                Categoria = CategoriaDocumentosActual,
+                Busqueda = txtDocSearch == null ? string.Empty : txtDocSearch.Text.Trim()
+            };
+        }
+
+        protected string ClaseTabCategoriaDocs(object codigoObj)
+        {
+            string codigo = Convert.ToString(codigoObj ?? string.Empty);
+            return string.Equals(codigo, CategoriaDocumentosActual, StringComparison.OrdinalIgnoreCase)
+                ? "x360-doc-cat-tab is-active"
+                : "x360-doc-cat-tab";
+        }
+
+        protected static string ClasePillProcedenciaDoc(object procedenciaCodigoObj)
+        {
+            string codigo = Convert.ToString(procedenciaCodigoObj ?? string.Empty).ToUpperInvariant();
+            if (codigo == "ASESOR") return "x360-doc-proc-pill is-asesor";
+            if (codigo == "SISTEMA") return "x360-doc-proc-pill is-sistema";
+            return "x360-doc-proc-pill is-unknown";
+        }
+
+        private void CargarCategoriasDocumentos()
+        {
+            var todas = Cliente360DocumentosService.ObtenerResumenCategorias(ClienteActual, UsuarioActual);
+            var visibles = todas.Where(c => c.Codigo == "TODOS" || c.Cantidad > 0).ToList();
+            if (!visibles.Any(c => string.Equals(c.Codigo, CategoriaDocumentosActual, StringComparison.OrdinalIgnoreCase)))
+                CategoriaDocumentosActual = "TODOS";
+            rptCategoriasDocs.DataSource = visibles;
+            rptCategoriasDocs.DataBind();
+        }
+
         private void CargarDocumentosCliente()
         {
+            CargarCategoriasDocumentos();
+            var filtro = ObtenerFiltroDocumentosActual();
             DataTable documentos;
-            if (PaginaDocumentos == 0)
+            if (!filtro.TieneFiltros && PaginaDocumentos == 0)
             {
                 DataTable origenCompleto = ObtenerCatalogoDocsRequest(ClienteActual);
                 documentos = origenCompleto.Clone();
@@ -382,10 +432,11 @@ namespace AspxMvc.GestionTributaria
             }
             else
             {
-                documentos = Cliente360DocumentosService.Listar(ClienteActual, UsuarioActual, PaginaDocumentos);
+                documentos = Cliente360DocumentosService.Listar(ClienteActual, UsuarioActual, PaginaDocumentos, filtro);
             }
-            foreach (string columna in new[] { "TipoVisible", "NombreVisible", "VentaVisible", "ProcesoVisible", "ServicioVisible", "OrigenVisible", "VistaUrl" })
-                documentos.Columns.Add(columna, typeof(string));
+            foreach (string columna in new[] { "TipoVisible", "NombreVisible", "VentaVisible", "ProcesoVisible", "ServicioVisible", "VistaUrl" })
+                if (!documentos.Columns.Contains(columna))
+                    documentos.Columns.Add(columna, typeof(string));
             foreach (DataRow fila in documentos.Rows)
             {
                 string origen = Convert.ToString(fila["Origen"]);
@@ -398,21 +449,43 @@ namespace AspxMvc.GestionTributaria
                 fila["VentaVisible"] = tieneVenta ? "Venta #" + fila["VentaId"] : "Documento del cliente";
                 fila["ProcesoVisible"] = proceso.Length > 0 ? proceso : (tieneVenta ? "Sin proceso registrado" : "Sin venta vinculada");
                 fila["ServicioVisible"] = servicio.Length > 0 ? servicio : (tieneVenta ? "Sin servicio registrado" : "Sin venta vinculada");
-                fila["OrigenVisible"] = origen == "GESTION" ? (Convert.ToString(fila["Tipo"]) == "Formulario 104 original" ? "Análisis de arrastre" : "Gestión de Cliente 360") : origen == "EXPEDIENTE" ? "Expediente de devolución"
-                    : origen == "DEVOLUCION_GESTION" ? "Gestión de devolución" : origen == "CONTRATO" ? "Contrato"
-                    : origen == "COBRANZA" || origen == "COBRO_VALIDACION" ? "Cobranza" : origen == "LIQUIDACION" ? "Liquidación"
-                    : origen == "CRM" ? "CRM Comercial" : origen == "SERVICIO_CLIENTE" ? "Servicio al Cliente"
-                    : origen == "PAQUETE" ? "Paquete de facturación" : origen == "ARRASTRE" ? "Análisis de arrastre" : "Servicio electrónico";
                 fila["VistaUrl"] = ResolveUrl(Cliente360DocumentosService.CrearEnlace(ClienteActual, UsuarioActual, origen, Convert.ToInt64(fila["DocumentoId"])));
             }
             rptDocumentosCliente.DataSource = documentos;
             rptDocumentosCliente.DataBind();
             lblDocumentosCliente.Text = Server.HtmlEncode(lblNombreCliente.Text) + " · Cliente #" + ClienteActual;
             int total = documentos.Rows.Count == 0 ? 0 : Convert.ToInt32(documentos.Rows[0]["TotalRegistros"]);
+            ViewState["TotalDocsFiltrados"] = total;
+            btnLimpiarFiltrosDocs.Visible = filtro.TieneFiltros;
             lblSinDocumentosCliente.Visible = documentos.Rows.Count == 0;
-            lblPaginaDocumentos.Text = total == 0 ? "Sin documentos" : "Página " + (PaginaDocumentos + 1) + " · " + total + " registros";
+            lblSinDocumentosCliente.Text = filtro.TieneFiltros
+                ? "No se encontraron documentos en la categoría o búsqueda seleccionada."
+                : "Este cliente no tiene documentos registrados.";
+            int totalPaginas = total == 0 ? 1 : (int)Math.Ceiling(total / (double)Cliente360DocumentosService.TamanoPagina);
+            lblPaginaDocumentos.Text = total == 0 ? "Sin documentos" : "Página " + (PaginaDocumentos + 1) + " de " + totalPaginas + " · " + total + " registros";
             btnDocumentosAnterior.Enabled = PaginaDocumentos > 0;
             btnDocumentosSiguiente.Enabled = (PaginaDocumentos + 1) * Cliente360DocumentosService.TamanoPagina < total;
+        }
+
+        protected void rptCategoriasDocs_ItemCommand(object source, RepeaterCommandEventArgs e)
+        {
+            if (e.CommandName != "FiltrarCategoria") return;
+            CategoriaDocumentosActual = Convert.ToString(e.CommandArgument);
+            PaginaDocumentos = 0;
+            MostrarDocumentosCliente();
+        }
+
+        protected void AplicarFiltrosDocumentos_Click(object sender, EventArgs e)
+        {
+            PaginaDocumentos = 0;
+            MostrarDocumentosCliente();
+        }
+
+        protected void LimpiarFiltrosDocumentos_Click(object sender, EventArgs e)
+        {
+            LimpiarControlesFiltroDocumentos();
+            PaginaDocumentos = 0;
+            MostrarDocumentosCliente();
         }
 
         protected void ActualizarDocumentos_Click(object sender, EventArgs e)
@@ -3531,6 +3604,23 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             return BajaServicioAutorizacionService.UsuarioPuedeAccederVenta(ventaId, UsuarioActual, "Xperticia360.aspx", out msg);
         }
 
+        protected void rptServiciosDetalle_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        {
+            if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem)
+                return;
+
+            LinkButton btnSolicitarBajaX360 = e.Item.FindControl("btnSolicitarBajaX360") as LinkButton;
+            if (btnSolicitarBajaX360 == null || !btnSolicitarBajaX360.Visible)
+                return;
+
+            int ventaId;
+            object ventaObj = DataBinder.Eval(e.Item.DataItem, "VentaId");
+            if (ventaObj != null && int.TryParse(Convert.ToString(ventaObj), out ventaId) && ventaId > 0)
+            {
+                BajaServicioAutorizacionService.ConfigurarControlSolicitudBaja(btnSolicitarBajaX360, ventaId, UsuarioActual);
+            }
+        }
+
         protected void rptServiciosDetalle_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
             if (e.CommandName != "SolicitarBaja")
@@ -3553,6 +3643,17 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "x360BajaInvalida",
                     "alert('El registro seleccionado no corresponde al cliente o ya no está vigente.');", true);
+                return;
+            }
+
+            var solicitudVigente = BajaServicioAutorizacionService.ObtenerSolicitudVigente(ventaId);
+            if (solicitudVigente != null)
+            {
+                string msgVigente = solicitudVigente.UsuarioSolicitanteId != UsuarioActual
+                    ? string.Format("Este servicio ya fue solicitado de baja por otro asesor ({0}).", solicitudVigente.NombreSolicitante)
+                    : string.Format("Ya existe una solicitud de baja vigente (#{0}, estado: {1}) para este servicio.", solicitudVigente.SolicitudId, solicitudVigente.Estado);
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "x360BajaDuplicada",
+                    "alert('" + HttpUtility.JavaScriptStringEncode(msgVigente) + "');", true);
                 return;
             }
 

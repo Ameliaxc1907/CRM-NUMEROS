@@ -307,6 +307,63 @@
             color: #981b27 !important;
         }
 
+        .coord-btn-secondary {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #086f99 !important;
+        }
+
+        .coord-btn-secondary:hover {
+            border-color: #087aa5;
+            background: #f0f9ff;
+            color: #075985 !important;
+        }
+
+        .coord-gestion-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            align-items: flex-start;
+        }
+
+        .coord-gestion-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .coord-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .coord-status-badge.is-pending {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .coord-status-badge.is-validating {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #7dd3fc;
+        }
+
+        .coord-status-sub {
+            display: block;
+            font-size: 11px;
+            color: #475569;
+            line-height: 1.3;
+        }
+
         .coord-empty {
             margin: 8px 0;
             padding: 20px 14px;
@@ -414,10 +471,29 @@
                                     <telerik:GridBoundColumn DataField="MontoEnValidacion" HeaderText="En validación ($)" DataFormatString="{0:N2}" />
                                     <telerik:GridTemplateColumn HeaderText="Gestión">
                                         <ItemTemplate>
-                                            <asp:HyperLink runat="server" CssClass="coord-btn coord-btn-approve"
-                                                Visible='<%# Convert.ToDecimal(Eval("SaldoPendiente")) > 0m %>'
-                                                NavigateUrl='<%# string.Format("~/GestionTributaria/Cobranza/RegistroPago.aspx?origen=pendientes&idCli={0}&idDoc={1}", Eval("IdCliente"), Eval("IdDocumentoCartera")) %>'>Registrar cobro</asp:HyperLink>
-                                            <asp:Label runat="server" Text="En validación" Visible='<%# Convert.ToDecimal(Eval("SaldoPendiente")) <= 0m %>' />
+                                            <div class="coord-gestion-wrap">
+                                                <asp:PlaceHolder runat="server" Visible='<%# Convert.ToDecimal(Eval("SaldoPendiente")) > 0m && Convert.ToDecimal(Eval("MontoEnValidacion")) <= 0m %>'>
+                                                    <span class="coord-status-badge is-pending">
+                                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                                                        Pendiente de pago
+                                                    </span>
+                                                    <div class="coord-gestion-actions">
+                                                        <asp:HyperLink runat="server" CssClass="coord-btn coord-btn-approve"
+                                                            NavigateUrl='<%# string.Format("~/GestionTributaria/Cobranza/RegistroPago.aspx?origen=pendientes&idCli={0}&idDoc={1}", Eval("IdCliente"), Eval("IdDocumentoCartera")) %>'>Registrar cobro</asp:HyperLink>
+                                                        <asp:HyperLink runat="server" CssClass="coord-btn coord-btn-secondary" Target="_blank"
+                                                            NavigateUrl='<%# string.Format("~/GestionTributaria/Cobranza/EstadoCuenta.aspx?origen=pendientes&idCli={0}&idDoc={1}", Eval("IdCliente"), Eval("IdDocumentoCartera")) %>'>Previsualizar estado de cuenta</asp:HyperLink>
+                                                        <asp:HyperLink runat="server" CssClass="coord-btn coord-btn-secondary" Target="_blank"
+                                                            NavigateUrl='<%# string.Format("~/GestionTributaria/InicioCoordinador.aspx?estadoCuentaDoc={0}&idCli={1}", Eval("IdDocumentoCartera"), Eval("IdCliente")) %>'>Descargar estado de cuenta</asp:HyperLink>
+                                                    </div>
+                                                </asp:PlaceHolder>
+                                                <asp:PlaceHolder runat="server" Visible='<%# Convert.ToDecimal(Eval("MontoEnValidacion")) > 0m || Convert.ToDecimal(Eval("SaldoPendiente")) <= 0m %>'>
+                                                    <span class="coord-status-badge is-validating" title="El pago ya fue registrado y el servicio se encuentra en validación de Cobranza. La asignación del pago será gestionada por el área de Cobranza.">
+                                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                                                        Pago registrado
+                                                    </span>
+                                                    <small class="coord-status-sub">En validación por Cobranza · Asignación pendiente por el área de Cobranza</small>
+                                                </asp:PlaceHolder>
+                                            </div>
                                         </ItemTemplate>
                                     </telerik:GridTemplateColumn>
                                 </Columns>

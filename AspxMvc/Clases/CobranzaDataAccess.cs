@@ -982,6 +982,48 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             return ObtenerDocumentosPendientesPago(0, true, sincronizar, true, busqueda, inicio, cantidad);
         }
 
+        internal bool EsCobroPendienteComercial(int idCliente, int idDocumentoCartera)
+        {
+            string motivo;
+            return EsElegibleEstadoCuentaComercial(idCliente, idDocumentoCartera, out motivo);
+        }
+
+        internal bool EsElegibleEstadoCuentaComercial(int idCliente, int idDocumentoCartera, out string motivoRechazo)
+        {
+            motivoRechazo = string.Empty;
+            if (idCliente <= 0 || idDocumentoCartera <= 0)
+            {
+                motivoRechazo = "Parámetros inválidos para generar el estado de cuenta.";
+                return false;
+            }
+
+            DataTable pendientes = ObtenerDocumentosPendientesPago(idCliente, true, false, true, string.Empty, 0, int.MaxValue);
+            foreach (DataRow row in pendientes.Rows)
+            {
+                if (row["IdDocumentoCartera"] == DBNull.Value
+                    || Convert.ToInt32(row["IdDocumentoCartera"], CultureInfo.InvariantCulture) != idDocumentoCartera)
+                    continue;
+
+                decimal saldoDisponible = row["SaldoPendiente"] == DBNull.Value
+                    ? 0m
+                    : Convert.ToDecimal(row["SaldoPendiente"], CultureInfo.InvariantCulture);
+                decimal montoEnValidacion = row["MontoEnValidacion"] == DBNull.Value
+                    ? 0m
+                    : Convert.ToDecimal(row["MontoEnValidacion"], CultureInfo.InvariantCulture);
+
+                if (montoEnValidacion > 0m || saldoDisponible <= 0m)
+                {
+                    motivoRechazo = "El pago ya fue registrado y el servicio se encuentra en validación de Cobranza. La asignación del pago será gestionada por el área de Cobranza.";
+                    return false;
+                }
+
+                return true;
+            }
+
+            motivoRechazo = "El servicio seleccionado no pertenece a los cobros pendientes de Comercial.";
+            return false;
+        }
+
         internal DataTable ObtenerVentasFinalizadasPagadasComercial(string busqueda, int inicio, int cantidad)
         {
             if (!EsquemaCobranzaDisponible())
@@ -2473,6 +2515,19 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
         public DataTable ObtenerEstadoCuenta(int idCliente, bool incluirPagados)
         {
+            return ObtenerEstadoCuentaInterno(idCliente, incluirPagados, 0);
+        }
+
+        internal DataTable ObtenerEstadoCuentaDocumento(int idCliente, int idDocumentoCartera)
+        {
+            if (idCliente <= 0 || idDocumentoCartera <= 0)
+                return new DataTable();
+
+            return ObtenerEstadoCuentaInterno(idCliente, false, idDocumentoCartera);
+        }
+
+        private DataTable ObtenerEstadoCuentaInterno(int idCliente, bool incluirPagados, int idDocumentoCartera)
+        {
             if (idCliente <= 0)
                 return new DataTable();
 
@@ -2499,7 +2554,9 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                     ? "CAST(ISNULL(condonacion.MontoCondonado, 0) AS DECIMAL(18, 2)) AS MontoCondonado,"
                     : "CAST(0 AS DECIMAL(18, 2)) AS MontoCondonado,";
 
-                string filtroEstadoDocumentos = incluirPagados
+                string filtroEstadoDocumentos = idDocumentoCartera > 0
+                    ? "documento.IdDocumentoCartera = @IdDocumentoCartera AND documento.SaldoPendiente > 0"
+                    : (incluirPagados
                     ? @"(
                             (documento.Activo = 1 AND documento.SaldoPendiente > 0)
                             OR (
@@ -2514,7 +2571,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                                 )
                             )
                         )"
-                    : "documento.Activo = 1 AND documento.SaldoPendiente > 0";
+                    : "documento.Activo = 1 AND documento.SaldoPendiente > 0");
 
                 string sql = @"SELECT
                         documento.IdDocumentoCartera,
@@ -2560,7 +2617,9 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                                documento.FechaVencimiento,
                                documento.NumeroDocumento";
 
-                return EjecutarTabla(sql, CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+                return EjecutarTabla(sql, CrearParametros(
+                    new SqlParameter("@IdCliente", idCliente),
+                    new SqlParameter("@IdDocumentoCartera", idDocumentoCartera)));
             }
 
             return ObtenerDocumentosCliente(idCliente);

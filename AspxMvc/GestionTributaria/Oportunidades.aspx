@@ -156,6 +156,7 @@
                         <summary class="op-section-title" title="Clic para expandir/contraer">1. Cliente y origen (Clic para expandir)</summary>
                         <div id="opClientePotencial" class="op-form-grid" style="padding-top:10px;">
                             <div class="op-field"><label>Origen</label><asp:DropDownList ID="ddlOrigen" runat="server" CssClass="op-select"><asp:ListItem>Referido</asp:ListItem><asp:ListItem>TikTok</asp:ListItem><asp:ListItem>Instagram</asp:ListItem><asp:ListItem>Facebook</asp:ListItem><asp:ListItem>Web</asp:ListItem><asp:ListItem>WhatsApp</asp:ListItem><asp:ListItem>Llamada</asp:ListItem><asp:ListItem>Otro</asp:ListItem></asp:DropDownList></div>
+                            <div id="pnlReferidor" runat="server" class="op-field" style="display:none;"><label>Nombre de quien refiere</label><asp:TextBox ID="txtNombreReferidor" runat="server" CssClass="op-input" MaxLength="200" placeholder="Nombre de quien refiere" /></div>
                             <div class="op-field"><label>Nombre</label><asp:TextBox ID="txtClientePotencialNombre" runat="server" CssClass="op-input" /></div>
                             <div class="op-field"><label>Teléfono</label><asp:TextBox ID="txtClientePotencialTelefono" runat="server" CssClass="op-input" /></div>
                             <div class="op-field"><label>Correo</label><asp:TextBox ID="txtClientePotencialCorreo" runat="server" CssClass="op-input" TextMode="Email" /></div>
@@ -405,5 +406,40 @@
                 alert('Ingrese el teléfono del cliente (columna izquierda) y el mensaje a enviar.');
             }
         }
+
+        (function () {
+            var serviciosPreanalisisIva = [<%= ObtenerServiciosPreanalisisIvaJs() %>];
+
+            function actualizarPreanalisisIva() {
+                var ddl = document.getElementById('<%= ddlServicioPrincipal.ClientID %>');
+                var lnk = document.getElementById('<%= lnkPreanalisisIva.ClientID %>');
+                if (!ddl || !lnk) return;
+                lnk.style.display = serviciosPreanalisisIva.indexOf(ddl.value) !== -1 ? '' : 'none';
+            }
+
+            function actualizarReferidor() {
+                var ddl = document.getElementById('<%= ddlOrigen.ClientID %>');
+                var pnl = document.getElementById('<%= pnlReferidor.ClientID %>');
+                if (!ddl || !pnl) return;
+                pnl.style.display = (ddl.value === 'Referido') ? '' : 'none';
+            }
+
+            function iniciarControlesOportunidad() {
+                var ddlServicio = document.getElementById('<%= ddlServicioPrincipal.ClientID %>');
+                if (ddlServicio) {
+                    ddlServicio.addEventListener('change', actualizarPreanalisisIva);
+                    actualizarPreanalisisIva();
+                }
+
+                var ddlOrigen = document.getElementById('<%= ddlOrigen.ClientID %>');
+                if (ddlOrigen) {
+                    ddlOrigen.addEventListener('change', actualizarReferidor);
+                    actualizarReferidor();
+                }
+            }
+
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarControlesOportunidad);
+            else iniciarControlesOportunidad();
+        }());
     </script>
 </asp:Content>

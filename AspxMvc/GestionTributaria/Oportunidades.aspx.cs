@@ -51,6 +51,41 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["ClientePotencialActual"] = value; }
         }
 
+        private bool PuedePreanalisisIva
+        {
+            get { return ViewState["PuedePreanalisisIva"] != null && Convert.ToBoolean(ViewState["PuedePreanalisisIva"]); }
+            set { ViewState["PuedePreanalisisIva"] = value; }
+        }
+
+        private static bool EsServicioPreanalisisIva(string servicioId)
+        {
+            int id;
+            return int.TryParse(servicioId, out id)
+                && OrdenesDevolucionesService.EsServicioDevolucionId(id)
+                && !OrdenesDevolucionesService.EsServicioRentaId(id);
+        }
+
+        protected string ObtenerServiciosPreanalisisIvaJs()
+        {
+            return string.Join(",", OrdenesDevolucionesService.ServiciosDevolucionIds
+                .Where(id => !OrdenesDevolucionesService.EsServicioRentaId(id))
+                .Select(id => "'" + id.ToString(CultureInfo.InvariantCulture) + "'"));
+        }
+
+        private void ActualizarVisibilidadPreanalisisIva()
+        {
+            bool permitido = OportunidadActual > 0 && PuedePreanalisisIva;
+            lnkPreanalisisIva.Visible = permitido;
+            if (permitido)
+                lnkPreanalisisIva.Style["display"] = EsServicioPreanalisisIva(ddlServicioPrincipal.SelectedValue) ? "" : "none";
+        }
+
+        private void ActualizarVisibilidadReferidor()
+        {
+            if (pnlReferidor != null)
+                pnlReferidor.Style["display"] = string.Equals(ddlOrigen.SelectedValue, "Referido", StringComparison.OrdinalIgnoreCase) ? "" : "none";
+        }
+
         protected void Page_PreRender(object sender, EventArgs e)
         {
             int cliId;
@@ -63,6 +98,8 @@ namespace AspxMvc.GestionTributaria
             {
                 lnkCliente360.Visible = false;
             }
+            ActualizarVisibilidadPreanalisisIva();
+            ActualizarVisibilidadReferidor();
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -182,6 +219,8 @@ namespace AspxMvc.GestionTributaria
         {
             OportunidadActual = 0;
             ClientePotencialActual = 0;
+            PuedePreanalisisIva = false;
+            lnkPreanalisisIva.Visible = false;
             litTituloFormulario.Text = "Nuevo registro CRM";
             lblFechaCreacion.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
             lblResponsable.Text = ObtenerNombreUsuario(UsuarioActual);
@@ -190,6 +229,7 @@ namespace AspxMvc.GestionTributaria
             hdnClienteId.Value = "";
             lblClienteSeleccionado.Text = "";
             acbCliente.Entries.Clear();
+            txtNombreReferidor.Text = "";
             txtClientePotencialNombre.Text = "";
             txtClientePotencialCorreo.Text = "";
             txtClientePotencialTelefono.Text = "";
@@ -256,7 +296,7 @@ namespace AspxMvc.GestionTributaria
             ClientePotencialActual = fila["ClientePotencialId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["ClientePotencialId"]);
             hdnClienteId.Value = fila["ClienteId"] == DBNull.Value ? "" : Convert.ToString(fila["ClienteId"]);
             int perfil;
-            lnkPreanalisisIva.Visible = ClientePotencialActual > 0 && fila["ClienteId"] == DBNull.Value
+            PuedePreanalisisIva = ClientePotencialActual > 0 && fila["ClienteId"] == DBNull.Value
                 && int.TryParse(Convert.ToString(Session["tipouser"]), out perfil) && PreanalisisIvaProspectoService.EsPerfilSolicitante(perfil)
                 && (perfil == 1 || Convert.ToInt32(fila["ResponsableUsuarioId"]) == UsuarioActual);
             lnkPreanalisisIva.NavigateUrl = "~/GestionTributaria/PreanalisisIvaProspectos.aspx?potencial=" + ClientePotencialActual + "&oportunidad=" + id;
@@ -268,7 +308,10 @@ namespace AspxMvc.GestionTributaria
             txtClientePotencialCorreo.Text = Convert.ToString(fila["CorreoCliente"]);
             txtClientePotencialTelefono.Text = Convert.ToString(fila["TelefonoCliente"]);
             Seleccionar(ddlOrigen, Convert.ToString(fila["OrigenContacto"]));
+            txtNombreReferidor.Text = fila.Table.Columns.Contains("NombreReferidor") ? Convert.ToString(fila["NombreReferidor"]) : "";
             Seleccionar(ddlServicioPrincipal, Convert.ToString(fila["ServicioPrincipalId"]));
+            ActualizarVisibilidadPreanalisisIva();
+            ActualizarVisibilidadReferidor();
             SeleccionarMultiples(lstServiciosAdicionales, Convert.ToString(fila["ServiciosAdicionales"]));
             txtValorEstimado.Text = Convert.ToDecimal(fila["ValorEstimado"]).ToString("0.##", CultureInfo.InvariantCulture);
             Seleccionar(ddlMoneda, Convert.ToString(fila["Moneda"]));
@@ -666,15 +709,15 @@ namespace AspxMvc.GestionTributaria
                     if (oportunidadId == 0)
                     {
                         SqlCommand insertar = CrearComando(conexion, transaccion, @"INSERT INTO ComercialOportunidad
-                            (ClienteId,ClientePotencialId,ResponsableUsuarioId,OrigenContacto,ServicioPrincipalId,ServiciosAdicionales,DescripcionNecesidad,ValorEstimado,Moneda,ProbabilidadCierre,Etapa,FechaEstimadaCierre,Prioridad)
-                            VALUES (NULL,@clientePotencial,@usuario,@origen,@servicio,@adicionales,@descripcion,@valor,@moneda,@probabilidad,@etapa,@cierre,@prioridad); SELECT CAST(SCOPE_IDENTITY() AS INT);");
+                            (ClienteId,ClientePotencialId,ResponsableUsuarioId,OrigenContacto,NombreReferidor,ServicioPrincipalId,ServiciosAdicionales,DescripcionNecesidad,ValorEstimado,Moneda,ProbabilidadCierre,Etapa,FechaEstimadaCierre,Prioridad)
+                            VALUES (NULL,@clientePotencial,@usuario,@origen,@nombreReferidor,@servicio,@adicionales,@descripcion,@valor,@moneda,@probabilidad,@etapa,@cierre,@prioridad); SELECT CAST(SCOPE_IDENTITY() AS INT);");
                         AgregarParametrosOportunidad(insertar, clientePotencialId, servicioId, adicionales, valor, probabilidad, cierre);
                         oportunidadId = Convert.ToInt32(insertar.ExecuteScalar());
                         InsertarHistorial(conexion, transaccion, oportunidadId, null, ddlEtapa.SelectedValue);
                     }
                     else
                     {
-                        SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE ComercialOportunidad SET ClientePotencialId=@clientePotencial,OrigenContacto=@origen,ServicioPrincipalId=@servicio,
+                        SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE ComercialOportunidad SET ClientePotencialId=@clientePotencial,OrigenContacto=@origen,NombreReferidor=@nombreReferidor,ServicioPrincipalId=@servicio,
                             ServiciosAdicionales=@adicionales,DescripcionNecesidad=@descripcion,ValorEstimado=@valor,Moneda=@moneda,ProbabilidadCierre=@probabilidad,
                             FechaEstimadaCierre=@cierre,Prioridad=@prioridad,FechaActualizacion=GETDATE() WHERE Id=@id AND Estado='ACTIVA'");
                         AgregarParametrosOportunidad(actualizar, clientePotencialId, servicioId, adicionales, valor, probabilidad, cierre);
@@ -701,6 +744,8 @@ namespace AspxMvc.GestionTributaria
             comando.Parameters.AddWithValue("@clientePotencial", clientePotencialId);
             comando.Parameters.AddWithValue("@usuario", UsuarioActual);
             comando.Parameters.AddWithValue("@origen", ddlOrigen.SelectedValue);
+            string nombreReferidor = (txtNombreReferidor.Text ?? "").Trim();
+            comando.Parameters.AddWithValue("@nombreReferidor", string.IsNullOrWhiteSpace(nombreReferidor) ? (object)DBNull.Value : nombreReferidor);
             comando.Parameters.AddWithValue("@servicio", servicioId);
             comando.Parameters.AddWithValue("@adicionales", (object)adicionales ?? DBNull.Value);
             comando.Parameters.AddWithValue("@descripcion", (object)txtDescripcion.Text.Trim() ?? DBNull.Value);

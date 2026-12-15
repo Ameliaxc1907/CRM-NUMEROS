@@ -18,6 +18,8 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnCerrarFormulario;
         protected global::System.Web.UI.WebControls.Label lblMensaje;
         protected global::System.Web.UI.WebControls.DropDownList ddlOrigen;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlReferidor;
+        protected global::System.Web.UI.WebControls.TextBox txtNombreReferidor;
         protected global::System.Web.UI.WebControls.Label lblFechaCreacion;
         protected global::System.Web.UI.WebControls.Label lblResponsable;
         protected global::System.Web.UI.WebControls.TextBox txtClientePotencialNombre;

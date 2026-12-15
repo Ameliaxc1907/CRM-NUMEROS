@@ -349,6 +349,12 @@ namespace AspxMvc.GestionTributaria
                 {
                     item.CssClass = (item.CssClass ?? string.Empty) + " patrimonial-active-grid-row";
                 }
+
+                var btnDesactivarVenta = item.FindControl("btnDesactivarVenta") as System.Web.UI.WebControls.LinkButton;
+                if (btnDesactivarVenta != null && btnDesactivarVenta.Visible && cod > 0)
+                {
+                    BajaServicioAutorizacionService.ConfigurarControlSolicitudBaja(btnDesactivarVenta, cod, ObtenerUsuarioActualId());
+                }
             }
         }
 
@@ -394,6 +400,16 @@ namespace AspxMvc.GestionTributaria
                     || string.Equals((resumen.EstadoEliminado ?? string.Empty).Trim(), "SI", StringComparison.OrdinalIgnoreCase))
                 {
                     MostrarAlerta("Este servicio ya se encuentra desactivado.");
+                    return;
+                }
+
+                var solicitudVigente = BajaServicioAutorizacionService.ObtenerSolicitudVigente(cod);
+                if (solicitudVigente != null)
+                {
+                    string msgVigente = solicitudVigente.UsuarioSolicitanteId != ObtenerUsuarioActualId()
+                        ? string.Format("Este servicio ya fue solicitado de baja por otro asesor ({0}).", solicitudVigente.NombreSolicitante)
+                        : string.Format("Ya existe una solicitud de baja vigente (#{0}, estado: {1}) para este servicio.", solicitudVigente.SolicitudId, solicitudVigente.Estado);
+                    MostrarAlerta(msgVigente);
                     return;
                 }
 

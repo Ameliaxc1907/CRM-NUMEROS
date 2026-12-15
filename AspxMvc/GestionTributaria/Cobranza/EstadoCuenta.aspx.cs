@@ -22,6 +22,32 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.Label lblEcCodigo;
         protected global::System.Web.UI.WebControls.Label lblEcFecha;
         protected global::System.Web.UI.WebControls.Label lblTotalFooter;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divHeadingBusqueda;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divCampoCliente;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divCheckPagados;
+
+        private int IdDocumentoPendienteComercial
+        {
+            get { return ViewState["IdDocumentoPendienteComercial"] == null ? 0 : Convert.ToInt32(ViewState["IdDocumentoPendienteComercial"], CultureInfo.InvariantCulture); }
+            set { ViewState["IdDocumentoPendienteComercial"] = value; }
+        }
+
+        private bool EsAccesoPendientesComercial()
+        {
+            if (IdDocumentoPendienteComercial > 0)
+                return true;
+
+            return string.Equals(Convert.ToString(Request.QueryString["origen"]), "pendientes", StringComparison.OrdinalIgnoreCase)
+                && LeerEntero(Request.QueryString["idDoc"]) > 0;
+        }
+
+        private bool TienePermisoAcceso()
+        {
+            if (CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/EstadoCuenta.aspx"))
+                return true;
+
+            return EsAccesoPendientesComercial() && CobranzaAuthorization.PuedeCobrarEnComercial(Session);
+        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -31,7 +57,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
-            if (!CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/EstadoCuenta.aspx"))
+            if (!TienePermisoAcceso())
             {
                 Response.Redirect("~/Principal.aspx");
                 return;
@@ -43,6 +69,26 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 lblSchemaWarning.Text = _dataAccess.ObtenerMensajeEsquema();
                 chkIncluirPagados.Checked = false;
                 int idCli = LeerEntero(Request.QueryString["idCli"]);
+                int idDoc = LeerEntero(Request.QueryString["idDoc"]);
+                bool modoPendientes = string.Equals(Convert.ToString(Request.QueryString["origen"]), "pendientes", StringComparison.OrdinalIgnoreCase) && idDoc > 0;
+
+                if (modoPendientes)
+                {
+                    string motivoRechazo;
+                    if (!_dataAccess.EsElegibleEstadoCuentaComercial(idCli, idDoc, out motivoRechazo))
+                    {
+                        IdDocumentoPendienteComercial = -1;
+                        ConfigurarModoPendientesComercial();
+                        gvEstadoCuenta.DataSource = null;
+                        gvEstadoCuenta.DataBind();
+                        lblInfoEstadoCuenta.Text = motivoRechazo;
+                        lblInfoEstadoCuenta.Visible = true;
+                        btnDescargarPdf.Visible = false;
+                        return;
+                    }
+                    IdDocumentoPendienteComercial = idDoc;
+                }
+
                 if (idCli > 0)
                 {
                     DataRow datosCliente = _dataAccess.ObtenerDatosBasicosClienteCobranza(idCli);
@@ -53,17 +99,33 @@ namespace AspxMvc.GestionTributaria.Cobranza
                             idCli,
                             Convert.ToString(datosCliente["Cliente"]),
                             Convert.ToString(datosCliente["Identificacion"]));
-                        if (Request.QueryString["pdf"] == "1")
+                        if (Request.QueryString["pdf"] == "1" && !modoPendientes)
                         {
                             DescargarPdf(idCli, false);
                             return;
                         }
                     }
                 }
+                ConfigurarModoPendientesComercial();
                 ConsultarEstadoCuenta();
             }
+            else
+            {
+                ConfigurarModoPendientesComercial();
+            }
 
-            ConfigurarAutocompleteClientes();
+            if (!EsAccesoPendientesComercial())
+                ConfigurarAutocompleteClientes();
+        }
+
+        private void ConfigurarModoPendientesComercial()
+        {
+            if (!EsAccesoPendientesComercial())
+                return;
+
+            if (divHeadingBusqueda != null) divHeadingBusqueda.Visible = false;
+            if (divCampoCliente != null) divCampoCliente.Visible = false;
+            if (divCheckPagados != null) divCheckPagados.Visible = false;
         }
 
         protected void txtCliente_TextChanged(object sender, EventArgs e)
@@ -93,7 +155,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
-            if (!CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/EstadoCuenta.aspx"))
+            if (!TienePermisoAcceso())
             {
                 Response.Redirect("~/Principal.aspx");
                 return;
@@ -105,6 +167,20 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 ConsultarEstadoCuenta();
                 lblInfoEstadoCuenta.Text = "Seleccione un cliente válido antes de descargar el estado de cuenta en PDF.";
                 lblInfoEstadoCuenta.Visible = true;
+                return;
+            }
+
+            if (IdDocumentoPendienteComercial > 0)
+            {
+                string motivoRechazo;
+                if (!_dataAccess.EsElegibleEstadoCuentaComercial(idCliente, IdDocumentoPendienteComercial, out motivoRechazo))
+                {
+                    lblInfoEstadoCuenta.Text = motivoRechazo;
+                    lblInfoEstadoCuenta.Visible = true;
+                    return;
+                }
+                DataRow datosBasicos = _dataAccess.ObtenerDatosBasicosClienteCobranza(idCliente);
+                DescargarPdfDocumentoPendiente(Response, _dataAccess, idCliente, IdDocumentoPendienteComercial, datosBasicos);
                 return;
             }
 
@@ -140,6 +216,59 @@ namespace AspxMvc.GestionTributaria.Cobranza
             Response.BinaryWrite(pdfBytes);
             Response.Flush();
             Response.SuppressContent = true;
+            HttpContext.Current.ApplicationInstance.CompleteRequest();
+        }
+
+        internal static void DescargarPdfDocumentoPendiente(HttpResponse response, CobranzaDataAccess dataAccess, int idCliente, int idDocumentoCartera, DataRow datosBasicosCliente = null)
+        {
+            if (response == null || dataAccess == null || idCliente <= 0 || idDocumentoCartera <= 0)
+                return;
+
+            DataTable todos = dataAccess.ObtenerEstadoCuenta(idCliente, false);
+            DataTable datos = todos.Clone();
+            foreach (DataRow row in todos.Rows)
+            {
+                if (row["IdDocumentoCartera"] != DBNull.Value && Convert.ToInt32(row["IdDocumentoCartera"], CultureInfo.InvariantCulture) == idDocumentoCartera)
+                    datos.ImportRow(row);
+            }
+
+            if (datos.Rows.Count == 0)
+            {
+                datos = dataAccess.ObtenerEstadoCuentaDocumento(idCliente, idDocumentoCartera);
+            }
+
+            AsegurarColumnasEstadoCuenta(datos);
+
+            string nombreFallback = datosBasicosCliente != null
+                ? Convert.ToString(datosBasicosCliente["Cliente"]).Trim()
+                : string.Empty;
+            string nombreCliente = ObtenerNombreClienteDesdeDatos(datos, nombreFallback);
+            string identificacion = ObtenerIdentificacionDesdeDatos(datos);
+            if (string.IsNullOrWhiteSpace(identificacion) && datosBasicosCliente != null)
+                identificacion = Convert.ToString(datosBasicosCliente["Identificacion"]).Trim();
+
+            decimal totalPendiente;
+            int vencidos;
+            CalcularResumenPendientes(datos, out totalPendiente, out vencidos);
+
+            byte[] pdfBytes = GenerarPdfEstadoCuenta(
+                datos,
+                nombreCliente,
+                idCliente.ToString(CultureInfo.InvariantCulture),
+                identificacion,
+                totalPendiente,
+                vencidos,
+                false);
+
+            string nombreArchivo = ConstruirNombreArchivoPdf(idCliente, nombreCliente);
+            response.Clear();
+            response.Buffer = true;
+            response.ContentType = "application/pdf";
+            response.AddHeader("Content-Disposition", "attachment; filename=" + nombreArchivo);
+            response.AddHeader("Content-Length", pdfBytes.Length.ToString(CultureInfo.InvariantCulture));
+            response.BinaryWrite(pdfBytes);
+            response.Flush();
+            response.SuppressContent = true;
             HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
 
@@ -272,12 +401,28 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
-            bool incluirPagados = chkIncluirPagados != null && chkIncluirPagados.Checked;
-            DataTable datos = _dataAccess.ObtenerEstadoCuenta(idCliente, incluirPagados);
+            bool incluirPagados = IdDocumentoPendienteComercial <= 0 && chkIncluirPagados != null && chkIncluirPagados.Checked;
+            DataTable datos;
+            if (IdDocumentoPendienteComercial > 0)
+            {
+                DataTable todos = _dataAccess.ObtenerEstadoCuenta(idCliente, false);
+                datos = todos.Clone();
+                foreach (DataRow row in todos.Rows)
+                {
+                    if (row["IdDocumentoCartera"] != DBNull.Value && Convert.ToInt32(row["IdDocumentoCartera"], CultureInfo.InvariantCulture) == IdDocumentoPendienteComercial)
+                        datos.ImportRow(row);
+                }
+                if (datos.Rows.Count == 0)
+                    datos = _dataAccess.ObtenerEstadoCuentaDocumento(idCliente, IdDocumentoPendienteComercial);
+            }
+            else
+            {
+                datos = _dataAccess.ObtenerEstadoCuenta(idCliente, incluirPagados);
+            }
             AsegurarColumnasEstadoCuenta(datos);
 
             if (gvEstadoCuenta.Columns.Count > 0)
-                gvEstadoCuenta.Columns[gvEstadoCuenta.Columns.Count - 1].Visible = CobranzaAuthorization.PuedeGestionar(Session);
+                gvEstadoCuenta.Columns[gvEstadoCuenta.Columns.Count - 1].Visible = IdDocumentoPendienteComercial <= 0 && CobranzaAuthorization.PuedeGestionar(Session);
 
             gvEstadoCuenta.DataSource = datos;
             gvEstadoCuenta.DataBind();

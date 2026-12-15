@@ -161,7 +161,7 @@ namespace AspxMvc.GestionTributaria
         {
             cbxOrigen.DataTextField = "descripcion";
             cbxOrigen.DataValueField = "idPuntoVenta";
-            cbxOrigen.DataSource = db.GTPUNTOVENTAPARAM.Where(a => a.estado == true).ToList();
+            cbxOrigen.DataSource = db.GTPUNTOVENTAPARAM.Where(a => a.estado == true && a.descripcion.ToUpper().Contains("MATRIZ")).ToList();
             cbxOrigen.DataBind();
             cbxOrigen.Items.Insert(0, "Seleccione Punto de Venta");
         }

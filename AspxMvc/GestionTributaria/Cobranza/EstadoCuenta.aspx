@@ -193,16 +193,16 @@
         <asp:Label ID="lblInfoEstadoCuenta" runat="server" CssClass="cob-info" Visible="false"></asp:Label>
 
         <div class="cob-simple-card cob-search-card no-print">
-            <div class="cob-search-heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#0284c7;"><circle cx="11" cy="11" r="8" fill="none"></circle><path d="m21 21-4.3-4.3" fill="none"></path></svg>Buscar cliente</div>
+            <div id="divHeadingBusqueda" runat="server" class="cob-search-heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#0284c7;"><circle cx="11" cy="11" r="8" fill="none"></circle><path d="m21 21-4.3-4.3" fill="none"></path></svg>Buscar cliente</div>
             <div class="cob-form-grid">
-                <div class="cob-field">
+                <div id="divCampoCliente" runat="server" class="cob-field">
                     <label class="cob-label" for="<%= txtCliente.ClientID %>">Cliente</label>
                     <asp:TextBox ID="txtCliente" runat="server" CssClass="cob-input" AutoPostBack="true" OnTextChanged="txtCliente_TextChanged" placeholder="Buscar por código, nombre, razón social, RUC o cédula"></asp:TextBox>
                     <asp:HiddenField ID="hfClienteId" runat="server" />
                     <asp:Literal ID="litClientesDatalist" runat="server"></asp:Literal>
                     <div class="cob-help">Escriba el código interno, nombre o RUC/cédula; la consulta se actualiza automáticamente al seleccionar o cambiar el cliente.</div>
                 </div>
-                <div class="cob-check-field">
+                <div id="divCheckPagados" runat="server" class="cob-check-field">
                     <asp:CheckBox ID="chkIncluirPagados" runat="server" Text="Incluir documentos pagados" AutoPostBack="true" OnCheckedChanged="chkIncluirPagados_CheckedChanged" />
                 </div>
                 <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click" CausesValidation="false" Visible="false" />

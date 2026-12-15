@@ -6,6 +6,7 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Web.UI.WebControls;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -60,6 +61,87 @@ namespace AspxMvc.GestionTributaria
             public int EstadoProceso { get; set; }
             public bool TieneAnalistaAsignado { get; set; }
             public int CantidadPagos { get; set; }
+        }
+
+        public sealed class SolicitudBajaVigenteInfo
+        {
+            public int SolicitudId { get; set; }
+            public int VentaId { get; set; }
+            public string Estado { get; set; }
+            public int UsuarioSolicitanteId { get; set; }
+            public string NombreSolicitante { get; set; }
+            public DateTime? FechaSolicitud { get; set; }
+        }
+
+        public static SolicitudBajaVigenteInfo ObtenerSolicitudVigente(int ventaId)
+        {
+            if (ventaId <= 0)
+                return null;
+
+            using (SqlConnection conn = new SqlConnection(ObtenerConnectionString()))
+            {
+                conn.Open();
+                if (!EsquemaDisponible(conn, null))
+                    return null;
+
+                using (SqlCommand cmd = new SqlCommand(
+                    @"SELECT TOP (1) S.IdSolicitud, S.VentaId, S.Estado, S.UsuarioSolicitanteId,
+                             ISNULL(NULLIF(LTRIM(RTRIM(U.usu_nombre)), ''), 'Asesor #' + CAST(S.UsuarioSolicitanteId AS VARCHAR(20))) AS NombreSolicitante,
+                             S.FechaSolicitud
+                      FROM dbo.BajaServicioSolicitud S WITH (NOLOCK)
+                      LEFT JOIN dbo.Usuario U WITH (NOLOCK) ON U.usu_secuencial = S.UsuarioSolicitanteId
+                      WHERE S.VentaId = @ventaId
+                        AND S.Estado IN ('PENDIENTE_RESPONSABLE', 'PENDIENTE_APROBACION', 'APROBADA')
+                      ORDER BY S.IdSolicitud DESC", conn))
+                {
+                    cmd.Parameters.AddWithValue("@ventaId", ventaId);
+                    using (SqlDataReader rd = cmd.ExecuteReader())
+                    {
+                        if (!rd.Read())
+                            return null;
+
+                        return new SolicitudBajaVigenteInfo
+                        {
+                            SolicitudId = Convert.ToInt32(rd["IdSolicitud"]),
+                            VentaId = Convert.ToInt32(rd["VentaId"]),
+                            Estado = Convert.ToString(rd["Estado"]),
+                            UsuarioSolicitanteId = Convert.ToInt32(rd["UsuarioSolicitanteId"]),
+                            NombreSolicitante = Convert.ToString(rd["NombreSolicitante"]),
+                            FechaSolicitud = rd["FechaSolicitud"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(rd["FechaSolicitud"])
+                        };
+                    }
+                }
+            }
+        }
+
+        public static void ConfigurarControlSolicitudBaja(WebControl control, int ventaId, int usuarioActualId, string claseDeshabilitada = null)
+        {
+            if (control == null || !control.Visible || ventaId <= 0)
+                return;
+
+            SolicitudBajaVigenteInfo vigente = ObtenerSolicitudVigente(ventaId);
+            if (vigente == null || vigente.UsuarioSolicitanteId == usuarioActualId)
+                return;
+
+            string aviso = string.Format("Este servicio ya fue solicitado de baja por otro asesor ({0}).", vigente.NombreSolicitante);
+            control.Enabled = false;
+            control.ToolTip = aviso;
+            control.Attributes["title"] = aviso;
+            control.Attributes["aria-disabled"] = "true";
+            control.Attributes["onclick"] = "return false;";
+            if (!string.IsNullOrWhiteSpace(claseDeshabilitada))
+                control.CssClass = ((control.CssClass ?? string.Empty) + " " + claseDeshabilitada).Trim();
+
+            LinkButton lb = control as LinkButton;
+            if (lb != null)
+                lb.OnClientClick = "return false;";
+
+            control.Style["color"] = "#64748b";
+            control.Style["background-color"] = "#e2e8f0";
+            control.Style["border-color"] = "#cbd5e1";
+            control.Style["opacity"] = "0.65";
+            control.Style["cursor"] = "not-allowed";
+            control.Style["pointer-events"] = "none";
         }
 
         private sealed class UsuarioInfo
@@ -826,11 +908,13 @@ namespace AspxMvc.GestionTributaria
 
                         // Evitar duplicados (pendiente o aprobada sin ejecutar)
                         using (SqlCommand cmdDup = new SqlCommand(
-                            @"SELECT TOP (1) IdSolicitud, Estado
-                              FROM dbo.BajaServicioSolicitud WITH (UPDLOCK, HOLDLOCK)
-                              WHERE VentaId = @ventaId
-                                AND Estado IN ('PENDIENTE_RESPONSABLE', 'PENDIENTE_APROBACION', 'APROBADA')
-                              ORDER BY IdSolicitud DESC", conn, tx))
+                            @"SELECT TOP (1) S.IdSolicitud, S.Estado, S.UsuarioSolicitanteId,
+                                     ISNULL(NULLIF(LTRIM(RTRIM(U.usu_nombre)), ''), 'Asesor #' + CAST(S.UsuarioSolicitanteId AS VARCHAR(20))) AS NombreSolicitante
+                              FROM dbo.BajaServicioSolicitud S WITH (UPDLOCK, HOLDLOCK)
+                              LEFT JOIN dbo.Usuario U WITH (NOLOCK) ON U.usu_secuencial = S.UsuarioSolicitanteId
+                              WHERE S.VentaId = @ventaId
+                                AND S.Estado IN ('PENDIENTE_RESPONSABLE', 'PENDIENTE_APROBACION', 'APROBADA')
+                              ORDER BY S.IdSolicitud DESC", conn, tx))
                         {
                             cmdDup.Parameters.AddWithValue("@ventaId", ventaId);
                             using (SqlDataReader rd = cmdDup.ExecuteReader())
@@ -839,10 +923,20 @@ namespace AspxMvc.GestionTributaria
                                 {
                                     int idExistente = Convert.ToInt32(rd["IdSolicitud"]);
                                     string estadoExistente = Convert.ToString(rd["Estado"]);
+                                    int solicitanteExistente = Convert.ToInt32(rd["UsuarioSolicitanteId"]);
+                                    string nombreSolicitanteExistente = Convert.ToString(rd["NombreSolicitante"]);
                                     tx.Rollback();
-                                    string msgDup = estadoExistente == EstadoAprobada
-                                        ? string.Format("Ya existe una solicitud aprobada (#{0}) pendiente de ejecución para esta venta.", idExistente)
-                                        : string.Format("Ya existe una solicitud de baja en proceso (#{0}, estado: {1}) para esta venta.", idExistente, estadoExistente);
+                                    string msgDup;
+                                    if (solicitanteExistente != usuarioSolicitanteId)
+                                    {
+                                        msgDup = string.Format("Este servicio ya fue solicitado de baja por otro asesor ({0}, solicitud #{1}, estado: {2}).", nombreSolicitanteExistente, idExistente, estadoExistente);
+                                    }
+                                    else
+                                    {
+                                        msgDup = estadoExistente == EstadoAprobada
+                                            ? string.Format("Ya existe una solicitud aprobada (#{0}) pendiente de ejecución para esta venta.", idExistente)
+                                            : string.Format("Ya existe una solicitud de baja en proceso (#{0}, estado: {1}) para esta venta.", idExistente, estadoExistente);
+                                    }
                                     return new ResultadoOperacionBaja
                                     {
                                         Exito = false,
