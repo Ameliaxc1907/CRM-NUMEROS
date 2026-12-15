@@ -93,11 +93,20 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                 if (accion == "eliminar")
                 {
                     if (tareaId <= 0) throw new InvalidOperationException("Tarea inválida.");
+                    string notionPageId = "";
+                    using (SqlCommand cmdNp = new SqlCommand("IF COL_LENGTH('dbo.LegalTareas','NotionPageId') IS NOT NULL SELECT ISNULL(NotionPageId,'') FROM dbo.LegalTareas WHERE TareaId = @Id ELSE SELECT ''", con))
+                    {
+                        cmdNp.Parameters.AddWithValue("@Id", tareaId);
+                        object oNp = cmdNp.ExecuteScalar();
+                        if (oNp != null && oNp != DBNull.Value) notionPageId = Convert.ToString(oNp).Trim();
+                    }
                     using (SqlCommand cmd = new SqlCommand("DELETE FROM dbo.LegalTareas WHERE TareaId = @Id", con))
                     {
                         cmd.Parameters.AddWithValue("@Id", tareaId);
                         if (cmd.ExecuteNonQuery() == 0) throw new InvalidOperationException("No se encontró la tarea.");
                     }
+                    if (!string.IsNullOrEmpty(notionPageId))
+                        NotionSyncService.MarcarEliminadaEnNotion(con, notionPageId);
                     RegistrarAuditoria(con, context, usuario, "ELIMINAR", tareaId, "Eliminación de tarea");
                     context.Response.Write(js.Serialize(new { success = true, tareaId = tareaId }));
                     return;

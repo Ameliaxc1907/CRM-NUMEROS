@@ -74,10 +74,14 @@
             display: flex;
             flex-direction: column;
             gap: 4px;
+            cursor: pointer;
+            transition: transform .15s ease, box-shadow .15s ease;
+            user-select: none;
         }
-        .rep-kpi-amber { background: #f59e0b; }
-        .rep-kpi-indigo { background: #1e3a8a; }
-        .rep-kpi-blue { background: #0284c7; }
+        .rep-kpi-box:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16); }
+        .rep-kpi-amber { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+        .rep-kpi-indigo { background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%); }
+        .rep-kpi-blue { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); }
         .rep-kpi-lbl { font-size: 0.76rem; font-weight: 700; opacity: .92; }
         .rep-kpi-val { font-size: 1.75rem; font-weight: 900; line-height: 1.1; text-align: right; }
         .rep-kpi-meta { font-size: 0.72rem; opacity: .9; text-align: right; }
@@ -192,17 +196,17 @@
                     <span role="button" tabindex="0" class="rep-btn-dl" onclick="descargarReporteExcel('GERENCIAL')">⬇ Descargar Reporte</span>
                 </div>
                 <div class="rep-kpi-row">
-                    <div class="rep-kpi-box rep-kpi-amber">
+                    <div class="rep-kpi-box rep-kpi-amber" role="button" tabindex="0" onclick="window.location.href='Asuntos.aspx'">
                         <span class="rep-kpi-lbl">Asuntos Activos</span>
                         <span class="rep-kpi-val" id="kpiAsuntos">0</span>
                         <span class="rep-kpi-meta" id="kpiAsuntosMeta">0 Local · 0 Intl.</span>
                     </div>
-                    <div class="rep-kpi-box rep-kpi-indigo">
+                    <div class="rep-kpi-box rep-kpi-indigo" role="button" tabindex="0" onclick="window.location.href='Tareas.aspx'">
                         <span class="rep-kpi-lbl">Tareas Pendientes</span>
                         <span class="rep-kpi-val" id="kpiTareas">0</span>
                         <span class="rep-kpi-meta" id="kpiTareasMeta">0 vencidas</span>
                     </div>
-                    <div class="rep-kpi-box rep-kpi-blue">
+                    <div class="rep-kpi-box rep-kpi-blue" role="button" tabindex="0" onclick="window.location.href='Contratos.aspx'">
                         <span class="rep-kpi-lbl">Contratos y Obligaciones</span>
                         <span class="rep-kpi-val" id="kpiContratos">0</span>
                         <span class="rep-kpi-meta" id="kpiContratosMeta">0 obligaciones pend.</span>

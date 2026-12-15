@@ -34,7 +34,8 @@
             '.lim-head h3{margin:0;font-size:16px;font-weight:700;color:#fff !important;}' +
             '.lim-close{width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font-weight:700;cursor:pointer;}' +
             '.lim-body{padding:16px 20px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px;}' +
-            '.lim-drop{border:1.5px dashed #94A3B8;border-radius:12px;padding:16px;background:#F8FAFC;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}' +
+            '.lim-drop{border:1.5px dashed #94A3B8;border-radius:12px;padding:16px;background:#F8FAFC;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;transition:border-color .15s ease,background .15s ease;}' +
+            '.lim-drop.is-dragover{border-color:#0A54A9;background:#EFF6FF;}' +
             '.lim-map-box{border:1px solid #E2E8F0;border-radius:10px;padding:12px;background:#F8FAFC;display:none;flex-direction:column;gap:10px;}' +
             '.lim-map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;}' +
             '.lim-map-item label{display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;}' +
@@ -75,8 +76,8 @@
                 '<div class="lim-body">' +
                     '<div id="limHistWrap" style="display:none;flex-direction:column;gap:10px;"></div>' +
                     '<div id="limMainWrap" style="display:flex;flex-direction:column;gap:12px;">' +
-                    '<div class="lim-drop">' +
-                        '<div><strong>Selecciona tu archivo</strong><div style="font-size:12px;color:#64748B;margin-top:2px;">Compatible con Excel, CSV, Word, PDF e imágenes escaneadas.</div></div>' +
+                    '<div class="lim-drop" id="limDropZone">' +
+                        '<div><strong>Selecciona o arrastra tu archivo aquí</strong><div style="font-size:12px;color:#64748B;margin-top:2px;">Compatible con Excel (.xlsx/.xls), CSV, Word (.docx), PDF e imágenes (.png, .jpg, .bmp, .tif).</div><div id="limFilePicked" style="font-size:11.5px;color:#0A54A9;font-weight:700;margin-top:4px;display:none;"></div></div>' +
                         '<div style="display:flex;gap:8px;align-items:center;">' +
                             '<input type="file" id="limFile" accept=".xlsx,.xls,.csv,.txt,.docx,.pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff" style="font-size:12px;" />' +
                             '<button type="button" class="lim-btn lim-btn-pri" id="limBtnPreview">Analizar y previsualizar</button>' +
@@ -113,6 +114,47 @@
         document.getElementById('limBtnApprove').onclick = confirmar;
         document.getElementById('limBtnThemis').onclick = asistirThemis;
         document.getElementById('limBtnHistToggle').onclick = toggleHistorial;
+
+        var dz = document.getElementById('limDropZone');
+        var fileInp = document.getElementById('limFile');
+        var pickedEl = document.getElementById('limFilePicked');
+        var extOk = /\.(xlsx|xls|csv|txt|docx|pdf|png|jpe?g|bmp|tiff?)$/i;
+        function setArchivoSeleccionado(file) {
+            if (!file) return;
+            if (!extOk.test(file.name || '')) {
+                Swal.fire('Formato no compatible', 'Usa Excel (.xlsx/.xls), CSV, TXT, Word (.docx), PDF o imagen.', 'warning');
+                return;
+            }
+            STATE.droppedFile = file;
+            try {
+                var dt = new DataTransfer();
+                dt.items.add(file);
+                fileInp.files = dt.files;
+            } catch (ex) { }
+            if (pickedEl) {
+                pickedEl.textContent = 'Archivo listo: ' + file.name;
+                pickedEl.style.display = 'block';
+            }
+        }
+        fileInp.addEventListener('change', function () {
+            if (fileInp.files && fileInp.files[0]) setArchivoSeleccionado(fileInp.files[0]);
+        });
+        ['dragenter', 'dragover'].forEach(function (ev) {
+            bg.addEventListener(ev, function (e) {
+                e.preventDefault(); e.stopPropagation();
+                dz.classList.add('is-dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach(function (ev) {
+            bg.addEventListener(ev, function (e) {
+                e.preventDefault(); e.stopPropagation();
+                if (ev === 'drop' || !bg.contains(e.relatedTarget)) dz.classList.remove('is-dragover');
+            });
+        });
+        bg.addEventListener('drop', function (e) {
+            var files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files.length) setArchivoSeleccionado(files[0]);
+        });
         return bg;
     }
 
@@ -247,14 +289,15 @@
 
     function previsualizar() {
         var inp = document.getElementById('limFile');
-        if (!inp.files || !inp.files.length) {
-            Swal.fire('Archivo requerido', 'Selecciona un archivo para analizar.', 'warning');
+        var file = (inp.files && inp.files.length) ? inp.files[0] : STATE.droppedFile;
+        if (!file) {
+            Swal.fire('Archivo requerido', 'Selecciona o arrastra un archivo para analizar.', 'warning');
             return;
         }
         var fd = new FormData();
         fd.append('op', 'previsualizar');
         fd.append('modulo', STATE.opts.modulo || 'SOCIEDADES');
-        fd.append('archivo', inp.files[0]);
+        fd.append('archivo', file);
 
         var btn = document.getElementById('limBtnPreview');
         btn.disabled = true;
@@ -299,50 +342,8 @@
     var TAB_ACTIVA = 'SOC';
 
     function renderMapeoManual() {
-        var d = STATE.data;
         var box = document.getElementById('limMapBox');
-        if (!d || !d.camposModulo || !d.camposModulo.length || !d.encabezadosDetectados || !d.encabezadosDetectados.length) {
-            box.style.display = 'none';
-            return;
-        }
-        box.style.display = 'flex';
-        var optsHtml = '<option value="-1">-- Sin asignar --</option>' +
-            d.encabezadosDetectados.map(function (h, idx) { return '<option value="' + idx + '">' + esc(h) + '</option>'; }).join('');
-
-        box.innerHTML =
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                '<strong style="font-size:12.5px;color:#0B2545;">Relacionar columnas del archivo (' + esc(nombreModulo(d.modulo)) + ')</strong>' +
-                '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-                    (d._cfgSugerida ? '<button type="button" class="lim-btn" id="limBtnLoadCfg">Usar columnas guardadas</button>' : '') +
-                    '<button type="button" class="lim-btn" id="limBtnSaveCfg">Recordar columnas</button>' +
-                    '<button type="button" class="lim-btn lim-btn-pri" id="limBtnRemap">Aplicar relación</button>' +
-                '</div>' +
-            '</div>' +
-            '<div class="lim-map-grid">' +
-                d.camposModulo.map(function (c) {
-                    var selVal = (d.mapeoAplicado && d.mapeoAplicado[c.Key] != null) ? d.mapeoAplicado[c.Key] : -1;
-                    return '<div class="lim-map-item"><label>' + esc(c.Label) + (c.Required ? ' *' : '') + '</label>' +
-                        '<select class="lim-inp lim-map-sel" data-key="' + esc(c.Key) + '">' + optsHtml + '</select></div>';
-                }).join('') +
-            '</div>';
-
-        box.querySelectorAll('.lim-map-sel').forEach(function (sel) {
-            var k = sel.getAttribute('data-key');
-            sel.value = (d.mapeoAplicado && d.mapeoAplicado[k] != null) ? String(d.mapeoAplicado[k]) : '-1';
-        });
-
-        document.getElementById('limBtnRemap').onclick = function () { enviarRemapeo(leerMapeoUI()); };
-        document.getElementById('limBtnSaveCfg').onclick = function () {
-            var map = leerMapeoUI();
-            var byName = {};
-            Object.keys(map).forEach(function (k) {
-                if (map[k] >= 0) byName[k] = d.encabezadosDetectados[map[k]];
-            });
-            try { localStorage.setItem('legal_import_cfg_' + d.modulo, JSON.stringify(byName)); } catch (e) { }
-            Swal.fire('Guardado', 'Configuración de columnas guardada para ' + d.modulo + '.', 'success');
-        };
-        var btnLoad = document.getElementById('limBtnLoadCfg');
-        if (btnLoad) btnLoad.onclick = function () { enviarRemapeo(d._cfgSugerida); };
+        if (box) box.style.display = 'none';
     }
 
     function leerMapeoUI() {
@@ -576,11 +577,14 @@
         abrir: function (opts) {
             STATE.opts = opts || {};
             STATE.data = null;
+            STATE.droppedFile = null;
             TAB_ACTIVA = 'SOC';
             var bg = ensureModal();
             toggleHistorial(true);
             document.getElementById('limTitle').textContent = 'Importar en ' + nombreModulo(STATE.opts.modulo);
             document.getElementById('limFile').value = '';
+            var pk = document.getElementById('limFilePicked');
+            if (pk) { pk.textContent = ''; pk.style.display = 'none'; }
             document.getElementById('limSummary').style.display = 'none';
             document.getElementById('limMapBox').style.display = 'none';
             document.getElementById('limPreviewWrap').style.display = 'none';

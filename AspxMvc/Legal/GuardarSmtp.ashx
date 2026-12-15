@@ -220,12 +220,11 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                                 !string.IsNullOrWhiteSpace(DesprotegerCredencialCorp(Convert.ToString(r[8])));
                             bool tieneClave = Convert.ToInt32(r[4]) == 1;
                             string correo = Convert.ToString(r[2]).Trim();
-                            bool esCorreoDev = string.Equals(correo, "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase);
                             bool hayConexion = tieneOAuth || tieneCorp;
                             context.Response.Write(js.Serialize(new
                             {
                                 success = true,
-                                correo = (!hayConexion && esCorreoDev) ? "" : correo,
+                                correo = correo,
                                 nombre = Convert.ToString(r[3]),
                                 tieneClave = tieneClave,
                                 oauthConectado = hayConexion,
@@ -270,9 +269,7 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                     string clave = (context.Request.Form["clave"] ?? "");
                     string nombre = (context.Request.Form["nombre"] ?? "").Trim();
                     if (string.IsNullOrWhiteSpace(correo) || string.IsNullOrWhiteSpace(clave))
-                        throw new InvalidOperationException("Ingresa el correo corporativo y su contraseña.");
-                    if (string.Equals(correo, "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("No se permiten cuentas de prueba.");
+                        throw new InvalidOperationException("Ingresa el correo y su contraseña.");
                     string dom = (ConfigurationManager.AppSettings["CorreoCorp:DominioPermitido"] ?? "").Trim();
                     if (!string.IsNullOrEmpty(dom) && !correo.EndsWith("@" + dom, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidOperationException("Ingresa una cuenta corporativa @" + dom + ".");

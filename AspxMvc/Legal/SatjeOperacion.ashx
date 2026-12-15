@@ -198,9 +198,7 @@ public class SatjeOperacion : IHttpHandler, IRequiresSessionState
                     string correo = (context.Request.Form["correo"] ?? "").Trim();
                     string clave = (context.Request.Form["clave"] ?? "");
                     if (string.IsNullOrWhiteSpace(correo) || string.IsNullOrWhiteSpace(clave))
-                        throw new InvalidOperationException("Ingresa el correo corporativo y su contraseña.");
-                    if (string.Equals(correo, "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("No se permiten cuentas de prueba.");
+                        throw new InvalidOperationException("Ingresa el correo y su contraseña.");
                     string dom = (ConfigurationManager.AppSettings["CorreoCorp:DominioPermitido"] ?? "").Trim();
                     if (!string.IsNullOrEmpty(dom) && !correo.EndsWith("@" + dom, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidOperationException("Ingresa una cuenta corporativa @" + dom + ".");
@@ -563,8 +561,10 @@ public class SatjeOperacion : IHttpHandler, IRequiresSessionState
     private static string ObtenerRedirectUri(HttpContext context)
     {
         Uri u = context.Request.Url;
+        string proto = (context.Request.Headers["X-Forwarded-Proto"] ?? "").Split(',')[0].Trim().ToLowerInvariant();
+        string scheme = (proto == "https" || proto == "http") ? proto : u.Scheme;
         string appPath = VirtualPathUtility.ToAbsolute("~/Legal/SatjeOperacion.ashx");
-        return u.Scheme + "://" + u.Authority + appPath + "?op=callback";
+        return scheme + "://" + u.Authority + appPath + "?op=callback";
     }
 
     private static string GenerarStateSeguro()
@@ -787,7 +787,21 @@ public class SatjeOperacion : IHttpHandler, IRequiresSessionState
             {
                 req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
                 var resp = Http.SendAsync(req).GetAwaiter().GetResult();
-                if (!resp.IsSuccessStatusCode) throw new InvalidOperationException("Error al consultar mensajes en Gmail SATJE.");
+                if (!resp.IsSuccessStatusCode)
+                {
+                    string det = "";
+                    try
+                    {
+                        var errObj = js.Deserialize<Dictionary<string, object>>(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                        if (errObj != null && errObj.ContainsKey("error") && errObj["error"] is Dictionary<string, object>)
+                        {
+                            var inner = (Dictionary<string, object>)errObj["error"];
+                            if (inner.ContainsKey("message")) det = " (" + Convert.ToString(inner["message"]) + ")";
+                        }
+                    }
+                    catch { }
+                    throw new InvalidOperationException("Error al consultar mensajes en Gmail SATJE [" + (int)resp.StatusCode + "]" + det);
+                }
                 var obj = js.Deserialize<Dictionary<string, object>>(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
                 if (obj != null && obj.ContainsKey("messages") && obj["messages"] is ArrayList)
                 {

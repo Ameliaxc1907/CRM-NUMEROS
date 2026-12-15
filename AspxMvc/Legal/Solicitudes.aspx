@@ -250,7 +250,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js?v=20261211-capa"></script>
-    <script src="LegalImportModal.js?v=20261209"></script>
+    <script src="LegalImportModal.js?v=20261215-drag"></script>
     <style>
         .sol-container { width: 100%; background: #F8FAFC; padding: 16px 20px 24px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; }
         .sol-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }

@@ -261,7 +261,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js?v=20261211-capa"></script>
-    <script src="LegalImportModal.js?v=20261209"></script>
+    <script src="LegalImportModal.js?v=20261215-drag"></script>
     <style>
         .tar-container { width: 100%; background: #F8FAFC; padding: 16px 20px 24px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; }
         .tar-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -278,7 +278,9 @@
         .tar-kpi {
             background: #FFFFFF; border-radius: 16px; padding: 16px 18px; border: 1.5px solid #E2E8F0;
             box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+            cursor: pointer; transition: transform .15s ease;
         }
+        .tar-kpi:hover { transform: translateY(-1px); }
         .tar-kpi--hero { background: linear-gradient(135deg, #0F315F 0%, #0A54A9 100%); border-color: #0A54A9; box-shadow: 0 10px 24px rgba(15, 49, 95, 0.22); }
         .tar-kpi--hero .tar-kpi-lbl { color: #BAE6FD; }
         .tar-kpi--hero .tar-kpi-num { color: #FFFFFF; }
@@ -501,7 +503,7 @@
         </div>
 
         <div class="tar-kpi-strip">
-            <div class="tar-kpi tar-kpi--hero">
+            <div class="tar-kpi tar-kpi--hero" role="button" tabindex="0" onclick="filtrarPorKpi('ALL')">
                 <div>
                     <div class="tar-kpi-lbl">Total tareas</div>
                     <div class="tar-kpi-num"><%= TotalTareas %></div>
@@ -509,7 +511,7 @@
                 </div>
                 <span class="tar-kpi-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
             </div>
-            <div class="tar-kpi tar-kpi--pend">
+            <div class="tar-kpi tar-kpi--pend" role="button" tabindex="0" onclick="filtrarPorKpi('POR_COMPLETAR')">
                 <div>
                     <div class="tar-kpi-lbl">Pendientes</div>
                     <div class="tar-kpi-num"><%= TotalPendientes %></div>
@@ -517,7 +519,7 @@
                 </div>
                 <span class="tar-kpi-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
             </div>
-            <div class="tar-kpi tar-kpi--urg">
+            <div class="tar-kpi tar-kpi--urg" role="button" tabindex="0" onclick="filtrarPorKpi('URGENTE')">
                 <div>
                     <div class="tar-kpi-lbl">Urgentes</div>
                     <div class="tar-kpi-num"><%= TotalUrgentes %></div>
@@ -525,7 +527,7 @@
                 </div>
                 <span class="tar-kpi-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
             </div>
-            <div class="tar-kpi tar-kpi--done">
+            <div class="tar-kpi tar-kpi--done" role="button" tabindex="0" onclick="filtrarPorKpi('COMPLETADA')">
                 <div>
                     <div class="tar-kpi-lbl">Completadas</div>
                     <div class="tar-kpi-num"><%= TotalCompletadas %></div>
@@ -575,12 +577,12 @@
 
         <div id="vistaTodasWrap">
         <div class="tar-filters">
-            <span role="button" tabindex="0" class="tar-fpill active" onclick="setFiltroTar('ALL', this)">Todas</span>
-            <span role="button" tabindex="0" class="tar-fpill" onclick="setFiltroTar('PENDIENTE', this)">Pendientes</span>
-            <span role="button" tabindex="0" class="tar-fpill" onclick="setFiltroTar('EN_PROGRESO', this)">En progreso</span>
-            <span role="button" tabindex="0" class="tar-fpill" onclick="setFiltroTar('BLOQUEADA', this)">Bloqueadas</span>
-            <span role="button" tabindex="0" class="tar-fpill" onclick="setFiltroTar('COMPLETADA', this)">Completadas</span>
-            <span role="button" tabindex="0" class="tar-fpill" onclick="setFiltroTar('URGENTE', this)">Urgentes</span>
+            <span role="button" tabindex="0" class="tar-fpill active" data-filtro="ALL" onclick="setFiltroTar('ALL', this)">Todas</span>
+            <span role="button" tabindex="0" class="tar-fpill" data-filtro="PENDIENTE" onclick="setFiltroTar('PENDIENTE', this)">Pendientes</span>
+            <span role="button" tabindex="0" class="tar-fpill" data-filtro="EN_PROGRESO" onclick="setFiltroTar('EN_PROGRESO', this)">En progreso</span>
+            <span role="button" tabindex="0" class="tar-fpill" data-filtro="BLOQUEADA" onclick="setFiltroTar('BLOQUEADA', this)">Bloqueadas</span>
+            <span role="button" tabindex="0" class="tar-fpill" data-filtro="COMPLETADA" onclick="setFiltroTar('COMPLETADA', this)">Completadas</span>
+            <span role="button" tabindex="0" class="tar-fpill" data-filtro="URGENTE" onclick="setFiltroTar('URGENTE', this)">Urgentes</span>
             <input type="text" id="txtBuscarTar" class="tar-search" placeholder="Buscar tarea, expediente, responsable o dependencia..." oninput="aplicarFiltrosTar()" />
         </div>
 
@@ -883,10 +885,17 @@
             }
         }
 
+        function filtrarPorKpi(val) {
+            var pill = document.querySelector('.tar-fpill[data-filtro="' + val + '"]');
+            setFiltroTar(val, pill);
+            var fil = document.querySelector('.tar-filters');
+            if (fil) fil.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
         function setFiltroTar(val, el) {
             tarFiltro = val;
             var btns = document.querySelectorAll('.tar-fpill');
-            for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i] === el);
+            for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', !!el && btns[i] === el);
             aplicarFiltrosTar();
         }
 
@@ -895,9 +904,11 @@
             var trs = document.querySelectorAll('#tbodyTareas tr[data-estado]');
             for (var i = 0; i < trs.length; i++) {
                 var tr = trs[i];
+                var est = tr.getAttribute('data-estado');
                 var okF = tarFiltro === 'ALL' ||
-                    (tarFiltro === 'URGENTE' && tr.getAttribute('data-prio') === 'URGENTE' && tr.getAttribute('data-estado') !== 'COMPLETADA') ||
-                    (tr.getAttribute('data-estado') === tarFiltro);
+                    (tarFiltro === 'POR_COMPLETAR' && est !== 'COMPLETADA') ||
+                    (tarFiltro === 'URGENTE' && tr.getAttribute('data-prio') === 'URGENTE' && est !== 'COMPLETADA') ||
+                    (est === tarFiltro);
                 var okQ = !q || tr.textContent.toLowerCase().indexOf(q) >= 0;
                 tr.style.display = (okF && okQ) ? '' : 'none';
             }

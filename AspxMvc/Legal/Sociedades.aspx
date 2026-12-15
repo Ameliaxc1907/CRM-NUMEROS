@@ -1,9 +1,9 @@
-﻿<%@ Page Title="Sociedades, Poderes y Actas - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Sociedades.aspx.cs" Inherits="AspxMvc.Legal.Sociedades" %>
+<%@ Page Title="Sociedades, Poderes y Actas - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Sociedades.aspx.cs" Inherits="AspxMvc.Legal.Sociedades" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js?v=20261211-capa"></script>
-    <script src="LegalImportModal.js?v=20261209"></script>
+    <script src="LegalImportModal.js?v=20261215-drag"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         .soc-wrap { width: 100%; background: #F8FAFC; padding: 18px 22px 34px; box-sizing: border-box; color: #0F172A; }
@@ -57,6 +57,8 @@
         .soc-inp { padding: 7px 11px; border: 1px solid #CBD5E1 !important; border-radius: 9px; font-size: 12.5px; color: #0F172A; background: #fff !important; box-sizing: border-box; box-shadow: none !important; outline: none !important; }
         .soc-inp:focus { border-color: #0A54A9 !important; }
         .soc-inp:disabled, .soc-inp[readonly] { background-color: #F1F5F9 !important; color: #64748B !important; pointer-events: none !important; user-select: none !important; cursor: default !important; }
+        html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.soc-modal, .soc-ficha-drawer) :is(input, select, textarea).soc-inp:not([aria-invalid="true"]) { background: var(--legal-wash) !important; background-image: none !important; border: 1px solid var(--legal-border) !important; color: var(--legal-ink) !important; box-shadow: none !important; }
+        html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.soc-modal, .soc-ficha-drawer) :is(input, select, textarea).soc-inp:focus { border-color: var(--legal-accent) !important; background: var(--legal-surface) !important; }
 
         .soc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
         .soc-table thead th, .soc-table th { text-align: left; padding: 10px 14px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #FFFFFF !important; background: #0f4c81; border-bottom: 1px solid #0f4c81; }

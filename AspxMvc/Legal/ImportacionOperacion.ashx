@@ -800,11 +800,72 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
     private static HojaExtraida TextoAHoja(string txt, string nombre)
     {
         var h = new HojaExtraida { Nombre = nombre };
+        var lineas = new List<string>();
         foreach (string ln in txt.Replace("\r\n", "\n").Split('\n'))
         {
             string t = LimpiarCelda(ln);
-            if (!string.IsNullOrEmpty(t)) h.Filas.Add(new List<string> { t });
+            if (!string.IsNullOrEmpty(t)) lineas.Add(t);
         }
+        if (lineas.Count == 0) return h;
+
+        // 1. Si hay filas con tabuladores o pipes (|), dividir en columnas
+        int conSep = lineas.Count(l => l.Contains("\t") || l.Contains("|"));
+        if (conSep >= 2)
+        {
+            char sep = lineas.Count(l => l.Contains("\t")) >= lineas.Count(l => l.Contains("|")) ? '\t' : '|';
+            foreach (string l in lineas)
+            {
+                var cols = l.Split(sep).Select(c => LimpiarCelda(c)).ToList();
+                h.Filas.Add(cols);
+            }
+            return h;
+        }
+
+        // 2. Si hay pares "Clave: Valor" (típico de Word/PDF/OCR), convertirlos a tabla de encabezados + filas
+        var kvRegex = new System.Text.RegularExpressions.Regex(@"^([^:]{2,60}):\s*(.+)$");
+        var pares = new List<KeyValuePair<string, string>>();
+        foreach (string l in lineas)
+        {
+            if (l.StartsWith("-") || l.StartsWith("*") || l.StartsWith("•")) continue;
+            var m = kvRegex.Match(l);
+            if (!m.Success) continue;
+            string k = LimpiarCelda(m.Groups[1].Value);
+            string v = LimpiarCelda(m.Groups[2].Value);
+            if (k.StartsWith("http", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(v)) continue;
+            pares.Add(new KeyValuePair<string, string>(k, v));
+        }
+
+        if (pares.Count >= 2)
+        {
+            var headers = new List<string>();
+            var rows = new List<Dictionary<string, string>>();
+            var cur = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in pares)
+            {
+                if (cur.ContainsKey(kv.Key))
+                {
+                    rows.Add(cur);
+                    cur = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                }
+                cur[kv.Key] = kv.Value;
+                if (!headers.Any(x => string.Equals(x, kv.Key, StringComparison.OrdinalIgnoreCase)))
+                    headers.Add(kv.Key);
+            }
+            if (cur.Count > 0) rows.Add(cur);
+
+            h.Filas.Add(headers);
+            foreach (var r in rows)
+            {
+                var fila = new List<string>();
+                foreach (string hd in headers)
+                    fila.Add(r.ContainsKey(hd) ? r[hd] : "");
+                h.Filas.Add(fila);
+            }
+            return h;
+        }
+
+        foreach (string l in lineas)
+            h.Filas.Add(new List<string> { l });
         return h;
     }
 
@@ -952,7 +1013,28 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
             }
             else if (sbLibre.Length > 0)
             {
-                lote.TextoLibre = sbLibre.ToString();
+                var esquema = ObtenerEsquemaModulo(modulo);
+                var claves = esquema.Select(c => c.Key).ToList();
+                var extraidos = LegalAiService.ExtraerRegistrosJsonParaModulo(modulo, sbLibre.ToString(), claves);
+                if (extraidos.Count > 0)
+                {
+                    lote.CamposModulo = esquema;
+                    lote.EncabezadosDetectados = esquema.Select(c => c.Label).ToList();
+                    foreach (var regDict in extraidos)
+                    {
+                        var fila = new List<string>();
+                        foreach (var c in esquema)
+                            fila.Add(regDict.ContainsKey(c.Key) ? regDict[c.Key] : "");
+                        lote.FilasCrudas.Add(fila);
+                    }
+                    for (int i = 0; i < esquema.Count; i++)
+                        lote.MapeoAplicado[esquema[i].Key] = i;
+                    AplicarMapeoGenerico(lote);
+                }
+                else
+                {
+                    lote.TextoLibre = sbLibre.ToString();
+                }
             }
         }
 
@@ -1647,9 +1729,41 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     new CampoDef { Key = "razonSocial", Label = "Denominación Social", Required = true, Aliases = new[] { "razon social", "denominacion", "sociedad", "nombre" } },
                     new CampoDef { Key = "ruc", Label = "RUC / NIT / CUIT", Required = false, Aliases = new[] { "ruc", "nit", "cuit", "identificacion" } },
                     new CampoDef { Key = "pais", Label = "País", Required = false, Aliases = new[] { "pais", "país" } },
-                    new CampoDef { Key = "representante", Label = "Representante Legal", Required = false, Aliases = new[] { "representante", "gerente", "apoderado" } }
+                    new CampoDef { Key = "tipoSocietario", Label = "Tipo Societario", Required = false, Aliases = new[] { "tipo societario", "tipo sociedad", "tipo" } },
+                    new CampoDef { Key = "formaConstitucion", Label = "Forma de Constitución", Required = false, Aliases = new[] { "forma constitucion", "forma de constitucion", "constitucion" } },
+                    new CampoDef { Key = "capitalSuscrito", Label = "Capital Suscrito", Required = false, Aliases = new[] { "capital suscrito", "capital social", "capital" } },
+                    new CampoDef { Key = "capitalPagado", Label = "Capital Pagado", Required = false, Aliases = new[] { "capital pagado", "monto pagado" } },
+                    new CampoDef { Key = "fechaConstitucion", Label = "Fecha Constitución", Required = false, Aliases = new[] { "fecha constitucion", "fecha de constitucion" } },
+                    new CampoDef { Key = "registroInscripcion", Label = "Registro / Inscripción", Required = false, Aliases = new[] { "registro inscripcion", "inscripcion", "registro mercantil" } },
+                    new CampoDef { Key = "representante", Label = "Representante Legal", Required = false, Aliases = new[] { "representante", "gerente", "apoderado" } },
+                    new CampoDef { Key = "estado", Label = "Estado Societario", Required = false, Aliases = new[] { "estado societario", "estado" } }
                 };
         }
+    }
+
+    private static string NormalizarSinTildes(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        string norm = s.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(norm.Length);
+        bool prevSpace = false;
+        foreach (char ch in norm)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark)
+                continue;
+            char low = char.ToLowerInvariant(ch);
+            if (char.IsLetterOrDigit(low))
+            {
+                sb.Append(low);
+                prevSpace = false;
+            }
+            else if (!prevSpace)
+            {
+                sb.Append(' ');
+                prevSpace = true;
+            }
+        }
+        return sb.ToString().Trim();
     }
 
     private static Dictionary<string, int> AutoMapearCampos(List<CampoDef> campos, List<string> encabezados)
@@ -1661,8 +1775,8 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
             for (int i = 0; i < encabezados.Count; i++)
             {
                 if (usados.Contains(i)) continue;
-                string h = (encabezados[i] ?? "").ToLowerInvariant();
-                if (c.Aliases.Any(a => h.Contains(a)))
+                string h = NormalizarSinTildes(encabezados[i]);
+                if (c.Aliases.Any(a => h.Contains(NormalizarSinTildes(a))))
                 {
                     map[c.Key] = i;
                     usados.Add(i);
@@ -1685,6 +1799,20 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
             {
                 int col;
                 string val = (lote.MapeoAplicado.TryGetValue(c.Key, out col) && col >= 0 && col < f.Count) ? LimpiarCelda(f[col]) : "";
+                if ((c.Key == "capitalSuscrito" || c.Key == "capitalPagado" || c.Key == "valorMensual" || c.Key == "garantia" || c.Key == "cuantia" || c.Key == "honorarios") && !string.IsNullOrEmpty(val))
+                {
+                    string numTxt = System.Text.RegularExpressions.Regex.Replace(val, @"[^0-9.,]", "");
+                    if (!string.IsNullOrEmpty(numTxt))
+                    {
+                        if (numTxt.Contains(",") && numTxt.Contains(".")) numTxt = numTxt.Replace(",", "");
+                        else if (numTxt.Contains(",") && !numTxt.Contains(".")) numTxt = numTxt.Replace(",", ".");
+                        decimal dNum;
+                        val = decimal.TryParse(numTxt, NumberStyles.Any, CultureInfo.InvariantCulture, out dNum)
+                            ? dNum.ToString("0.00", CultureInfo.InvariantCulture)
+                            : "";
+                    }
+                    else val = "";
+                }
                 if ((c.Key.Contains("fecha") || c.Key == "fechaVencimiento" || c.Key == "fechaLimite" || c.Key == "fechaCierre" || c.Key == "fechaEntrega") && !string.IsNullOrEmpty(val))
                 {
                     DateTime dt;
@@ -1775,14 +1903,18 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                 if (string.IsNullOrWhiteSpace(nom)) throw new InvalidOperationException("Cliente sin nombre.");
                 if (!string.IsNullOrEmpty(idn) && !ValidarIdentificacionPorPais(pais, idn))
                     throw new InvalidOperationException("Identificación tributaria inválida para " + nom);
+                string tipoCli = Str(c, "tipo");
+                if (string.IsNullOrWhiteSpace(tipoCli)) tipoCli = "Empresa";
+                else if (tipoCli.IndexOf("natural", StringComparison.OrdinalIgnoreCase) >= 0) tipoCli = "Persona";
+                else if (tipoCli.Length > 20) tipoCli = "Empresa";
                 using (var cmd = new SqlCommand(@"INSERT INTO dbo.LegalClientes (NombreRazonSocial, Identificacion, TipoCliente, Email, Telefono, Direccion, Activo)
                     VALUES (@N, @I, @T, @E, @Tel, @D, 1); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
-                    cmd.Parameters.AddWithValue("@N", Trunc(nom, 200));
-                    cmd.Parameters.AddWithValue("@I", DbStr(Trunc(idn, 50)));
-                    cmd.Parameters.AddWithValue("@T", string.IsNullOrEmpty(Str(c, "tipo")) ? "Empresa" : Str(c, "tipo"));
-                    cmd.Parameters.AddWithValue("@E", DbStr(Str(c, "email")));
-                    cmd.Parameters.AddWithValue("@Tel", DbStr(Str(c, "telefono")));
+                    cmd.Parameters.AddWithValue("@N", Trunc(nom, 250));
+                    cmd.Parameters.AddWithValue("@I", DbStr(Trunc(idn, 30)));
+                    cmd.Parameters.AddWithValue("@T", Trunc(tipoCli, 20));
+                    cmd.Parameters.AddWithValue("@E", DbStr(Trunc(Str(c, "email"), 150)));
+                    cmd.Parameters.AddWithValue("@Tel", DbStr(Trunc(Str(c, "telefono"), 50)));
                     cmd.Parameters.AddWithValue("@D", DbStr(Str(c, "direccion")));
                     int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
                     itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalClientes", RegistroId = newId, OrdenBorrado = 30, HashInicial = HashItem(con, tx, "LegalClientes", newId) });
@@ -1800,12 +1932,12 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@Cod", string.Format("SOL-{0}-{1:D3}", DateTime.UtcNow.AddHours(-5).Year, n));
                     cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 200));
                     cmd.Parameters.AddWithValue("@Desc", DbStr(Str(c, "descripcion")));
-                    cmd.Parameters.AddWithValue("@Sol", DbStr(Str(c, "solicitante")));
-                    cmd.Parameters.AddWithValue("@Mat", string.IsNullOrEmpty(Str(c, "materia")) ? "General" : Str(c, "materia"));
-                    cmd.Parameters.AddWithValue("@Prio", string.IsNullOrEmpty(Str(c, "prioridad")) ? "MEDIA" : Str(c, "prioridad").ToUpperInvariant());
-                    cmd.Parameters.AddWithValue("@Resp", DbStr(Str(c, "responsable")));
+                    cmd.Parameters.AddWithValue("@Sol", DbStr(Trunc(Str(c, "solicitante"), 180)));
+                    cmd.Parameters.AddWithValue("@Mat", Trunc(string.IsNullOrEmpty(Str(c, "materia")) ? "General" : Str(c, "materia"), 80));
+                    cmd.Parameters.AddWithValue("@Prio", Trunc(string.IsNullOrEmpty(Str(c, "prioridad")) ? "MEDIA" : Str(c, "prioridad").ToUpperInvariant(), 30));
+                    cmd.Parameters.AddWithValue("@Resp", DbStr(Trunc(Str(c, "responsable"), 120)));
                     cmd.Parameters.AddWithValue("@Fec", hasF ? (object)fe.Date : DateTime.UtcNow.AddHours(-5).Date.AddDays(5));
-                    cmd.Parameters.AddWithValue("@Usr", usuario);
+                    cmd.Parameters.AddWithValue("@Usr", Trunc(usuario, 120));
                     int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
                     itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalSolicitudes", RegistroId = newId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalSolicitudes", newId) });
                 }
@@ -1823,9 +1955,9 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@Cod", string.Format("EXP-EC-{0}-{1:D3}", DateTime.UtcNow.AddHours(-5).Year, n));
                     cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 200));
                     cmd.Parameters.AddWithValue("@Amb", string.Equals(pais, "Ecuador", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(pais) ? "LOCAL" : "INTERNACIONAL");
-                    cmd.Parameters.AddWithValue("@Mat", string.IsNullOrEmpty(Str(c, "materia")) ? "Corporativo" : Str(c, "materia"));
-                    cmd.Parameters.AddWithValue("@Est", string.IsNullOrEmpty(Str(c, "estado")) ? "ACTIVO" : Str(c, "estado").ToUpperInvariant());
-                    cmd.Parameters.AddWithValue("@Resp", string.IsNullOrEmpty(Str(c, "responsable")) ? usuario : Str(c, "responsable"));
+                    cmd.Parameters.AddWithValue("@Mat", Trunc(string.IsNullOrEmpty(Str(c, "materia")) ? "Corporativo" : Str(c, "materia"), 100));
+                    cmd.Parameters.AddWithValue("@Est", Trunc(string.IsNullOrEmpty(Str(c, "estado")) ? "ACTIVO" : Str(c, "estado").ToUpperInvariant(), 50));
+                    cmd.Parameters.AddWithValue("@Resp", Trunc(string.IsNullOrEmpty(Str(c, "responsable")) ? usuario : Str(c, "responsable"), 150));
                     cmd.Parameters.AddWithValue("@Fec", hasF ? (object)fc.Date : DBNull.Value);
                     int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
                     itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalExpedientes", RegistroId = newId, OrdenBorrado = 30, HashInicial = HashItem(con, tx, "LegalExpedientes", newId) });
@@ -1842,14 +1974,14 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     VALUES (@Cod, @Tit, @Cli, @Amb, @Pais, @Est, @Usr, DATEADD(hour, -5, GETUTCDATE()), @Fec, @Mon, @Obl, 1); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
                     cmd.Parameters.AddWithValue("@Cod", cod);
-                    cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 200));
-                    cmd.Parameters.AddWithValue("@Cli", DbStr(Str(c, "cliente")));
+                    cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 250));
+                    cmd.Parameters.AddWithValue("@Cli", DbStr(Trunc(Str(c, "cliente"), 200)));
                     cmd.Parameters.AddWithValue("@Amb", string.Equals(pais, "Ecuador", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(pais) ? "LOCAL" : "INTERNACIONAL");
-                    cmd.Parameters.AddWithValue("@Pais", string.IsNullOrEmpty(pais) ? "Ecuador" : pais);
-                    cmd.Parameters.AddWithValue("@Est", string.IsNullOrEmpty(Str(c, "etapa")) ? "ACTIVO" : Str(c, "etapa").ToUpperInvariant());
-                    cmd.Parameters.AddWithValue("@Usr", usuario);
+                    cmd.Parameters.AddWithValue("@Pais", Trunc(string.IsNullOrEmpty(pais) ? "Ecuador" : pais, 80));
+                    cmd.Parameters.AddWithValue("@Est", Trunc(string.IsNullOrEmpty(Str(c, "etapa")) ? "ACTIVO" : Str(c, "etapa").ToUpperInvariant(), 40));
+                    cmd.Parameters.AddWithValue("@Usr", Trunc(usuario, 150));
                     cmd.Parameters.AddWithValue("@Fec", hasF ? (object)fv.Date : DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Mon", DbStr(Str(c, "moneda")));
+                    cmd.Parameters.AddWithValue("@Mon", DbStr(Trunc(Str(c, "moneda"), 40)));
                     cmd.Parameters.AddWithValue("@Obl", DbStr(Str(c, "obligaciones")));
                     int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
                     itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalContratos", RegistroId = newId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalContratos", newId) });
@@ -1864,11 +1996,11 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     VALUES (@Tit, @Resp, @Prio, @Est, 0, @Lim, @Usr); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
                 {
                     cmd.Parameters.AddWithValue("@Tit", Trunc(tit, 200));
-                    cmd.Parameters.AddWithValue("@Resp", string.IsNullOrEmpty(Str(c, "responsable")) ? usuario : Str(c, "responsable"));
-                    cmd.Parameters.AddWithValue("@Prio", string.IsNullOrEmpty(Str(c, "prioridad")) ? "MEDIA" : Str(c, "prioridad").ToUpperInvariant());
-                    cmd.Parameters.AddWithValue("@Est", string.IsNullOrEmpty(Str(c, "estado")) ? "PENDIENTE" : Str(c, "estado").ToUpperInvariant());
+                    cmd.Parameters.AddWithValue("@Resp", Trunc(string.IsNullOrEmpty(Str(c, "responsable")) ? usuario : Str(c, "responsable"), 120));
+                    cmd.Parameters.AddWithValue("@Prio", Trunc(string.IsNullOrEmpty(Str(c, "prioridad")) ? "MEDIA" : Str(c, "prioridad").ToUpperInvariant(), 30));
+                    cmd.Parameters.AddWithValue("@Est", Trunc(string.IsNullOrEmpty(Str(c, "estado")) ? "PENDIENTE" : Str(c, "estado").ToUpperInvariant(), 40));
                     cmd.Parameters.AddWithValue("@Lim", hasF ? (object)fl.Date : DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Usr", usuario);
+                    cmd.Parameters.AddWithValue("@Usr", Trunc(usuario, 120));
                     int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
                     itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalTareas", RegistroId = newId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalTareas", newId) });
                 }
@@ -1907,6 +2039,67 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
                     cmd.Parameters.AddWithValue("@Url", DbStr(Str(c, "url")));
                     int newId = Convert.ToInt32(cmd.ExecuteScalar()); ins++;
                     itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalBibliotecaDocumentos", RegistroId = newId, OrdenBorrado = 20, HashInicial = HashItem(con, tx, "LegalBibliotecaDocumentos", newId) });
+                }
+            }
+            else if (modulo == "SOCIEDADES")
+            {
+                string razon = Str(c, "razonSocial");
+                if (string.IsNullOrWhiteSpace(razon)) throw new InvalidOperationException("Sociedad sin Denominación Social.");
+                string pais = NormalizarPais(Str(c, "pais"));
+                if (string.IsNullOrWhiteSpace(pais)) pais = "Ecuador";
+                string rucVal = Str(c, "ruc");
+                if (!string.IsNullOrEmpty(rucVal) && !EsRucValido(rucVal))
+                    throw new InvalidOperationException("La sociedad '" + razon + "' tiene un RUC/NIT/CUIT inválido: '" + rucVal + "'.");
+                int socId = BuscarSociedadExistente(con, tx, razon, rucVal);
+                if (socId <= 0)
+                {
+                    string cod = GenerarCodigoSociedad(con, tx);
+                    string tipoSoc = Str(c, "tipoSocietario");
+                    if (string.IsNullOrWhiteSpace(tipoSoc)) tipoSoc = "S.A.S.";
+                    else if (tipoSoc.IndexOf("S.A.S", StringComparison.OrdinalIgnoreCase) >= 0) tipoSoc = "S.A.S.";
+                    else if (tipoSoc.IndexOf("Cía. Ltda", StringComparison.OrdinalIgnoreCase) >= 0 || tipoSoc.IndexOf("Cia. Ltda", StringComparison.OrdinalIgnoreCase) >= 0) tipoSoc = "Cía. Ltda.";
+                    else if (tipoSoc.IndexOf("S.A.", StringComparison.OrdinalIgnoreCase) >= 0) tipoSoc = "S.A.";
+                    decimal capSus = 0m, capPag = 0m;
+                    string capTxt = System.Text.RegularExpressions.Regex.Replace(Str(c, "capitalSuscrito"), @"[^0-9.,]", "");
+                    if (!string.IsNullOrEmpty(capTxt))
+                    {
+                        if (capTxt.Contains(",") && capTxt.Contains(".")) capTxt = capTxt.Replace(",", "");
+                        else if (capTxt.Contains(",") && !capTxt.Contains(".")) capTxt = capTxt.Replace(",", ".");
+                        decimal.TryParse(capTxt, NumberStyles.Any, CultureInfo.InvariantCulture, out capSus);
+                    }
+                    string pagTxt = System.Text.RegularExpressions.Regex.Replace(Str(c, "capitalPagado"), @"[^0-9.,]", "");
+                    if (!string.IsNullOrEmpty(pagTxt))
+                    {
+                        if (pagTxt.Contains(",") && pagTxt.Contains(".")) pagTxt = pagTxt.Replace(",", "");
+                        else if (pagTxt.Contains(",") && !pagTxt.Contains(".")) pagTxt = pagTxt.Replace(",", ".");
+                        decimal.TryParse(pagTxt, NumberStyles.Any, CultureInfo.InvariantCulture, out capPag);
+                    }
+                    DateTime fecConst; bool hasFecConst = FechaIso(Str(c, "fechaConstitucion"), out fecConst);
+                    string estSoc = Str(c, "estado");
+                    if (string.IsNullOrWhiteSpace(estSoc)) estSoc = "Activa";
+                    using (var cmd = new SqlCommand(@"INSERT INTO dbo.LegalSociedades (Codigo, RazonSocial, RucTaxId, Pais, TipoSocietario, FormaConstitucion, CapitalSuscrito, CapitalPagado, FechaConstitucion, RegistroInscripcion, RepresentanteLegal, Moneda, Estado)
+                        VALUES (@Cod, @Raz, @Ruc, @Pais, @Tipo, @Forma, @Cap, @Pag, @Fec, @Reg, @Rep, @Mon, @Est); SELECT CAST(SCOPE_IDENTITY() AS INT);", con, tx))
+                    {
+                        cmd.Parameters.AddWithValue("@Cod", cod);
+                        cmd.Parameters.AddWithValue("@Raz", Trunc(razon, 200));
+                        cmd.Parameters.AddWithValue("@Ruc", DbStr(Trunc(rucVal, 50)));
+                        cmd.Parameters.AddWithValue("@Pais", pais);
+                        cmd.Parameters.AddWithValue("@Tipo", Trunc(tipoSoc, 60));
+                        cmd.Parameters.AddWithValue("@Forma", DbStr(Trunc(Str(c, "formaConstitucion"), 120)));
+                        cmd.Parameters.AddWithValue("@Cap", capSus);
+                        cmd.Parameters.AddWithValue("@Pag", capPag);
+                        cmd.Parameters.AddWithValue("@Fec", hasFecConst ? (object)fecConst.Date : DBNull.Value);
+                        cmd.Parameters.AddWithValue("@Reg", DbStr(Trunc(Str(c, "registroInscripcion"), 120)));
+                        string repLimpio = Str(c, "representante");
+                        int idxC = repLimpio.IndexOfAny(new[] { ',', '(' });
+                        if (idxC > 3) repLimpio = repLimpio.Substring(0, idxC).Trim();
+                        cmd.Parameters.AddWithValue("@Rep", DbStr(Trunc(repLimpio, 120)));
+                        cmd.Parameters.AddWithValue("@Mon", MonedaPorPais(pais));
+                        cmd.Parameters.AddWithValue("@Est", Trunc(estSoc, 40));
+                        socId = Convert.ToInt32(cmd.ExecuteScalar());
+                        ins++;
+                        itemsCreados.Add(new ItemLoteTrack { Tabla = "LegalSociedades", RegistroId = socId, OrdenBorrado = 30, HashInicial = HashItem(con, tx, "LegalSociedades", socId) });
+                    }
                 }
             }
         }
