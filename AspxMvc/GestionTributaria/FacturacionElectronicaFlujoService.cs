@@ -409,6 +409,11 @@ namespace AspxMvc.GestionTributaria
             return nombre == "FACTURACION ELECTRONICA" || nombre == "PAQUETE DE FACTURACION";
         }
 
+        internal static bool EsServicioEmisionFacturas(string descripcion)
+        {
+            return Normalizar(descripcion) == "FACTURACION ELECTRONICA";
+        }
+
         internal static bool EsPaqueteFacturacion(string descripcion)
         {
             return Normalizar(descripcion) == "PAQUETE DE FACTURACION";

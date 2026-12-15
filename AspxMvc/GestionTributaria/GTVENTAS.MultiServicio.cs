@@ -1,3 +1,4 @@
+using AspxMvc.GestionTributaria;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -143,9 +144,9 @@ namespace AspxMvc
             calculoTotal();
         }
 
-        private bool EsServicioPagoInmediatoSeleccionado()
+        private bool RequierePagoDeContadoSeleccionado()
         {
-            return EsServicioPagoInmediato(ddlServicios.SelectedItem?.Text);
+            return RequierePagoDeContado(ddlServicios.SelectedItem?.Text);
         }
 
         private const bool ExigirDatosComprobanteVenta = false;
@@ -181,14 +182,26 @@ namespace AspxMvc
                    normalizado.Contains("FIRMA ELECTRONICA");
         }
 
+        internal static bool RequierePagoDeContado(string servicio)
+        {
+            return FacturacionElectronicaFlujoService.EsServicioEmisionFacturas(servicio)
+                || EsServicioPagoInmediato(servicio);
+        }
+
+        internal const string MensajeCobroFacturacionElectronica =
+            "Pago de contado. Puede registrar el cobro desde la confirmación de la venta, sin anticipo obligatorio.";
+
         internal static void LimitarPagoAContado(DropDownList condiciones)
         {
             for (int i = condiciones.Items.Count - 1; i >= 0; i--)
                 if (condiciones.Items[i].Value != CondicionContado)
                     condiciones.Items.RemoveAt(i);
 
-            if (condiciones.Items.Count > 0)
-                condiciones.SelectedValue = CondicionContado;
+            if (condiciones.Items.Count == 0)
+                condiciones.Items.Add(new ListItem("CONTADO", CondicionContado));
+            else
+                condiciones.Items[0].Text = "CONTADO";
+            condiciones.SelectedValue = CondicionContado;
         }
 
         internal static bool EsContadoAlFinalizar(string condicion, bool devolucion, string servicio)
@@ -204,12 +217,12 @@ namespace AspxMvc
 
         private void AplicarRestriccionesPagoServicio()
         {
-            bool pagoInmediato = EsServicioPagoInmediatoSeleccionado();
+            bool soloContado = RequierePagoDeContadoSeleccionado();
             bool esGrupo1Credito = EsTerceraEdadGrupo1Seleccionado();
             bool anticipoPosterior = CobroPosteriorDevolucionSeleccionada();
             string seleccionAnterior = ddlCondiciones.SelectedValue;
 
-            if (!pagoInmediato && (!anticipoPosterior || esGrupo1Credito) && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
+            if (!soloContado && (!anticipoPosterior || esGrupo1Credito) && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
                 || ddlCondiciones.Items.FindByValue(CondicionSinAnticipo) == null))
             {
                 cargaCondiciones();
@@ -220,7 +233,7 @@ namespace AspxMvc
                 }
             }
 
-            if (pagoInmediato)
+            if (soloContado)
             {
                 LimitarPagoAContado(ddlCondiciones);
             }
@@ -377,7 +390,7 @@ namespace AspxMvc
             bool esGrupo1TerceraEdad = idServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
                 && txtNombreC.Entries.Count > 0
                 && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(v.validaNumInt(txtNombreC.Entries[0].Value)) == 1;
-            string condicion = EsServicioPagoInmediato(servicio.descripcion)
+            string condicion = RequierePagoDeContado(servicio.descripcion)
                 ? CondicionContado
                 : (esGrupo1TerceraEdad && !EsModoCotizacion() ? CondicionCredito : ddlCondiciones.SelectedValue);
             bool devolucion = EsModoDevoluciones() || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio);
@@ -685,8 +698,12 @@ namespace AspxMvc
                 return;
             }
 
-            foreach (var servicio in servicios.Where(item => EsContadoAlFinalizar(item.CondicionPago, item.EsVentaDevoluciones, item.Servicio)))
+            foreach (var servicio in servicios)
             {
+                if (FacturacionElectronicaFlujoService.EsServicioEmisionFacturas(servicio.Servicio))
+                    servicio.CondicionPago = CondicionContado;
+                if (!EsContadoAlFinalizar(servicio.CondicionPago, servicio.EsVentaDevoluciones, servicio.Servicio))
+                    continue;
                 servicio.Anticipo = 0m;
                 servicio.Saldo = servicio.Total;
                 servicio.BancoPago = null;

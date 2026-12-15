@@ -231,6 +231,7 @@ namespace AspxMvc.Clases
                         {
                             EjecutarNonQuery(connection, transaction, "EXEC dbo.usp_Cobranza_SincronizarDocumentos", null);
                             DesactivarCotizacionesEnCobranza(connection, transaction, true);
+                            SincronizarDocumentosFacturacionEnCurso(connection, transaction);
                             AplicarIdentificadorProcesoVentas(connection, transaction);
                             AplicarFechaCobranzaVentasFinalizadas(connection, transaction);
 
@@ -270,6 +271,45 @@ namespace AspxMvc.Clases
                 currentContext.Items[SyncRequestKey] = true;
                 currentContext.Items[SyncForcedRequestKey] = true;
             }
+        }
+
+        private static string FacturacionCobrableEnCursoSql(string venta)
+        {
+            return $@"{venta}.estado = 'PROCESADO'
+                AND {venta}.estadoProceso IN (2,3,6,7,10,11)
+                AND ISNULL({venta}.estadoAprobado, '') <> 'INCOMPLETA'
+                AND ISNULL({venta}.estadoEliminado, 'NO') <> 'SI'
+                AND {venta}.condicionesPago = '1'
+                AND EXISTS (SELECT 1 FROM dbo.GTSERVICIOS catalogo
+                    WHERE catalogo.idServicio = {venta}.idServicio
+                      AND LTRIM(RTRIM(catalogo.descripcion)) COLLATE Latin1_General_CI_AI = 'FACTURACION ELECTRONICA')";
+        }
+
+        private void SincronizarDocumentosFacturacionEnCurso(SqlConnection connection, SqlTransaction transaction)
+        {
+            EjecutarNonQuery(connection, transaction, @"
+                MERGE dbo.CobranzaDocumento WITH (HOLDLOCK) AS documento
+                USING (
+                    SELECT venta.sec, venta.idCliente, venta.idVendedor1, venta.total,
+                           COALESCE(NULLIF(LTRIM(RTRIM(venta.proceso)), ''), CONCAT('VENTA-', venta.sec)) AS Numero,
+                           CAST(COALESCE(venta.FechaVenta, venta.fechaRegistro) AS date) AS Emision,
+                           CAST(COALESCE(venta.FechaEntrega, venta.FechaVenta, venta.fechaRegistro) AS date) AS Vencimiento,
+                           CASE WHEN venta.total > ISNULL(venta.anticipo, 0)
+                                THEN venta.total - ISNULL(venta.anticipo, 0) ELSE 0 END AS SaldoInicial
+                    FROM dbo.GTCLIENTESSERVICIOS venta
+                    WHERE venta.idCliente > 0 AND (venta.total > 0 OR EXISTS (
+                        SELECT 1 FROM dbo.CobranzaDocumento existente
+                        WHERE existente.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND existente.IdOrigen = venta.sec))
+                      AND " + FacturacionCobrableEnCursoSql("venta") + @"
+                ) AS venta ON documento.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND documento.IdOrigen = venta.sec
+                WHEN MATCHED THEN UPDATE SET documento.IdCliente = venta.idCliente,
+                    documento.MontoOriginal = ISNULL(venta.total, 0), documento.FechaEmision = venta.Emision
+                WHEN NOT MATCHED THEN INSERT (
+                    IdCliente, OrigenDocumento, IdOrigen, NumeroDocumento, FechaEmision, FechaVencimiento,
+                    MontoOriginal, MontoPagado, SaldoPendiente, EstadoCobranza, Activo, ResponsableCobranzaId, UsuarioRegistro)
+                VALUES (venta.idCliente, 'GTCLIENTESSERVICIOS', venta.sec, venta.Numero, venta.Emision, venta.Vencimiento,
+                    venta.total, 0, venta.SaldoInicial, CASE WHEN venta.SaldoInicial = 0 THEN 'COBRADO_TOTAL' ELSE 'PENDIENTE' END,
+                    0, venta.idVendedor1, venta.idVendedor1);", null);
         }
 
         private void AplicarFechaCobranzaVentasFinalizadas(SqlConnection connection, SqlTransaction transaction)
@@ -560,7 +600,7 @@ namespace AspxMvc.Clases
                     LEFT JOIN PagosCobranza pc ON pc.IdDocumentoCartera = d.IdDocumentoCartera
                     LEFT JOIN CondonacionesDevolucion cd ON cd.IdDocumentoCartera=d.IdDocumentoCartera
                     WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
-                      AND (d.Activo = 1 OR (" + ordenGestionada + @"))
+                      AND (d.Activo = 1 OR (" + ordenGestionada + @") OR (" + FacturacionCobrableEnCursoSql("s") + @"))
                       " + (soloVenta ? " AND d.IdOrigen=@VentaId " : "") + @"
                 )
                 UPDATE d
@@ -946,7 +986,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
         private const string FechaLimiteComercialSql = "COALESCE(clienteServicio.FechaLimiteCobroComercial, DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis))";
 
-        private string FiltroPlazoCobroComercial(bool conCartera, bool soloVentasRegulares = false)
+        private string FiltroPlazoCobroComercial(bool conCartera, bool soloVentasRegulares = false, bool soloFinalizadas = false)
         {
             string solicitudes = string.Empty;
             if (!soloVentasRegulares && conCartera && ExisteObjeto("dbo.ComercialSolicitudCobranza", "U"))
@@ -958,11 +998,12 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                     WHERE solicitud.VentaId = clienteServicio.sec AND (solicitud.Estado = 'DEVUELTA_COMERCIAL'
                     OR (solicitud.Estado IN ('PENDIENTE_COMERCIAL', 'ENVIADA_COBRANZA') AND " + ordenGestionada + ")))";
             }
-            return @" AND clienteServicio.estadoProceso = 1
+            string enCurso = soloFinalizadas ? string.Empty : " OR (" + FacturacionCobrableEnCursoSql("clienteServicio") + ")";
+            return @" AND ((clienteServicio.estadoProceso = 1
                       AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
                       AND ISNULL(clienteServicio.estadoEliminado, 'NO') <> 'SI'
                       AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.estado, '')))) NOT IN ('ELIMINADO', 'COTIZACION')
-                      AND (GETDATE() < " + FechaLimiteComercialSql + solicitudes + ")"
+                      AND (GETDATE() < " + FechaLimiteComercialSql + solicitudes + "))" + enCurso + ")"
                    + (soloVentasRegulares ? FiltroVentasRegulares() : string.Empty);
         }
 
@@ -989,7 +1030,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
             SincronizarDocumentos(true);
 
-            string filtroPlazoComercial = FiltroPlazoCobroComercial(true, true);
+            string filtroPlazoComercial = FiltroPlazoCobroComercial(true, true, soloFinalizadas: true);
             string filtroRetencion = ExisteObjeto("dbo.GTLiquidacionDevolucion", "U")
                 ? " AND NOT (documento.OrigenDocumento='GTCLIENTESSERVICIOS' AND "
                     + GestionTributaria.DevolucionLiquidacionService.VentaConRetencionSql("documento.IdOrigen") + ")"

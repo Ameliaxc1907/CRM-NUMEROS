@@ -52,7 +52,36 @@
                 nombre.value = select ? select.value : "";
                 sistema.selectedIndex = 0;
             }
+            actualizarUsuarioSri();
             actualizarContrasenaEfact();
+        }
+
+        var usuarioSriSugerido = "";
+
+        function actualizarUsuarioSri() {
+            var usuario = document.getElementById("<%= txtUsuario.ClientID %>");
+            var institucion = document.getElementById("<%= ddlInstitucion.ClientID %>");
+            if (!usuario || !institucion) return;
+
+            var eraSugerido = usuarioSriSugerido && usuario.value === usuarioSriSugerido;
+            usuarioSriSugerido = "";
+            if (eraSugerido) usuario.value = "";
+            if (institucion.value !== "Servicio de Rentas Internas (SRI)" || usuario.value.trim()) return;
+
+            var tipo = document.getElementById("<%= cbxTCliente.ClientID %>");
+            if (!tipo || (tipo.value !== "1" && tipo.value !== "2")) return;
+
+            var sociedad = tipo.value === "2";
+            var identificacion = document.getElementById(sociedad ? "<%= txtNumIdSoc.ClientID %>" : "<%= txtNIdentNat.ClientID %>");
+            var tipoId = document.getElementById(sociedad ? "<%= ddlTipoIdSoc.ClientID %>" : "<%= cbxTIdentNat.ClientID %>");
+            if (!identificacion || !tipoId) return;
+
+            var numero = identificacion.value.trim();
+            var claseDocumento = tipoDocumento(tipoId);
+            if ((claseDocumento === "cedula" && /^\d{10}$/.test(numero)) || (claseDocumento === "ruc" && /^\d{13}$/.test(numero))) {
+                usuarioSriSugerido = numero;
+                usuario.value = numero;
+            }
         }
 
         function registroEfactSeleccionado() {
@@ -86,6 +115,16 @@
             actualizarLinkFacturacion();
         }
 
+        function tipoDocumento(select) {
+            if (select.selectedIndex < 0) return "";
+            var texto = select.options[select.selectedIndex].text.toUpperCase();
+            var valor = select.value;
+            if (texto.indexOf("CED") !== -1 || valor === "05" || valor === "02") return "cedula";
+            if (texto.indexOf("RUC") !== -1 || valor === "04" || valor === "01") return "ruc";
+            if (texto.indexOf("PASAPORTE") !== -1 || valor === "06") return "pasaporte";
+            return "";
+        }
+
         function bindIdentificacionValidation(ddlId, txtId) {
             var ddl = document.getElementById(ddlId);
             var txt = document.getElementById(txtId);
@@ -93,22 +132,22 @@
 
             function applyValidation() {
                 if (ddl.selectedIndex < 0) return;
-                var selectedText = ddl.options[ddl.selectedIndex].text.toUpperCase();
-                var valDropdown = ddl.options[ddl.selectedIndex].value;
+                var claseDocumento = tipoDocumento(ddl);
                 var val = txt.value;
 
-                if (selectedText.indexOf('CED') !== -1 || valDropdown === '05' || valDropdown === '02') {
+                if (claseDocumento === "cedula") {
                     txt.maxLength = 10;
                     txt.value = val.replace(/[^0-9]/g, '').substring(0, 10);
-                } else if (selectedText.indexOf('RUC') !== -1 || valDropdown === '04' || valDropdown === '01') {
+                } else if (claseDocumento === "ruc") {
                     txt.maxLength = 13;
                     txt.value = val.replace(/[^0-9]/g, '').substring(0, 13);
-                } else if (selectedText.indexOf('PASAPORTE') !== -1 || valDropdown === '06') {
+                } else if (claseDocumento === "pasaporte") {
                     txt.maxLength = 20; 
                     txt.value = val.replace(/[^0-9a-zA-Z]/g, ''); 
                 } else {
                     txt.maxLength = 13; 
                 }
+                actualizarUsuarioSri();
             }
 
             // Remove previous event listeners if they exist to prevent duplicates
@@ -2174,7 +2213,7 @@
 
                                             <div class="form-group" id="grupoUsuario">
                                                 <label class="label-modern">Usuario:</label>
-                                                <asp:TextBox ID="txtUsuario" runat="server" CssClass="input-modern-full" Height="20px" Width="100%"></asp:TextBox>
+                                                <asp:TextBox ID="txtUsuario" runat="server" CssClass="input-modern-full" Height="20px" Width="100%" oninput="usuarioSriSugerido = '';"></asp:TextBox>
                                             </div>
 
                                             <div class="form-group" id="grupoContrasena">
