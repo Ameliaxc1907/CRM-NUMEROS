@@ -270,7 +270,7 @@ html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
     .asuntos-card, .asuntos-toolbar, .bj-base-card, .bj-card, .bj-kpi, .bj-toolbar,
     .cal-card, .cli-card, .cli-filters, .cli-kpi, .ctr-card, .ctr-kpi,
     .c-head, .c-card, .c-card-head, .c-kpi, .dl-card, .panel-card, .timeline-card,
-    .client-act-card, .p-card, .p-kpi, .rep-card, .rep-kpi-box, .soc-card,
+    .client-act-card, .p-card, .p-kpi, .rep-card, .soc-card,
     .soc-head, .soc-kpi, .soc-toolbar, .sol-card, .sol-kpi, .sol-filters, .tar-card,
     .tar-kpi, .tar-filters, .no-table-card, .eq-card,
     .bj-head, .bj-drawer-head, .bj-country-pop-head, .bj-modal, .bj-drawer,
@@ -483,17 +483,33 @@ html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content #kpi
 }
 
 /* Los campos de predicción y validación conservan sus estilos funcionales. */
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .cfg-search-wrap {
+    background: var(--legal-wash) !important;
+    border: 1px solid var(--legal-border) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .cfg-search-wrap .cfg-search-inp,
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .cfg-search-wrap .cfg-search-inp:focus {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--legal-ink) !important;
+}
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
     .aud-inp, .bj-inp, .bj-search, .bp-inp, .c-inp, .cal-inp, .cli-search, .cli-input,
-    .cfg-search-inp, .cor-search, .ctr-inp, .dpl-inp, .filter-select, .no-status-select,
+    .cor-search, .ctr-inp, .dpl-inp, .filter-select, .no-status-select,
     .p-inp, .rep-inp, .resp-input, .search-input-field, .soc-inp, .soc-search, .sol-input,
     .sol-search, .tar-input, .tar-search, .cal-pais-btn, .cli-cselect-btn, .sol-cselect-btn, .tar-cselect-btn,
-    .bj-toolbar select, .c-toolbar select, .p-toolbar-inline select, .soc-toolbar select
+    .bj-toolbar select, .c-toolbar select, .p-toolbar-inline select, .soc-toolbar select, .lss-wrap .lss-inp
 ):not([style], [aria-invalid="true"], .cli-input--err, .sol-input--err, .tar-input--err),
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .c-drw :is(input, select, textarea).c-inp:not([aria-invalid="true"]),
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.soc-modal, .soc-ficha-drawer) :is(input, select, textarea).soc-inp:not([aria-invalid="true"]),
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto .fmodal-inp:not([aria-invalid="true"]) {
     background: var(--legal-wash) !important;
-    border-color: var(--legal-border) !important;
+    background-image: none !important;
+    border: 1px solid var(--legal-border) !important;
     color: var(--legal-ink) !important;
+    box-shadow: none !important;
 }
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
     .cli-asuntos-pill, .cfg-btn-outline, .btn-secondary-action, .btn-card-action,

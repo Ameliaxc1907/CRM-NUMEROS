@@ -32,6 +32,41 @@ namespace AspxMvc.Legal.Datos
             return client;
         }
 
+        public static void MarcarEliminadaEnNotion(SqlConnection con, string notionPageId)
+        {
+            string pid = (notionPageId ?? "").Trim();
+            if (string.IsNullOrEmpty(pid)) return;
+            try
+            {
+                using (var cmd = new SqlCommand(@"
+                    IF OBJECT_ID('dbo.LegalNotionExcluidos','U') IS NULL
+                        CREATE TABLE dbo.LegalNotionExcluidos (NotionPageId NVARCHAR(80) PRIMARY KEY, FechaEliminacion DATETIME NOT NULL DEFAULT GETDATE());
+                    IF NOT EXISTS (SELECT 1 FROM dbo.LegalNotionExcluidos WHERE NotionPageId = @P)
+                        INSERT INTO dbo.LegalNotionExcluidos (NotionPageId) VALUES (@P);", con))
+                {
+                    cmd.Parameters.AddWithValue("@P", pid);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch { }
+
+            string token = (ConfigurationManager.AppSettings["Notion:ApiToken"] ?? "").Trim();
+            if (string.IsNullOrEmpty(token)) return;
+            Task.Run(async () =>
+            {
+                try
+                {
+                    using (var req = new HttpRequestMessage(new HttpMethod("PATCH"), "https://api.notion.com/v1/pages/" + Uri.EscapeDataString(pid)))
+                    {
+                        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                        req.Content = new StringContent("{\"archived\":true}", Encoding.UTF8, "application/json");
+                        await Http.SendAsync(req).ConfigureAwait(false);
+                    }
+                }
+                catch { }
+            });
+        }
+
         public static void SincronizarAsuntoAsync(int expedienteId, string codigo, string titulo, string estado, string responsable, DateTime? fechaLimite)
         {
             string titleText = string.IsNullOrWhiteSpace(codigo)
@@ -538,6 +573,13 @@ namespace AspxMvc.Legal.Datos
                         }
                     }
 
+                    using (var cmdExcl = new SqlCommand(
+                        "IF OBJECT_ID('dbo.LegalNotionExcluidos','U') IS NOT NULL SELECT COUNT(*) FROM dbo.LegalNotionExcluidos WHERE NotionPageId = @P ELSE SELECT 0", con))
+                    {
+                        cmdExcl.Parameters.AddWithValue("@P", pageId);
+                        if (Convert.ToInt32(cmdExcl.ExecuteScalar()) > 0) continue;
+                    }
+
                     int existeId = 0;
                     using (var cmdEx = new SqlCommand("SELECT TOP 1 TareaId FROM dbo.LegalTareas WHERE NotionPageId = @P", con))
                     {
@@ -643,6 +685,13 @@ namespace AspxMvc.Legal.Datos
                     string horaFinTxt = hFin.ToString("00") + ":" + (horaIniTxt.Contains(":") ? horaIniTxt.Split(':')[1] : "00");
                     string mod = (!string.IsNullOrEmpty(url) && url.ToLowerInvariant().Contains("zoom")) ? "ZOOM"
                         : ((!string.IsNullOrEmpty(url) && url.ToLowerInvariant().Contains("teams")) ? "TEAMS" : "VIRTUAL");
+
+                    using (var cmdExcl = new SqlCommand(
+                        "IF OBJECT_ID('dbo.LegalNotionExcluidos','U') IS NOT NULL SELECT COUNT(*) FROM dbo.LegalNotionExcluidos WHERE NotionPageId = @P ELSE SELECT 0", con))
+                    {
+                        cmdExcl.Parameters.AddWithValue("@P", pageId);
+                        if (Convert.ToInt32(cmdExcl.ExecuteScalar()) > 0) continue;
+                    }
 
                     int existeId = 0;
                     using (var cmdEx = new SqlCommand("SELECT TOP 1 IdEvento FROM dbo.Legal_CalendarioEventos WHERE NotionPageId = @P", con))

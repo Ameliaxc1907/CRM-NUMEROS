@@ -437,9 +437,11 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
     private static string ObtenerRedirectUri(HttpContext context)
     {
         Uri req = context.Request.Url;
+        string proto = (context.Request.Headers["X-Forwarded-Proto"] ?? "").Split(',')[0].Trim().ToLowerInvariant();
+        string scheme = (proto == "https" || proto == "http") ? proto : req.Scheme;
         string appPath = context.Request.ApplicationPath ?? "/";
         if (!appPath.EndsWith("/")) appPath += "/";
-        return req.Scheme + "://" + req.Authority + appPath + "Legal/VincularCuentaOAuth.ashx?op=callback";
+        return scheme + "://" + req.Authority + appPath + "Legal/VincularCuentaOAuth.ashx?op=callback";
     }
 
     private static string GenerarStateSeguro()
@@ -574,9 +576,7 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
     private static void ValidarCorreoCorporativo(string correo)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(correo ?? "", @"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"))
-            throw new InvalidOperationException("Ingresa un correo corporativo válido.");
-        if (string.Equals(correo.Trim(), "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("No se permiten cuentas de prueba.");
+            throw new InvalidOperationException("Ingresa un correo válido.");
         string dom = (ConfigurationManager.AppSettings["CorreoCorp:DominioPermitido"] ?? "").Trim();
         if (!string.IsNullOrEmpty(dom) && !correo.Trim().EndsWith("@" + dom, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Utiliza tu correo corporativo @" + dom + ".");

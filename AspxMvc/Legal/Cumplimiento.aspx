@@ -9,7 +9,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
-    <script src="LegalSwalFix.js?v=20261211-capa"></script>
+    <script src="LegalSwalFix.js?v=20261215-lss"></script>
     <style>
         .c-wrap { width: 100%; background: #F8FAFC; padding: 18px 22px 32px; box-sizing: border-box; color: #0F172A; }
         .c-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; background: #ffffff; border: 1.5px solid #E2E8F0; padding: 18px 22px; border-radius: 16px; color: #0f172a; }
@@ -62,7 +62,15 @@
         .c-drw-head, .modal-header { padding: 16px 20px; background: #0f4c81; color: #ffffff !important; display: flex; justify-content: space-between; align-items: center; }
         .c-drw .c-drw-head h1, .c-drw .c-drw-head h2, .c-drw .c-drw-head h3, .c-drw-head h3, .c-drw-head span, .modal-header h1, .modal-header h2, .modal-header h3 { margin: 0; font-size: 16px; font-weight: 800; color: #ffffff !important; }
         .c-drw-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 11px; }
-        .c-drw .c-inp, .c-drw input.c-inp, .c-drw select.c-inp, .c-drw textarea.c-inp { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; display: block; }
+        .c-drw .c-inp, .c-drw input.c-inp, .c-drw select.c-inp, .c-drw textarea.c-inp { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; display: block; background-image: none !important; box-shadow: none !important; }
+        html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .c-drw select.c-inp { background: var(--legal-wash) !important; background-image: none !important; border: 1px solid var(--legal-border) !important; color: var(--legal-ink) !important; box-shadow: none !important; }
+        .app-content .c-toolbar select.c-inp,
+        .app-content .c-toolbar select.c-inp:hover,
+        .app-content .c-toolbar select.c-inp:focus { border-radius: 9999px !important; background-image: none !important; box-shadow: none !important; }
+        html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .c-toolbar select.c-inp,
+        html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .c-toolbar select.c-inp:hover,
+        html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .c-toolbar select.c-inp:focus { background: var(--legal-wash) !important; background-image: none !important; border: 1px solid var(--legal-border) !important; color: var(--legal-ink) !important; box-shadow: none !important; border-radius: 9999px !important; }
+        .c-inp--readonly { background: #F1F5F9 !important; color: #64748B !important; font-weight: 700; pointer-events: none; user-select: none; }
         .c-grid2 > div { min-width: 0; }
         .c-drw-foot { padding: 13px 20px; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; gap: 8px; }
         .c-lbl { display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px; }
@@ -326,22 +334,14 @@
             <div class="c-drw-body">
                 <input type="hidden" id="trId" value="0" />
                 <div class="c-grid2">
-                    <div><label class="c-lbl">Código Interno</label><input id="trCodigo" tabindex="-1" class="c-inp" readonly="readonly" style="background:#F1F5F9 !important;color:#64748B !important;font-weight:700;pointer-events:none;user-select:none;" /></div>
+                    <div><label class="c-lbl">Código Interno</label><input id="trCodigo" tabindex="-1" class="c-inp c-inp--readonly" readonly="readonly" /></div>
                     <div><label class="c-lbl">Nro. Ingreso Entidad (Opcional)</label><input id="trNum" class="c-inp" placeholder="Radicado oficial de la entidad" /></div>
                 </div>
                 <div><label class="c-lbl">Fecha de Presentación *</label><input id="trFPres" type="date" class="c-inp" /></div>
                 <div class="c-grid2">
                     <div>
                         <label class="c-lbl">Entidad Pública *</label>
-                        <select id="trEntidad" class="c-inp">
-                            <option value="SUPERCIAS">Superintendencia de Compañías</option>
-                            <option value="SRI">SRI</option>
-                            <option value="SENADI">SENADI</option>
-                            <option value="REGISTRO_MERCANTIL">Registro Mercantil</option>
-                            <option value="NOTARIA">Notarías</option>
-                            <option value="REGISTRO_PROPIEDAD">Registros de la Propiedad</option>
-                            <option value="REGULATORIA_EXTRANJERA">Entidades regulatorias extranjeras</option>
-                        </select>
+                        <input id="trEntidad" class="c-inp" placeholder="Ej. Superintendencia de Compañías, SRI, Municipio..." />
                     </div>
                     <div><label class="c-lbl">Detalle de Entidad (Notaría / País / Otro)</label><input id="trEntDet" class="c-inp" placeholder="Ej. Notaría 14 Quito" /></div>
                 </div>
@@ -877,7 +877,7 @@
             document.getElementById('trCodigo').value = t ? (t.codigoInterno || '') : (_siguienteCodigoTramite || ('TRM-' + new Date().getFullYear() + '-0001'));
             document.getElementById('trNum').value = t ? (t.numeroIngreso || '') : '';
             document.getElementById('trFPres').value = t ? t.fechaPresentacion : hoy;
-            document.getElementById('trEntidad').value = t ? t.entidad : 'SUPERCIAS';
+            document.getElementById('trEntidad').value = t ? nombreEntidad(t.entidad) : '';
             document.getElementById('trEntDet').value = t ? t.entidadDetalle : '';
             document.getElementById('trPais').value = t ? t.pais : 'Ecuador';
             document.getElementById('trSoc').value = t ? t.sociedadCliente : '';
@@ -922,6 +922,11 @@
                 return;
             }
 
+            var entidad = document.getElementById('trEntidad').value.trim();
+            if (!entidad) {
+                alertaSwal('warning', 'Validación', 'Ingresa la Entidad Pública.');
+                return;
+            }
             var asunto = document.getElementById('trAsunto').value.trim();
             var ultAct = document.getElementById('trUltAct').value.trim();
             var sigGest = document.getElementById('trSig').value.trim();
@@ -936,7 +941,7 @@
                 tramiteId: parseInt(document.getElementById('trId').value, 10) || 0,
                 numeroIngreso: document.getElementById('trNum').value.trim(),
                 fechaPresentacion: document.getElementById('trFPres').value,
-                entidad: document.getElementById('trEntidad').value,
+                entidad: entidad,
                 entidadDetalle: document.getElementById('trEntDet').value.trim(),
                 pais: document.getElementById('trPais').value.trim(),
                 sociedadCliente: document.getElementById('trSoc').value.trim(),

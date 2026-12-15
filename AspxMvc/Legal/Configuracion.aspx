@@ -399,15 +399,16 @@
             color: #718096; pointer-events: none;
             display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
-        .cfg-search-inp {
+        .app-content .cfg-search-wrap .cfg-search-inp,
+        .app-content .cfg-search-wrap .cfg-search-inp:hover,
+        .app-content .cfg-search-wrap .cfg-search-inp:focus {
             flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important;
             height: 100% !important; min-height: 0 !important;
             padding: 0 !important; border: none !important; border-radius: 0 !important;
             background: transparent !important; background-image: none !important;
-            color: #0B315B !important; font-size: 13px !important; font-weight: 500 !important;
+            color: var(--legal-ink, #0B315B) !important; font-size: 13px !important; font-weight: 500 !important;
             box-shadow: none !important; margin: 0 !important; outline: none !important;
         }
-        .cfg-search-inp:focus { border: none !important; box-shadow: none !important; }
         @media (max-width: 720px) { .cfg-search-wrap { width: 100%; } }
 
         /* LAYOUT 2 COLUMNAS: MENU SECUNDARIO + PANEL DERECHO */
@@ -798,12 +799,12 @@
 
                     <h3 class="cfg-cat-title">Comunicaciones y seguimiento judicial</h3>
                     <div class="cfg-grid-2">
-                        <div class="cfg-app-card" data-search="correo institucional smtp alertas recordatorios">
+                        <div class="cfg-app-card" data-search="correo de la firma institucional smtp alertas recordatorios">
                             <div class="cfg-app-card-top">
                                 <div class="cfg-app-card-ico cfg-app-card-ico--blue">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                                 </div>
-                                <div class="cfg-app-card-title">Correo institucional</div>
+                                <div class="cfg-app-card-title">Correo de la firma</div>
                             </div>
                             <p class="cfg-app-card-desc">Alertas y recordatorios automáticos.</p>
                             <div class="cfg-app-card-foot cfg-app-card-foot--stack">
@@ -1140,11 +1141,11 @@
         </div>
     </div>
 
-    <!-- MODAL CORREO INSTITUCIONAL (OAUTH) -->
+    <!-- MODAL CORREO DE LA FIRMA (OAUTH) -->
     <div id="modalSmtpCfg" class="resp-modal-backdrop" onclick="if(event.target===this)cerrarModalSmtp();">
         <div class="resp-modal" style="max-width:480px;">
-            <h3>Correo institucional</h3>
-            <p style="font-size:12.5px;color:#64748B;margin:-6px 0 14px;">Autoriza la cuenta institucional para enviar alertas y recordatorios automáticos del área legal.</p>
+            <h3>Correo de la firma</h3>
+            <p style="font-size:12.5px;color:#64748B;margin:-6px 0 14px;">Autoriza la cuenta de la firma para enviar alertas y recordatorios automáticos del área legal.</p>
             <div class="resp-field">
                 <label for="mSmtpNombre">Nombre visible del remitente</label>
                 <input id="mSmtpNombre" class="resp-input" placeholder="Números - Asesoría Legal y Tributaria" />
@@ -1243,34 +1244,115 @@
         var OAUTH_ESTADO = { google: {}, microsoft: {} };
 
         function cambiarSeccionCfg(sec, el) {
+            var gs = document.getElementById('cfgGlobalSearch');
+            if (gs && gs.value) {
+                gs.value = '';
+                document.querySelectorAll('.cfg-card, .cfg-app-card, .cfg-themis-users, #tbodyRespLegal tr').forEach(function (r) { r.style.display = ''; });
+                var emptyEl = document.getElementById('cfgSearchEmpty');
+                if (emptyEl) emptyEl.style.display = 'none';
+            }
             document.querySelectorAll('#cfgNavMenu .cfg-nav-item').forEach(function (n) {
                 n.classList.toggle('active', n.getAttribute('data-sec') === sec);
             });
             document.querySelectorAll('.cfg-pane').forEach(function (p) {
+                p.style.display = '';
                 p.classList.toggle('active', p.id === ('pane-' + sec));
             });
         }
 
+        function normTxtCfg(s) {
+            var str = String(s || '').toLowerCase();
+            return str.normalize ? str.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : str;
+        }
+
         function buscarEnConfiguracion(q) {
-            var txt = (q || '').trim().toLowerCase();
+            var raw = (q || '').trim();
+            var txt = normTxtCfg(raw);
+            var emptyEl = document.getElementById('cfgSearchEmpty');
+            if (!emptyEl) {
+                var mainCol = document.querySelector('.cfg-layout > div:last-child, .cfg-content, #pane-general');
+                var host = document.getElementById('pane-general') ? document.getElementById('pane-general').parentNode : null;
+                if (host) {
+                    emptyEl = document.createElement('div');
+                    emptyEl.id = 'cfgSearchEmpty';
+                    emptyEl.className = 'cfg-card';
+                    emptyEl.style.cssText = 'display:none;padding:28px;text-align:center;color:#64748B;font-size:13.5px;';
+                    host.appendChild(emptyEl);
+                }
+            }
+
             if (!txt) {
-                document.querySelectorAll('.cfg-app-card, .cfg-themis-users, #tbodyRespLegal tr').forEach(function (r) { r.style.display = ''; });
+                document.querySelectorAll('.cfg-pane').forEach(function (p) { p.style.display = ''; });
+                document.querySelectorAll('.cfg-card, .cfg-app-card, .cfg-themis-users, #tbodyRespLegal tr').forEach(function (r) { r.style.display = ''; });
+                if (emptyEl) emptyEl.style.display = 'none';
+                var actNav = document.querySelector('#cfgNavMenu .cfg-nav-item.active');
+                if (actNav) cambiarSeccionCfg(actNav.getAttribute('data-sec'), actNav);
                 return;
             }
-            if ('general preferencias sistema temas paletas colores apariencia'.indexOf(txt) >= 0) cambiarSeccionCfg('general', document.querySelector('[data-sec="general"]'));
-            else if ('usuarios roles responsables abogadas'.indexOf(txt) >= 0) cambiarSeccionCfg('usuarios', document.querySelector('[data-sec="usuarios"]'));
-            else if ('notificaciones alertas avisos resumen'.indexOf(txt) >= 0) cambiarSeccionCfg('notificaciones', document.querySelector('[data-sec="notificaciones"]'));
-            else if ('seguridad auditoria logs excel'.indexOf(txt) >= 0) cambiarSeccionCfg('seguridad', document.querySelector('[data-sec="seguridad"]'));
-            else if ('integraciones correo satje google gmail calendar microsoft outlook teams notion zoom themis openai claude'.indexOf(txt) >= 0) cambiarSeccionCfg('integraciones', document.querySelector('[data-sec="integraciones"]'));
 
-            document.querySelectorAll('#pane-integraciones .cfg-app-card, #pane-integraciones .cfg-themis-users').forEach(function (r) {
-                var ds = (r.getAttribute('data-search') || r.textContent || '').toLowerCase();
-                r.style.display = ds.indexOf(txt) >= 0 ? '' : 'none';
+            var totalCoincidencias = 0;
+            document.querySelectorAll('.cfg-pane').forEach(function (pane) {
+                var paneHits = 0;
+                if (pane.id === 'pane-integraciones') {
+                    pane.querySelectorAll('.cfg-card').forEach(function (card) {
+                        var subItems = card.querySelectorAll('.cfg-app-card, .cfg-themis-users');
+                        if (subItems.length > 0) {
+                            var subHits = 0;
+                            subItems.forEach(function (it) {
+                                var ds = normTxtCfg((it.getAttribute('data-search') || '') + ' ' + (it.textContent || ''));
+                                var ok = ds.indexOf(txt) >= 0;
+                                it.style.display = ok ? '' : 'none';
+                                if (ok) subHits++;
+                            });
+                            card.style.display = subHits > 0 ? '' : 'none';
+                            paneHits += subHits;
+                        } else {
+                            var okC = normTxtCfg(card.textContent || '').indexOf(txt) >= 0;
+                            card.style.display = okC ? '' : 'none';
+                            if (okC) paneHits++;
+                        }
+                    });
+                } else if (pane.id === 'pane-usuarios') {
+                    pane.querySelectorAll('.cfg-card').forEach(function (card) {
+                        var rows = card.querySelectorAll('#tbodyRespLegal tr');
+                        if (rows.length > 0) {
+                            var rHits = 0;
+                            rows.forEach(function (r) {
+                                var ds = normTxtCfg((r.getAttribute('data-search') || '') + ' ' + (r.textContent || ''));
+                                var ok = ds.indexOf(txt) >= 0;
+                                r.style.display = ok ? '' : 'none';
+                                if (ok) rHits++;
+                            });
+                            var headMatch = normTxtCfg('usuarios roles responsables abogadas').indexOf(txt) >= 0;
+                            var showCard = rHits > 0 || headMatch;
+                            if (headMatch && rHits === 0) rows.forEach(function (r) { r.style.display = ''; });
+                            card.style.display = showCard ? '' : 'none';
+                            if (showCard) paneHits++;
+                        } else {
+                            var okU = normTxtCfg(card.textContent || '').indexOf(txt) >= 0;
+                            card.style.display = okU ? '' : 'none';
+                            if (okU) paneHits++;
+                        }
+                    });
+                } else {
+                    pane.querySelectorAll('.cfg-card').forEach(function (card) {
+                        var ok = normTxtCfg(card.textContent || '').indexOf(txt) >= 0;
+                        card.style.display = ok ? '' : 'none';
+                        if (ok) paneHits++;
+                    });
+                }
+                pane.style.display = paneHits > 0 ? 'block' : 'none';
+                totalCoincidencias += paneHits;
             });
-            document.querySelectorAll('#tbodyRespLegal tr').forEach(function (r) {
-                var ds = (r.getAttribute('data-search') || r.textContent || '').toLowerCase();
-                r.style.display = ds.indexOf(txt) >= 0 ? '' : 'none';
-            });
+
+            if (emptyEl) {
+                if (totalCoincidencias === 0) {
+                    emptyEl.textContent = 'No se encontraron opciones en Configuración para "' + raw + '".';
+                    emptyEl.style.display = 'block';
+                } else {
+                    emptyEl.style.display = 'none';
+                }
+            }
         }
 
         function cargarEstadoIntegraciones() {
@@ -1504,7 +1586,7 @@
                         badge.textContent = 'Error al verificar';
                     }
                     var det = document.getElementById('correoOAuthDetalle');
-                    if (det) det.textContent = 'No se pudo consultar el estado del correo institucional. Verifica la conexión o vuelve a intentarlo.';
+                    if (det) det.textContent = 'No se pudo consultar el estado del correo de la firma. Verifica la conexión o vuelve a intentarlo.';
                 });
         }
 
@@ -1514,7 +1596,7 @@
             var d = ev.data;
             if (!d || d.type !== 'legal-correo-oauth-done') return;
             cargarSmtpConfig();
-            Swal.fire({ icon: d.ok ? 'success' : 'warning', title: d.ok ? 'Correo institucional conectado' : 'Aviso', text: d.mensaje || '' });
+            Swal.fire({ icon: d.ok ? 'success' : 'warning', title: d.ok ? 'Correo de la firma conectado' : 'Aviso', text: d.mensaje || '' });
         });
 
         function probarCorreoInst() {
@@ -1625,7 +1707,7 @@
 
         function desvincularCorreoInst() {
             Swal.fire({
-                icon: 'warning', title: '¿Desvincular correo institucional?',
+                icon: 'warning', title: '¿Desvincular correo de la firma?',
                 text: 'Se dejarán de enviar recordatorios automáticos desde esta cuenta.',
                 showCancelButton: true, confirmButtonText: 'Sí, desvincular', cancelButtonText: 'Cancelar', confirmButtonColor: '#dc2626'
             }).then(function (r) {

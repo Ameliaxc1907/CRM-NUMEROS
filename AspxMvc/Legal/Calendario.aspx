@@ -3,7 +3,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js?v=20261211-capa"></script>
-    <script src="LegalImportModal.js?v=20261209"></script>
+    <script src="LegalImportModal.js?v=20261215-drag"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         .cal-wrap { width: 100%; background: #F8FAFC; padding: 16px 20px 28px; box-sizing: border-box; color: #0F172A; }
@@ -43,8 +43,20 @@
         /* BOTONES E INPUTS */
         .cal-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 9999px; background-color: #084298; background-image: none; color: #FFFFFF !important; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; border: 1px solid #084298; box-shadow: none; white-space: nowrap; transition: background-color .15s ease; }
         .cal-btn-hero:hover { background-color: #06357a; border-color: #06357a; }
-        .cal-btn-sec { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 9px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0b2545; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; text-decoration: none; white-space: nowrap; }
+        .cal-btn-sec { display: inline-flex; align-items: center; gap: 5px; padding: 6px 14px; border-radius: 9999px !important; background: #FFFFFF; background-image: none !important; border: 1px solid #CBD5E1; color: #0b2545; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; text-decoration: none; white-space: nowrap; box-shadow: none !important; }
         .cal-btn-sec:hover { background: #EFF6FF; border-color: #0f4c81; color: #0f4c81; }
+        .app-content .cal-nav-circle,
+        .app-content .cal-mini-btn,
+        .app-content .cal-hoy-pill,
+        .app-content .cal-view-btn,
+        .app-content #miniMesBtn,
+        .app-content #miniInpAnio {
+            border-radius: 9999px !important;
+            background-image: none !important;
+            box-shadow: none !important;
+        }
+        .app-content #miniInpAnio { padding: 0 10px !important; text-align: center; }
+        .app-content .cal-view-switch { border-radius: 9999px !important; overflow: hidden; }
         .cal-inp { height: 36px; padding: 0 12px; border: 1px solid #cbd5e1 !important; border-radius: 10px; font-size: 13px; color: #0F172A; background: #FFFFFF !important; box-sizing: border-box; box-shadow: none !important; outline: none !important; }
         .cal-inp:focus { border-color: #0f4c81 !important; }
         .cal-wrap .rfdCheckbox, .cal-wrap .rfdCheckboxChecked, .cal-wrap .rfdCheckboxUnchecked { display: none !important; }

@@ -1944,14 +1944,11 @@ namespace AspxMvc.Legal
 
         private static void ValidarPoliticaEnvioCalendario(bool usaOAuth, string remCorreo)
         {
-            string em = (remCorreo ?? "").Trim();
-            if (string.Equals(em, "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("El correo de prueba no está permitido. Autoriza el correo institucional en Configuración.");
             if (!usaOAuth)
             {
                 bool esDev = HttpContext.Current != null && HttpContext.Current.Request.IsLocal && HttpContext.Current.IsDebuggingEnabled;
                 if (!esDev)
-                    throw new InvalidOperationException("Vincula el correo corporativo institucional en Legal → Configuración → Integraciones para enviar desde el calendario.");
+                    throw new InvalidOperationException("Vincula el correo en Legal → Configuración → Integraciones para enviar desde el calendario.");
             }
         }
 

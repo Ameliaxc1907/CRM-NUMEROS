@@ -118,6 +118,24 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
         public DateTime ExpiraUtc { get; set; }
     }
 
+    private static string ExtraerErrorApi(HttpResponseMessage resp, JavaScriptSerializer js)
+    {
+        try
+        {
+            string raw = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            var obj = js.Deserialize<Dictionary<string, object>>(raw);
+            if (obj != null && obj.ContainsKey("error"))
+            {
+                var errObj = obj["error"] as Dictionary<string, object>;
+                if (errObj != null && errObj.ContainsKey("message"))
+                    return Convert.ToString(errObj["message"]);
+                return Convert.ToString(obj["error"]);
+            }
+            return string.IsNullOrWhiteSpace(raw) ? resp.ReasonPhrase : raw;
+        }
+        catch { return resp.ReasonPhrase ?? "Error HTTP"; }
+    }
+
     private static string ProtegerTokenPersonal(string plain)
     {
         if (string.IsNullOrEmpty(plain)) return "";
@@ -335,7 +353,8 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
                 req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", tok);
                 req.Content = new StringContent(js.Serialize(bodyObj), Encoding.UTF8, "application/json");
                 var resp = Http.SendAsync(req).GetAwaiter().GetResult();
-                if (!resp.IsSuccessStatusCode) return false;
+                if (!resp.IsSuccessStatusCode)
+                    throw new InvalidOperationException("Google Calendar (" + (int)resp.StatusCode + "): " + ExtraerErrorApi(resp, js));
                 if (!esUpdate)
                 {
                     var resObj = js.Deserialize<Dictionary<string, object>>(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
@@ -373,7 +392,8 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
                 req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", tok);
                 req.Content = new StringContent(js.Serialize(bodyObj), Encoding.UTF8, "application/json");
                 var resp = Http.SendAsync(req).GetAwaiter().GetResult();
-                if (!resp.IsSuccessStatusCode) return false;
+                if (!resp.IsSuccessStatusCode)
+                    throw new InvalidOperationException("Google Calendar (" + (int)resp.StatusCode + "): " + ExtraerErrorApi(resp, js));
                 if (!esUpdate)
                 {
                     var resObj = js.Deserialize<Dictionary<string, object>>(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
@@ -412,7 +432,8 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
             {
                 req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", tok);
                 var resp = Http.SendAsync(req).GetAwaiter().GetResult();
-                if (!resp.IsSuccessStatusCode) return 0;
+                if (!resp.IsSuccessStatusCode)
+                    throw new InvalidOperationException("Google Calendar (" + (int)resp.StatusCode + "): " + ExtraerErrorApi(resp, js));
                 var obj = js.Deserialize<Dictionary<string, object>>(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
                 if (obj == null || !obj.ContainsKey("items") || !(obj["items"] is ArrayList)) return 0;
 
@@ -473,7 +494,8 @@ public class CalendarioSyncOAuth : IHttpHandler, IRequiresSessionState
             {
                 req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", tok);
                 var resp = Http.SendAsync(req).GetAwaiter().GetResult();
-                if (!resp.IsSuccessStatusCode) return 0;
+                if (!resp.IsSuccessStatusCode)
+                    throw new InvalidOperationException("Google Calendar (" + (int)resp.StatusCode + "): " + ExtraerErrorApi(resp, js));
                 var obj = js.Deserialize<Dictionary<string, object>>(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
                 if (obj == null || !obj.ContainsKey("value") || !(obj["value"] is ArrayList)) return 0;
 

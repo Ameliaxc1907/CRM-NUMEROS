@@ -156,7 +156,6 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                                 remCorreo = Convert.ToString(rs["CorreoRemitente"]);
                                 remNombre = Convert.ToString(rs["NombreRemitente"]);
                                 smtpOk = !string.IsNullOrWhiteSpace(remCorreo) &&
-                                    !string.Equals(remCorreo.Trim(), "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase) &&
                                     !string.IsNullOrWhiteSpace(Convert.ToString(rs["ClaveApp"])) &&
                                     !string.IsNullOrWhiteSpace(Convert.ToString(rs["Host"]));
                                 if (!smtpOk) remCorreo = "";
@@ -593,9 +592,6 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                         }
                         else
                         {
-                            if (string.Equals(remCorreo.Trim(), "abgnumber7@gmail.com", StringComparison.OrdinalIgnoreCase))
-                                throw new InvalidOperationException("La cuenta de prueba no puede enviar desde Legal. Vincula el correo corporativo en Configuración.");
-
                             bool esDev = context.Request.IsLocal && context.IsDebuggingEnabled;
                             if (!esDev)
                                 throw new InvalidOperationException("En producción, vincula el correo corporativo en Configuración Legal para enviar.");

@@ -569,6 +569,72 @@ namespace AspxMvc.Legal.Datos
             return !string.IsNullOrEmpty(k) && !k.Contains("aqui va");
         }
 
+        public static List<Dictionary<string, string>> ExtraerRegistrosJsonParaModulo(string modulo, string textoLibre, IEnumerable<string> claves)
+        {
+            var res = new List<Dictionary<string, string>>();
+            string apiKey = (ConfigurationManager.AppSettings["OpenAI:ApiKey"] ?? "").Trim();
+            if (string.IsNullOrEmpty(apiKey) || apiKey.Contains("aqui va") || string.IsNullOrWhiteSpace(textoLibre))
+                return res;
+            var listaClaves = claves != null ? new List<string>(claves) : new List<string>();
+            if (listaClaves.Count == 0) return res;
+
+            try
+            {
+                string baseUrl = (ConfigurationManager.AppSettings["OpenAI:BaseUrl"] ?? "https://api.openai.com/v1/").Trim();
+                if (!baseUrl.EndsWith("/")) baseUrl += "/";
+                string model = (ConfigurationManager.AppSettings["OpenAI:Model"] ?? "gpt-4.1-mini").Trim();
+                string txtRec = textoLibre.Length > 12000 ? textoLibre.Substring(0, 12000) : textoLibre;
+
+                string sys = "Eres un extractor de datos legales para el módulo '" + modulo + "' de un CRM jurídico. " +
+                    "Devuelve EXCLUSIVAMENTE un JSON válido con el formato: {\"registros\": [{...}]}. " +
+                    "Cada objeto dentro de 'registros' debe usar EXACTAMENTE estas claves: " + string.Join(", ", listaClaves) + ". " +
+                    "Reglas: si un dato no aparece en el texto, deja \"\". Fechas en formato YYYY-MM-DD. Montos numéricos sin símbolo de moneda (ej. 10000.00). " +
+                    "En nombres de personas o representantes legales, pon solo el nombre sin cédulas ni descripciones largas.";
+
+                var payload = new Dictionary<string, object>
+                {
+                    ["model"] = model,
+                    ["temperature"] = 0.1,
+                    ["response_format"] = new Dictionary<string, object> { ["type"] = "json_object" },
+                    ["messages"] = new object[]
+                    {
+                        new Dictionary<string, object> { ["role"] = "system", ["content"] = sys },
+                        new Dictionary<string, object> { ["role"] = "user", ["content"] = txtRec }
+                    }
+                };
+
+                using (var req = new HttpRequestMessage(HttpMethod.Post, baseUrl + "chat/completions"))
+                {
+                    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                    req.Content = new StringContent(Json.Serialize(payload), Encoding.UTF8, "application/json");
+                    var resp = Http.SendAsync(req).GetAwaiter().GetResult();
+                    if (!resp.IsSuccessStatusCode) return res;
+                    string body = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                    var obj = Json.Deserialize<Dictionary<string, object>>(body);
+                    var choices = (obj != null && obj.ContainsKey("choices")) ? obj["choices"] as ArrayList : null;
+                    if (choices == null || choices.Count == 0) return res;
+                    var msg = ((Dictionary<string, object>)choices[0])["message"] as Dictionary<string, object>;
+                    string content = msg != null && msg.ContainsKey("content") ? Convert.ToString(msg["content"]) : "";
+                    if (string.IsNullOrWhiteSpace(content)) return res;
+
+                    var parsed = Json.Deserialize<Dictionary<string, object>>(content);
+                    var regs = (parsed != null && parsed.ContainsKey("registros")) ? parsed["registros"] as ArrayList : null;
+                    if (regs == null) return res;
+                    foreach (var item in regs)
+                    {
+                        var d = item as Dictionary<string, object>;
+                        if (d == null) continue;
+                        var fila = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (string k in listaClaves)
+                            fila[k] = d.ContainsKey(k) && d[k] != null ? Convert.ToString(d[k]).Trim() : "";
+                        res.Add(fila);
+                    }
+                }
+            }
+            catch { }
+            return res;
+        }
+
         public static string ExtraerTextoArchivo(byte[] bytes, string nombreArchivo)
         {
             if (bytes == null || bytes.Length == 0) return "";
@@ -614,7 +680,15 @@ namespace AspxMvc.Legal.Datos
                 using (var ms = new MemoryStream(bytes))
                 using (var zip = new ZipArchive(ms, ZipArchiveMode.Read))
                 {
-                    var entry = zip.GetEntry("word/document.xml");
+                    ZipArchiveEntry entry = null;
+                    foreach (var ze in zip.Entries)
+                    {
+                        if (ze.FullName.Replace('\\', '/').Equals("word/document.xml", StringComparison.OrdinalIgnoreCase))
+                        {
+                            entry = ze;
+                            break;
+                        }
+                    }
                     if (entry == null) return "";
                     using (var s = entry.Open())
                     {
@@ -634,6 +708,8 @@ namespace AspxMvc.Legal.Datos
                                 if (line.Length > 0) sb.AppendLine(line.ToString());
                             }
                         }
+                        if (sb.Length == 0 && doc.DocumentElement != null)
+                            return doc.DocumentElement.InnerText ?? "";
                         return sb.ToString();
                     }
                 }
