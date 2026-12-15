@@ -950,22 +950,6 @@
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
     <div id="scPage">
-        <!-- ENCABEZADO MINIMALISTA LUMINOSO -->
-        <header class="sc-header">
-            <div class="sc-header-left">
-                <div class="sc-header-subtitle">Servicio al Cliente</div>
-                <h1>Bandeja Operativa y de Seguimiento</h1>
-            </div>
-            <div class="sc-header-right">
-                <asp:Label ID="lblActualizacion" runat="server" CssClass="sc-updated-text"></asp:Label>
-                <asp:Label ID="lblAlcance" runat="server" CssClass="sc-scope-badge"></asp:Label>
-            </div>
-        </header>
-
-        <asp:Panel ID="pnlError" runat="server" CssClass="sc-alert" Visible="false" role="alert">
-            <asp:Label ID="lblError" runat="server"></asp:Label>
-        </asp:Panel>
-
         <!-- NOTIFICACION EMERGENTE: SERVICIOS CON SALDO A FAVOR -->
         <asp:Panel ID="pnlAlertaSaldoFavor" runat="server" CssClass="sc-alert-saldo-favor" Visible="false" role="alert">
             <div class="sc-alert-content">
@@ -987,6 +971,22 @@
                 <asp:LinkButton ID="btnCerrarAlertaSaldoFavor" runat="server" CssClass="sc-alert-close" OnClick="btnCerrarAlertaSaldoFavor_Click" ToolTip="Descartar aviso">&times;</asp:LinkButton>
             </div>
         </asp:Panel>
+        <!-- ENCABEZADO MINIMALISTA LUMINOSO -->
+        <header class="sc-header">
+            <div class="sc-header-left">
+                <div class="sc-header-subtitle">Servicio al Cliente</div>
+                <h1>Bandeja Operativa y de Seguimiento</h1>
+            </div>
+            <div class="sc-header-right">
+                <asp:Label ID="lblActualizacion" runat="server" CssClass="sc-updated-text"></asp:Label>
+                <asp:Label ID="lblAlcance" runat="server" CssClass="sc-scope-badge"></asp:Label>
+            </div>
+        </header>
+
+        <asp:Panel ID="pnlError" runat="server" CssClass="sc-alert" Visible="false" role="alert">
+            <asp:Label ID="lblError" runat="server"></asp:Label>
+        </asp:Panel>
+
 
         <!-- BÚSQUEDA Y FILTROS AVANZADOS -->
         <section class="sc-search-panel">

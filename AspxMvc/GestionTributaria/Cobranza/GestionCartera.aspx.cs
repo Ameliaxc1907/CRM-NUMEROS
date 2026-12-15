@@ -69,6 +69,15 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected Button btnTimer3d;
         protected Button btnTimerQuitar;
 
+        // Controles optimización visual
+        protected LinkButton btnKpiVencida;
+        protected Label lblKpiVencida;
+        protected Label lblKpiVencidaClientes;
+        protected LinkButton btnKpiClientesGestionar;
+        protected Label lblKpiClientesGestionar;
+        protected Label lblKpiClientesGestionarSub;
+        protected HiddenField hfFiltrosAvanzadosAbiertos;
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["userName"] == null)
@@ -262,6 +271,17 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 lblKpiOlderClientes.Text = FormatearClientes(row["ClientesMas90"]);
                 lblKpiCollected.Text = FormatearDinero(row["CobradoPendienteFacturar"]);
                 lblKpiCollectedClientes.Text = FormatearClientes(row["ClientesCobradoPendienteFacturar"]);
+
+                decimal vencidoTotal = DecimalSeguro(row, "Vencido30")
+                    + DecimalSeguro(row, "Vencido60")
+                    + DecimalSeguro(row, "Vencido90")
+                    + DecimalSeguro(row, "VencidoMas90");
+                lblKpiVencida.Text = FormatearDinero(vencidoTotal);
+                lblKpiVencidaClientes.Text = "Saldo en mora (+1 día)";
+
+                int totalClientes = EnteroSeguro(row, "ClientesTotal");
+                lblKpiClientesGestionar.Text = totalClientes.ToString();
+                lblKpiClientesGestionarSub.Text = totalClientes == 1 ? "Cliente activo en cartera" : "Clientes activos en cartera";
             }
 
             DataTable operativo = _dataAccess.ObtenerResumenOperativoCartera();
@@ -293,7 +313,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
             int ultimoDigito = string.IsNullOrEmpty(ddlUltimoDigito.SelectedValue)
                 ? -1
                 : LeerEntero(ddlUltimoDigito.SelectedValue);
-            DataTable clientes = CrearBandejaClientes(documentos, seguimiento, saldoMinimo, ultimoDigito);
+            bool soloVencida = string.Equals(hfFiltroKpi.Value, "VENCIDA", StringComparison.OrdinalIgnoreCase);
+            DataTable clientes = CrearBandejaClientes(documentos, seguimiento, saldoMinimo, ultimoDigito, soloVencida);
 
             int pageSize = gvCartera.PageSize > 0 ? gvCartera.PageSize : 1;
             int totalPaginas = Math.Max(1, (int)Math.Ceiling(clientes.Rows.Count / (double)pageSize));
@@ -311,7 +332,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
         }
 
-        private static DataTable CrearBandejaClientes(DataTable documentos, DataTable seguimiento, decimal? saldoMinimo, int ultimoDigito)
+        private static DataTable CrearBandejaClientes(DataTable documentos, DataTable seguimiento, decimal? saldoMinimo, int ultimoDigito, bool soloVencida = false)
         {
             DataTable clientes = new DataTable();
             clientes.Columns.Add("IdCliente", typeof(int));
@@ -410,6 +431,11 @@ namespace AspxMvc.GestionTributaria.Cobranza
             {
                 DataRow cliente = clientes.Rows[i];
                 if (saldoMinimo.HasValue && DecimalSeguro(cliente["SaldoActual"]) <= saldoMinimo.Value)
+                {
+                    clientes.Rows.RemoveAt(i);
+                    continue;
+                }
+                if (soloVencida && LeerEntero(cliente["DiasMora"]) <= 0)
                 {
                     clientes.Rows.RemoveAt(i);
                     continue;
@@ -518,6 +544,35 @@ namespace AspxMvc.GestionTributaria.Cobranza
             chkConPromesa.Checked = false;
             chkConAcuerdo.Checked = false;
             chkSinGestion.Checked = false;
+            if (hfFiltrosAvanzadosAbiertos != null)
+                hfFiltrosAvanzadosAbiertos.Value = "0";
+        }
+
+        protected int ContarFiltrosAvanzadosActivos()
+        {
+            int count = 0;
+            if (!string.IsNullOrWhiteSpace(txtIdentificacion.Text)) count++;
+            if (ddlAgenda.SelectedIndex > 0) count++;
+            if (ddlAntiguedad.SelectedIndex > 0) count++;
+            if (ddlTipoCliente.SelectedIndex > 0) count++;
+            if (ddlResponsable.SelectedIndex > 0) count++;
+            if (ddlMorosidad.SelectedIndex > 0) count++;
+            if (!string.IsNullOrWhiteSpace(txtFechaDesde.Text)) count++;
+            if (!string.IsNullOrWhiteSpace(txtFechaHasta.Text)) count++;
+            if (ddlUltimoDigito.SelectedIndex > 0) count++;
+            if (chkConPromesa.Checked) count++;
+            if (chkConAcuerdo.Checked) count++;
+            if (chkSinGestion.Checked) count++;
+            return count;
+        }
+
+        protected bool MostrarFiltrosAvanzados
+        {
+            get
+            {
+                return (hfFiltrosAvanzadosAbiertos != null && hfFiltrosAvanzadosAbiertos.Value == "1")
+                    || ContarFiltrosAvanzadosActivos() > 0;
+            }
         }
 
         public string CssKpiActivo(string filtro)
@@ -529,6 +584,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             switch (filtro)
             {
+                case "VENCIDA": return "cartera vencida";
                 case "1-30": return "vencido de 0 a 30 días";
                 case "31-60": return "vencido de 31 a 60 días";
                 case "61-90": return "vencido de 61 a 90 días";
@@ -761,6 +817,43 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 case "61-90": return "Vencido 61 - 90 días";
                 case "90+": return "Más de 90 días";
                 default: return "Vigente";
+            }
+        }
+
+        public string TextoEstadoCobranza(object valor)
+        {
+            switch (Convert.ToString(valor).Trim().ToUpperInvariant())
+            {
+                case "PENDIENTE": return "Pendiente";
+                case "EN_GESTION": return "En gestión";
+                case "PROMESA_ACTIVA": return "Promesa activa";
+                case "PROMESA_INCUMPLIDA": return "Promesa incumplida";
+                case "ACUERDO_ACTIVO": return "Acuerdo activo";
+                case "ACUERDO_INCUMPLIDO": return "Acuerdo incumplido";
+                case "SUSPENDIDO": return "Suspendido";
+                case "COBRADO_PARCIAL": return "Cobrado parcial";
+                case "DISPUTA": return "Disputa";
+                default: return Convert.ToString(valor);
+            }
+        }
+
+        public string CssEstadoCobranza(object valor)
+        {
+            switch (Convert.ToString(valor).Trim().ToUpperInvariant())
+            {
+                case "PROMESA_INCUMPLIDA":
+                case "ACUERDO_INCUMPLIDO":
+                case "SUSPENDIDO":
+                case "DISPUTA":
+                    return "estado-alert";
+                case "PROMESA_ACTIVA":
+                case "ACUERDO_ACTIVO":
+                case "COBRADO_PARCIAL":
+                    return "estado-ok";
+                case "EN_GESTION":
+                    return "estado-progress";
+                default:
+                    return "estado-neutral";
             }
         }
 

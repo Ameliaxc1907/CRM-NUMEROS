@@ -359,9 +359,75 @@
 
         .coord-status-sub {
             display: block;
+            font-size: 10.5px;
+            color: #64748b;
+            line-height: 1.25;
+        }
+
+        .coord-status-sub-title {
+            display: block;
             font-size: 11px;
-            color: #475569;
-            line-height: 1.3;
+            font-weight: 700;
+            color: #0369a1;
+            line-height: 1.25;
+        }
+
+        .coord-doc-menu {
+            position: relative;
+            display: inline-flex;
+        }
+
+        .coord-btn-doc-trigger {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155 !important;
+            padding: 5px 8px;
+            min-width: 32px;
+            cursor: pointer;
+        }
+
+        .coord-btn-doc-trigger:hover,
+        .coord-btn-doc-trigger.is-open {
+            border-color: #087aa5;
+            background: #f0f9ff;
+            color: #075985 !important;
+        }
+
+        .coord-doc-dropdown {
+            display: none;
+            position: fixed;
+            z-index: 10060;
+            min-width: 225px;
+            padding: 5px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+        }
+
+        .coord-doc-dropdown.is-open {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .coord-doc-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            color: #1e293b !important;
+            font-size: 12px;
+            font-weight: 650;
+            text-decoration: none !important;
+            white-space: nowrap;
+            transition: background .12s ease, color .12s ease;
+        }
+
+        .coord-doc-item:hover {
+            background: #f0f9ff;
+            color: #0369a1 !important;
         }
 
         .coord-empty {
@@ -469,7 +535,7 @@
                                     <telerik:GridBoundColumn DataField="FechaLimite" HeaderText="Fecha límite" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
                                     <telerik:GridBoundColumn DataField="SaldoPendiente" HeaderText="Disponible ($)" DataFormatString="{0:N2}" />
                                     <telerik:GridBoundColumn DataField="MontoEnValidacion" HeaderText="En validación ($)" DataFormatString="{0:N2}" />
-                                    <telerik:GridTemplateColumn HeaderText="Gestión">
+                                    <telerik:GridTemplateColumn HeaderText="Gestión" HeaderStyle-Width="195px">
                                         <ItemTemplate>
                                             <div class="coord-gestion-wrap">
                                                 <asp:PlaceHolder runat="server" Visible='<%# Convert.ToDecimal(Eval("SaldoPendiente")) > 0m && Convert.ToDecimal(Eval("MontoEnValidacion")) <= 0m %>'>
@@ -480,10 +546,23 @@
                                                     <div class="coord-gestion-actions">
                                                         <asp:HyperLink runat="server" CssClass="coord-btn coord-btn-approve"
                                                             NavigateUrl='<%# string.Format("~/GestionTributaria/Cobranza/RegistroPago.aspx?origen=pendientes&idCli={0}&idDoc={1}", Eval("IdCliente"), Eval("IdDocumentoCartera")) %>'>Registrar cobro</asp:HyperLink>
-                                                        <asp:HyperLink runat="server" CssClass="coord-btn coord-btn-secondary" Target="_blank"
-                                                            NavigateUrl='<%# string.Format("~/GestionTributaria/Cobranza/EstadoCuenta.aspx?origen=pendientes&idCli={0}&idDoc={1}", Eval("IdCliente"), Eval("IdDocumentoCartera")) %>'>Previsualizar estado de cuenta</asp:HyperLink>
-                                                        <asp:HyperLink runat="server" CssClass="coord-btn coord-btn-secondary" Target="_blank"
-                                                            NavigateUrl='<%# string.Format("~/GestionTributaria/InicioCoordinador.aspx?estadoCuentaDoc={0}&idCli={1}", Eval("IdDocumentoCartera"), Eval("IdCliente")) %>'>Descargar estado de cuenta</asp:HyperLink>
+                                                        <div class="coord-doc-menu">
+                                                            <button type="button" class="coord-btn coord-btn-doc-trigger" title="Opciones de estado de cuenta" aria-haspopup="true" aria-expanded="false" onclick="return toggleDocMenu(this, event);">
+                                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                                                            </button>
+                                                            <div class="coord-doc-dropdown" role="menu">
+                                                                <asp:HyperLink runat="server" CssClass="coord-doc-item" Target="_blank"
+                                                                    NavigateUrl='<%# string.Format("~/GestionTributaria/Cobranza/EstadoCuenta.aspx?origen=pendientes&idCli={0}&idDoc={1}", Eval("IdCliente"), Eval("IdDocumentoCartera")) %>'>
+                                                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                                                    <span>Previsualizar estado de cuenta</span>
+                                                                </asp:HyperLink>
+                                                                <asp:HyperLink runat="server" CssClass="coord-doc-item" Target="_blank"
+                                                                    NavigateUrl='<%# string.Format("~/GestionTributaria/InicioCoordinador.aspx?estadoCuentaDoc={0}&idCli={1}", Eval("IdDocumentoCartera"), Eval("IdCliente")) %>'>
+                                                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                                                    <span>Descargar estado de cuenta</span>
+                                                                </asp:HyperLink>
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </asp:PlaceHolder>
                                                 <asp:PlaceHolder runat="server" Visible='<%# Convert.ToDecimal(Eval("MontoEnValidacion")) > 0m || Convert.ToDecimal(Eval("SaldoPendiente")) <= 0m %>'>
@@ -491,7 +570,8 @@
                                                         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
                                                         Pago registrado
                                                     </span>
-                                                    <small class="coord-status-sub">En validación por Cobranza · Asignación pendiente por el área de Cobranza</small>
+                                                    <span class="coord-status-sub-title">En validación por Cobranza</span>
+                                                    <small class="coord-status-sub">Pendiente de asignación por Cobranza</small>
                                                 </asp:PlaceHolder>
                                             </div>
                                         </ItemTemplate>
@@ -660,4 +740,58 @@
             </asp:Panel>
         </main>
     </telerik:RadAjaxPanel>
+    <script type="text/javascript">
+        (function () {
+            function cerrarMenusDoc(exceptoMenu) {
+                var abiertos = document.querySelectorAll('.coord-doc-dropdown.is-open');
+                for (var i = 0; i < abiertos.length; i++) {
+                    if (abiertos[i] !== exceptoMenu) {
+                        abiertos[i].classList.remove('is-open');
+                        var btn = abiertos[i].previousElementSibling;
+                        if (btn) {
+                            btn.classList.remove('is-open');
+                            btn.setAttribute('aria-expanded', 'false');
+                        }
+                    }
+                }
+            }
+
+            window.toggleDocMenu = function (btn, ev) {
+                if (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                }
+                var menu = btn.nextElementSibling;
+                if (!menu) return false;
+                var estabaAbierto = menu.classList.contains('is-open');
+                cerrarMenusDoc(null);
+                if (!estabaAbierto) {
+                    menu.classList.add('is-open');
+                    btn.classList.add('is-open');
+                    btn.setAttribute('aria-expanded', 'true');
+                    var rect = btn.getBoundingClientRect();
+                    var menuW = menu.offsetWidth || 225;
+                    var menuH = menu.offsetHeight || 82;
+                    var left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
+                    var top = rect.bottom + 4;
+                    if (top + menuH > window.innerHeight - 8) {
+                        top = Math.max(8, rect.top - menuH - 4);
+                    }
+                    menu.style.left = left + 'px';
+                    menu.style.top = top + 'px';
+                }
+                return false;
+            };
+
+            document.addEventListener('click', function (ev) {
+                if (!ev.target.closest || !ev.target.closest('.coord-doc-menu')) {
+                    cerrarMenusDoc(null);
+                }
+            });
+            document.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Escape') cerrarMenusDoc(null);
+            });
+            window.addEventListener('scroll', function () { cerrarMenusDoc(null); }, true);
+        }());
+    </script>
 </asp:Content>
