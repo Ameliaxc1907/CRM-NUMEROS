@@ -1435,7 +1435,7 @@
             var cas = (document.getElementById('cfgSatjeCasillero').value || '').trim();
             var cor = (document.getElementById('cfgSatjeCorreo').value || '').trim();
             var syncAuto = document.getElementById('chkSatjeSyncAuto') && document.getElementById('chkSatjeSyncAuto').checked ? '1' : '0';
-            if (cor && cor.indexOf('@') < 0) {
+            if (cor && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cor)) {
                 Swal.fire({ icon: 'warning', title: 'Correo inválido', text: 'Ingresa un correo electrónico válido para recibir las notificaciones SATJE.' });
                 return;
             }

@@ -197,6 +197,27 @@ namespace AspxMvc.Legal
                             throw new InvalidOperationException("La Abogada Titular y el Suplente deben ser personas distintas para garantizar respaldo.");
                         if (tipoAct != "REUNION" && !confirmado)
                             throw new InvalidOperationException("Debes marcar la casilla de confirmación de la abogada responsable para el plazo/vencimiento.");
+                        if (tipoAct == "REUNION")
+                        {
+                            if ((modalidad == "ZOOM" || modalidad == "TEAMS") && !string.IsNullOrWhiteSpace(enlace))
+                            {
+                                Uri uriEnl;
+                                if (!Uri.TryCreate(enlace.Trim(), UriKind.Absolute, out uriEnl) ||
+                                    (uriEnl.Scheme != Uri.UriSchemeHttp && uriEnl.Scheme != Uri.UriSchemeHttps))
+                                    throw new InvalidOperationException("El enlace de la reunión debe ser una URL válida (https://...).");
+                            }
+                            if (!string.IsNullOrWhiteSpace(correos))
+                            {
+                                string[] listaCor = correos.Split(new[] { ';', ',', ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                                foreach (string cItem in listaCor)
+                                {
+                                    string cTrim = cItem.Trim();
+                                    if (!Regex.IsMatch(cTrim, @"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"))
+                                        throw new InvalidOperationException("El correo de invitado \"" + cTrim + "\" no es válido.");
+                                }
+                                correos = string.Join(";", listaCor);
+                            }
+                        }
 
                         if (id > 0)
                         {
