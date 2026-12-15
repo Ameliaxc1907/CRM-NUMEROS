@@ -170,8 +170,7 @@ namespace AspxMvc.GestionTributaria
 
         private bool EsFacturacionElectronicaSeleccionadaEdicion()
         {
-            string servicio = ddlServicios.SelectedItem == null ? string.Empty : ddlServicios.SelectedItem.Text;
-            return NormalizarNombreServicioEdicion(servicio) == "FACTURACION ELECTRONICA";
+            return FacturacionElectronicaFlujoService.EsServicioEmisionFacturas(ddlServicios.SelectedItem?.Text);
         }
 
         private bool EsPaqueteFacturacionSeleccionadoEdicion()

@@ -23,17 +23,17 @@ namespace AspxMvc.GestionTributaria
             return limpio.ToString();
         }
 
-        private bool EsServicioPagoInmediatoSeleccionado()
+        private bool RequierePagoDeContadoSeleccionado()
         {
-            return GTVENTAS.EsServicioPagoInmediato(ddlServicios.SelectedItem?.Text);
+            return GTVENTAS.RequierePagoDeContado(ddlServicios.SelectedItem?.Text);
         }
 
         private void AplicarRestriccionesPagoServicio()
         {
-            bool pagoInmediato = EsServicioPagoInmediatoSeleccionado();
+            bool soloContado = RequierePagoDeContadoSeleccionado();
             string seleccionAnterior = ddlCondiciones.SelectedValue;
 
-            if (!pagoInmediato && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
+            if (!soloContado && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
                 || ddlCondiciones.Items.FindByValue(CondicionSinAnticipo) == null))
             {
                 cargaCondiciones();
@@ -44,7 +44,7 @@ namespace AspxMvc.GestionTributaria
                 }
             }
 
-            if (pagoInmediato)
+            if (soloContado)
                 GTVENTAS.LimitarPagoAContado(ddlCondiciones);
 
             AplicarCondicionPagoEdicion(v.validaNum(lblTotal.Text));

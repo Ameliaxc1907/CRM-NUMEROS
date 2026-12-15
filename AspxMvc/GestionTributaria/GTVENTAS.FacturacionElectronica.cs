@@ -1,3 +1,4 @@
+using AspxMvc.GestionTributaria;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -505,10 +506,7 @@ namespace AspxMvc
         private bool EsFacturacionElectronicaSeleccionada()
         {
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
-            if (servicio == null)
-                return false;
-            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
-            return nombre == "FACTURACION ELECTRONICA";
+            return FacturacionElectronicaFlujoService.EsServicioEmisionFacturas(servicio?.descripcion);
         }
 
         private bool EsPaqueteFacturacionSeleccionado()

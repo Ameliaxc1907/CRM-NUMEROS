@@ -1,4 +1,5 @@
 using AspxMvc.Clases;
+using AspxMvc.GestionTributaria;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -4177,7 +4178,9 @@ namespace AspxMvc
                 txtAnticipo.Text = decimal.Round(anticipo, 2).ToString();
                 pnlAnticipo.Visible = false;
                 lblEstado.Text = contadoAlFinalizar
-                    ? "Pago de contado al finalizar en Análisis. Comercial gestiona el saldo desde Cliente 360."
+                    ? (FacturacionElectronicaFlujoService.EsServicioEmisionFacturas(ddlServicios.SelectedItem?.Text)
+                        ? MensajeCobroFacturacionElectronica
+                        : "Pago de contado al finalizar en Análisis. Comercial gestiona el saldo desde Cliente 360.")
                     : total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
                 lblPagoCoord.Text = "N";
             }
@@ -4475,7 +4478,7 @@ namespace AspxMvc
             }
             try { LeerFacturasRevision(); LeerVencimientoRevision(); }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
-            if (EsServicioPagoInmediatoSeleccionado())
+            if (RequierePagoDeContadoSeleccionado())
                 LimitarPagoAContado(ddlCondiciones);
             string errorSaldoEfact;
             if (!EsModoCotizacion() && !ValidarSaldoDocumentosEfactVenta(out errorSaldoEfact))
@@ -6009,7 +6012,7 @@ namespace AspxMvc
                 calculoTotal();
                 return;
             }
-            if (EsServicioPagoInmediatoSeleccionado())
+            if (RequierePagoDeContadoSeleccionado())
             {
                 AplicarRestriccionesPagoServicio();
                 calculoTotal();

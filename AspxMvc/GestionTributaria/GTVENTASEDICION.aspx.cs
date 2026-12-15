@@ -1151,7 +1151,9 @@ namespace AspxMvc.GestionTributaria
                 pnlAnticipo.Visible = false;
                 lblPagoCoord.Text = "N";
                 lblEstado.Text = contadoAlFinalizar
-                    ? "Pago de contado al finalizar en Análisis. Comercial gestiona el saldo desde Cliente 360."
+                    ? (EsFacturacionElectronicaSeleccionadaEdicion()
+                        ? GTVENTAS.MensajeCobroFacturacionElectronica
+                        : "Pago de contado al finalizar en Análisis. Comercial gestiona el saldo desde Cliente 360.")
                     : total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
             }
             else if (ddlCondiciones.SelectedValue == CondicionSinAnticipo)
@@ -1926,7 +1928,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void ddlCondiciones_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (EsServicioPagoInmediatoSeleccionado())
+            if (RequierePagoDeContadoSeleccionado())
             {
                 AplicarRestriccionesPagoServicio();
                 calculoTotal();
