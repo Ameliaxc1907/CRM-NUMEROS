@@ -3143,6 +3143,7 @@ namespace AspxMvc
 
             if (negociacionActiva && fuAutorizacionFirmada != null && fuAutorizacionFirmada.HasFile && idCli > 0)
             {
+                GestionTributaria.VentaDevolucionArchivoValidator.ValidarTamanoArchivo(fuAutorizacionFirmada.PostedFile);
                 int idServicio = ddlServicios != null ? v.validaNumInt(ddlServicios.SelectedValue) : 0;
                 byte[] bytesAuth = fuAutorizacionFirmada.FileBytes;
                 string nombreAuth = fuAutorizacionFirmada.FileName;
@@ -3291,6 +3292,11 @@ namespace AspxMvc
             {
                 string tipo = item.Key;
                 System.Web.HttpPostedFile archivo = item.Value;
+                if (GestionTributaria.VentaDevolucionArchivoValidator.SuperaLimite(archivo))
+                {
+                    mensajes.Add("No se cargó " + archivo.FileName + ": " + GestionTributaria.VentaDevolucionArchivoValidator.MensajeArchivoDemasiadoGrande);
+                    continue;
+                }
                 tipo = (tipo ?? string.Empty).Trim().ToUpperInvariant();
                 if (tipo.Length == 0)
                     tipo = tipoPredeterminado;
@@ -6989,6 +6995,7 @@ namespace AspxMvc
                 {
                     if (fuDocumentoFirmadoVenta != null && fuDocumentoFirmadoVenta.HasFile)
                     {
+                        GestionTributaria.VentaDevolucionArchivoValidator.ValidarTamanoArchivo(fuDocumentoFirmadoVenta.PostedFile);
                         var docSubido = GestionTributaria.DocumentoFirmadoClienteService.AlmacenarEnCliente360(
                             ventaId,
                             fuDocumentoFirmadoVenta.FileName,
@@ -7000,6 +7007,7 @@ namespace AspxMvc
 
                     if (fuContratoFirmadoVenta != null && fuContratoFirmadoVenta.HasFile)
                     {
+                        GestionTributaria.VentaDevolucionArchivoValidator.ValidarTamanoArchivo(fuContratoFirmadoVenta.PostedFile);
                         var ctrSubido = GestionTributaria.ContratoServiciosRetencionIvaService.AlmacenarContratoFirmadoEnCliente360(
                             ventaId,
                             fuContratoFirmadoVenta.FileName,
@@ -7025,6 +7033,7 @@ namespace AspxMvc
                 {
                     if (fuDocumentoFirmadoVenta != null && fuDocumentoFirmadoVenta.HasFile)
                     {
+                        GestionTributaria.VentaDevolucionArchivoValidator.ValidarTamanoArchivo(fuDocumentoFirmadoVenta.PostedFile);
                         var docSubidoRenta = GestionTributaria.DocumentoFirmadoClienteService.AlmacenarEnCliente360(
                             ventaId,
                             fuDocumentoFirmadoVenta.FileName,
@@ -7035,6 +7044,7 @@ namespace AspxMvc
                     }
                     if (fuContratoFirmadoVenta != null && fuContratoFirmadoVenta.HasFile)
                     {
+                        GestionTributaria.VentaDevolucionArchivoValidator.ValidarTamanoArchivo(fuContratoFirmadoVenta.PostedFile);
                         var ctrSubidoRenta = GestionTributaria.ContratoServiciosReclamoRentaService.AlmacenarContratoFirmadoEnCliente360(
                             ventaId,
                             fuContratoFirmadoVenta.FileName,
@@ -7635,6 +7645,7 @@ namespace AspxMvc
                     ventaId = AsegurarVentaDefinitivaBorradorDesdePreanalisisIva();
                 if (fuContratoFirmadoVenta == null || !fuContratoFirmadoVenta.HasFile)
                     throw new InvalidOperationException("Debe adjuntar el contrato firmado por el cliente para continuar.");
+                GestionTributaria.VentaDevolucionArchivoValidator.ValidarTamanoArchivo(fuContratoFirmadoVenta.PostedFile);
 
                 var ctrFirm = esReclamoRenta
                     ? GestionTributaria.ContratoServiciosReclamoRentaService.AlmacenarContratoFirmadoEnCliente360(
@@ -7673,6 +7684,7 @@ namespace AspxMvc
                     ventaId = AsegurarVentaDefinitivaBorradorDesdePreanalisisIva();
                 if (fuDocumentoFirmadoVenta == null || !fuDocumentoFirmadoVenta.HasFile)
                     throw new InvalidOperationException("Debe adjuntar la propuesta firmada por el cliente para continuar.");
+                GestionTributaria.VentaDevolucionArchivoValidator.ValidarTamanoArchivo(fuDocumentoFirmadoVenta.PostedFile);
 
                 var doc = GestionTributaria.DocumentoFirmadoClienteService.AlmacenarEnCliente360(
                     ventaId,
@@ -8219,6 +8231,7 @@ namespace AspxMvc
                 long tamanoBytes = 0L;
                 if (fuModalComprobanteAnticipo != null && fuModalComprobanteAnticipo.HasFile)
                 {
+                    GestionTributaria.VentaDevolucionArchivoValidator.ValidarTamanoArchivo(fuModalComprobanteAnticipo.PostedFile);
                     var ext = (Path.GetExtension(fuModalComprobanteAnticipo.FileName) ?? string.Empty).ToLowerInvariant();
                     var permitidas = new[] { ".jpg", ".jpeg", ".jpe", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff" };
                     if (!permitidas.Contains(ext))

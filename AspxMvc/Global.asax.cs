@@ -49,6 +49,25 @@ namespace AspxMvc
         void Application_Error(object sender, EventArgs e)
         {
             var exception = Server.GetLastError();
+            if (exception == null)
+                return;
+
+            var httpEx = exception as HttpException ?? exception.InnerException as HttpException;
+            if (httpEx != null && (
+                httpEx.WebEventCode == System.Web.Management.WebEventCodes.RuntimeErrorPostTooLarge ||
+                (httpEx.Message ?? string.Empty).IndexOf("Maximum request length exceeded", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (httpEx.Message ?? string.Empty).IndexOf("longitud máxima de solicitud", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (httpEx.Message ?? string.Empty).IndexOf("longitud maxima de solicitud", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                Server.ClearError();
+                string rawUrl = Request != null && Request.RawUrl != null ? Request.RawUrl : "~/GestionTributaria/GTVENTAS.aspx";
+                if (rawUrl.IndexOf("errTamano=1", StringComparison.OrdinalIgnoreCase) < 0)
+                    rawUrl += (rawUrl.IndexOf('?') >= 0 ? "&" : "?") + "errTamano=1";
+                Response.Redirect(rawUrl, false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
             if (!(exception is HttpAntiForgeryException))
                 return;
 

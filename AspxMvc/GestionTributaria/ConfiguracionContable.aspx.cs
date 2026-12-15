@@ -71,6 +71,7 @@ namespace AspxMvc.GestionTributaria
 
             if (!IsPostBack)
             {
+                ddlEstado.SelectedValue = "PENDIENTE";
                 txtFechaDesde.Text = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 txtFechaHasta.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 CargarMovimientos();
@@ -88,7 +89,7 @@ namespace AspxMvc.GestionTributaria
         protected void btnLimpiar_Click(object sender, EventArgs e)
         {
             ddlTipoMovimiento.SelectedIndex = 0;
-            ddlEstado.SelectedIndex = 0;
+            ddlEstado.SelectedValue = "PENDIENTE";
             txtFechaDesde.Text = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             txtFechaHasta.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             txtBusqueda.Text = string.Empty;

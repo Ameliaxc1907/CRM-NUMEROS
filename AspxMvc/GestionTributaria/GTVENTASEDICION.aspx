@@ -5,6 +5,41 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>.swal2-container { z-index: 20000 !important; }</style>
     <script type="text/javascript">
+        (function () {
+            var MAX_BYTES_ARCHIVO = <%= AspxMvc.GestionTributaria.VentaDevolucionArchivoValidator.MaxTamanoArchivoBytes %>;
+            function mostrarAlertaTamano(nombreArchivo) {
+                var msg = (nombreArchivo ? ('El archivo "' + nombreArchivo + '" ') : 'El archivo seleccionado ') +
+                    'supera el tamaño máximo permitido de 10 MB. Selecciona un archivo de menor tamaño para continuar.';
+                if (typeof Swal !== 'undefined' && Swal.fire) {
+                    Swal.fire({ icon: 'warning', title: 'Archivo demasiado grande', text: msg, confirmButtonText: 'Entendido' });
+                }
+            }
+            document.addEventListener('change', function (e) {
+                var input = e.target;
+                if (!input || input.tagName !== 'INPUT' || input.type !== 'file' || !input.files || !input.files.length) return;
+                for (var i = 0; i < input.files.length; i++) {
+                    if (input.files[i].size > MAX_BYTES_ARCHIVO) {
+                        var nombre = input.files[i].name;
+                        input.value = '';
+                        mostrarAlertaTamano(nombre);
+                        break;
+                    }
+                }
+            }, true);
+            document.addEventListener('DOMContentLoaded', function () {
+                if (window.location.search.indexOf('errTamano=1') !== -1) {
+                    mostrarAlertaTamano('');
+                    if (window.history && window.history.replaceState) {
+                        var cleanUrl = window.location.href.replace(/([?&])errTamano=1(&|$)/, function (m, p1, p2) {
+                            return p2 === '&' ? p1 : '';
+                        }).replace(/[?&]$/, '');
+                        window.history.replaceState(null, '', cleanUrl);
+                    }
+                }
+            });
+        })();
+    </script>
+    <script type="text/javascript">
         function permitirNumeroDecimal(e, input) {
             var key = e.key || String.fromCharCode(e.which || e.keyCode);
             if (key === "Backspace" || key === "Tab" || key === "Delete" || key === "ArrowLeft" || key === "ArrowRight") return true;

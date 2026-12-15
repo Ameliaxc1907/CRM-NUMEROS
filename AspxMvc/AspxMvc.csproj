@@ -2411,6 +2411,7 @@
     </Compile>
     <Compile Include="GestionTributaria\RepositorioTramitesService.cs" />
     <Compile Include="GestionTributaria\DevolucionDocumentalService.cs" />
+    <Compile Include="GestionTributaria\VentaDevolucionArchivoValidator.cs" />
     <Compile Include="GestionTributaria\ResolucionDefinitivaService.cs" />
     <Compile Include="GestionTributaria\ComunicacionResolucionSriService.cs" />
     <Compile Include="GestionTributaria\DevolucionLiquidacionService.cs" />

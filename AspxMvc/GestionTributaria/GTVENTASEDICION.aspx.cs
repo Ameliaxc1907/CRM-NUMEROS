@@ -689,7 +689,7 @@ namespace AspxMvc.GestionTributaria
             if (fuContratoFirmado.HasFile)
             {
                 string extension = Path.GetExtension(fuContratoFirmado.FileName).ToLowerInvariant();
-                if (extension != ".pdf" || fuContratoFirmado.PostedFile.ContentLength <= 0 || fuContratoFirmado.PostedFile.ContentLength > 10485760)
+                if (extension != ".pdf" || fuContratoFirmado.PostedFile.ContentLength <= 0 || fuContratoFirmado.PostedFile.ContentLength > VentaDevolucionArchivoValidator.MaxTamanoArchivoBytes)
                 {
                     ScriptManager.RegisterClientScriptBlock(this, GetType(), "contrato", "alert('EL CONTRATO DEBE SER UN PDF VALIDO DE HASTA 10 MB');", true);
                     return false;
@@ -717,7 +717,7 @@ namespace AspxMvc.GestionTributaria
             if (fuContratoFirmado.HasFile)
             {
                 string extension = Path.GetExtension(fuContratoFirmado.FileName).ToLowerInvariant();
-                if (extension != ".pdf" || fuContratoFirmado.PostedFile.ContentLength <= 0 || fuContratoFirmado.PostedFile.ContentLength > 10485760)
+                if (extension != ".pdf" || fuContratoFirmado.PostedFile.ContentLength <= 0 || fuContratoFirmado.PostedFile.ContentLength > VentaDevolucionArchivoValidator.MaxTamanoArchivoBytes)
                     throw new InvalidOperationException("EL CONTRATO DEBE SER UN PDF VÁLIDO DE HASTA 10 MB.");
 
                 string carpetaRelativa = "~/archivosContratos/firmados/" + DateTime.Today.ToString("yyyyMM") + "/";
@@ -2780,6 +2780,11 @@ namespace AspxMvc.GestionTributaria
                 {
                     string tipo = item.Key;
                     HttpPostedFile archivo = item.Value;
+                    if (VentaDevolucionArchivoValidator.SuperaLimite(archivo))
+                    {
+                        mensajes.Add("No se cargó " + archivo.FileName + ": " + VentaDevolucionArchivoValidator.MensajeArchivoDemasiadoGrande);
+                        continue;
+                    }
                     tipo = (tipo ?? string.Empty).Trim().ToUpperInvariant();
                     if (tipo.Length == 0)
                         tipo = ddlTipoDocumentoDevolucion.SelectedValue;
