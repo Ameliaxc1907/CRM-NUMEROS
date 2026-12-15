@@ -181,7 +181,7 @@
         fd.append('modulo', STATE.opts.modulo || 'SOCIEDADES');
         fd.append('todos', '1');
         fetch(HANDLER, { method: 'POST', body: fd, credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(parseJsonSafe)
             .then(function (res) {
                 if (!res || !res.success) {
                     hist.innerHTML = '<div style="padding:14px;color:#B91C1C;font-size:12.5px;">' + esc((res && res.error) || 'No se pudo cargar el historial.') + '</div>';
@@ -226,7 +226,7 @@
         fd.append('op', 'previsualizar_reversion');
         fd.append('loteId', String(loteId));
         fetch(HANDLER, { method: 'POST', body: fd, credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(parseJsonSafe)
             .then(function (res) {
                 if (!res || !res.success) {
                     Swal.fire('No permitido', (res && res.error) || 'No se pudo analizar el lote.', 'error');
@@ -287,6 +287,17 @@
         if (bg) bg.classList.remove('open');
     }
 
+    function parseJsonSafe(r) {
+        return r.text().then(function (txt) {
+            try { return JSON.parse(txt); }
+            catch (e) {
+                var m = txt.match(/<title[^>]*>([^<]+)<\/title>/i);
+                var info = m ? m[1].trim() : txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+                throw new Error('HTTP ' + r.status + ': ' + (info || 'Respuesta no JSON del servidor'));
+            }
+        });
+    }
+
     function previsualizar() {
         var inp = document.getElementById('limFile');
         var file = (inp.files && inp.files.length) ? inp.files[0] : STATE.droppedFile;
@@ -304,7 +315,7 @@
         btn.textContent = 'Extrayendo...';
 
         fetch(HANDLER, { method: 'POST', body: fd, credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(parseJsonSafe)
             .then(function (res) {
                 btn.disabled = false;
                 btn.textContent = 'Analizar y previsualizar';
@@ -511,7 +522,7 @@
         fd.append('batchId', d.batchId);
         fd.append('token', d.token);
         fetch(HANDLER, { method: 'POST', body: fd, credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(parseJsonSafe)
             .then(function (res) {
                 if (!res || !res.success) { Swal.fire('Atención', (res && res.error) || 'No disponible.', 'warning'); return; }
                 Swal.fire({ title: 'Asistencia de Themis', text: res.asistencia, icon: 'info', width: 680 });
@@ -554,7 +565,7 @@
                 credentials: 'same-origin',
                 body: JSON.stringify(payload)
             })
-                .then(function (r) { return r.json(); })
+                .then(parseJsonSafe)
                 .then(function (res) {
                     if (!res || !res.success) {
                         btn.disabled = false;

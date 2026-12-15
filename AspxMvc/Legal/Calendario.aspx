@@ -2016,7 +2016,12 @@
         function sincronizarCalendarioOAuth(btn) {
             if (btn) { btn.style.opacity = '0.6'; btn.style.pointerEvents = 'none'; }
             fetch('CalendarioSyncOAuth.ashx?op=sync', { credentials: 'same-origin' })
-                .then(function (r) { return r.json(); })
+                .then(function (r) {
+                    return r.text().then(function (t) {
+                        try { return JSON.parse(t); }
+                        catch (e) { throw new Error('HTTP ' + r.status + ': ' + t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)); }
+                    });
+                })
                 .then(function (res) {
                     if (!res || !res.success) {
                         Swal.fire({ icon: (res && res.sinCuenta) ? 'info' : 'error', title: 'Sincronización', text: (res && res.error) || 'No se pudo sincronizar el calendario.' });
@@ -2025,8 +2030,8 @@
                     Swal.fire({ icon: 'success', title: 'Calendario sincronizado', text: res.mensaje || 'Eventos actualizados.', timer: 2200, showConfirmButton: false });
                     if (res.importados > 0) setTimeout(function () { window.location.reload(); }, 1400);
                 })
-                .catch(function () {
-                    Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'No se pudo conectar al calendario vinculado.' });
+                .catch(function (err) {
+                    Swal.fire({ icon: 'error', title: 'Sin conexión', text: (err && err.message) || 'No se pudo conectar al calendario vinculado.' });
                 })
                 .finally(function () {
                     if (btn) { btn.style.opacity = '1'; btn.style.pointerEvents = ''; }
