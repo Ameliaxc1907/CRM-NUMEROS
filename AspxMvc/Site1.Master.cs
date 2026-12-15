@@ -598,7 +598,7 @@ namespace AspxMvc
             string modulo = ObtenerModuloActual();
             bool esContabilidad = modulo.Equals("CONTABILIDAD", StringComparison.OrdinalIgnoreCase) || modulo.Equals("CONTA", StringComparison.OrdinalIgnoreCase);
             string contabilidadExtra = esContabilidad
-                ? " OR TIPO IN ('CONTA', 'CONTABILIDAD') OR id IN (102, 103, 104, 105) OR UPPER(descripcion) IN ('CONTABILIDAD', 'ASIENTOS CONTABLES', 'ASIENTOS AUTOMATICOS', 'REPORTES CONTABLES', 'PAGO LIQUIDACIONES', 'PAGOS LIQUIDACIONES IVA') OR LOWER(REPLACE(LTRIM(RTRIM(ISNULL(url,''))),'~/','')) LIKE 'gestiontributaria/contabilidadpagosliquidaciones.aspx%'"
+                ? " OR TIPO IN ('CONTA', 'CONTABILIDAD') OR id IN (102, 103, 104, 105) OR UPPER(descripcion) IN ('CONTABILIDAD', 'ASIENTOS CONTABLES', 'ASIENTOS AUTOMATICOS', 'REPORTES CONTABLES', 'PAGO LIQUIDACIONES', 'PAGOS LIQUIDACIONES IVA', 'CONFIGURACION CONTABLE', 'CONFIGURACIÓN CONTABLE') OR LOWER(REPLACE(LTRIM(RTRIM(ISNULL(url,''))),'~/','')) LIKE 'gestiontributaria/contabilidadpagosliquidaciones.aspx%' OR LOWER(REPLACE(LTRIM(RTRIM(ISNULL(url,''))),'~/','')) LIKE 'gestiontributaria/configuracioncontable.aspx%'"
                 : string.Empty;
             string filtroModulo = modulo.Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase)
                 ? "TIPO IN ('RRHH','ADMINISTRATIVO')"
@@ -685,6 +685,10 @@ namespace AspxMvc
             {
                 AgregarItemAlGrupoSiNoExiste(contabilidad, "PAGO LIQUIDACIONES", "~/GestionTributaria/ContabilidadPagosLiquidaciones.aspx");
             }
+            if (rolContabilidadAutorizado && !Clases.SidebarOrden.ExisteRutaEnMenu("gestiontributaria/configuracioncontable.aspx"))
+            {
+                AgregarItemAlGrupoSiNoExiste(contabilidad, "CONFIGURACIÓN CONTABLE", "~/GestionTributaria/ConfiguracionContable.aspx");
+            }
             foreach (RadMenuItem item in contabilidad.Items)
             {
                 item.Text = (item.Text ?? string.Empty).ToUpperInvariant();
@@ -700,7 +704,8 @@ namespace AspxMvc
                 string url = (item.NavigateUrl ?? string.Empty).ToLowerInvariant();
                 if (desc == "CONTABILIDAD" || desc == "ASIENTOS CONTABLES" || desc == "ASIENTOS AUTOMATICOS" || desc == "REPORTES CONTABLES"
                     || desc == "PAGO LIQUIDACIONES" || desc == "PAGOS LIQUIDACIONES IVA"
-                    || url.Contains("asientoscontables") || url.Contains("configuracionasientos") || url.Contains("reportescontables") || url.Contains("contabilidadpagosliquidaciones"))
+                    || desc == "CONFIGURACION CONTABLE" || desc == "CONFIGURACIÓN CONTABLE"
+                    || url.Contains("asientoscontables") || url.Contains("configuracionasientos") || url.Contains("reportescontables") || url.Contains("contabilidadpagosliquidaciones") || url.Contains("configuracioncontable"))
                 {
                     RadMenu1.Items.RemoveAt(i);
                 }

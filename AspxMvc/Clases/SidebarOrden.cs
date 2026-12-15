@@ -156,6 +156,7 @@ namespace AspxMvc.Clases
                     "gestiontributaria/configuracionasientos.aspx",
                     "gestiontributaria/reportescontables.aspx",
                     "gestiontributaria/contabilidadpagosliquidaciones.aspx",
+                    "gestiontributaria/configuracioncontable.aspx",
                     "gestiontributaria/gtventas.aspx",
                     "gestiontributaria/gtventasedicion.aspx",
                     "gestiontributaria/ventasconsultas.aspx",
@@ -185,6 +186,7 @@ namespace AspxMvc.Clases
                 rutasPermitidas.Add("gestiontributaria/asientoscontables.aspx");
                 rutasPermitidas.Add("gestiontributaria/configuracionasientos.aspx");
                 rutasPermitidas.Add("gestiontributaria/reportescontables.aspx");
+                rutasPermitidas.Add("gestiontributaria/configuracioncontable.aspx");
             }
             rutasPermitidas.Add("gestiontributaria/historialdevueltas.aspx");
             rutasPermitidas.Add("gestiontributaria/principalflujo.aspx?gestiones=asignada");
@@ -560,7 +562,8 @@ namespace AspxMvc.Clases
             return ruta == "gestiontributaria/asientoscontables.aspx"
                 || ruta == "gestiontributaria/configuracionasientos.aspx"
                 || ruta == "gestiontributaria/reportescontables.aspx"
-                || ruta == "gestiontributaria/contabilidadpagosliquidaciones.aspx";
+                || ruta == "gestiontributaria/contabilidadpagosliquidaciones.aspx"
+                || ruta == "gestiontributaria/configuracioncontable.aspx";
         }
 
         public static bool EsMenuContable(DataRow fila)
@@ -575,6 +578,7 @@ namespace AspxMvc.Clases
                 || padre == "41"
                 || desc == "CONTABILIDAD" || desc == "ASIENTOS CONTABLES" || desc == "ASIENTOS AUTOMATICOS"
                 || desc == "REPORTES CONTABLES" || desc == "PAGO LIQUIDACIONES" || desc == "PAGOS LIQUIDACIONES IVA"
+                || desc == "CONFIGURACION CONTABLE" || desc == "CONFIGURACIÓN CONTABLE"
                 || EsRutaContable(url)
                 || tipo == "CONTA" || tipo == "CONTABILIDAD";
         }
