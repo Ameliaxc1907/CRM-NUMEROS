@@ -248,6 +248,15 @@
                             <button type="button" id="thBtnCtx" class="th-btn-attach" aria-label="Seleccionar contexto" aria-controls="thCtxPanel" aria-expanded="false" title="Seleccionar expediente, contrato o biblioteca">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
                             </button>
+                            <button type="button" id="thBtnMic" class="th-btn-attach" aria-label="Dictar por voz" title="Dictar por voz (notas de audiencia o tareas)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                            </button>
+                            <select id="thMicLang" aria-label="Idioma de dictado" title="Idioma del dictado por voz" style="height:28px;border:1px solid #E5DFD3;border-radius:8px;background:#FAF8F4;color:#475569;font-size:11px;font-weight:600;padding:0 6px;cursor:pointer;">
+                                <option value="es-EC">ES</option>
+                                <option value="en-US">EN</option>
+                                <option value="pt-BR">PT</option>
+                                <option value="fr-FR">FR</option>
+                            </select>
                         </div>
                         <button type="button" id="thBtnEnviar" class="th-btn-send">
                             Enviar
@@ -855,6 +864,57 @@
             document.getElementById('thBtnAttach').addEventListener('click', function () {
                 document.getElementById('thArchivo').click();
             });
+            (function () {
+                var btnMic = document.getElementById('thBtnMic');
+                var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!btnMic) return;
+                var rec = null, grabando = false, baseTxt = '';
+                btnMic.addEventListener('click', function () {
+                    if (!SR) {
+                        Swal.fire('Dictado no disponible', 'Tu navegador no soporta dictado por voz. Usa Chrome o Edge.', 'info');
+                        return;
+                    }
+                    if (grabando && rec) {
+                        try { rec.stop(); } catch (e) { }
+                        return;
+                    }
+                    var inp = document.getElementById('thPrompt');
+                    baseTxt = (inp ? inp.value : '').trim();
+                    if (baseTxt) baseTxt += ' ';
+                    var selLang = document.getElementById('thMicLang');
+                    rec = new SR();
+                    rec.lang = (selLang && selLang.value) ? selLang.value : 'es-EC';
+                    rec.continuous = true;
+                    rec.interimResults = true;
+                    rec.onstart = function () {
+                        grabando = true;
+                        btnMic.style.color = '#DC2626';
+                        btnMic.style.background = '#FEE2E2';
+                        btnMic.title = 'Detener dictado';
+                    };
+                    rec.onresult = function (ev) {
+                        var fin = '', inter = '';
+                        for (var i = 0; i < ev.results.length; i++) {
+                            var tx = ev.results[i][0].transcript;
+                            if (ev.results[i].isFinal) fin += tx;
+                            else inter += tx;
+                        }
+                        if (inp) {
+                            inp.value = baseTxt + fin + inter;
+                            inp.style.height = 'auto';
+                            inp.style.height = Math.min(180, inp.scrollHeight) + 'px';
+                        }
+                    };
+                    rec.onerror = function () { grabando = false; btnMic.style.color = ''; btnMic.style.background = ''; };
+                    rec.onend = function () {
+                        grabando = false;
+                        btnMic.style.color = '';
+                        btnMic.style.background = '';
+                        btnMic.title = 'Dictar por voz (notas de audiencia o tareas)';
+                    };
+                    try { rec.start(); } catch (e) { }
+                });
+            })();
             document.getElementById('thArchivo').addEventListener('change', function () {
                 if (this.files && this.files.length > 0) {
                     agregarArchivosAdjuntos(this.files);
@@ -886,6 +946,33 @@
                     agregarArchivosAdjuntos(files);
                     var p = document.getElementById('thPrompt');
                     if (p) p.focus();
+                });
+                composerBox.addEventListener('paste', function (e) {
+                    var cd = e.clipboardData || window.clipboardData;
+                    if (!cd) return;
+                    var imgs = [];
+                    if (cd.items && cd.items.length) {
+                        for (var i = 0; i < cd.items.length; i++) {
+                            var it = cd.items[i];
+                            if (it.kind === 'file' && it.type && it.type.indexOf('image/') === 0) {
+                                var f = it.getAsFile();
+                                if (f) {
+                                    var ext = (it.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+                                    var nom = (f.name && f.name !== 'image.png') ? f.name : ('captura_' + Date.now() + '.' + ext);
+                                    try { imgs.push(new File([f], nom, { type: f.type })); }
+                                    catch (err) { imgs.push(f); }
+                                }
+                            }
+                        }
+                    } else if (cd.files && cd.files.length) {
+                        for (var j = 0; j < cd.files.length; j++) {
+                            if ((cd.files[j].type || '').indexOf('image/') === 0) imgs.push(cd.files[j]);
+                        }
+                    }
+                    if (imgs.length) {
+                        e.preventDefault();
+                        agregarArchivosAdjuntos(imgs);
+                    }
                 });
             }
 
@@ -1739,9 +1826,15 @@
                     }
                     bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-fue-' + tid + '" aria-labelledby="tab-fue-' + tid + '" hidden>';
                     if (fechas.length) {
+                        if (r.permiteObligaciones === true && fechas.length > 1) {
+                            bodyHtml += '<div style="margin-bottom:8px;display:flex;justify-content:flex-end;">' +
+                                '<button type="button" class="th-btn-sm th-btn-cal-lote">📅 Agendar todas en Calendario (' + fechas.length + ')</button>' +
+                                '</div>';
+                        }
                         bodyHtml += fechas.map(function (x, i) {
                             return '<div class="th-item" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">' +
                                 '<div style="flex:1;min-width:200px;"><span class="th-pill th-pill-blue">' + esc(x.fecha || 'Sin fecha') + '</span> <strong>' + esc(x.obligacion) + '</strong>' +
+                                (x.choque ? ' <span class="th-pill th-pill-warn">' + esc(x.choque) + '</span>' : '') +
                                 '<div style="font-size:12px;color:var(--text-sec);margin-top:3px;">Responsable: ' + esc(x.responsable || 'Por asignar') + '</div>' +
                                 '<span class="th-cite-chip">' + esc(x.cita || '-') + '</span></div>' +
                                 (r.permiteObligaciones === true && x.cita ? '<div style="display:flex;gap:6px;">' +
@@ -1843,6 +1936,28 @@
                             });
                     });
                 });
+
+                var btnCalLote = wrap.querySelector('.th-btn-cal-lote');
+                if (btnCalLote) {
+                    btnCalLote.addEventListener('click', function () {
+                        var fdL = new FormData();
+                        fdL.append('op', 'crear_eventos_lote');
+                        fdL.append('analisisId', item.analisisId);
+                        var choques = fechas.filter(function (f) { return Boolean(f.choque); }).length;
+                        var msgL = 'Se agendarán las fechas vigentes detectadas (' + fechas.length + ').' +
+                            (choques ? (' Atención: ' + choques + ' fecha(s) tienen eventos existentes en el mismo día.') : '');
+                        confirmarCambio(fdL, '¿Agendar todas las fechas en Calendario?', msgL)
+                            .then(function (res) {
+                                if (res.success) {
+                                    btnCalLote.textContent = 'Agendadas (' + (res.creados || 0) + ')';
+                                    btnCalLote.disabled = true;
+                                    Swal.fire('Listo', 'Eventos agendados: ' + (res.creados || 0) + (res.omitidos ? (' · Omitidos (sin fecha/vencidos): ' + res.omitidos) : ''), 'success');
+                                } else if (!res.cancelada) {
+                                    Swal.fire('Atención', res.error || 'No se pudieron agendar.', 'warning');
+                                }
+                            });
+                    });
+                }
 
                 var btnCopyRes = wrap.querySelector('.th-btn-copy-res');
                 if (btnCopyRes && navigator.clipboard) {

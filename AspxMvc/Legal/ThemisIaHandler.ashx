@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Globalization;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -53,7 +54,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                 if (!ValidarConfirmacion(context, usuario))
                     throw new UnauthorizedAccessException("Confirma la operación desde Themis IA.");
                 if (op != "renombrar_chat" && op != "eliminar_chat" &&
-                    !ThemisPoliticaHerramientas.TieneRol(context.User, "RolOperaciones", true))
+                    !ThemisPoliticaHerramientas.TieneRol(context.User, "RolOperaciones", false))
                     throw new UnauthorizedAccessException("La operación requiere un rol autorizado por la administración del CRM.");
             }
 
@@ -321,6 +322,75 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     return;
                 }
 
+                if (op == "crear_eventos_lote")
+                {
+                    int analisisIdLote = ParseInt(context.Request["analisisId"]);
+                    var resLote = LeerResultadoPropio(con, js, analisisIdLote, usuario);
+                    var obls = Campo(resLote, "fechasYObligaciones") as System.Collections.IList;
+                    if (!object.Equals(Campo(resLote, "permiteObligaciones"), true) || obls == null || obls.Count == 0)
+                        throw new InvalidOperationException("No hay fechas disponibles para agendar en lote.");
+                    int expIdL = (int)resLote["expedienteConfirmado"];
+                    string codExpL = "";
+                    if (expIdL > 0)
+                    {
+                        using (var cmdC = new SqlCommand("SELECT ISNULL(CodigoIdentificador,'') FROM dbo.LegalExpedientes WHERE ExpedienteId=@E", con))
+                        {
+                            cmdC.Parameters.AddWithValue("@E", expIdL);
+                            object oc = cmdC.ExecuteScalar();
+                            if (oc != null && oc != DBNull.Value) codExpL = Convert.ToString(oc);
+                        }
+                    }
+                    int defTit = 1, defSup = 2;
+                    using (var cmdDef = new SqlCommand("SELECT TOP 1 IdResponsableTitular, IdResponsableSuplente FROM dbo.Legal_CalendarioEventos ORDER BY IdEvento DESC", con))
+                    using (var rd = cmdDef.ExecuteReader())
+                    {
+                        if (rd.Read())
+                        {
+                            if (!rd.IsDBNull(0)) defTit = rd.GetInt32(0);
+                            if (!rd.IsDBNull(1)) defSup = rd.GetInt32(1);
+                        }
+                    }
+                    int creados = 0, omitidos = 0;
+                    DateTime hoyEc = DateTime.UtcNow.AddHours(-5).Date;
+                    foreach (object oItem in obls)
+                    {
+                        var ob = oItem as Dictionary<string, object>;
+                        if (ob == null) { omitidos++; continue; }
+                        string tit = Texto(ob, "obligacion");
+                        string fTxt = Texto(ob, "fecha");
+                        DateTime fEv;
+                        if (string.IsNullOrWhiteSpace(tit) || !FechaIsoValida(fTxt, out fEv) || fEv.Date < hoyEc)
+                        {
+                            omitidos++;
+                            continue;
+                        }
+                        int evId;
+                        using (var cmdIns = new SqlCommand(@"
+                            INSERT INTO dbo.Legal_CalendarioEventos
+                                (TipoActuacion, CodigoExpediente, Titulo, FechaEvento, HoraInicio, HoraFin, Modalidad,
+                                 IdResponsableTitular, IdResponsableSuplente, Estado, DiasAnticipacion, NotificarCorreo,
+                                 NotificarSistema, Prioridad, Activo, FechaCreacion)
+                            VALUES
+                                ('VENCIMIENTO', @CodExp, @Tit, @Fec, '09:00', '10:00', 'NINGUNA',
+                                 @TitId, @SupId, 'PENDIENTE', 3, 1, 1, 'ALTA', 1, GETDATE());
+                            SELECT CAST(SCOPE_IDENTITY() AS INT);", con))
+                        {
+                            cmdIns.Parameters.AddWithValue("@CodExp", string.IsNullOrEmpty(codExpL) ? (object)DBNull.Value : codExpL);
+                            cmdIns.Parameters.AddWithValue("@Tit", tit);
+                            cmdIns.Parameters.AddWithValue("@Fec", fEv.Date);
+                            cmdIns.Parameters.AddWithValue("@TitId", defTit);
+                            cmdIns.Parameters.AddWithValue("@SupId", defSup);
+                            evId = Convert.ToInt32(cmdIns.ExecuteScalar());
+                        }
+                        NotionSyncService.SincronizarEventoAsync(evId, "VENCIMIENTO", codExpL, tit, "PENDIENTE", "", fEv.Date, "09:00", "");
+                        creados++;
+                    }
+                    if (creados > 0)
+                        RegistrarAuditoria(con, context, usuario, "IA_CREAR_EVENTOS_LOTE", "Legal_IaAnalisis", analisisIdLote, creados + " eventos agendados");
+                    context.Response.Write(js.Serialize(new { success = true, creados = creados, omitidos = omitidos }));
+                    return;
+                }
+
                 if (op == "crear_evento_manual")
                 {
                     string titulo = (context.Request["titulo"] ?? "").Trim();
@@ -474,6 +544,23 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         NotionSyncService.SincronizarAsuntoAsync(expId, codigo.ToUpperInvariant(), newTit, newEst, newResp, newFec);
                         RegistrarAuditoria(con, context, usuario, "IA_ACTUALIZAR_ASUNTO", "LegalExpedientes", expId, codigo);
                         ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Expediente " + codigo + " actualizado.");
+                        return;
+                    }
+
+                    if (tipo == "ENVIAR_CORREO")
+                    {
+                        string dest = Texto(camposPropuesta, "destinatario");
+                        string asu = Texto(camposPropuesta, "asunto");
+                        if (string.IsNullOrWhiteSpace(asu)) asu = Texto(camposPropuesta, "titulo");
+                        if (string.IsNullOrWhiteSpace(asu)) asu = "Comunicación Área Legal";
+                        string cue = Texto(camposPropuesta, "cuerpo");
+                        if (string.IsNullOrWhiteSpace(cue)) cue = Texto(propuesta, "cambioPropuesto");
+                        if (string.IsNullOrWhiteSpace(cue)) cue = Texto(propuesta, "resumen");
+                        string errMail;
+                        if (!NotionSyncService.EnviarCorreoOAuthUsuario(con, usuario, dest, asu, cue, out errMail))
+                            throw new InvalidOperationException(errMail);
+                        RegistrarAuditoria(con, context, usuario, "IA_ENVIAR_CORREO", "LegalCuentasOAuth", analisisIdAcc, dest + " | " + asu);
+                        ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Correo enviado a " + dest + ".");
                         return;
                     }
 
@@ -870,8 +957,30 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
 
                         if (!numeroAislado)
                         {
-                            string ctxAutonomo = ThemisConsultasService.ConstruirContextoAutonomo(con, usuario, instruccion, historialParaCtx, ref tituloContexto);
-                            if (!string.IsNullOrEmpty(ctxAutonomo)) sbCtx.AppendLine(ctxAutonomo);
+                            string histTxt = string.Join(" ", historialParaCtx.Select(h => (h != null && h.ContainsKey("content")) ? (h["content"] ?? "") : ""));
+                            bool esCreacionNueva = Regex.IsMatch(instruccion + " " + histTxt, @"\b(crea\w*|nuev[ao]s?|agreg\w*|agend\w*|registr\w*|creat\w*|new|add\w*|schedul\w*|novo|nova)\b", RegexOptions.IgnoreCase)
+                                && Regex.IsMatch(instruccion + " " + histTxt, @"\b(tareas?|eventos?|reuni[oó]n|calendario|notion|tasks?|events?|meetings?|calendar|tarefas?)\b", RegexOptions.IgnoreCase)
+                                && !Regex.IsMatch(instruccion, @"\b(?:TR|EV|EXP|CTR)-(?:\d{4}-)?\d+\b", RegexOptions.IgnoreCase);
+                            if (!esCreacionNueva)
+                            {
+                                string ctxAutonomo = ThemisConsultasService.ConstruirContextoAutonomo(con, usuario, instruccion, historialParaCtx, ref tituloContexto);
+                                if (!string.IsNullOrEmpty(ctxAutonomo)) sbCtx.AppendLine(ctxAutonomo);
+                                if (Regex.IsMatch(instruccion, @"\bnotion\b", RegexOptions.IgnoreCase))
+                                {
+                                    string ctxNotion = NotionSyncService.ConsultarContextoNotionUsuario(con, usuario);
+                                    if (!string.IsNullOrEmpty(ctxNotion)) sbCtx.AppendLine(ctxNotion);
+                                }
+                                if (Regex.IsMatch(instruccion, @"\b(google|calendar|calendario|agenda|outlook|reuni[oó]n|reuniones|eventos?|pendientes?|meetings?|events?|schedule)\b", RegexOptions.IgnoreCase))
+                                {
+                                    string ctxCalExt = NotionSyncService.ConsultarContextoCalendarioExternoUsuario(con, usuario);
+                                    if (!string.IsNullOrEmpty(ctxCalExt)) sbCtx.AppendLine(ctxCalExt);
+                                }
+                                if (Regex.IsMatch(instruccion, @"\b(correos?|emails?|mails?|gmail|outlook|bandeja|inbox)\b", RegexOptions.IgnoreCase))
+                                {
+                                    string ctxMail = NotionSyncService.ConsultarCorreosUsuario(con, usuario);
+                                    if (!string.IsNullOrEmpty(ctxMail)) sbCtx.AppendLine(ctxMail);
+                                }
+                            }
                             if (Regex.IsMatch(instruccion, @"\b(notion|google|gmail|outlook|microsoft|365|teams|zoom|calendar|correo)\b", RegexOptions.IgnoreCase))
                                 sbCtx.AppendLine(ThemisConsultasService.ConstruirResumenIntegracionesUsuario(con, usuario));
                         }
@@ -943,9 +1052,9 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         .Skip(Math.Max(0, historialParaCtx.Count - 4))
                         .Select(h => (h != null && h.ContainsKey("content")) ? (h["content"] ?? "") : ""));
                     string textoIntencion = instruccion + " " + ctxHistReciente;
-                    bool negado = Regex.IsMatch(instruccion, @"\b(?:no\s+(?:quiero\s+que\s+)?|sin\s+)(?:cre[ae]\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|cambi\w*|edit\w*|elimin\w*|borr\w*|quit\w*|sincroniz\w*|agreg\w*)\b", RegexOptions.IgnoreCase);
-                    bool tieneVerboAcc = Regex.IsMatch(textoIntencion, @"\b(crea\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|cambi\w*|edit\w*|reprogram\w*|pospon\w*|ajust\w*|asign\w*|reasign\w*|elimin\w*|borr\w*|quit\w*|sincroniz\w*|agreg\w*|incorpor\w*|pasa\w*|muev\w*|mov\w*)\b", RegexOptions.IgnoreCase);
-                    bool tieneObjAcc = Regex.IsMatch(textoIntencion, @"\b(tareas?|eventos?|reuni[oó]n|calendario|asuntos?|expedientes?|contratos?|notion|tr-\d+|exp-\d+|ctr-\d+)\b", RegexOptions.IgnoreCase) ||
+                    bool negado = Regex.IsMatch(instruccion, @"\b(?:no\s+(?:quiero\s+que\s+)?|sin\s+|don'?t\s+|do\s+not\s+)(?:cre[ae]\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|cambi\w*|edit\w*|elimin\w*|borr\w*|quit\w*|sincroniz\w*|agreg\w*|creat\w*|add\w*|updat\w*|delet\w*|remov\w*|send\w*|schedul\w*)\b", RegexOptions.IgnoreCase);
+                    bool tieneVerboAcc = Regex.IsMatch(textoIntencion, @"\b(crea\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|cambi\w*|edit\w*|reprogram\w*|pospon\w*|ajust\w*|asign\w*|reasign\w*|elimin\w*|borr\w*|quit\w*|sincroniz\w*|agreg\w*|incorpor\w*|pasa\w*|muev\w*|mov\w*|envi\w*|mand\w*|conv\w*|creat\w*|add\w*|schedul\w*|updat\w*|chang\w*|delet\w*|remov\w*|send\w*|convert\w*|sync\w*)\b", RegexOptions.IgnoreCase);
+                    bool tieneObjAcc = Regex.IsMatch(textoIntencion, @"\b(tareas?|eventos?|reuni[oó]n|calendario|asuntos?|expedientes?|contratos?|notion|correos?|emails?|mails?|gmail|outlook|tasks?|events?|meetings?|calendar|cases?|contracts?|tarefas?|tr-\d+|exp-\d+|ctr-\d+)\b", RegexOptions.IgnoreCase) ||
                         Regex.IsMatch(instruccion, @"\b(?:TR|EXP|CTR)-(?:\d{4}-)?\d+\b", RegexOptions.IgnoreCase);
                     bool pideAccion = !comparar && !negado && tieneVerboAcc && tieneObjAcc;
                     string ctxFinal = ocultarPii ? OcultarDatos(sbCtx.ToString()) : sbCtx.ToString();
@@ -976,6 +1085,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         textoManual.Length == 0 && !pideNotion && !pideAccion;
                     jsonResp = NormalizarResultado(jsonResp, js, tieneDocumento, pideRevision,
                         pideAccion ? instruccion : "", !pideNotion && !pideAccion, reutilizable);
+                    jsonResp = EnriquecerChoquesAgenda(con, js, jsonResp);
 
                     if (string.IsNullOrEmpty(chatId))
                         chatId = Guid.NewGuid().ToString("N").Substring(0, 12);
@@ -1532,8 +1642,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     Dictionary<string, object> resultado;
                     try { resultado = js.Deserialize<Dictionary<string, object>>(r.GetString(1)); }
                     catch (ArgumentException) { continue; }
-                    if (general ? !object.Equals(Campo(resultado, "consultaGeneral"), true) :
-                        !object.Equals(Campo(resultado, "contextoReutilizable"), true)) continue;
+                    if (!general && object.Equals(Campo(resultado, "esRevisionDocumental"), true) && !object.Equals(Campo(resultado, "contextoReutilizable"), true)) continue;
                     string resumen = Texto(resultado, "resumenEjecutivo");
                     string prompt = r.GetString(0);
                     if (resumen.Length > 0)
@@ -1592,6 +1701,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
             case "ELIMINAR_TAREA": return tarea;
             case "ELIMINAR_EVENTO": return evento;
             case "SINCRONIZAR_NOTION": return expediente || tarea || evento;
+            case "ENVIAR_CORREO": return Texto(campos, "destinatario").Contains("@") && (Texto(campos, "cuerpo").Length > 0 || Texto(accion, "cambioPropuesto").Length > 0 || Texto(accion, "resumen").Length > 0);
             default: return false;
         }
     }
@@ -1641,6 +1751,58 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
         }
         if (!documento) resultado["fechasYObligaciones"] = new object[0];
         var propuesta = Campo(resultado, "accionPropuesta") as Dictionary<string, object>;
+        if (propuesta != null)
+        {
+            string t0 = Texto(propuesta, "tipo");
+            string c0 = Texto(propuesta, "codigo");
+            bool esCodExistente = Regex.IsMatch(c0, @"^(?:EXP|TR|EV|CTR)-(?:\d{4}-)?[A-Z0-9-]+$", RegexOptions.IgnoreCase);
+            if (t0 == "SINCRONIZAR_NOTION" && !esCodExistente)
+            {
+                propuesta["tipo"] = "CREAR_TAREA";
+                propuesta["codigo"] = "";
+                t0 = "CREAR_TAREA";
+            }
+            var cmp0 = Campo(propuesta, "campos") as Dictionary<string, object>;
+            if (cmp0 == null)
+            {
+                cmp0 = new Dictionary<string, object>();
+                propuesta["campos"] = cmp0;
+            }
+            if ((t0 == "CREAR_TAREA" || t0 == "CREAR_EVENTO") && Texto(cmp0, "titulo").Length == 0)
+            {
+                string fallbackTit = Texto(propuesta, "cambioPropuesto");
+                if (fallbackTit.Length == 0) fallbackTit = Texto(propuesta, "resumen");
+                if (fallbackTit.Length > 0) cmp0["titulo"] = fallbackTit;
+            }
+            string f0 = Texto(cmp0, "fecha");
+            DateTime df0;
+            DateTime hoyEc = DateTime.UtcNow.AddHours(-5).Date;
+            if (f0.Length > 0)
+            {
+                if (!FechaIsoValida(f0, out df0))
+                {
+                    if (!DateTime.TryParseExact(f0, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-M-d", "dd-MM-yyyy" },
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, out df0))
+                    {
+                        if (DateTime.TryParse(f0, CultureInfo.GetCultureInfo("es-ES"), DateTimeStyles.None, out df0))
+                        {
+                            if (df0.Date < hoyEc && df0.Year == hoyEc.Year - 1) df0 = df0.AddYears(1);
+                        }
+                        else df0 = DateTime.MinValue;
+                    }
+                }
+                if (df0 != DateTime.MinValue)
+                {
+                    if ((t0 == "CREAR_TAREA" || t0 == "CREAR_EVENTO") && df0.Date < hoyEc && !Regex.IsMatch(instruccionAccion, @"\b20\d{2}\b"))
+                    {
+                        var cand = new DateTime(hoyEc.Year, df0.Month, Math.Min(df0.Day, DateTime.DaysInMonth(hoyEc.Year, df0.Month)));
+                        if (cand < hoyEc) cand = cand.AddYears(1);
+                        df0 = cand;
+                    }
+                    cmp0["fecha"] = df0.ToString("yyyy-MM-dd");
+                }
+            }
+        }
         string tipo = Texto(propuesta, "tipo");
         string codigo = Texto(propuesta, "codigo");
         bool valida = EsAccionValida(propuesta) && instruccionAccion.Length > 0;
@@ -1669,6 +1831,52 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
         resultado["consultaGeneral"] = !documento && sinOperacion;
         resultado["contextoReutilizable"] = contextoReutilizable;
         return js.Serialize(resultado);
+    }
+
+    private static string EnriquecerChoquesAgenda(SqlConnection con, JavaScriptSerializer js, string jsonResp)
+    {
+        try
+        {
+            var res = js.Deserialize<Dictionary<string, object>>(jsonResp);
+            if (res == null) return jsonResp;
+            var fechas = Campo(res, "fechasYObligaciones") as System.Collections.IList;
+            if (fechas == null || fechas.Count == 0) return jsonResp;
+            bool cambio = false;
+            foreach (object o in fechas)
+            {
+                var d = o as Dictionary<string, object>;
+                if (d == null) continue;
+                string fTxt = Texto(d, "fecha");
+                DateTime dt;
+                if (!FechaIsoValida(fTxt, out dt)) continue;
+                using (var cmd = new SqlCommand(@"
+                    SELECT TOP 2 Titulo, ISNULL(HoraInicio,'')
+                    FROM dbo.Legal_CalendarioEventos
+                    WHERE ISNULL(Activo,1)=1 AND CAST(FechaEvento AS DATE) = @F
+                    ORDER BY HoraInicio", con))
+                {
+                    cmd.Parameters.AddWithValue("@F", dt.Date);
+                    var choques = new List<string>();
+                    using (var r = cmd.ExecuteReader())
+                    {
+                        while (r.Read())
+                        {
+                            string t = r.IsDBNull(0) ? "" : r.GetString(0);
+                            string h = r.IsDBNull(1) ? "" : r.GetString(1);
+                            if (!string.IsNullOrWhiteSpace(t))
+                                choques.Add(t + (string.IsNullOrWhiteSpace(h) ? "" : " (" + h + ")"));
+                        }
+                    }
+                    if (choques.Count > 0)
+                    {
+                        d["choque"] = "Cruce en agenda con: " + string.Join("; ", choques);
+                        cambio = true;
+                    }
+                }
+            }
+            return cambio ? js.Serialize(res) : jsonResp;
+        }
+        catch { return jsonResp; }
     }
 
     private static bool ArrayConContenido(Dictionary<string, object> resultado, string clave)
