@@ -98,6 +98,20 @@ namespace AspxMvc.GestionTributaria
                     contenido = archivo.Contenido;
                     nombre = string.IsNullOrEmpty(archivo.Nombre) ? "documento.pdf" : archivo.Nombre;
                 }
+                else if (origen == "COTIZACION_MC")
+                {
+                    long idMc = Convert.ToInt64(documento["DocumentoId"], CultureInfo.InvariantCulture);
+                    var repoMc = new AspxMvc.Clases.CotizadorManejoContableRepository();
+                    var detalleMc = repoMc.ObtenerDetallePorServicioSecONumero(-(int)idMc, null);
+                    if (detalleMc == null || detalleMc.Solicitud == null || detalleMc.Resultado == null)
+                        throw new FileNotFoundException();
+                    string logoPath = context.Server.MapPath("~/imagenes/numeros-logo.png");
+                    string numero = string.IsNullOrWhiteSpace(detalleMc.NumCotizacion) ? "COTIZACION" : detalleMc.NumCotizacion.Trim();
+                    contenido = AspxMvc.Clases.CotizadorManejoContablePdfService.GenerarPdf(
+                        detalleMc.Solicitud, detalleMc.Resultado, numero, detalleMc.FechaRegistro, "NÚMEROS", logoPath);
+                    nombre = AspxMvc.Clases.CotizadorManejoContablePdfService.ConstruirNombreArchivo(
+                        detalleMc.Solicitud.NombreCliente, numero);
+                }
                 else
                 {
                     fisica = Cliente360DocumentosService.ResolverRuta(ruta, Cliente360DocumentosService.RaizAplicacion);

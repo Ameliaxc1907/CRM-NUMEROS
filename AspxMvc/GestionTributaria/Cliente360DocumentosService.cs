@@ -74,6 +74,7 @@ namespace AspxMvc.GestionTributaria
                 WHEN 'CRM' THEN N'CRM Comercial'
                 WHEN 'SERVICIO_CLIENTE' THEN N'Servicio al Cliente'
                 WHEN 'PAQUETE' THEN N'Paquete de facturación'
+                WHEN 'COTIZACION_MC' THEN N'CRM Comercial'
                 WHEN 'ARRASTRE' THEN N'Análisis de arrastre'
                 WHEN 'RENTA_CONTABLE' THEN N'Renta Empresas'
                 ELSE N'Servicio electrónico'
@@ -93,6 +94,7 @@ namespace AspxMvc.GestionTributaria
                 WHEN D.Origen IN ('ELECTRONICA', 'DEVOLUCION_GESTION', 'CRM', 'SERVICIO_CLIENTE')
                      OR D.Tipo IN (N'Evidencia de servicio electrónico', N'Evidencia de gestión de devolución', N'Respaldo aceptación liquidación IVA', N'Interacción') THEN N'EVIDENCIAS'
                 WHEN REPLACE(D.Tipo, '_', ' ') IN (N'Propuesta comercial', N'Contrato de servicios', N'Contrato firmado', N'Documento firmado del cliente', N'CARTA AUTORIZACION')
+                     OR D.Tipo = N'Cotización de Manejo Contable'
                      OR D.Tipo LIKE N'%Contrato%'
                      OR ISNULL(D.Nombre, N'') LIKE N'Autorizacion_%' THEN N'PROPUESTAS_CONTRATOS'
                 WHEN D.Origen IN ('ARRASTRE', 'RENTA_CONTABLE', 'LIQUIDACION')
@@ -491,6 +493,32 @@ N'~/Documentos/OrdenesDevoluciones/'+CONVERT(nvarchar(20),O.Id)+N'/ENTREGABLES_A
 O.FechaActualizacion,O.ActualizadoPor,O.Estado,NULL,CAST(1 AS bit) FROM dbo.GTORDENESDEVOLUCIONES O
 JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId WHERE V.idCliente=@cliente
  AND EXISTS(SELECT 1 FROM dbo.GTArrastreIvaPeriodo P WHERE P.OrdenId=O.Id)");
+
+            if (tiene("GTCOTIZACION_MANEJO_CONTABLE", "Id,NumCotizacion,CotizacionServicioSec,IdCliente,FechaRegistro,IdUsuarioRegistro")
+                && tiene("GTCLIENTESSERVICIOS", "sec,idCliente,NumCotizacion,estado,estadoEliminado,estadoAprobado,vendido"))
+            {
+                bool conOrigenId = tiene("GTCLIENTESSERVICIOS", "CotizacionOrigenId");
+                consultas.Add(@"SELECT 'COTIZACION_MC',MC.Id,V.sec,N'Cotización de Manejo Contable',
+N'Cotizacion_ManejoContable_'+MC.NumCotizacion+N'.pdf',NULL,
+MC.FechaRegistro,MC.IdUsuarioRegistro,N'Convertida a venta',NULL,CAST(1 AS bit)
+FROM dbo.GTCOTIZACION_MANEJO_CONTABLE MC
+JOIN dbo.GTCLIENTESSERVICIOS Q ON Q.sec=MC.CotizacionServicioSec
+OUTER APPLY (
+    SELECT TOP (1) S.sec
+    FROM dbo.GTCLIENTESSERVICIOS S
+    WHERE S.idCliente=@cliente
+      AND ISNULL(S.estadoEliminado,'NO')<>'SI'
+      AND UPPER(LTRIM(RTRIM(ISNULL(S.estado,'')))) NOT IN ('COTIZACION','INCOMPLETA','ELIMINADO')
+      AND UPPER(LTRIM(RTRIM(ISNULL(S.estadoAprobado,''))))<>'INCOMPLETA'
+      AND (" + (conOrigenId ? "S.CotizacionOrigenId=Q.sec OR " : string.Empty) + @"(NULLIF(LTRIM(RTRIM(S.NumCotizacion)),'') IS NOT NULL AND S.NumCotizacion=MC.NumCotizacion))
+    ORDER BY S.sec DESC
+) V
+WHERE MC.CotizacionServicioSec IS NOT NULL
+  AND Q.idCliente=@cliente
+  AND ISNULL(Q.estadoEliminado,'NO')<>'SI'
+  AND (ISNULL(Q.vendido,0)=1 OR UPPER(LTRIM(RTRIM(ISNULL(Q.estadoAprobado,''))))='CONVERTIDA')
+  AND V.sec IS NOT NULL");
+            }
 
             return consultas;
         }

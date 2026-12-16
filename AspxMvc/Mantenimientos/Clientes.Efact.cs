@@ -391,6 +391,23 @@ namespace AspxMvc
                 urlContinuacionOportunidad = ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=" + System.Web.HttpUtility.UrlEncode(modo) + "&idCli=" + clienteId + "&preanalisisId=" + PreanalisisOrigenId);
                 return;
             }
+            int idCotMcPendiente = ViewState["CotizacionMcPendienteId"] != null
+                ? Convert.ToInt32(ViewState["CotizacionMcPendienteId"])
+                : 0;
+            if (idCotMcPendiente > 0 && clienteId > 0)
+            {
+                ViewState["CotizacionMcPendienteId"] = null;
+                new AspxMvc.Clases.CotizadorManejoContableRepository().VincularClienteACotizacion(
+                    idCotMcPendiente,
+                    clienteId,
+                    v.validaNumInt(Convert.ToString(Session["userId"])),
+                    Convert.ToString(Session["userName"]));
+                string urlRepo = ResolveUrl("~/GestionTributaria/RepositorioCotizaciones.aspx");
+                ScriptManager.RegisterStartupScript(this, GetType(), "clienteRegistradoDesdeCot",
+                    "Swal.fire({icon:'success',title:'Cliente registrado exitosamente',text:'La cotización original quedó vinculada y disponible para generar la venta.'}).then(function(){window.location.href='" + urlRepo + "';});",
+                    true);
+                return;
+            }
             string redirectUrl = "../Mantenimientos/Clientes.aspx";
             string redirectServicios = "../Mantenimientos/ServiciosCliente.aspx?idCli=" + clienteId;
             string confirmacionEfact = string.Empty;

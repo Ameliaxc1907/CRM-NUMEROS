@@ -999,6 +999,13 @@
             var consultaIdUrl = '<%= ResolveUrl("~/GestionTributaria/ConsultaIdentificacion.ashx") %>';
             var mesesNombres = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
+            function generarClaveIdempotencia() {
+                if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                    return window.crypto.randomUUID();
+                }
+                return 'mc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+            }
+
             var state = {
                 tablasInstaladas: !!initial.tablasInstaladas,
                 permisos: initial.permisos || {},
@@ -1011,13 +1018,26 @@
                 modoCliente: 'BUSQUEDA',
                 ultimoTerminoBuscado: '',
                 busquedaSeq: 0,
+                idCotizacionActual: null,
                 numeroCotizacionActual: '',
+                saveRequestKey: generarClaveIdempotencia(),
+                guardandoCotizacion: false,
+                cotizacionGuardada: false,
                 cantidades: {},
                 serviciosSel: {},
                 clientesSugeridos: [],
                 clienteGhostMatch: null,
                 calcTimer: null
             };
+
+            function reiniciarOperacionGuardado(forzar) {
+                if (forzar || state.cotizacionGuardada) {
+                    state.idCotizacionActual = null;
+                    state.numeroCotizacionActual = '';
+                    state.cotizacionGuardada = false;
+                    state.saveRequestKey = generarClaveIdempotencia();
+                }
+            }
 
             function money(v) {
                 var n = Number(v || 0);
@@ -1224,6 +1244,8 @@
                     ops.push({ CodigoOperacion: cod, CantidadMensual: state.cantidades[cod] || 0 });
                 });
                 return {
+                    IdCotizacion: state.idCotizacionActual || null,
+                    ClaveIdempotencia: state.saveRequestKey,
                     IdCliente: state.esClienteRegistrado ? (state.idCliente || 0) : 0,
                     EsClienteRegistrado: !!state.esClienteRegistrado,
                     NombreCliente: document.getElementById('txtCliente').value.trim(),
@@ -1242,6 +1264,7 @@
             }
 
             function programarCalculo() {
+                reiniciarOperacionGuardado(false);
                 clearTimeout(state.calcTimer);
                 state.calcTimer = setTimeout(ejecutarCalculo, 180);
             }
@@ -1683,11 +1706,11 @@
             document.getElementById('btnNuevaMc').addEventListener('click', function () {
                 state.cantidades = {};
                 state.serviciosSel = {};
-                state.numeroCotizacionActual = '';
+                reiniciarOperacionGuardado(true);
                 document.getElementById('txtCuentasBancarias').value = '0';
                 document.getElementById('txtSucursales').value = '0';
                 document.getElementById('txtObservaciones').value = '';
-                    inicializarPeriodo();
+                inicializarPeriodo();
                 limpiarSeleccionCliente(true);
                 renderOperaciones();
                 ejecutarCalculo();
@@ -1695,6 +1718,8 @@
             });
 
             document.getElementById('btnGuardarMc').addEventListener('click', function () {
+                if (state.guardandoCotizacion) return;
+
                 var sol = construirSolicitud();
                 if (!sol.NombreCliente) {
                     Swal.fire({ icon: 'warning', title: 'Cliente requerido', text: 'Busque y seleccione un cliente registrado, o elija continuar sin registrar al cliente.' });
@@ -1708,17 +1733,32 @@
                     Swal.fire({ icon: 'warning', title: 'RUC o identificación requerida', text: 'Ingrese un RUC o identificación válida (mínimo 10 caracteres) para la cotización temporal.' });
                     return;
                 }
+
+                var btnGuardar = document.getElementById('btnGuardarMc');
+                var textoOriginal = btnGuardar.textContent;
+                state.guardandoCotizacion = true;
+                btnGuardar.disabled = true;
+                btnGuardar.textContent = 'Guardando cotización...';
+
                 callWebMethod('GuardarCotizacion', { solicitud: sol }).then(function (resp) {
-                    if (resp && resp.ok) {
+                    if (resp && resp.ok && resp.cotizacion) {
+                        state.idCotizacionActual = resp.cotizacion.Id || null;
                         state.numeroCotizacionActual = resp.cotizacion.NumCotizacion || '';
+                        state.cotizacionGuardada = true;
                         Swal.fire({
                             icon: 'success',
                             title: 'Cotización guardada',
                             text: 'Número: ' + resp.cotizacion.NumCotizacion + ' · Honorario: ' + money(resp.cotizacion.HonorarioMensualSugerido)
                         });
+                    } else {
+                        throw new Error((resp && resp.mensaje) ? resp.mensaje : 'No se recibió confirmación del guardado.');
                     }
                 }).catch(function (err) {
                     Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: err.message });
+                }).finally(function () {
+                    state.guardandoCotizacion = false;
+                    btnGuardar.disabled = false;
+                    btnGuardar.textContent = textoOriginal;
                 });
             });
 

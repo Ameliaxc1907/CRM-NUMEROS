@@ -2,6 +2,10 @@
 
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style type="text/css">
+        .swal2-container { z-index: 20000 !important; }
+    </style>
     <script type="text/javascript">
         var accesosFacturacion = <%= AspxMvc.Clases.AccesosFacturacion.Json %>;
         function actualizarLinkFacturacion() {

@@ -1,15 +1,20 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 
 namespace AspxMvc.Clases
 {
     public sealed class CotizadorManejoContableRepository
     {
+        private static readonly ConcurrentDictionary<string, SemaphoreSlim> _idempotenciaLocks =
+            new ConcurrentDictionary<string, SemaphoreSlim>(StringComparer.OrdinalIgnoreCase);
+
         private readonly string _connectionString;
 
         public CotizadorManejoContableRepository()
@@ -343,19 +348,35 @@ namespace AspxMvc.Clases
             if (!TablasInstaladas())
                 throw new InvalidOperationException("Las tablas del Cotizador de Manejo Contable aún no han sido creadas. Ejecute el script db/20261216_001_cotizador_manejo_contable.sql.");
 
-            using (var conn = new SqlConnection(_connectionString))
-            {
-                conn.Open();
-                using (var tx = conn.BeginTransaction())
-                {
-                    var existente = BuscarCotizacionDuplicadaReciente(conn, tx, solicitud, res, usuarioId);
-                    if (existente != null)
-                    {
-                        tx.Commit();
-                        return existente;
-                    }
+            string claveIdemp = NormalizarClaveIdempotencia(solicitud != null ? solicitud.ClaveIdempotencia : null);
+            string lockKey = !string.IsNullOrEmpty(claveIdemp)
+                ? "KEY:" + claveIdemp
+                : (solicitud != null && solicitud.IdCotizacion.GetValueOrDefault() > 0
+                    ? "ID:" + solicitud.IdCotizacion.Value.ToString(CultureInfo.InvariantCulture)
+                    : null);
 
-                    string numCot = GenerarNumeroCotizacion(conn, tx);
+            SemaphoreSlim semaforo = lockKey != null
+                ? _idempotenciaLocks.GetOrAdd(lockKey, _ => new SemaphoreSlim(1, 1))
+                : null;
+
+            if (semaforo != null)
+                semaforo.Wait();
+
+            try
+            {
+                using (var conn = new SqlConnection(_connectionString))
+                {
+                    conn.Open();
+                    using (var tx = conn.BeginTransaction())
+                    {
+                        var existente = BuscarCotizacionPorIdOIdempotencia(conn, tx, solicitud != null ? (solicitud.IdCotizacion ?? 0) : 0, claveIdemp);
+                        if (existente != null)
+                        {
+                            tx.Commit();
+                            return existente;
+                        }
+
+                        string numCot = GenerarNumeroCotizacion(conn, tx);
 
                     // Registrar resumen en GTCLIENTESSERVICIOS para visibilidad en Repositorio de Cotizaciones
                     int? cotServicioSec = InsertarResumenEnRepositorio(conn, tx, numCot, solicitud, res, usuarioId);
@@ -473,9 +494,21 @@ namespace AspxMvc.Clases
                         }
                     }
 
+                    string detalleCreacion = string.Format(
+                        CultureInfo.InvariantCulture,
+                        "Cotización {0} ({1}) para {2}. Honorario ${3:0.00}",
+                        numCot, res.Modalidad, solicitud.NombreCliente, res.HonorarioMensualSugerido);
+                    if (!string.IsNullOrEmpty(claveIdemp))
+                    {
+                        string sufijoIdemp = " [IDEMP:" + claveIdemp + "]";
+                        int maxPrefijo = 1000 - sufijoIdemp.Length;
+                        if (detalleCreacion.Length > maxPrefijo)
+                            detalleCreacion = detalleCreacion.Substring(0, maxPrefijo);
+                        detalleCreacion += sufijoIdemp;
+                    }
+
                     RegistrarHistorial(conn, tx, "COTIZACION", idCotizacion, "CREACION",
-                        string.Format(CultureInfo.InvariantCulture, "Cotización {0} ({1}) para {2}. Honorario ${3:0.00}",
-                            numCot, res.Modalidad, solicitud.NombreCliente, res.HonorarioMensualSugerido),
+                        detalleCreacion,
                         usuarioId, usuarioNombre);
 
                     tx.Commit();
@@ -504,6 +537,12 @@ namespace AspxMvc.Clases
                         FechaRegistro = DateTime.Now
                     };
                 }
+            }
+            }
+            finally
+            {
+                if (semaforo != null)
+                    semaforo.Release();
             }
         }
 
@@ -753,6 +792,124 @@ namespace AspxMvc.Clases
             };
         }
 
+        public void VincularClienteACotizacion(int idCotizacionMc, int idCliente, int usuarioId, string usuarioNombre)
+        {
+            if (!TablasInstaladas() || idCotizacionMc <= 0 || idCliente <= 0)
+                return;
+
+            using (var conn = new SqlConnection(_connectionString))
+            {
+                conn.Open();
+                using (var tx = conn.BeginTransaction())
+                {
+                    string numCot = string.Empty;
+                    int? cotServicioSec = null;
+                    string modalidad = string.Empty;
+                    string tipoEmpresa = string.Empty;
+                    decimal totalHoras = 0m;
+                    decimal honorario = 0m;
+                    int idUsuarioReg = usuarioId;
+                    DateTime fechaReg = DateTime.Now;
+
+                    using (var cmd = new SqlCommand(@"
+                        SELECT TOP (1) NumCotizacion, CotizacionServicioSec, Modalidad, TipoEmpresa, TotalHoras, HonorarioMensualSugerido, IdUsuarioRegistro, FechaRegistro
+                        FROM dbo.GTCOTIZACION_MANEJO_CONTABLE WITH (UPDLOCK, HOLDLOCK)
+                        WHERE Id = @id;", conn, tx))
+                    {
+                        cmd.Parameters.Add("@id", SqlDbType.Int).Value = idCotizacionMc;
+                        using (var rd = cmd.ExecuteReader())
+                        {
+                            if (!rd.Read())
+                            {
+                                tx.Commit();
+                                return;
+                            }
+                            numCot = Convert.ToString(rd["NumCotizacion"]);
+                            cotServicioSec = rd["CotizacionServicioSec"] == DBNull.Value ? (int?)null : Convert.ToInt32(rd["CotizacionServicioSec"]);
+                            modalidad = Convert.ToString(rd["Modalidad"]);
+                            tipoEmpresa = Convert.ToString(rd["TipoEmpresa"]);
+                            totalHoras = Convert.ToDecimal(rd["TotalHoras"]);
+                            honorario = Convert.ToDecimal(rd["HonorarioMensualSugerido"]);
+                            idUsuarioReg = Convert.ToInt32(rd["IdUsuarioRegistro"]);
+                            fechaReg = Convert.ToDateTime(rd["FechaRegistro"]);
+                        }
+                    }
+
+                    if (!cotServicioSec.HasValue || cotServicioSec.Value <= 0)
+                    {
+                        int idServicioContabilidad = 0;
+                        using (var srvCmd = new SqlCommand("SELECT TOP (1) idServicio FROM dbo.GTSERVICIOS WHERE idServicio = 88 OR UPPER(descripcion) = 'CONTABILIDAD' ORDER BY CASE WHEN idServicio = 88 THEN 0 ELSE 1 END;", conn, tx))
+                        {
+                            object v = srvCmd.ExecuteScalar();
+                            if (v != null && v != DBNull.Value) idServicioContabilidad = Convert.ToInt32(v);
+                        }
+                        if (idServicioContabilidad > 0)
+                        {
+                            string detalle = string.Format(
+                                CultureInfo.InvariantCulture,
+                                "Manejo Contable ({0}) | {1} | {2:0.00} h/mes | Honorario: ${3:0.00}",
+                                modalidad, tipoEmpresa, totalHoras, honorario);
+                            using (var ins = new SqlCommand(@"
+                                INSERT INTO dbo.GTCLIENTESSERVICIOS
+                                (
+                                    idCliente, idServicio, NumCotizacion, fechaRegistro, Detalle,
+                                    valor, iva, total, estado, estadoEliminado, estadoAprobado, idUser, idVendedor1, cantidad, lineaServicio
+                                )
+                                OUTPUT INSERTED.sec
+                                VALUES
+                                (
+                                    @idCliente, @idServicio, @numCot, @fechaReg, @detalle,
+                                    @valor, 0, @total, 'COTIZACION', 'NO', 'REGISTRADA', @idUser, @idUser, 1, 'CONTABLE'
+                                );", conn, tx))
+                            {
+                                ins.Parameters.Add("@idCliente", SqlDbType.Int).Value = idCliente;
+                                ins.Parameters.Add("@idServicio", SqlDbType.Int).Value = idServicioContabilidad;
+                                ins.Parameters.Add("@numCot", SqlDbType.VarChar, 50).Value = numCot;
+                                ins.Parameters.Add("@fechaReg", SqlDbType.DateTime2).Value = fechaReg;
+                                ins.Parameters.Add("@detalle", SqlDbType.NVarChar, 500).Value = detalle;
+                                ins.Parameters.Add("@valor", SqlDbType.Decimal).Value = honorario;
+                                ins.Parameters.Add("@total", SqlDbType.Decimal).Value = honorario;
+                                ins.Parameters.Add("@idUser", SqlDbType.Int).Value = idUsuarioReg;
+                                cotServicioSec = Convert.ToInt32(ins.ExecuteScalar());
+                            }
+                        }
+                    }
+                    else
+                    {
+                        using (var updServ = new SqlCommand(@"
+                            UPDATE dbo.GTCLIENTESSERVICIOS
+                            SET idCliente = @idCliente
+                            WHERE sec = @sec AND (idCliente IS NULL OR idCliente <= 0);", conn, tx))
+                        {
+                            updServ.Parameters.Add("@idCliente", SqlDbType.Int).Value = idCliente;
+                            updServ.Parameters.Add("@sec", SqlDbType.Int).Value = cotServicioSec.Value;
+                            updServ.ExecuteNonQuery();
+                        }
+                    }
+
+                    using (var updMc = new SqlCommand(@"
+                        UPDATE dbo.GTCOTIZACION_MANEJO_CONTABLE
+                        SET IdCliente = @idCliente,
+                            EsClienteRegistrado = 1,
+                            CotizacionServicioSec = ISNULL(CotizacionServicioSec, @sec),
+                            FechaModificacion = SYSDATETIME()
+                        WHERE Id = @id;", conn, tx))
+                    {
+                        updMc.Parameters.Add("@idCliente", SqlDbType.Int).Value = idCliente;
+                        updMc.Parameters.Add("@sec", SqlDbType.Int).Value = (object)cotServicioSec ?? DBNull.Value;
+                        updMc.Parameters.Add("@id", SqlDbType.Int).Value = idCotizacionMc;
+                        updMc.ExecuteNonQuery();
+                    }
+
+                    RegistrarHistorial(conn, tx, "COTIZACION", idCotizacionMc, "VINCULACION_CLIENTE",
+                        string.Format(CultureInfo.InvariantCulture, "Cliente maestro #{0} vinculado a cotización {1}.", idCliente, numCot),
+                        usuarioId, usuarioNombre);
+
+                    tx.Commit();
+                }
+            }
+        }
+
         private static string GenerarNumeroCotizacion(SqlConnection conn, SqlTransaction tx)
         {
             string prefijo = "MC-" + DateTime.Now.ToString("yyyy", CultureInfo.InvariantCulture) + "-";
@@ -763,53 +920,54 @@ namespace AspxMvc.Clases
             }
         }
 
-        private static CotizacionMcHistoricoDto BuscarCotizacionDuplicadaReciente(
+        public static string NormalizarClaveIdempotencia(string clave)
+        {
+            if (string.IsNullOrWhiteSpace(clave)) return string.Empty;
+            var sb = new System.Text.StringBuilder();
+            foreach (char ch in clave.Trim())
+            {
+                if (char.IsLetterOrDigit(ch) || ch == '-' || ch == '_')
+                    sb.Append(ch);
+            }
+            string limpia = sb.ToString();
+            return limpia.Length > 64 ? limpia.Substring(0, 64) : limpia;
+        }
+
+        private static CotizacionMcHistoricoDto BuscarCotizacionPorIdOIdempotencia(
             SqlConnection conn,
             SqlTransaction tx,
-            CotizacionMcSolicitudDto solicitud,
-            CotizacionMcResultadoDto res,
-            int usuarioId)
+            int idCotizacion,
+            string claveIdempotencia)
         {
-            string nombreCli = (solicitud.NombreCliente ?? string.Empty).Trim();
-            string ruc = (solicitud.Ruc ?? string.Empty).Trim();
-            string periodo = (solicitud.PeriodoCotizacion ?? string.Empty).Trim();
-            string obs = (solicitud.Observaciones ?? string.Empty).Trim();
+            if (idCotizacion <= 0 && string.IsNullOrEmpty(claveIdempotencia))
+                return null;
+
+            string marcador = string.IsNullOrEmpty(claveIdempotencia) ? string.Empty : "%[IDEMP:" + claveIdempotencia + "]%";
 
             using (var cmd = new SqlCommand(@"
                 SELECT TOP (1)
-                    Id, NumCotizacion, CotizacionServicioSec, IdCliente, EsClienteRegistrado,
-                    NombreClienteSnapshot, RucSnapshot, Modalidad, TipoEmpresa, EsAgenteRetencion,
-                    TotalHoras, HonorarioMensualSugerido,
-                    TotalServiciosAdicionalesMensual, TotalServiciosAdicionalesAnual, TotalServiciosAdicionalesPuntual,
-                    MargenReal, DiagnosticoPrecio, Estado, NombreUsuarioRegistro, FechaRegistro
-                FROM dbo.GTCOTIZACION_MANEJO_CONTABLE WITH (UPDLOCK, HOLDLOCK)
-                WHERE (@idCot > 0 AND Id = @idCot)
+                    c.Id, c.NumCotizacion, c.CotizacionServicioSec, c.IdCliente, c.EsClienteRegistrado,
+                    c.NombreClienteSnapshot, c.RucSnapshot, c.Modalidad, c.TipoEmpresa, c.EsAgenteRetencion,
+                    c.TotalHoras, c.HonorarioMensualSugerido,
+                    c.TotalServiciosAdicionalesMensual, c.TotalServiciosAdicionalesAnual, c.TotalServiciosAdicionalesPuntual,
+                    c.MargenReal, c.DiagnosticoPrecio, c.Estado, c.NombreUsuarioRegistro, c.FechaRegistro
+                FROM dbo.GTCOTIZACION_MANEJO_CONTABLE c WITH (UPDLOCK, HOLDLOCK)
+                WHERE (@idCot > 0 AND c.Id = @idCot)
                    OR (
-                        IdUsuarioRegistro = @idUser
-                        AND FechaRegistro >= DATEADD(MINUTE, -5, SYSDATETIME())
-                        AND LTRIM(RTRIM(ISNULL(NombreClienteSnapshot, ''))) = @nombreCli
-                        AND LTRIM(RTRIM(ISNULL(RucSnapshot, ''))) = @ruc
-                        AND Modalidad = @modalidad
-                        AND TipoEmpresa = @tipoEmpresa
-                        AND EsAgenteRetencion = @agenteRet
-                        AND ABS(HonorarioMensualSugerido - @honorario) < 0.01
-                        AND ABS(TotalHoras - @totalHoras) < 0.01
-                        AND LTRIM(RTRIM(ISNULL(PeriodoCotizacion, ''))) = @periodo
-                        AND LTRIM(RTRIM(ISNULL(Observaciones, ''))) = @obs
+                        @marcador <> ''
+                        AND EXISTS (
+                            SELECT 1
+                            FROM dbo.GTCOTIZACION_MC_HISTORIAL h WITH (UPDLOCK, HOLDLOCK)
+                            WHERE h.Entidad = 'COTIZACION'
+                              AND h.Accion = 'CREACION'
+                              AND h.EntidadId = c.Id
+                              AND h.DetalleCambio LIKE @marcador
+                        )
                    )
-                ORDER BY Id DESC;", conn, tx))
+                ORDER BY c.Id DESC;", conn, tx))
             {
-                cmd.Parameters.Add("@idCot", SqlDbType.Int).Value = solicitud.IdCotizacion ?? 0;
-                cmd.Parameters.Add("@idUser", SqlDbType.Int).Value = usuarioId;
-                cmd.Parameters.Add("@nombreCli", SqlDbType.NVarChar, 250).Value = nombreCli;
-                cmd.Parameters.Add("@ruc", SqlDbType.VarChar, 30).Value = ruc;
-                cmd.Parameters.Add("@modalidad", SqlDbType.VarChar, 20).Value = res.Modalidad ?? string.Empty;
-                cmd.Parameters.Add("@tipoEmpresa", SqlDbType.VarChar, 20).Value = res.TipoEmpresa ?? string.Empty;
-                cmd.Parameters.Add("@agenteRet", SqlDbType.Bit).Value = res.EsAgenteRetencion;
-                cmd.Parameters.Add("@honorario", SqlDbType.Decimal).Value = res.HonorarioMensualSugerido;
-                cmd.Parameters.Add("@totalHoras", SqlDbType.Decimal).Value = res.TotalHoras;
-                cmd.Parameters.Add("@periodo", SqlDbType.NVarChar, 60).Value = periodo;
-                cmd.Parameters.Add("@obs", SqlDbType.NVarChar, 1000).Value = obs;
+                cmd.Parameters.Add("@idCot", SqlDbType.Int).Value = idCotizacion;
+                cmd.Parameters.Add("@marcador", SqlDbType.NVarChar, 120).Value = marcador;
 
                 using (var rd = cmd.ExecuteReader())
                 {

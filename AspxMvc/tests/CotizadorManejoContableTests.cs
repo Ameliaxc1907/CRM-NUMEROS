@@ -299,7 +299,14 @@ class CotizadorManejoContableTests
         AssertTrue(pdfMin.Length > 800, "PDF con pocos servicios generado correctamente");
         passed++;
 
-        Console.WriteLine("TODAS LAS PRUEBAS PASARON: " + passed + "/11 bloques verificados.");
+        // 12. Validación de clave de idempotencia para prevención de duplicados
+        solExcel.ClaveIdempotencia = "mc-test-1234-ABCD_5678!@#";
+        string claveNorm = CotizadorManejoContableRepository.NormalizarClaveIdempotencia(solExcel.ClaveIdempotencia);
+        AssertEqual("mc-test-1234-ABCD_5678", claveNorm, "NormalizarClaveIdempotencia sanitiza correctamente");
+        AssertEqual("", CotizadorManejoContableRepository.NormalizarClaveIdempotencia("   "), "NormalizarClaveIdempotencia vacía");
+        passed++;
+
+        Console.WriteLine("TODAS LAS PRUEBAS PASARON: " + passed + "/12 bloques verificados.");
         return 0;
     }
 

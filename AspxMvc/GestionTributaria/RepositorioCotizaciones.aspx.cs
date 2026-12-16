@@ -14,6 +14,9 @@ namespace AspxMvc.GestionTributaria
     {
         protected void Page_Load(object sender, EventArgs e)
         {
+            Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            Response.Cache.SetNoStore();
+
             if (Session["userName"] == null || Session["userId"] == null || Session["tipouser"] == null)
             {
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
@@ -193,7 +196,13 @@ namespace AspxMvc.GestionTributaria
             return @"CASE
                 WHEN ISNULL(GTCLIENTESSERVICIOS.vendido,0)=1
                   OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,''))))='CONVERTIDA'
-                  OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.aprobacion,'')))) LIKE 'CONVERTIDA%' THEN 'CONVERTIDA'
+                  OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.aprobacion,'')))) LIKE 'CONVERTIDA%'
+                  OR (COL_LENGTH('dbo.GTCLIENTESSERVICIOS','CotizacionOrigenId') IS NOT NULL AND EXISTS (
+                      SELECT 1 FROM dbo.GTCLIENTESSERVICIOS v
+                      WHERE v.CotizacionOrigenId = GTCLIENTESSERVICIOS.sec
+                        AND ISNULL(v.estadoEliminado,'NO')<>'SI'
+                        AND UPPER(LTRIM(RTRIM(ISNULL(v.estado,'')))) NOT IN ('COTIZACION','INCOMPLETA','ELIMINADO')
+                  )) THEN 'CONVERTIDA'
                 WHEN UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) = 'RECHAZADO'
                   OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.aprobacion,'')))) LIKE 'RECHAZAD%' THEN 'RECHAZADA'
                 ELSE 'REGISTRADA'
@@ -277,11 +286,27 @@ namespace AspxMvc.GestionTributaria
 
             if (e.CommandName == "CrearVenta")
             {
-                if (id <= 0 || !CotizacionPuedeConvertirse(id))
+                if (id > 0 && !CotizacionPuedeConvertirse(id, true))
                 {
                     CargarCotizaciones();
                     ClientScript.RegisterStartupScript(GetType(), "cotizacionNoDisponible",
-                        "Swal.fire({icon:'info',text:'La cotización ya fue convertida o no está disponible para venta.'});", true);
+                        "Swal.fire({icon:'info',title:'Cotización convertida',text:'Esta cotización ya fue convertida a venta.'});", true);
+                    return;
+                }
+
+                if (id < 0 || CotizacionEsClienteTemporal(id))
+                {
+                    string urlCliente = ResolveUrl("~/Mantenimientos/Clientes.aspx?desdeCotizacionMc=" + id);
+                    ClientScript.RegisterStartupScript(GetType(), "cotizacionClienteTemporal",
+                        "Swal.fire({icon:'info',title:'Cliente sin registro maestro',text:'Esta cotización pertenece a un cliente temporal sin ficha en Clientes. Registre primero al cliente para generar la venta.',showCancelButton:true,confirmButtonText:'Registrar cliente',cancelButtonText:'Cancelar'}).then(function(r){if(r.isConfirmed){window.location.href='" + urlCliente + "';}});", true);
+                    return;
+                }
+
+                if (!CotizacionPuedeConvertirse(id, false))
+                {
+                    CargarCotizaciones();
+                    ClientScript.RegisterStartupScript(GetType(), "cotizacionNoDisponible",
+                        "Swal.fire({icon:'info',title:'Cotización convertida',text:'Esta cotización ya fue convertida a venta.'});", true);
                     return;
                 }
 
@@ -292,15 +317,30 @@ namespace AspxMvc.GestionTributaria
 
         }
 
-        private bool CotizacionPuedeConvertirse(int id)
+        private bool CotizacionEsClienteTemporal(int id)
+        {
+            if (id < 0) return true;
+            List<SqlParameter> parametros = new List<SqlParameter>();
+            parametros.Add(new SqlParameter("@id", id));
+            DataTable resultado = Consultar(
+                ConsultaCotizaciones(" AND Cotizaciones.Id = @id", false),
+                parametros.ToArray());
+            if (resultado.Rows.Count != 1) return false;
+            int idCliente = 0;
+            int.TryParse(Convert.ToString(resultado.Rows[0]["IdCliente"]), out idCliente);
+            return idCliente <= 0;
+        }
+
+        private bool CotizacionPuedeConvertirse(int id, bool permitirSinCliente)
         {
             if (id <= 0) return false;
             List<SqlParameter> parametros = new List<SqlParameter>();
             parametros.Add(new SqlParameter("@id", id));
+            string filtroCliente = permitirSinCliente ? string.Empty : " AND ISNULL(Cotizaciones.IdCliente, 0) > 0";
             DataTable resultado = Consultar(
-                ConsultaCotizaciones(" AND Cotizaciones.Id = @id AND ISNULL(Cotizaciones.IdCliente, 0) > 0", false),
+                ConsultaCotizaciones(" AND Cotizaciones.Id = @id" + filtroCliente, false),
                 parametros.ToArray());
-            return resultado.Rows.Count == 1 && PuedeConvertir(resultado.Rows[0]["Estado"], resultado.Rows[0]["Id"], resultado.Rows[0]["IdCliente"]);
+            return resultado.Rows.Count == 1 && PuedeConvertir(resultado.Rows[0]["Estado"]);
         }
 
         private void CargarDetalle(int id)
@@ -447,14 +487,10 @@ namespace AspxMvc.GestionTributaria
             return "quote-state";
         }
 
-        protected bool PuedeConvertir(object valorEstado, object valorId, object valorIdCliente)
+        protected bool PuedeConvertir(object valor)
         {
-            string estado = Convert.ToString(valorEstado).Trim().ToUpperInvariant();
-            int id = 0;
-            int idCliente = 0;
-            int.TryParse(Convert.ToString(valorId), out id);
-            int.TryParse(Convert.ToString(valorIdCliente), out idCliente);
-            return estado == "REGISTRADA" && id > 0 && idCliente > 0;
+            string estado = Convert.ToString(valor).Trim().ToUpperInvariant();
+            return estado == "REGISTRADA";
         }
 
         protected string FormatearValor(object valor)

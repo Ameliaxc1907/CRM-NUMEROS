@@ -98,6 +98,7 @@ namespace AspxMvc
 
                     CargarClienteDesdeOportunidad();
                     CargarDatosDesdePreanalisis();
+                    CargarClienteDesdeCotizacionMc(idUser);
                 }
                 catch
                 {
@@ -1855,7 +1856,12 @@ namespace AspxMvc
                 return true;
             }
 
-            ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Error al registrar cliente');", true);
+            string detalleError = Convert.ToString(ViewState["UltimoErrorGrabaCliente"]);
+            string mensajeError = string.IsNullOrWhiteSpace(detalleError)
+                ? "Error al registrar cliente"
+                : detalleError;
+            ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox",
+                "Swal.fire({icon:'error',title:'No se pudo registrar el cliente',text:" + HttpUtility.JavaScriptStringEncode(mensajeError, true) + "});", true);
             return false;
         }
         protected void btnLimpiar_Click(object sender, EventArgs e)
@@ -1995,6 +2001,7 @@ namespace AspxMvc
         }
         public int GrabaCliente()
         {
+            ViewState["UltimoErrorGrabaCliente"] = null;
             int codigo = v.validaNumInt(lblIdCliente.Text);
             Boolean graba = false;
             try
@@ -2109,9 +2116,116 @@ namespace AspxMvc
                 //grabaActividades(c.codCliente);
                 return 1;
             }
-            catch
+            catch (System.Data.Entity.Validation.DbEntityValidationException ex)
             {
+                System.Diagnostics.Trace.TraceError("Error de validación en GrabaCliente: {0}", ex);
+                var errores = ex.EntityValidationErrors
+                    .SelectMany(ve => ve.ValidationErrors)
+                    .Select(e => e.PropertyName + ": " + e.ErrorMessage)
+                    .ToList();
+                ViewState["UltimoErrorGrabaCliente"] = errores.Count > 0
+                    ? "Validación de campos: " + string.Join(" | ", errores)
+                    : "Error de validación al guardar el cliente.";
                 return -1;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Error al persistir cliente en GrabaCliente: {0}", ex);
+                Exception raiz = ex.GetBaseException();
+                ViewState["UltimoErrorGrabaCliente"] = raiz is SqlException
+                    ? "Error de base de datos al guardar el cliente. Verifique que los datos ingresados sean válidos y no estén duplicados."
+                    : "No se pudo guardar el cliente: " + raiz.Message;
+                return -1;
+            }
+        }
+
+        private void CargarClienteDesdeCotizacionMc(int idUser)
+        {
+            int cotIdParam;
+            if (!int.TryParse(Request.QueryString["desdeCotizacionMc"], out cotIdParam) || cotIdParam == 0)
+                return;
+
+            int tipoUsuario = Session["tipouser"] != null ? Convert.ToInt32(Session["tipouser"]) : 0;
+            var detalleMc = new CotizadorManejoContableService()
+                .ObtenerDetalleGuardadoPorRepositorio(cotIdParam, null, tipoUsuario);
+            if (detalleMc == null || detalleMc.Solicitud == null)
+                return;
+
+            var sol = detalleMc.Solicitud;
+            string ruc = (sol.Ruc ?? string.Empty).Trim();
+            string nombre = (sol.NombreCliente ?? string.Empty).Trim();
+
+            if (!string.IsNullOrEmpty(ruc))
+            {
+                int idExistente = ClienteExistentePorIdentificacion(ruc, 0);
+                if (idExistente > 0)
+                {
+                    new CotizadorManejoContableRepository().VincularClienteACotizacion(
+                        detalleMc.IdCotizacionMc,
+                        idExistente,
+                        idUser,
+                        Convert.ToString(Session["userName"]));
+                    string urlRepo = ResolveUrl("~/GestionTributaria/RepositorioCotizaciones.aspx");
+                    ScriptManager.RegisterStartupScript(this, GetType(), "clienteYaExistiaCot",
+                        "Swal.fire({icon:'info',title:'Cliente ya registrado',text:'El RUC ya existe en Clientes. Se vinculó la cotización original al cliente registrado.'}).then(function(){window.location.href='" + urlRepo + "';});",
+                        true);
+                    return;
+                }
+            }
+
+            ViewState["CotizacionMcPendienteId"] = detalleMc.IdCotizacionMc;
+            btnGuardarSuperior.Text = "Guardar y volver a cotizaciones";
+
+            bool esSociedad = DeterminarEsSociedadMc(ruc, nombre);
+            if (cbxTCliente.Items.FindByValue(esSociedad ? "2" : "1") != null)
+            {
+                cbxTCliente.SelectedValue = esSociedad ? "2" : "1";
+                cbxTCliente_SelectedIndexChanged(null, null);
+            }
+
+            txtNombre.Text = nombre;
+            if (esSociedad)
+            {
+                txtRazonSocialSoc.Text = nombre;
+                txtNumIdSoc.Text = ruc;
+                SeleccionarTipoIdentificacionEnListaMc(ddlTipoIdSoc, ruc);
+            }
+            else
+            {
+                txtNIdentNat.Text = ruc;
+                SeleccionarTipoIdentificacionEnListaMc(cbxTIdentNat, ruc);
+                if (string.IsNullOrWhiteSpace(txtNombre1.Text) && string.IsNullOrWhiteSpace(txtApellidoP.Text))
+                    PrecargarNombreNatural(nombre, true);
+            }
+
+            SeleccionarInstitucion("Servicio de Rentas Internas (SRI)");
+            if (Regex.IsMatch(ruc, @"^(?:\d{10}|\d{13})$"))
+                txtUsuario.Text = ruc;
+            txtContrasena.Text = string.Empty;
+        }
+
+        private static bool DeterminarEsSociedadMc(string ruc, string nombre)
+        {
+            if (ruc.Length == 13 && (ruc[2] == '6' || ruc[2] == '9'))
+                return true;
+            string up = (nombre ?? string.Empty).ToUpperInvariant();
+            return up.Contains("S.A") || up.Contains("CIA") || up.Contains("LTDA") || up.Contains("S.A.S") || up.Contains("SOCIEDAD");
+        }
+
+        private static void SeleccionarTipoIdentificacionEnListaMc(DropDownList ddl, string ident)
+        {
+            if (ddl == null || string.IsNullOrWhiteSpace(ident)) return;
+            string clave = ident.Length >= 13 ? "RUC" : (ident.Length == 10 ? "CED" : string.Empty);
+            if (string.IsNullOrEmpty(clave)) return;
+            foreach (ListItem item in ddl.Items)
+            {
+                string txt = (item.Text ?? string.Empty).ToUpperInvariant();
+                if (txt.Contains(clave) || (clave == "CED" && txt.Contains("CÉD")))
+                {
+                    ddl.ClearSelection();
+                    item.Selected = true;
+                    return;
+                }
             }
         }
         protected void btnEliminar_Click(object sender, EventArgs e)

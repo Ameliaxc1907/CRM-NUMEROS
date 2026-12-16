@@ -2946,8 +2946,6 @@ namespace AspxMvc.GestionTributaria
                 ddlServicio.SelectedIndex = 0;
                 cargaServicios();
             }
-
-
         }
 
         protected void btnGuardarSuperior_Click(object sender, EventArgs e)

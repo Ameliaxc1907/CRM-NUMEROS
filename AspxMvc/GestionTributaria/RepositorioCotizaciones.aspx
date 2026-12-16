@@ -3,6 +3,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function confirmarVentaCotizada(enlace) {
+            if (enlace.dataset.procesando === '1') return false;
             Swal.fire({
                 icon: 'question',
                 text: 'Confirme que el cliente aceptó la cotización. Podrá revisar todos los servicios pendientes antes de generar la venta.',
@@ -11,6 +12,10 @@
                 cancelButtonText: 'Cancelar'
             }).then(function (resultado) {
                 if (!resultado.isConfirmed) return;
+                enlace.dataset.procesando = '1';
+                enlace.style.pointerEvents = 'none';
+                enlace.classList.add('disabled');
+                enlace.textContent = 'Abriendo...';
                 enlace.onclick = null;
                 enlace.click();
             });
@@ -551,7 +556,7 @@
                             <ItemTemplate>
                                 <div class="quote-row-actions">
                                     <asp:LinkButton ID="btnDetalle" runat="server" CssClass="btn btn-default quote-button" CommandName="Detalle" CommandArgument='<%# Eval("Id") %>' ToolTip="Ver detalle">Ver</asp:LinkButton>
-                                    <asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="btn btn-primary quote-button" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado"), Eval("Id"), Eval("IdCliente")) %>' OnClientClick="return confirmarVentaCotizada(this);">Generar venta</asp:LinkButton>
+                                    <asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="btn btn-primary quote-button" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado")) %>' OnClientClick="return confirmarVentaCotizada(this);">Generar venta</asp:LinkButton>
                                 </div>
                             </ItemTemplate>
                         </asp:TemplateField>

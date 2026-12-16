@@ -100,6 +100,7 @@ namespace AspxMvc.Clases
         public string PeriodoCotizacion { get; set; }
         public string Observaciones { get; set; }
         public decimal? MargenPersonalizado { get; set; }
+        public string ClaveIdempotencia { get; set; }
         public List<OperacionCantidadInputDto> Operaciones { get; set; } = new List<OperacionCantidadInputDto>();
         public List<ServicioAdicionalInputDto> ServiciosAdicionales { get; set; } = new List<ServicioAdicionalInputDto>();
     }
