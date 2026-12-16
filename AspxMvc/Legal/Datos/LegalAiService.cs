@@ -762,7 +762,8 @@ namespace AspxMvc.Legal.Datos
             return ConstruirSystemPrompt() + "\n" + ThemisPoliticaHerramientas.Instrucciones +
                 "\nSolo afirma que buscaste en Internet si se entregan resultados web en esta consulta." +
                 "\nREVISIÓN DOCUMENTAL HABILITADA: " + (s.RevisionDocumental ? "sí" : "no") +
-                "\nPROPUESTA DE OPERACIÓN HABILITADA: " + (s.PermitePropuesta ? "sí" : "no. Devuelve accionPropuesta: null.");
+                "\nPROPUESTA DE OPERACIÓN HABILITADA: " + (s.PermitePropuesta ? "sí" : "no. Devuelve accionPropuesta: null.") +
+                "\nCRITICAL LANGUAGE RULE: Detect the language of the user's LATEST message (ignoring any surrounding quotes or earlier turns) and write your ENTIRE response ('resumenEjecutivo', 'advertencias', 'borradorSugerido') in that exact language (e.g., if the latest message is in English, reply 100% in English).";
         }
 
         public sealed class AdjuntoBinario

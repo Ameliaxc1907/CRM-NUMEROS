@@ -957,9 +957,11 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
 
                         if (!numeroAislado)
                         {
-                            string histTxt = string.Join(" ", historialParaCtx.Select(h => (h != null && h.ContainsKey("content")) ? (h["content"] ?? "") : ""));
-                            bool esCreacionNueva = Regex.IsMatch(instruccion + " " + histTxt, @"\b(crea\w*|nuev[ao]s?|agreg\w*|agend\w*|registr\w*|creat\w*|new|add\w*|schedul\w*|novo|nova)\b", RegexOptions.IgnoreCase)
-                                && Regex.IsMatch(instruccion + " " + histTxt, @"\b(tareas?|eventos?|reuni[oó]n|calendario|notion|tasks?|events?|meetings?|calendar|tarefas?)\b", RegexOptions.IgnoreCase)
+                            string histUserTxt = string.Join(" ", historialParaCtx
+                                .Where(h => h != null && h.ContainsKey("role") && h["role"] == "user" && h.ContainsKey("content"))
+                                .Select(h => h["content"] ?? ""));
+                            bool esCreacionNueva = Regex.IsMatch(instruccion + " " + histUserTxt, @"\b(crea\w*|nuev[ao]s?|agreg\w*|agend\w*|registr\w*|creat\w*|new|add\w*|schedul\w*|novo|nova)\b", RegexOptions.IgnoreCase)
+                                && Regex.IsMatch(instruccion + " " + histUserTxt, @"\b(tareas?|eventos?|reuni[oó]n|calendario|notion|tasks?|events?|meetings?|calendar|tarefas?)\b", RegexOptions.IgnoreCase)
                                 && !Regex.IsMatch(instruccion, @"\b(?:TR|EV|EXP|CTR)-(?:\d{4}-)?\d+\b", RegexOptions.IgnoreCase);
                             if (!esCreacionNueva)
                             {

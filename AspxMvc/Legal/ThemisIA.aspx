@@ -1426,7 +1426,7 @@
                                     '<span class="th-proposal-ico">' + ICO.doc + '</span>' +
                                     '<div><h4>Auditoría</h4></div>' +
                                 '</div>' +
-                                '<div class="th-ctx-kv"><span class="th-ctx-k">Generado por</span><span class="th-ctx-v">Themis IA (' + esc(modTxt) + ')</span></div>' +
+                                '<div class="th-ctx-kv"><span class="th-ctx-k">Generado por</span><span class="th-ctx-v">Themis IA</span></div>' +
                                 '<div class="th-ctx-kv"><span class="th-ctx-k">Fecha y hora</span><span class="th-ctx-v">' + esc(item.fechaCreacion || 'Ahora') + '</span></div>' +
                                 '<div class="th-ctx-kv"><span class="th-ctx-k">Estado</span>' +
                                     (aprobado
