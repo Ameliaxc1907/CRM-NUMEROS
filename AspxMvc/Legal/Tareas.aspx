@@ -2332,12 +2332,20 @@
 
             var sel = document.getElementById('selReasigResp');
             sel.innerHTML = '';
+            var actualNorm = ((t && t.responsable) ? t.responsable : '').trim().toLowerCase();
             var lista = (CATALOGOS_TAR && CATALOGOS_TAR.responsables) ? CATALOGOS_TAR.responsables : [];
             for (var i = 0; i < lista.length; i++) {
+                if (actualNorm && String(lista[i] || '').trim().toLowerCase() === actualNorm) continue;
                 var o = document.createElement('option');
                 o.value = lista[i];
                 o.textContent = lista[i];
                 sel.appendChild(o);
+            }
+            if (sel.options.length === 0) {
+                var oEmpty = document.createElement('option');
+                oEmpty.value = '';
+                oEmpty.textContent = 'No hay otros responsables disponibles';
+                sel.appendChild(oEmpty);
             }
 
             var hist = REASIG_DATA[String(id)] || [];
@@ -2363,7 +2371,11 @@
 
         function confirmarReasignar() {
             var id = parseInt(document.getElementById('hdReasigTarId').value, 10) || 0;
-            var resp = document.getElementById('selReasigResp').value || '';
+            var resp = (document.getElementById('selReasigResp').value || '').trim();
+            if (!resp) {
+                if (window.Swal) Swal.fire({ icon: 'warning', title: 'Responsable requerido', text: 'No hay otro responsable disponible para transferir.' });
+                return;
+            }
             var inpMot = document.getElementById('selReasigMotivoTipo');
             var tipoMot = (inpMot ? inpMot.value : '').trim();
             if (!tipoMot) {

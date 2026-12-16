@@ -350,7 +350,10 @@
         }
         function actualizarMonedaPaisHon(pais) {
             var el = document.getElementById('hnMon');
-            if (el) el.value = monedaDePais(pais);
+            if (el) {
+                el.value = monedaDePais(pais);
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+            }
             recalcularHonLive();
         }
 

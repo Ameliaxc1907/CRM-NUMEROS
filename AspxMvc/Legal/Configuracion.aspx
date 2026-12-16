@@ -844,16 +844,16 @@
                         </div>
 
 
-                        <div class="cfg-app-card" data-search="notion documentacion bases de datos espacios">
+                        <div class="cfg-app-card" data-search="notion documentacion bases de datos espacios" onclick="abrirModalNotion()" style="cursor:pointer;">
                             <div class="cfg-app-card-top">
                                 <div class="cfg-app-card-ico">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" stroke="#0B315B" stroke-width="2"/><path d="M8 17V7l8 10V7" stroke="#0B315B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                 </div>
                                 <div class="cfg-app-card-title">Notion</div>
                             </div>
-                            <p class="cfg-app-card-desc">Documentación y espacios de trabajo.</p>
+                            <p class="cfg-app-card-desc">Conecta tu propio espacio de trabajo y tablas.</p>
                             <div class="cfg-app-card-foot">
-                                <span class="cfg-app-status <%= NotionConfigurado ? "cfg-app-status--ok" : "" %>"><%= NotionConfigurado ? "Conectado" : "Sin configurar" %></span>
+                                <span id="lblNotionEstado" class="cfg-app-status <%= NotionConfigurado ? "cfg-app-status--ok" : "" %>"><%= NotionConfigurado ? "Disponible" : "Sin configurar" %></span>
                             </div>
                         </div>
 
@@ -1141,6 +1141,38 @@
         </div>
     </div>
 
+    <!-- MODAL NOTION POR USUARIO (OAUTH) -->
+    <div id="modalNotionCfg" class="resp-modal-backdrop" onclick="if(event.target===this)cerrarModalNotion();">
+        <div class="resp-modal" style="max-width:490px;">
+            <h3>Mi cuenta de Notion</h3>
+            <p style="font-size:12.5px;color:#64748B;margin:-6px 0 14px;">Conecta tu propio espacio de Notion con tu cuenta oficial para sincronizar tus tareas y reuniones de forma independiente.</p>
+            <div id="notionEstadoBox" style="padding:12px 14px;border-radius:10px;background:#F8FAFC;border:1px solid #E2E8F0;margin-bottom:14px;font-size:13px;color:#1E293B;">
+                Verificando estado...
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+                <span role="button" tabindex="0" id="btnConectarNotion" class="cfg-btn-pri" onclick="conectarNotionOAuth()">Conectar con Notion</span>
+                <span role="button" tabindex="0" id="btnDesconectarNotion" class="btn-cancel-legal" style="display:none;color:#DC2626;border-color:#FCA5A5;" onclick="desconectarNotion()">Desconectar</span>
+            </div>
+            <div id="notionBasesPanel" style="display:none;">
+                <div class="resp-field">
+                    <label for="selNotionDbTareas">Tabla de Tareas / Asuntos</label>
+                    <select id="selNotionDbTareas" class="cfg-input" style="width:100%;"></select>
+                </div>
+                <div class="resp-field">
+                    <label for="selNotionDbReuniones">Tabla de Reuniones / Calendario</label>
+                    <select id="selNotionDbReuniones" class="cfg-input" style="width:100%;"></select>
+                </div>
+                <div class="resp-modal-actions" style="margin-top:12px;">
+                    <span role="button" tabindex="0" class="btn-cancel-legal" onclick="cerrarModalNotion()">Cerrar</span>
+                    <span role="button" tabindex="0" class="cfg-btn-pri" onclick="guardarBasesNotion()">Guardar tablas</span>
+                </div>
+            </div>
+            <div id="notionSoloCerrar" class="resp-modal-actions" style="margin-top:8px;">
+                <span role="button" tabindex="0" class="btn-cancel-legal" onclick="cerrarModalNotion()">Cerrar</span>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL CORREO DE LA FIRMA (OAUTH) -->
     <div id="modalSmtpCfg" class="resp-modal-backdrop" onclick="if(event.target===this)cerrarModalSmtp();">
         <div class="resp-modal" style="max-width:480px;">
@@ -1356,6 +1388,7 @@
         }
 
         function cargarEstadoIntegraciones() {
+            cargarEstadoNotion();
             fetch('VincularCuentaOAuth.ashx?op=estado&_=' + Date.now(), { credentials: 'same-origin' })
                 .then(function (r) {
                     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1376,6 +1409,137 @@
                     pintarEstadoMicrosoft({});
                 });
         }
+
+        var NOTION_ESTADO = {};
+        function cargarEstadoNotion() {
+            fetch('NotionOAuth.ashx?op=estado&_=' + Date.now(), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    NOTION_ESTADO = res || {};
+                    var lbl = document.getElementById('lblNotionEstado');
+                    if (lbl) {
+                        if (res && res.conectado) {
+                            lbl.className = 'cfg-app-status cfg-app-status--ok';
+                            lbl.textContent = 'Conectado';
+                        } else if (res && res.appConfigurada) {
+                            lbl.className = 'cfg-app-status';
+                            lbl.textContent = 'Disponible';
+                        } else {
+                            lbl.className = 'cfg-app-status';
+                            lbl.textContent = 'Sin configurar';
+                        }
+                    }
+                    pintarModalNotion();
+                })
+                .catch(function () { });
+        }
+        function pintarModalNotion() {
+            var box = document.getElementById('notionEstadoBox');
+            var btnC = document.getElementById('btnConectarNotion');
+            var btnD = document.getElementById('btnDesconectarNotion');
+            var pnlB = document.getElementById('notionBasesPanel');
+            var pnlC = document.getElementById('notionSoloCerrar');
+            if (!box) return;
+            var n = NOTION_ESTADO || {};
+            if (n.conectado) {
+                var desc = '<strong>Conectado:</strong> ' + (n.workspaceName || 'Espacio de trabajo');
+                if (n.ownerEmail) desc += ' (' + n.ownerEmail + ')';
+                else if (n.ownerName) desc += ' (' + n.ownerName + ')';
+                box.innerHTML = desc;
+                if (btnC) btnC.textContent = 'Cambiar cuenta';
+                if (btnD) btnD.style.display = 'inline-flex';
+                if (pnlB) pnlB.style.display = 'block';
+                if (pnlC) pnlC.style.display = 'none';
+                cargarBasesNotion();
+            } else {
+                box.innerHTML = n.appConfigurada
+                    ? 'Aún no has conectado tu cuenta personal de Notion.'
+                    : 'Falta configurar las credenciales públicas de Notion en el servidor.';
+                if (btnC) btnC.textContent = 'Conectar con Notion';
+                if (btnD) btnD.style.display = 'none';
+                if (pnlB) pnlB.style.display = 'none';
+                if (pnlC) pnlC.style.display = 'flex';
+            }
+        }
+        function abrirModalNotion() {
+            cargarEstadoNotion();
+            document.getElementById('modalNotionCfg').classList.add('open');
+        }
+        function cerrarModalNotion() {
+            document.getElementById('modalNotionCfg').classList.remove('open');
+        }
+        function conectarNotionOAuth() {
+            var w = 540, h = 680;
+            var left = Math.max(0, (screen.width - w) / 2), top = Math.max(0, (screen.height - h) / 2);
+            window.open('NotionOAuth.ashx?op=iniciar', 'legalNotionOAuth',
+                'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
+        }
+        function cargarBasesNotion() {
+            fetch('NotionOAuth.ashx?op=bases&_=' + Date.now(), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) return;
+                    var bases = res.bases || [];
+                    var sT = document.getElementById('selNotionDbTareas');
+                    var sR = document.getElementById('selNotionDbReuniones');
+                    if (!sT || !sR) return;
+                    var opts = '<option value="">-- Seleccionar tabla --</option>';
+                    for (var i = 0; i < bases.length; i++) {
+                        var b = bases[i];
+                        opts += '<option value="' + b.id + '">' + (b.title || b.id).replace(/</g, '&lt;') + '</option>';
+                    }
+                    sT.innerHTML = opts;
+                    sR.innerHTML = opts;
+                    if (res.databaseIdTareas) sT.value = res.databaseIdTareas;
+                    if (res.databaseIdReuniones) sR.value = res.databaseIdReuniones;
+                });
+        }
+        function guardarBasesNotion() {
+            var sT = document.getElementById('selNotionDbTareas');
+            var sR = document.getElementById('selNotionDbReuniones');
+            var dt = sT ? sT.value : '';
+            var nt = (sT && sT.selectedIndex > 0) ? sT.options[sT.selectedIndex].text : '';
+            var dr = sR ? sR.value : '';
+            var nr = (sR && sR.selectedIndex > 0) ? sR.options[sR.selectedIndex].text : '';
+            var fd = new FormData();
+            fd.append('op', 'guardar_bases');
+            fd.append('databaseIdTareas', dt);
+            fd.append('databaseNameTareas', nt);
+            fd.append('databaseIdReuniones', dr);
+            fd.append('databaseNameReuniones', nr);
+            fetch('NotionOAuth.ashx', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.success) {
+                        Swal.fire({ icon: 'success', title: 'Tablas guardadas', text: 'Tus tareas y reuniones se sincronizarán en tu Notion.' });
+                        cargarEstadoNotion();
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'No se pudo guardar.' });
+                    }
+                });
+        }
+        function desconectarNotion() {
+            Swal.fire({
+                icon: 'warning', title: '¿Desconectar tu Notion?',
+                text: 'Dejarás de sincronizar con tu cuenta personal hasta volver a conectarla.',
+                showCancelButton: true, confirmButtonText: 'Sí, desconectar', cancelButtonText: 'Cancelar', confirmButtonColor: '#dc2626'
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+                fetch('NotionOAuth.ashx?op=desconectar', { method: 'POST', credentials: 'same-origin' })
+                    .then(function (resp) { return resp.json(); })
+                    .then(function () {
+                        cargarEstadoNotion();
+                        Swal.fire({ icon: 'success', title: 'Desconectado', text: 'Se desvinculó tu cuenta de Notion.' });
+                    });
+            });
+        }
+        window.addEventListener('message', function (ev) {
+            if (ev.origin !== window.location.origin) return;
+            var d = ev.data;
+            if (!d || d.type !== 'legal-notion-oauth-done') return;
+            cargarEstadoNotion();
+            Swal.fire({ icon: d.ok ? 'success' : 'warning', title: d.ok ? 'Notion conectado' : 'Aviso', text: d.mensaje || '' });
+        });
 
         function pintarEstadoGoogle(g) {
             var lbl = document.getElementById('lblGoogleCorpEstado');

@@ -504,6 +504,7 @@ html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
 ):not([style], [aria-invalid="true"], .cli-input--err, .sol-input--err, .tar-input--err),
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .c-drw :is(input, select, textarea).c-inp:not([aria-invalid="true"]),
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.soc-modal, .soc-ficha-drawer) :is(input, select, textarea).soc-inp:not([aria-invalid="true"]),
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .p-drw :is(input, select, textarea).p-inp:not([aria-invalid="true"]),
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto .fmodal-inp:not([aria-invalid="true"]) {
     background: var(--legal-wash) !important;
     background-image: none !important;
