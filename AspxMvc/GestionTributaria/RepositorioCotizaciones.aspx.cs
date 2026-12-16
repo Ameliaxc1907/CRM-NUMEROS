@@ -3,7 +3,10 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Collections.Generic;
+using System.Linq;
+using System.Web;
 using System.Web.UI.WebControls;
+using AspxMvc.Clases;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -49,25 +52,25 @@ namespace AspxMvc.GestionTributaria
 
         private string ConstruirFiltros(List<SqlParameter> parametros)
         {
-            string filtros = CondicionPermiso();
+            string filtros = string.Empty;
             string estado = (ddlEstado.SelectedValue ?? string.Empty).Trim();
             if (!string.IsNullOrEmpty(estado))
             {
-                filtros += " AND " + ExpresionEstadoCotizacion() + " = @estado";
+                filtros += " AND Cotizaciones.Estado = @estado";
                 parametros.Add(new SqlParameter("@estado", estado.ToUpperInvariant()));
             }
 
             int servicio;
             if (int.TryParse(ddlServicio.SelectedValue, out servicio) && servicio > 0)
             {
-                filtros += " AND GTCLIENTESSERVICIOS.idServicio = @idServicio";
+                filtros += " AND Cotizaciones.IdServicio = @idServicio";
                 parametros.Add(new SqlParameter("@idServicio", servicio));
             }
 
             DateTime desde;
             if (DateTime.TryParseExact(txtDesde.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out desde))
             {
-                filtros += " AND GTCLIENTESSERVICIOS.fechaRegistro >= @fechaDesde";
+                filtros += " AND Cotizaciones.FechaRegistro >= @fechaDesde";
                 parametros.Add(new SqlParameter("@fechaDesde", SqlDbType.DateTime2) { Value = desde });
             }
 
@@ -75,33 +78,43 @@ namespace AspxMvc.GestionTributaria
             if (DateTime.TryParseExact(txtHasta.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out hasta)
                 && hasta < DateTime.MaxValue.Date)
             {
-                filtros += " AND GTCLIENTESSERVICIOS.fechaRegistro < @fechaHasta";
+                filtros += " AND Cotizaciones.FechaRegistro < @fechaHasta";
                 parametros.Add(new SqlParameter("@fechaHasta", SqlDbType.DateTime2) { Value = hasta.AddDays(1) });
             }
 
             string texto = (txtBuscar.Text ?? string.Empty).Trim();
             if (!string.IsNullOrEmpty(texto))
             {
-                filtros += " AND (GTCLIENTESSERVICIOS.NumCotizacion LIKE @texto OR CLIENTES.nombreRazonSocial LIKE @texto OR GTSERVICIOS.descripcion LIKE @texto)";
+                filtros += " AND (Cotizaciones.NumCotizacion LIKE @texto OR Cotizaciones.Cliente LIKE @texto OR Cotizaciones.Servicio LIKE @texto)";
                 parametros.Add(new SqlParameter("@texto", "%" + texto + "%"));
             }
             return filtros;
         }
 
-        private string ConsultaCotizaciones(string filtros)
+        private string ConsultaCotizaciones(string filtrosExternos, bool incluirSoloMcSinEnlace = true)
         {
-            return @"SELECT GTCLIENTESSERVICIOS.sec AS Id,
+            bool tieneMc = false;
+            try { tieneMc = new CotizadorManejoContableRepository().TablasInstaladas(); }
+            catch { tieneMc = false; }
+
+            string selectClientesServicios = @"SELECT GTCLIENTESSERVICIOS.sec AS Id,
+                    GTCLIENTESSERVICIOS.idCliente AS IdCliente,
                     ISNULL(GTCLIENTESSERVICIOS.NumCotizacion,'') AS NumCotizacion,
-                    ISNULL(CLIENTES.nombreRazonSocial,'Sin cliente') AS Cliente,
+                    " + (tieneMc
+                        ? "COALESCE(NULLIF(LTRIM(RTRIM(CLIENTES.nombreRazonSocial)),''), NULLIF(LTRIM(RTRIM(mc.NombreClienteSnapshot)),''), 'Sin cliente')"
+                        : "ISNULL(NULLIF(LTRIM(RTRIM(CLIENTES.nombreRazonSocial)),''),'Sin cliente')") + @" AS Cliente,
+                    GTCLIENTESSERVICIOS.idServicio AS IdServicio,
                     ISNULL(GTSERVICIOS.descripcion,'Sin servicio') AS Servicio,
                     " + ExpresionEstadoCotizacion() + @" AS Estado,
                     ISNULL(GTCLIENTESSERVICIOS.total,0) AS Total,
                     ISNULL(COALESCE(VENDEDOR.nombre, UsuarioVendedor.usu_nombre),'Sin asignar') AS Vendedor,
+                    GTCLIENTESSERVICIOS.fechaRegistro AS FechaRegistro,
                     CONVERT(varchar(10), GTCLIENTESSERVICIOS.fechaRegistro, 103) AS Fecha,
                     ISNULL(GTCLIENTESSERVICIOS.Detalle,'') AS Detalle
                 FROM GTCLIENTESSERVICIOS
                 LEFT JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente
                 LEFT JOIN GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio
+                " + (tieneMc ? "LEFT JOIN dbo.GTCOTIZACION_MANEJO_CONTABLE mc ON mc.CotizacionServicioSec = GTCLIENTESSERVICIOS.sec" : string.Empty) + @"
                 OUTER APPLY (
                     SELECT TOP (1) v.nombre FROM VENDEDOR v
                     WHERE GTCLIENTESSERVICIOS.idVendedor1 = v.sec OR GTCLIENTESSERVICIOS.idVendedor1 = v.idUsuario
@@ -116,8 +129,63 @@ namespace AspxMvc.GestionTributaria
                       SELECT 1
                       FROM dbo.GTORDENESDEVOLUCIONES od WITH (NOLOCK)
                       WHERE od.VentaId = GTCLIENTESSERVICIOS.sec
-                  ) " + filtros + @"
-                ORDER BY GTCLIENTESSERVICIOS.sec DESC";
+                  ) " + CondicionPermiso();
+
+            string unionMc = string.Empty;
+            if (tieneMc && incluirSoloMcSinEnlace)
+            {
+                unionMc = @"
+                UNION ALL
+                SELECT -mc.Id AS Id,
+                    mc.IdCliente AS IdCliente,
+                    ISNULL(mc.NumCotizacion,'') AS NumCotizacion,
+                    COALESCE(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)),''), NULLIF(LTRIM(RTRIM(mc.NombreClienteSnapshot)),''), 'Sin cliente') AS Cliente,
+                    ISNULL(srv.idServicio, 88) AS IdServicio,
+                    ISNULL(srv.descripcion, 'CONTABILIDAD') AS Servicio,
+                    CASE
+                        WHEN UPPER(LTRIM(RTRIM(ISNULL(mc.Estado,'')))) = 'CONVERTIDA' THEN 'CONVERTIDA'
+                        WHEN UPPER(LTRIM(RTRIM(ISNULL(mc.Estado,'')))) = 'RECHAZADA' THEN 'RECHAZADA'
+                        ELSE 'REGISTRADA'
+                    END AS Estado,
+                    ISNULL(mc.HonorarioMensualSugerido, 0) AS Total,
+                    ISNULL(NULLIF(LTRIM(RTRIM(mc.NombreUsuarioRegistro)),''), ISNULL(u.usu_nombre, 'Sin asignar')) AS Vendedor,
+                    mc.FechaRegistro AS FechaRegistro,
+                    CONVERT(varchar(10), mc.FechaRegistro, 103) AS Fecha,
+                    'Manejo Contable (' + ISNULL(mc.Modalidad,'') + ') | ' + ISNULL(mc.TipoEmpresa,'') + ' | ' + CONVERT(varchar(20), CONVERT(decimal(10,2), ISNULL(mc.TotalHoras,0))) + ' h/mes | Honorario: $' + CONVERT(varchar(20), CONVERT(decimal(14,2), ISNULL(mc.HonorarioMensualSugerido,0))) AS Detalle
+                FROM dbo.GTCOTIZACION_MANEJO_CONTABLE mc
+                LEFT JOIN CLIENTES c ON mc.IdCliente = c.codCliente
+                LEFT JOIN Usuario u ON mc.IdUsuarioRegistro = u.usu_secuencial
+                OUTER APPLY (
+                    SELECT TOP (1) s.idServicio, s.descripcion
+                    FROM dbo.GTSERVICIOS s
+                    WHERE s.idServicio = 88 OR UPPER(s.descripcion) = 'CONTABILIDAD'
+                    ORDER BY CASE WHEN s.idServicio = 88 THEN 0 ELSE 1 END
+                ) srv
+                WHERE mc.CotizacionServicioSec IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM dbo.GTCLIENTESSERVICIOS cs
+                      WHERE cs.NumCotizacion = mc.NumCotizacion
+                        AND ISNULL(cs.estadoEliminado,'NO') <> 'SI'
+                  ) " + CondicionPermisoMc();
+            }
+
+            return @"SELECT * FROM (" + selectClientesServicios + unionMc + @") AS Cotizaciones
+                WHERE 1=1 " + filtrosExternos + @"
+                ORDER BY Cotizaciones.FechaRegistro DESC, ABS(Cotizaciones.Id) DESC";
+        }
+
+        private string CondicionPermisoMc()
+        {
+            int idUsuario = Convert.ToInt32(Session["userId"]);
+            int tipoUsuario = Convert.ToInt32(Session["tipouser"]);
+            if (tipoUsuario == 1 || tipoUsuario == 7 || tipoUsuario == 13 || tipoUsuario == 4 || tipoUsuario == 10 || tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
+                return string.Empty;
+            if (tipoUsuario == 2 || tipoUsuario == 3)
+                return " AND (mc.IdUsuarioRegistro = " + idUsuario + " OR c.idVendedor = " + idUsuario + " OR c.idVendedor IN (SELECT sec FROM VENDEDOR WHERE idUsuario = " + idUsuario + "))";
+            if (tipoUsuario == 5 || tipoUsuario == 8)
+                return " AND (c.idEjecutivoCuenta = " + idUsuario + " OR mc.IdUsuarioRegistro = " + idUsuario + ")";
+            return " AND mc.IdUsuarioRegistro = " + idUsuario;
         }
 
         private string ExpresionEstadoCotizacion()
@@ -198,7 +266,7 @@ namespace AspxMvc.GestionTributaria
         protected void grdCotizaciones_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             int id;
-            if (!int.TryParse(Convert.ToString(e.CommandArgument), out id) || id <= 0)
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out id) || id == 0)
                 return;
 
             if (e.CommandName == "Detalle")
@@ -209,11 +277,11 @@ namespace AspxMvc.GestionTributaria
 
             if (e.CommandName == "CrearVenta")
             {
-                if (!CotizacionPuedeConvertirse(id))
+                if (id <= 0 || !CotizacionPuedeConvertirse(id))
                 {
                     CargarCotizaciones();
                     ClientScript.RegisterStartupScript(GetType(), "cotizacionNoDisponible",
-                        "Swal.fire({icon:'info',text:'La cotización ya fue convertida o no está disponible.'});", true);
+                        "Swal.fire({icon:'info',text:'La cotización ya fue convertida o no está disponible para venta.'});", true);
                     return;
                 }
 
@@ -226,19 +294,20 @@ namespace AspxMvc.GestionTributaria
 
         private bool CotizacionPuedeConvertirse(int id)
         {
+            if (id <= 0) return false;
             List<SqlParameter> parametros = new List<SqlParameter>();
             parametros.Add(new SqlParameter("@id", id));
             DataTable resultado = Consultar(
-                ConsultaCotizaciones(CondicionPermiso() + " AND GTCLIENTESSERVICIOS.sec = @id"),
+                ConsultaCotizaciones(" AND Cotizaciones.Id = @id AND ISNULL(Cotizaciones.IdCliente, 0) > 0", false),
                 parametros.ToArray());
-            return resultado.Rows.Count == 1 && PuedeConvertir(resultado.Rows[0]["Estado"]);
+            return resultado.Rows.Count == 1 && PuedeConvertir(resultado.Rows[0]["Estado"], resultado.Rows[0]["Id"], resultado.Rows[0]["IdCliente"]);
         }
 
         private void CargarDetalle(int id)
         {
             List<SqlParameter> parametros = new List<SqlParameter>();
             parametros.Add(new SqlParameter("@id", id));
-            string consulta = ConsultaCotizaciones(CondicionPermiso() + " AND GTCLIENTESSERVICIOS.sec = @id");
+            string consulta = ConsultaCotizaciones(" AND Cotizaciones.Id = @id");
             DataTable detalle = Consultar(consulta, parametros.ToArray());
             if (detalle.Rows.Count == 0)
             {
@@ -247,7 +316,28 @@ namespace AspxMvc.GestionTributaria
             }
 
             DataRow fila = detalle.Rows[0];
-            lblDetalleNumero.Text = Server.HtmlEncode(Convert.ToString(fila["NumCotizacion"]));
+            string numCotizacion = Convert.ToString(fila["NumCotizacion"]);
+
+            CotizacionMcDetalleGuardadoDto detalleMc = null;
+            try
+            {
+                int tipoUsuario = Convert.ToInt32(Session["tipouser"]);
+                detalleMc = new CotizadorManejoContableService()
+                    .ObtenerDetalleGuardadoPorRepositorio(id, numCotizacion, tipoUsuario);
+            }
+            catch
+            {
+                detalleMc = null;
+            }
+
+            if (detalleMc != null && detalleMc.Solicitud != null && detalleMc.Resultado != null)
+            {
+                CargarDetalleManejoContable(id, fila, detalleMc);
+                return;
+            }
+
+            pnlDetalleMc.Visible = false;
+            lblDetalleNumero.Text = Server.HtmlEncode(numCotizacion);
             lblDetalleCliente.Text = Server.HtmlEncode(Convert.ToString(fila["Cliente"]));
             lblDetalleServicio.Text = Server.HtmlEncode(Convert.ToString(fila["Servicio"]));
             lblDetalleEstado.Text = EstadoLegible(fila["Estado"]);
@@ -259,9 +349,77 @@ namespace AspxMvc.GestionTributaria
             pnlDetalle.Visible = true;
         }
 
+        private void CargarDetalleManejoContable(int cotizacionServicioSec, DataRow filaRepo, CotizacionMcDetalleGuardadoDto detalleMc)
+        {
+            pnlDetalle.Visible = false;
+
+            var sol = detalleMc.Solicitud;
+            var res = detalleMc.Resultado;
+            string numero = string.IsNullOrWhiteSpace(detalleMc.NumCotizacion)
+                ? Convert.ToString(filaRepo["NumCotizacion"])
+                : detalleMc.NumCotizacion;
+            object estadoRepo = filaRepo["Estado"];
+            string estadoLegible = EstadoLegible(estadoRepo);
+
+            lblMcNumeroHeader.Text = Server.HtmlEncode(numero);
+            lblMcEstadoHeader.Text = estadoLegible;
+            lblMcEstadoHeader.CssClass = EstadoCss(estadoRepo);
+
+            lnkDescargarPdfMc.NavigateUrl = "~/GestionTributaria/CotizadorManejoContablePdf.ashx?cotizacionServicioSec="
+                + cotizacionServicioSec
+                + "&numCotizacion=" + HttpUtility.UrlEncode(numero ?? string.Empty);
+
+            lblMcNumero.Text = Server.HtmlEncode(numero);
+            lblMcFecha.Text = detalleMc.FechaRegistro.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+            lblMcEstadoTexto.Text = Server.HtmlEncode(estadoLegible);
+            string vendedor = Convert.ToString(filaRepo["Vendedor"]);
+            if (string.IsNullOrWhiteSpace(vendedor) || vendedor == "Sin asignar")
+                vendedor = string.IsNullOrWhiteSpace(detalleMc.UsuarioRegistro) ? "Sin asignar" : detalleMc.UsuarioRegistro;
+            lblMcVendedor.Text = Server.HtmlEncode(vendedor);
+            lblMcPeriodo.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(sol.PeriodoCotizacion) ? "Mensual" : sol.PeriodoCotizacion);
+            lblMcModalidad.Text = Server.HtmlEncode(
+                string.Equals(res.Modalidad, ModalidadesManejoContable.Supervision, StringComparison.OrdinalIgnoreCase)
+                    ? "Manejo Contable con Supervisión"
+                    : "Manejo Contable Integral");
+
+            lblMcCliente.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(sol.NombreCliente) ? Convert.ToString(filaRepo["Cliente"]) : sol.NombreCliente);
+            lblMcRuc.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(sol.Ruc) ? "No especificado" : sol.Ruc);
+            lblMcTipoEmpresa.Text = Server.HtmlEncode(string.Equals(res.TipoEmpresa, "BIENES", StringComparison.OrdinalIgnoreCase) ? "Bienes" : "Servicios");
+            lblMcAgenteRetencion.Text = res.EsAgenteRetencion ? "Sí" : "No";
+            lblMcParametrosOperativos.Text = string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} empl. · {1} ctas. · {2} suc.",
+                sol.NumeroEmpleados, sol.NumeroCuentasBancarias, sol.NumeroSucursales);
+
+            lblMcHonorario.Text = res.HonorarioMensualSugerido.ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+            lblMcTotalHoras.Text = string.Format(CultureInfo.InvariantCulture, "{0:0.00} h/mes", res.TotalHoras);
+            lblMcTotalCotizacion.Text = FormatearValor(filaRepo["Total"]);
+
+            var opsActivas = (res.Operaciones ?? new List<OperacionCalculadaMcDto>())
+                .Where(o => o.CantidadMensual > 0)
+                .ToList();
+            rptMcOperaciones.Visible = opsActivas.Count > 0;
+            pnlMcSinOperaciones.Visible = opsActivas.Count == 0;
+            rptMcOperaciones.DataSource = opsActivas;
+            rptMcOperaciones.DataBind();
+
+            lblMcObservaciones.Text = Server.HtmlEncode(
+                string.IsNullOrWhiteSpace(sol.Observaciones)
+                    ? "Sin observaciones registradas."
+                    : sol.Observaciones.Trim());
+
+            pnlDetalleMc.Visible = true;
+        }
+
+        protected void btnVolverRepositorio_Click(object sender, EventArgs e)
+        {
+            LimpiarDetalle();
+        }
+
         private void LimpiarDetalle()
         {
             pnlDetalle.Visible = false;
+            pnlDetalleMc.Visible = false;
         }
 
         private DataTable Consultar(string consulta, SqlParameter[] parametros)
@@ -289,10 +447,14 @@ namespace AspxMvc.GestionTributaria
             return "quote-state";
         }
 
-        protected bool PuedeConvertir(object valor)
+        protected bool PuedeConvertir(object valorEstado, object valorId, object valorIdCliente)
         {
-            string estado = Convert.ToString(valor).Trim().ToUpperInvariant();
-            return estado == "REGISTRADA";
+            string estado = Convert.ToString(valorEstado).Trim().ToUpperInvariant();
+            int id = 0;
+            int idCliente = 0;
+            int.TryParse(Convert.ToString(valorId), out id);
+            int.TryParse(Convert.ToString(valorIdCliente), out idCliente);
+            return estado == "REGISTRADA" && id > 0 && idCliente > 0;
         }
 
         protected string FormatearValor(object valor)

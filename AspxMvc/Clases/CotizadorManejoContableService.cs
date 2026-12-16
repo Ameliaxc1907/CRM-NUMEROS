@@ -106,6 +106,14 @@ namespace AspxMvc.Clases
             return _repo.ObtenerCotizacionSnapshot(idCotizacion);
         }
 
+        public CotizacionMcDetalleGuardadoDto ObtenerDetalleGuardadoPorRepositorio(int cotizacionServicioSec, string numCotizacion, int tipoUsuario)
+        {
+            var permisos = ObtenerPermisos(tipoUsuario);
+            if (!permisos.PuedeConsultar && !permisos.PuedeCrear)
+                throw new UnauthorizedAccessException("No tiene permisos para consultar cotizaciones.");
+            return _repo.ObtenerDetallePorServicioSecONumero(cotizacionServicioSec, numCotizacion);
+        }
+
         public void ActualizarParametro(string codigo, decimal nuevoValor, int usuarioId, string usuarioNombre, int tipoUsuario)
         {
             var permisos = ObtenerPermisos(tipoUsuario);

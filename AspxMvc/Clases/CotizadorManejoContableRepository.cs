@@ -348,6 +348,13 @@ namespace AspxMvc.Clases
                 conn.Open();
                 using (var tx = conn.BeginTransaction())
                 {
+                    var existente = BuscarCotizacionDuplicadaReciente(conn, tx, solicitud, res, usuarioId);
+                    if (existente != null)
+                    {
+                        tx.Commit();
+                        return existente;
+                    }
+
                     string numCot = GenerarNumeroCotizacion(conn, tx);
 
                     // Registrar resumen en GTCLIENTESSERVICIOS para visibilidad en Repositorio de Cotizaciones
@@ -689,6 +696,63 @@ namespace AspxMvc.Clases
             }
         }
 
+        public CotizacionMcDetalleGuardadoDto ObtenerDetallePorServicioSecONumero(int cotizacionServicioSec, string numCotizacion)
+        {
+            if (!TablasInstaladas()) return null;
+            string num = (numCotizacion ?? string.Empty).Trim();
+            int idMcDirecto = cotizacionServicioSec < 0 ? -cotizacionServicioSec : 0;
+            if (cotizacionServicioSec == 0 && string.IsNullOrEmpty(num)) return null;
+
+            int idMc = 0;
+            string numReal = string.Empty;
+            int? secReal = null;
+            DateTime fechaReg = DateTime.Now;
+            string estado = string.Empty;
+            string usuarioReg = string.Empty;
+
+            using (var conn = new SqlConnection(_connectionString))
+            {
+                conn.Open();
+                using (var cmd = new SqlCommand(@"
+                    SELECT TOP (1) Id, NumCotizacion, CotizacionServicioSec, FechaRegistro, Estado, NombreUsuarioRegistro
+                    FROM dbo.GTCOTIZACION_MANEJO_CONTABLE
+                    WHERE (@idMcDirecto > 0 AND Id = @idMcDirecto)
+                       OR (@sec > 0 AND CotizacionServicioSec = @sec)
+                       OR (@num <> '' AND NumCotizacion = @num)
+                    ORDER BY CASE WHEN @idMcDirecto > 0 AND Id = @idMcDirecto THEN 0 WHEN @sec > 0 AND CotizacionServicioSec = @sec THEN 1 ELSE 2 END, Id DESC;", conn))
+                {
+                    cmd.Parameters.Add("@idMcDirecto", SqlDbType.Int).Value = idMcDirecto;
+                    cmd.Parameters.Add("@sec", SqlDbType.Int).Value = cotizacionServicioSec > 0 ? cotizacionServicioSec : 0;
+                    cmd.Parameters.Add("@num", SqlDbType.VarChar, 40).Value = num;
+                    using (var rd = cmd.ExecuteReader())
+                    {
+                        if (!rd.Read()) return null;
+                        idMc = Convert.ToInt32(rd["Id"]);
+                        numReal = Convert.ToString(rd["NumCotizacion"]);
+                        secReal = rd["CotizacionServicioSec"] == DBNull.Value ? (int?)null : Convert.ToInt32(rd["CotizacionServicioSec"]);
+                        fechaReg = Convert.ToDateTime(rd["FechaRegistro"]);
+                        estado = Convert.ToString(rd["Estado"]);
+                        usuarioReg = rd["NombreUsuarioRegistro"] == DBNull.Value ? string.Empty : Convert.ToString(rd["NombreUsuarioRegistro"]);
+                    }
+                }
+            }
+
+            var snapshot = ObtenerCotizacionSnapshot(idMc);
+            if (snapshot == null) return null;
+
+            return new CotizacionMcDetalleGuardadoDto
+            {
+                IdCotizacionMc = idMc,
+                CotizacionServicioSec = secReal,
+                NumCotizacion = numReal,
+                FechaRegistro = fechaReg,
+                Estado = estado,
+                UsuarioRegistro = usuarioReg,
+                Solicitud = snapshot.Item1,
+                Resultado = snapshot.Item2
+            };
+        }
+
         private static string GenerarNumeroCotizacion(SqlConnection conn, SqlTransaction tx)
         {
             string prefijo = "MC-" + DateTime.Now.ToString("yyyy", CultureInfo.InvariantCulture) + "-";
@@ -696,6 +760,84 @@ namespace AspxMvc.Clases
             {
                 int siguiente = Convert.ToInt32(cmd.ExecuteScalar());
                 return prefijo + siguiente.ToString("D4", CultureInfo.InvariantCulture);
+            }
+        }
+
+        private static CotizacionMcHistoricoDto BuscarCotizacionDuplicadaReciente(
+            SqlConnection conn,
+            SqlTransaction tx,
+            CotizacionMcSolicitudDto solicitud,
+            CotizacionMcResultadoDto res,
+            int usuarioId)
+        {
+            string nombreCli = (solicitud.NombreCliente ?? string.Empty).Trim();
+            string ruc = (solicitud.Ruc ?? string.Empty).Trim();
+            string periodo = (solicitud.PeriodoCotizacion ?? string.Empty).Trim();
+            string obs = (solicitud.Observaciones ?? string.Empty).Trim();
+
+            using (var cmd = new SqlCommand(@"
+                SELECT TOP (1)
+                    Id, NumCotizacion, CotizacionServicioSec, IdCliente, EsClienteRegistrado,
+                    NombreClienteSnapshot, RucSnapshot, Modalidad, TipoEmpresa, EsAgenteRetencion,
+                    TotalHoras, HonorarioMensualSugerido,
+                    TotalServiciosAdicionalesMensual, TotalServiciosAdicionalesAnual, TotalServiciosAdicionalesPuntual,
+                    MargenReal, DiagnosticoPrecio, Estado, NombreUsuarioRegistro, FechaRegistro
+                FROM dbo.GTCOTIZACION_MANEJO_CONTABLE WITH (UPDLOCK, HOLDLOCK)
+                WHERE (@idCot > 0 AND Id = @idCot)
+                   OR (
+                        IdUsuarioRegistro = @idUser
+                        AND FechaRegistro >= DATEADD(MINUTE, -5, SYSDATETIME())
+                        AND LTRIM(RTRIM(ISNULL(NombreClienteSnapshot, ''))) = @nombreCli
+                        AND LTRIM(RTRIM(ISNULL(RucSnapshot, ''))) = @ruc
+                        AND Modalidad = @modalidad
+                        AND TipoEmpresa = @tipoEmpresa
+                        AND EsAgenteRetencion = @agenteRet
+                        AND ABS(HonorarioMensualSugerido - @honorario) < 0.01
+                        AND ABS(TotalHoras - @totalHoras) < 0.01
+                        AND LTRIM(RTRIM(ISNULL(PeriodoCotizacion, ''))) = @periodo
+                        AND LTRIM(RTRIM(ISNULL(Observaciones, ''))) = @obs
+                   )
+                ORDER BY Id DESC;", conn, tx))
+            {
+                cmd.Parameters.Add("@idCot", SqlDbType.Int).Value = solicitud.IdCotizacion ?? 0;
+                cmd.Parameters.Add("@idUser", SqlDbType.Int).Value = usuarioId;
+                cmd.Parameters.Add("@nombreCli", SqlDbType.NVarChar, 250).Value = nombreCli;
+                cmd.Parameters.Add("@ruc", SqlDbType.VarChar, 30).Value = ruc;
+                cmd.Parameters.Add("@modalidad", SqlDbType.VarChar, 20).Value = res.Modalidad ?? string.Empty;
+                cmd.Parameters.Add("@tipoEmpresa", SqlDbType.VarChar, 20).Value = res.TipoEmpresa ?? string.Empty;
+                cmd.Parameters.Add("@agenteRet", SqlDbType.Bit).Value = res.EsAgenteRetencion;
+                cmd.Parameters.Add("@honorario", SqlDbType.Decimal).Value = res.HonorarioMensualSugerido;
+                cmd.Parameters.Add("@totalHoras", SqlDbType.Decimal).Value = res.TotalHoras;
+                cmd.Parameters.Add("@periodo", SqlDbType.NVarChar, 60).Value = periodo;
+                cmd.Parameters.Add("@obs", SqlDbType.NVarChar, 1000).Value = obs;
+
+                using (var rd = cmd.ExecuteReader())
+                {
+                    if (!rd.Read()) return null;
+                    return new CotizacionMcHistoricoDto
+                    {
+                        Id = Convert.ToInt32(rd["Id"]),
+                        NumCotizacion = Convert.ToString(rd["NumCotizacion"]),
+                        CotizacionServicioSec = rd["CotizacionServicioSec"] == DBNull.Value ? (int?)null : Convert.ToInt32(rd["CotizacionServicioSec"]),
+                        IdCliente = rd["IdCliente"] == DBNull.Value ? (int?)null : Convert.ToInt32(rd["IdCliente"]),
+                        EsClienteRegistrado = Convert.ToBoolean(rd["EsClienteRegistrado"]),
+                        NombreCliente = Convert.ToString(rd["NombreClienteSnapshot"]),
+                        Ruc = rd["RucSnapshot"] == DBNull.Value ? "" : Convert.ToString(rd["RucSnapshot"]),
+                        Modalidad = Convert.ToString(rd["Modalidad"]),
+                        TipoEmpresa = Convert.ToString(rd["TipoEmpresa"]),
+                        EsAgenteRetencion = Convert.ToBoolean(rd["EsAgenteRetencion"]),
+                        TotalHoras = Convert.ToDecimal(rd["TotalHoras"]),
+                        HonorarioMensualSugerido = Convert.ToDecimal(rd["HonorarioMensualSugerido"]),
+                        TotalServiciosMensuales = Convert.ToDecimal(rd["TotalServiciosAdicionalesMensual"]),
+                        TotalServiciosAnuales = Convert.ToDecimal(rd["TotalServiciosAdicionalesAnual"]),
+                        TotalServiciosPuntuales = Convert.ToDecimal(rd["TotalServiciosAdicionalesPuntual"]),
+                        MargenReal = Convert.ToDecimal(rd["MargenReal"]),
+                        DiagnosticoPrecio = Convert.ToString(rd["DiagnosticoPrecio"]),
+                        Estado = Convert.ToString(rd["Estado"]),
+                        UsuarioRegistro = Convert.ToString(rd["NombreUsuarioRegistro"]),
+                        FechaRegistro = Convert.ToDateTime(rd["FechaRegistro"])
+                    };
+                }
             }
         }
 
@@ -707,8 +849,6 @@ namespace AspxMvc.Clases
             CotizacionMcResultadoDto res,
             int usuarioId)
         {
-            if (solicitud.IdCliente <= 0) return null;
-
             // Buscar servicio base CONTABILIDAD en GTSERVICIOS (88) para compatibilidad con RepositorioCotizaciones
             int idServicioContabilidad = 0;
             using (var srvCmd = new SqlCommand("SELECT TOP (1) idServicio FROM dbo.GTSERVICIOS WHERE idServicio = 88 OR UPPER(descripcion) = 'CONTABILIDAD' ORDER BY CASE WHEN idServicio = 88 THEN 0 ELSE 1 END;", conn, tx))
@@ -736,7 +876,7 @@ namespace AspxMvc.Clases
                     @valor, 0, @total, 'COTIZACION', 'NO', 'REGISTRADA', @idUser, @idUser, 1, 'CONTABLE'
                 );", conn, tx))
             {
-                ins.Parameters.Add("@idCliente", SqlDbType.Int).Value = solicitud.IdCliente;
+                ins.Parameters.Add("@idCliente", SqlDbType.Int).Value = solicitud.IdCliente > 0 ? (object)solicitud.IdCliente : DBNull.Value;
                 ins.Parameters.Add("@idServicio", SqlDbType.Int).Value = idServicioContabilidad;
                 ins.Parameters.Add("@numCot", SqlDbType.VarChar, 50).Value = numCot;
                 ins.Parameters.Add("@detalle", SqlDbType.NVarChar, 500).Value = detalle;

@@ -186,6 +186,162 @@
         .quotes-page .quote-description { grid-column: 1 / -1; }
         .quotes-page .quote-description dd { white-space: pre-wrap; }
 
+        .quotes-page .mc-detail-card {
+            border: 1px solid var(--crm-border, var(--corp-border));
+            border-radius: var(--crm-radius, 12px);
+            background: var(--crm-surface, var(--corp-surface));
+            overflow: hidden;
+        }
+        .quotes-page .mc-detail-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--crm-border, var(--corp-border));
+            background: var(--crm-surface-soft, #f7f9fc);
+        }
+        .quotes-page .mc-detail-heading {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .quotes-page .mc-detail-heading h2 {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--crm-primary-dark, #173b5c);
+        }
+        .quotes-page .mc-detail-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .quotes-page .mc-detail-body {
+            display: grid;
+            gap: 16px;
+            padding: 18px;
+        }
+        .quotes-page .mc-detail-columns {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .quotes-page .mc-subcard {
+            border: 1px solid var(--crm-border, var(--corp-border));
+            border-radius: 10px;
+            background: #fff;
+            padding: 14px 16px;
+        }
+        .quotes-page .mc-subcard-title {
+            margin: 0 0 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--crm-border, var(--corp-border));
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: var(--crm-primary-dark, #173b5c);
+        }
+        .quotes-page .mc-kv-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 14px;
+            margin: 0;
+        }
+        .quotes-page .mc-kv-grid dt {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--crm-muted, var(--corp-muted));
+            text-transform: uppercase;
+            letter-spacing: .02em;
+        }
+        .quotes-page .mc-kv-grid dd {
+            margin: 2px 0 0;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--crm-text, var(--corp-text));
+            overflow-wrap: anywhere;
+        }
+        .quotes-page .mc-kv-full { grid-column: 1 / -1; }
+        .quotes-page .mc-econ-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .quotes-page .mc-econ-box {
+            border: 1px solid var(--crm-border, var(--corp-border));
+            border-radius: 10px;
+            padding: 12px 14px;
+            background: var(--crm-surface-soft, #f8fafc);
+        }
+        .quotes-page .mc-econ-box--highlight {
+            border-color: var(--ref-primary, #173b5c);
+            background: #eef4fb;
+        }
+        .quotes-page .mc-econ-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--crm-muted, var(--corp-muted));
+        }
+        .quotes-page .mc-econ-value {
+            display: block;
+            margin-top: 4px;
+            font-size: 20px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--crm-primary-dark, #173b5c);
+        }
+        .quotes-page .mc-ops-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .quotes-page .mc-ops-table th {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--crm-border, var(--corp-border));
+            background: var(--crm-surface-soft, #f7f9fc);
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--crm-primary-dark, #173b5c);
+            text-align: left;
+        }
+        .quotes-page .mc-ops-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--crm-border, var(--corp-border));
+            vertical-align: middle;
+        }
+        .quotes-page .mc-ops-table tbody tr:last-child td { border-bottom: 0; }
+        .quotes-page .mc-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .quotes-page .mc-obs-text {
+            margin: 0;
+            font-size: 13px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            color: var(--crm-text, var(--corp-text));
+        }
+        .quotes-page .mc-empty-note {
+            margin: 0;
+            font-size: 13px;
+            color: var(--crm-muted, var(--corp-muted));
+        }
+        @container (max-width: 820px) {
+            .quotes-page .mc-detail-columns,
+            .quotes-page .mc-econ-strip { grid-template-columns: minmax(0, 1fr); }
+        }
+        @container (max-width: 520px) {
+            .quotes-page .mc-kv-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+
         @container (max-width: 1080px) {
             .quotes-page .quotes-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
@@ -271,6 +427,110 @@
             </details>
         </asp:Panel>
 
+        <asp:Panel ID="pnlDetalleMc" runat="server" CssClass="crm-section mc-detail-card" Visible="false">
+            <div class="mc-detail-topbar">
+                <div class="mc-detail-heading">
+                    <h2>Cotización de Manejo Contable · <asp:Label ID="lblMcNumeroHeader" runat="server" /></h2>
+                    <asp:Label ID="lblMcEstadoHeader" runat="server" CssClass="quote-state" />
+                </div>
+                <div class="mc-detail-actions">
+                    <asp:HyperLink ID="lnkDescargarPdfMc" runat="server" CssClass="btn btn-primary quote-button" Target="_blank">
+                        <i class="fas fa-file-pdf" aria-hidden="true"></i> Descargar PDF
+                    </asp:HyperLink>
+                    <asp:LinkButton ID="btnVolverRepositorio" runat="server" CausesValidation="false" CssClass="btn btn-default quote-button" OnClick="btnVolverRepositorio_Click">
+                        Volver al repositorio
+                    </asp:LinkButton>
+                </div>
+            </div>
+
+            <div class="mc-detail-body">
+                <div class="mc-detail-columns">
+                    <section class="mc-subcard" aria-label="Información de la cotización">
+                        <h3 class="mc-subcard-title">Información de la cotización</h3>
+                        <dl class="mc-kv-grid">
+                            <div><dt>Número de cotización</dt><dd><asp:Label ID="lblMcNumero" runat="server" /></dd></div>
+                            <div><dt>Fecha de registro</dt><dd><asp:Label ID="lblMcFecha" runat="server" /></dd></div>
+                            <div><dt>Estado actual</dt><dd><asp:Label ID="lblMcEstadoTexto" runat="server" /></dd></div>
+                            <div><dt>Vendedor responsable</dt><dd><asp:Label ID="lblMcVendedor" runat="server" /></dd></div>
+                            <div><dt>Período del servicio</dt><dd><asp:Label ID="lblMcPeriodo" runat="server" /></dd></div>
+                            <div><dt>Modalidad contratada</dt><dd><asp:Label ID="lblMcModalidad" runat="server" /></dd></div>
+                        </dl>
+                    </section>
+
+                    <section class="mc-subcard" aria-label="Datos del cliente">
+                        <h3 class="mc-subcard-title">Datos del cliente</h3>
+                        <dl class="mc-kv-grid">
+                            <div class="mc-kv-full"><dt>Cliente o razón social</dt><dd><asp:Label ID="lblMcCliente" runat="server" /></dd></div>
+                            <div><dt>RUC / Identificación</dt><dd><asp:Label ID="lblMcRuc" runat="server" /></dd></div>
+                            <div><dt>Tipo de empresa</dt><dd><asp:Label ID="lblMcTipoEmpresa" runat="server" /></dd></div>
+                            <div><dt>Agente de retención</dt><dd><asp:Label ID="lblMcAgenteRetencion" runat="server" /></dd></div>
+                            <div><dt>Parámetros operativos</dt><dd><asp:Label ID="lblMcParametrosOperativos" runat="server" /></dd></div>
+                        </dl>
+                    </section>
+                </div>
+
+                <section class="mc-subcard" aria-label="Resumen económico">
+                    <h3 class="mc-subcard-title">Resumen económico</h3>
+                    <div class="mc-econ-strip">
+                        <div class="mc-econ-box mc-econ-box--highlight">
+                            <span class="mc-econ-label">Honorario mensual sugerido</span>
+                            <span class="mc-econ-value"><asp:Label ID="lblMcHonorario" runat="server" /></span>
+                        </div>
+                        <div class="mc-econ-box">
+                            <span class="mc-econ-label">Total de horas mensuales</span>
+                            <span class="mc-econ-value"><asp:Label ID="lblMcTotalHoras" runat="server" /></span>
+                        </div>
+                        <div class="mc-econ-box">
+                            <span class="mc-econ-label">Total de la cotización</span>
+                            <span class="mc-econ-value"><asp:Label ID="lblMcTotalCotizacion" runat="server" /></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="mc-subcard" aria-label="Servicios y alcance">
+                    <h3 class="mc-subcard-title">Servicios y alcance</h3>
+                    <div class="crm-scroll-region">
+                        <asp:Repeater ID="rptMcOperaciones" runat="server">
+                            <HeaderTemplate>
+                                <table class="mc-ops-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Categoría</th>
+                                            <th>Servicio / Operación</th>
+                                            <th class="mc-num">Cantidad mensual</th>
+                                            <th class="mc-num">Estándar (min/u)</th>
+                                            <th class="mc-num">Horas estimadas</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                            </HeaderTemplate>
+                            <ItemTemplate>
+                                        <tr>
+                                            <td><%# Server.HtmlEncode(Convert.ToString(Eval("Categoria"))) %></td>
+                                            <td><%# Server.HtmlEncode(Convert.ToString(Eval("Nombre"))) %></td>
+                                            <td class="mc-num"><%# Eval("CantidadMensual") %></td>
+                                            <td class="mc-num"><%# Eval("TiempoEstandarMin") != null ? string.Format("{0:0.##}", Eval("TiempoEstandarMin")) : "-" %></td>
+                                            <td class="mc-num"><%# string.Format("{0:0.00} h", Eval("HorasTotales")) %></td>
+                                        </tr>
+                            </ItemTemplate>
+                            <FooterTemplate>
+                                    </tbody>
+                                </table>
+                            </FooterTemplate>
+                        </asp:Repeater>
+                        <asp:Panel ID="pnlMcSinOperaciones" runat="server" Visible="false">
+                            <p class="mc-empty-note">No se registraron operaciones mensuales con cantidad mayor a cero en esta cotización.</p>
+                        </asp:Panel>
+                    </div>
+                </section>
+
+                <section class="mc-subcard" aria-label="Observaciones">
+                    <h3 class="mc-subcard-title">Observaciones y alcance comercial</h3>
+                    <p class="mc-obs-text"><asp:Label ID="lblMcObservaciones" runat="server" /></p>
+                </section>
+            </div>
+        </asp:Panel>
+
         <section class="crm-section" aria-labelledby="tituloResultadosCotizaciones">
             <div class="crm-section-header"><h2 id="tituloResultadosCotizaciones">Cotizaciones</h2></div>
             <div class="crm-scroll-region quotes-scroll" role="region" aria-labelledby="tituloResultadosCotizaciones" tabindex="0">
@@ -291,7 +551,7 @@
                             <ItemTemplate>
                                 <div class="quote-row-actions">
                                     <asp:LinkButton ID="btnDetalle" runat="server" CssClass="btn btn-default quote-button" CommandName="Detalle" CommandArgument='<%# Eval("Id") %>' ToolTip="Ver detalle">Ver</asp:LinkButton>
-                                    <asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="btn btn-primary quote-button" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado")) %>' OnClientClick="return confirmarVentaCotizada(this);">Generar venta</asp:LinkButton>
+                                    <asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="btn btn-primary quote-button" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado"), Eval("Id"), Eval("IdCliente")) %>' OnClientClick="return confirmarVentaCotizada(this);">Generar venta</asp:LinkButton>
                                 </div>
                             </ItemTemplate>
                         </asp:TemplateField>

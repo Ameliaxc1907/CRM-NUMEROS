@@ -827,9 +827,14 @@
                         <label for="txtObservaciones">Alcance / Observaciones de la cotización</label>
                         <textarea id="txtObservaciones" class="mc-textarea" rows="3" style="min-height:82px;resize:vertical;" placeholder="Notas comerciales, alcance específico o condiciones..."></textarea>
                     </div>
-                    <button type="button" class="mc-btn mc-save-cta" id="btnGuardarMc">
-                        Guardar cotización
-                    </button>
+                    <div class="mc-res-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <button type="button" class="mc-btn mc-save-cta" id="btnGuardarMc">
+                            Guardar cotización
+                        </button>
+                        <button type="button" class="mc-btn mc-btn-primary" id="btnDescargarPdfMc" style="width:100%;justify-content:center;padding:12px 18px;font-size:14px;font-weight:700;border-radius:9px;">
+                            Descargar PDF
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 3. VARIANTES (bloque compacto horizontal) -->
@@ -990,6 +995,8 @@
         (function () {
             var initial = <%= InitialPayloadJson %>;
             var apiBaseUrl = '<%= ResolveUrl("~/GestionTributaria/CotizadorManejoContableApi.ashx") %>';
+            var pdfBaseUrl = '<%= ResolveUrl("~/GestionTributaria/CotizadorManejoContablePdf.ashx") %>';
+            var consultaIdUrl = '<%= ResolveUrl("~/GestionTributaria/ConsultaIdentificacion.ashx") %>';
             var mesesNombres = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
             var state = {
@@ -1004,6 +1011,7 @@
                 modoCliente: 'BUSQUEDA',
                 ultimoTerminoBuscado: '',
                 busquedaSeq: 0,
+                numeroCotizacionActual: '',
                 cantidades: {},
                 serviciosSel: {},
                 clientesSugeridos: [],
@@ -1497,7 +1505,17 @@
                     callWebMethod('BuscarClientes', { termino: q }, busquedaAbort ? busquedaAbort.signal : undefined)
                         .then(function (resp) {
                             if (seq !== state.busquedaSeq || state.modoCliente !== 'BUSQUEDA') return;
-                            renderizarCoincidencias((resp && resp.clientes) || [], textoRaw);
+                            var arr = (resp && resp.clientes) || [];
+                            if (arr.length > 0) {
+                                renderizarCoincidencias(arr, textoRaw);
+                                return;
+                            }
+                            // Si no existe en CRM y es cédula (10) o RUC (13), reutilizar ConsultaIdentificacion.ashx
+                            if (/^(?:\d{10}|\d{13})$/.test(q)) {
+                                consultarContribuyenteExterno(q, seq);
+                            } else {
+                                renderizarCoincidencias([], textoRaw);
+                            }
                         })
                         .catch(function (err) {
                             if (err && err.name === 'AbortError') return;
@@ -1508,6 +1526,49 @@
                         });
                 }, 280);
                 programarCalculo();
+            }
+
+            function consultarContribuyenteExterno(identificacion, seq) {
+                actualizarEstadoClienteUI('searching', 'No encontrado en CRM. Consultando identificación en SRI / Registro Civil...');
+                fetch(consultaIdUrl + '?identificacion=' + encodeURIComponent(identificacion), {
+                    method: 'GET',
+                    signal: busquedaAbort ? busquedaAbort.signal : undefined
+                }).then(function (r) {
+                    return r.text().then(function (txt) {
+                        var data = null;
+                        try { data = txt ? JSON.parse(txt) : null; } catch (e) { }
+                        return { ok: r.ok, status: r.status, data: data };
+                    });
+                }).then(function (res) {
+                    if (seq !== state.busquedaSeq || state.modoCliente !== 'BUSQUEDA') return;
+                    if (!res.ok) {
+                        var errMsg = (res.data && res.data.Mensaje) || ('No se pudo consultar la identificación (HTTP ' + res.status + ').');
+                        listaClientes.style.display = 'none';
+                        actualizarEstadoClienteUI('error', errMsg);
+                        btnClienteTemporal.style.display = 'inline-flex';
+                        return;
+                    }
+                    var nombre = res.data && res.data.Nombre ? res.data.Nombre.trim() : '';
+                    if (nombre) {
+                        state.idCliente = 0;
+                        state.esClienteRegistrado = false;
+                        state.modoCliente = 'TEMPORAL';
+                        txtCliente.value = nombre;
+                        txtRuc.value = identificacion;
+                        listaClientes.style.display = 'none';
+                        actualizarEstadoClienteUI('temporal', 'Contribuyente encontrado en consulta externa (no registrado en CRM; se guardará solo en esta cotización).');
+                        ejecutarCalculo();
+                    } else {
+                        listaClientes.style.display = 'none';
+                        actualizarEstadoClienteUI('notfound', 'No se encontró información para la identificación ingresada. Puede corregir el dato o continuar manualmente.');
+                    }
+                }).catch(function (err) {
+                    if (err && err.name === 'AbortError') return;
+                    if (seq !== state.busquedaSeq) return;
+                    listaClientes.style.display = 'none';
+                    actualizarEstadoClienteUI('error', 'No se pudo conectar con el servicio de consulta de contribuyentes.');
+                    btnClienteTemporal.style.display = 'inline-flex';
+                });
             }
 
             btnClienteTemporal.addEventListener('click', function () {
@@ -1622,6 +1683,7 @@
             document.getElementById('btnNuevaMc').addEventListener('click', function () {
                 state.cantidades = {};
                 state.serviciosSel = {};
+                state.numeroCotizacionActual = '';
                 document.getElementById('txtCuentasBancarias').value = '0';
                 document.getElementById('txtSucursales').value = '0';
                 document.getElementById('txtObservaciones').value = '';
@@ -1648,6 +1710,7 @@
                 }
                 callWebMethod('GuardarCotizacion', { solicitud: sol }).then(function (resp) {
                     if (resp && resp.ok) {
+                        state.numeroCotizacionActual = resp.cotizacion.NumCotizacion || '';
                         Swal.fire({
                             icon: 'success',
                             title: 'Cotización guardada',
@@ -1656,6 +1719,46 @@
                     }
                 }).catch(function (err) {
                     Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: err.message });
+                });
+            });
+
+            document.getElementById('btnDescargarPdfMc').addEventListener('click', function () {
+                var sol = construirSolicitud();
+                if (!sol.NombreCliente) {
+                    Swal.fire({ icon: 'warning', title: 'Cliente requerido', text: 'Seleccione o ingrese un cliente antes de descargar el PDF.' });
+                    return;
+                }
+                var btn = document.getElementById('btnDescargarPdfMc');
+                var textoOrig = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Generando PDF...';
+
+                fetch(pdfBaseUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                    body: JSON.stringify({ solicitud: sol, numeroCotizacion: state.numeroCotizacionActual || '' })
+                }).then(function (r) {
+                    if (!r.ok) {
+                        return r.text().then(function (msg) { throw new Error(msg || ('Error HTTP ' + r.status)); });
+                    }
+                    var disp = r.headers.get('Content-Disposition') || '';
+                    var match = /filename="?([^";]+)"?/i.exec(disp);
+                    var filename = match ? match[1] : 'Cotizacion_ManejoContable.pdf';
+                    return r.blob().then(function (blob) { return { blob: blob, filename: filename }; });
+                }).then(function (res) {
+                    var url = URL.createObjectURL(res.blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = res.filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                }).catch(function (err) {
+                    Swal.fire({ icon: 'error', title: 'No se pudo generar el PDF', text: err.message });
+                }).finally(function () {
+                    btn.disabled = false;
+                    btn.textContent = textoOrig;
                 });
             });
 
@@ -1691,6 +1794,7 @@
             function cargarSnapshot(id) {
                 callWebMethod('ObtenerCotizacionSnapshot', { idCotizacion: id }).then(function (resp) {
                     if (!resp || !resp.ok) return;
+                    state.numeroCotizacionActual = (resp.solicitud && resp.solicitud.IdCotizacion) ? ('MC-' + resp.solicitud.IdCotizacion) : '';
                     aplicarSnapshot(resp.solicitud, resp.resultado);
                 });
             }

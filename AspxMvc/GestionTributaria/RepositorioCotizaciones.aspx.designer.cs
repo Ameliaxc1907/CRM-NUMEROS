@@ -23,5 +23,27 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblDetalleFecha;
         protected global::System.Web.UI.WebControls.Label lblDetalleDescripcion;
         protected global::System.Web.UI.WebControls.Label lblDetalleTotal;
+        protected global::System.Web.UI.WebControls.Panel pnlDetalleMc;
+        protected global::System.Web.UI.WebControls.Label lblMcNumeroHeader;
+        protected global::System.Web.UI.WebControls.Label lblMcEstadoHeader;
+        protected global::System.Web.UI.WebControls.HyperLink lnkDescargarPdfMc;
+        protected global::System.Web.UI.WebControls.LinkButton btnVolverRepositorio;
+        protected global::System.Web.UI.WebControls.Label lblMcNumero;
+        protected global::System.Web.UI.WebControls.Label lblMcFecha;
+        protected global::System.Web.UI.WebControls.Label lblMcEstadoTexto;
+        protected global::System.Web.UI.WebControls.Label lblMcVendedor;
+        protected global::System.Web.UI.WebControls.Label lblMcPeriodo;
+        protected global::System.Web.UI.WebControls.Label lblMcModalidad;
+        protected global::System.Web.UI.WebControls.Label lblMcCliente;
+        protected global::System.Web.UI.WebControls.Label lblMcRuc;
+        protected global::System.Web.UI.WebControls.Label lblMcTipoEmpresa;
+        protected global::System.Web.UI.WebControls.Label lblMcAgenteRetencion;
+        protected global::System.Web.UI.WebControls.Label lblMcParametrosOperativos;
+        protected global::System.Web.UI.WebControls.Label lblMcHonorario;
+        protected global::System.Web.UI.WebControls.Label lblMcTotalHoras;
+        protected global::System.Web.UI.WebControls.Label lblMcTotalCotizacion;
+        protected global::System.Web.UI.WebControls.Repeater rptMcOperaciones;
+        protected global::System.Web.UI.WebControls.Panel pnlMcSinOperaciones;
+        protected global::System.Web.UI.WebControls.Label lblMcObservaciones;
     }
 }

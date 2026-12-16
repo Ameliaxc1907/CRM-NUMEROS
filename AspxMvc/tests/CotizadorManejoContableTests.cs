@@ -277,8 +277,36 @@ class CotizadorManejoContableTests
         AssertEqual(168.50m, res707Bienes.HonorarioMensualSugerido, "Bienes: $168.50 honorario");
         passed++;
 
-        Console.WriteLine("TODAS LAS PRUEBAS PASARON: " + passed + "/10 bloques verificados.");
+        // 11. Generación de PDF comercial (completo, pocos servicios, observaciones extensas + sin datos internos)
+        solExcel.NombreCliente = "EMPRESA DEMO S.A.";
+        solExcel.Ruc = "1790012345001";
+        solExcel.PeriodoCotizacion = "Diciembre 2026";
+        solExcel.Observaciones = string.Join(" ", Enumerable.Repeat("Alcance comercial detallado para manejo contable integral con entrega mensual de estados financieros.", 18));
+
+        string logoPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..\\imagenes\\numeros-logo.png");
+        byte[] pdfFull = CotizadorManejoContablePdfService.GenerarPdf(solExcel, resExcel, "MC-2026-0001", DateTime.Now, "NÚMEROS", logoPath);
+        AssertTrue(pdfFull.Length > 1000, "PDF generado con tamaño válido");
+        string pdfTextAscii = System.Text.Encoding.GetEncoding(1252).GetString(pdfFull);
+        AssertTrue(pdfTextAscii.StartsWith("%PDF-1.4"), "Encabezado %PDF-1.4 válido");
+        AssertTrue(pdfTextAscii.Contains("%%EOF"), "Trailer %%EOF válido");
+        AssertTrue(pdfTextAscii.Contains("643.77"), "PDF contiene Honorario mensual sugerido");
+        AssertTrue(!pdfTextAscii.Contains("375.53") && !pdfTextAscii.Contains("193.13"), "PDF NO expone costos internos ni ganancia");
+
+        string nombreArch = CotizadorManejoContablePdfService.ConstruirNombreArchivo("EMPRESA DEMO / S.A.", "MC-2026-0001");
+        AssertEqual("Cotizacion_ManejoContable_EMPRESA_DEMO_SA_MC_2026_0001.pdf", nombreArch, "Nombre de archivo sanitizado");
+
+        byte[] pdfMin = CotizadorManejoContablePdfService.GenerarPdf(sol707Serv, res707Bienes, "BORRADOR", DateTime.Now, "NÚMEROS", logoPath);
+        AssertTrue(pdfMin.Length > 800, "PDF con pocos servicios generado correctamente");
+        passed++;
+
+        Console.WriteLine("TODAS LAS PRUEBAS PASARON: " + passed + "/11 bloques verificados.");
         return 0;
+    }
+
+    static void AssertEqual(string expected, string actual, string label)
+    {
+        if (!string.Equals(expected, actual, StringComparison.Ordinal))
+            throw new Exception(label + " -> esperado: " + expected + ", actual: " + actual);
     }
 
     static void AssertEqual(decimal expected, decimal actual, string label)

@@ -223,4 +223,17 @@ namespace AspxMvc.Clases
         public bool PuedeModificarMargenes { get; set; }
         public bool PuedeVerDesgloseInterno { get; set; }
     }
+
+    [Serializable]
+    public sealed class CotizacionMcDetalleGuardadoDto
+    {
+        public int IdCotizacionMc { get; set; }
+        public int? CotizacionServicioSec { get; set; }
+        public string NumCotizacion { get; set; }
+        public DateTime FechaRegistro { get; set; }
+        public string Estado { get; set; }
+        public string UsuarioRegistro { get; set; }
+        public CotizacionMcSolicitudDto Solicitud { get; set; }
+        public CotizacionMcResultadoDto Resultado { get; set; }
+    }
 }
