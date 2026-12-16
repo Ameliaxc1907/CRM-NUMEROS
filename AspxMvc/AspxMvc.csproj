@@ -335,6 +335,8 @@
     <Content Include="GestionTributaria\LiquidacionClientePdf.ashx" />
     <Content Include="GestionTributaria\ContabilidadPagosLiquidaciones.aspx" />
     <Content Include="GestionTributaria\ConfiguracionContable.aspx" />
+    <Content Include="GestionTributaria\CotizadorManejoContable.aspx" />
+    <Content Include="GestionTributaria\CotizadorManejoContableApi.ashx" />
     <Content Include="GestionTributaria\ContratoRetencionIva.ashx" />
     <Content Include="baseFormato\Plantilla_Propuesta_Credito_Tributario_IVA.docx" />
     <Content Include="baseFormato\1. MODELO INFORME DIAGNOSTICO1.docx" />
@@ -946,6 +948,10 @@
     <Compile Include="Clases\AsientoObj.cs" />
     <Compile Include="Clases\ContabilidadTributariaService.cs" />
     <Compile Include="Clases\ConfiguracionContableService.cs" />
+    <Compile Include="Clases\CotizadorManejoContableDtos.cs" />
+    <Compile Include="Clases\CotizadorManejoContableEngine.cs" />
+    <Compile Include="Clases\CotizadorManejoContableRepository.cs" />
+    <Compile Include="Clases\CotizadorManejoContableService.cs" />
     <Compile Include="Clases\Asistencia_DataAccess.cs" />
     <Compile Include="Clases\ConfigurarEspacio_DataAccess.cs" />
     <Compile Include="Clases\MiEspacio_DataAccess.cs" />
@@ -2174,6 +2180,16 @@
     </Compile>
     <Compile Include="GestionTributaria\ConfiguracionContable.aspx.designer.cs">
       <DependentUpon>ConfiguracionContable.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\CotizadorManejoContable.aspx.cs">
+      <DependentUpon>CotizadorManejoContable.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\CotizadorManejoContable.aspx.designer.cs">
+      <DependentUpon>CotizadorManejoContable.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\CotizadorManejoContableApi.ashx.cs">
+      <DependentUpon>CotizadorManejoContableApi.ashx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\ContratoRetencionIva.ashx.cs">
       <DependentUpon>ContratoRetencionIva.ashx</DependentUpon>

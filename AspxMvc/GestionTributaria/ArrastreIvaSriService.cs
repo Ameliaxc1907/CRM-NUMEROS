@@ -43,7 +43,8 @@ namespace AspxMvc.GestionTributaria
         ErrorConexion = 7,
         ErrorInternoSri500 = 8,
         ServicioNoDisponible = 9,
-        ErrorInesperado = 10
+        ErrorInesperado = 10,
+        ConflictoOtraOrden = 11
     }
 
     public sealed class EstadoConsultaSriIvaDto
@@ -58,6 +59,7 @@ namespace AspxMvc.GestionTributaria
         public int NuevosIncorporados { get; set; }
         public int ComplementadosDesdeXml { get; set; }
         public int YaExistentesOmitidos { get; set; }
+        public int ConflictosOtraOrden { get; set; }
         public int FueraDePeriodo { get; set; }
         public int SinRetencionIva { get; set; }
         public int SinXml { get; set; }
@@ -65,6 +67,7 @@ namespace AspxMvc.GestionTributaria
         public int Errores { get; set; }
         public int PendientesOConError { get { return SinXml + FaltantesSegunSri + Errores; } }
         public List<int> AniosConsultados { get; set; } = new List<int>();
+        public List<int> OrdenesEnConflicto { get; set; } = new List<int>();
         public List<string> PeriodosAfectados { get; set; } = new List<string>();
         public List<AuditoriaClaveAccesoSriIvaDto> TrazabilidadClaves { get; set; } = new List<AuditoriaClaveAccesoSriIvaDto>();
     }
@@ -74,10 +77,12 @@ namespace AspxMvc.GestionTributaria
         public int Nuevos { get; set; }
         public int Complementados { get; set; }
         public int YaExistentes { get; set; }
+        public int ConflictosOtraOrden { get; set; }
         public int FueraDePeriodo { get; set; }
         public int SinIva { get; set; }
         public int SinXml { get; set; }
         public int Errores { get; set; }
+        public HashSet<int> OrdenesEnConflicto { get; set; } = new HashSet<int>();
         public HashSet<string> PeriodosAfectados { get; set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public List<AuditoriaClaveAccesoSriIvaDto> Trazabilidad { get; set; } = new List<AuditoriaClaveAccesoSriIvaDto>();
     }
@@ -831,7 +836,9 @@ namespace AspxMvc.GestionTributaria
                         {
                             if (existente.OrdenId != ordenId)
                             {
-                                lote.Errores++;
+                                lote.ConflictosOtraOrden++;
+                                if (existente.OrdenId > 0)
+                                    lote.OrdenesEnConflicto.Add(existente.OrdenId);
                                 lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
                                 {
                                     ClaveAcceso = comp.ClaveAccesoSRI ?? autorizacion,
@@ -842,7 +849,10 @@ namespace AspxMvc.GestionTributaria
                                     EstadoDescarga = "DESCARGADO",
                                     EstadoProcesamiento = "CONFLICTO_OTRA_ORDEN",
                                     EstadoPersistencia = "NO_PERSISTIDO",
-                                    MotivoExclusion = "Registrado previamente en Orden #" + existente.OrdenId
+                                    MotivoExclusion = string.Format(
+                                        CultureInfo.InvariantCulture,
+                                        "Este comprobante ya se encuentra registrado en otra orden (Orden #{0}). No es posible registrarlo nuevamente.",
+                                        existente.OrdenId)
                                 });
                                 continue;
                             }
@@ -932,8 +942,23 @@ namespace AspxMvc.GestionTributaria
                 }
                 catch (Exception ex)
                 {
-                    lote.Errores++;
                     string det = ObtenerMensajeExcepcionSeguro(ex);
+                    var matchOrden = System.Text.RegularExpressions.Regex.Match(det, @"Orden\s*#\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    if (det.IndexOf("otro trámite", StringComparison.OrdinalIgnoreCase) >= 0 || det.IndexOf("otra orden", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        lote.ConflictosOtraOrden++;
+                        int ordNum;
+                        if (matchOrden.Success && int.TryParse(matchOrden.Groups[1].Value, out ordNum) && ordNum > 0)
+                            lote.OrdenesEnConflicto.Add(ordNum);
+                    }
+                    else if (det.IndexOf("ya se encuentra registrado en este trámite", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        lote.YaExistentes++;
+                    }
+                    else
+                    {
+                        lote.Errores++;
+                    }
                     if (diagnosticos != null)
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "XML {0}: [{1}] {2}", autorizacion, ex.GetType().Name, det));
                     lote.Trazabilidad.Add(new AuditoriaClaveAccesoSriIvaDto
@@ -1149,6 +1174,12 @@ namespace AspxMvc.GestionTributaria
                     resumen.NuevosIncorporados += lote.Nuevos;
                     resumen.ComplementadosDesdeXml += lote.Complementados;
                     resumen.YaExistentesOmitidos += lote.YaExistentes;
+                    resumen.ConflictosOtraOrden += lote.ConflictosOtraOrden;
+                    foreach (var ordConf in lote.OrdenesEnConflicto)
+                    {
+                        if (!resumen.OrdenesEnConflicto.Contains(ordConf))
+                            resumen.OrdenesEnConflicto.Add(ordConf);
+                    }
                     resumen.FueraDePeriodo += lote.FueraDePeriodo;
                     resumen.SinRetencionIva += lote.SinIva;
                     resumen.SinXml += lote.SinXml;
@@ -1164,10 +1195,10 @@ namespace AspxMvc.GestionTributaria
                         if (respuesta.CodigoEstadoHttp == (int)HttpStatusCode.InternalServerError)
                         {
                             resumen.TipoResultado = TipoResultadoConsultaSriIva.ErrorInternoSri500;
-                            resumen.TituloMensaje = "Error interno del servicio del SRI (HTTP 500).";
+                            resumen.TituloMensaje = "No se pudo completar la consulta en el SRI.";
                             mensajesPorAnio.Add(string.Format(
                                 CultureInfo.InvariantCulture,
-                                "El servicio del SRI devolvió un error interno (HTTP 500) al consultar el ejercicio {0}. Se recuperaron {1} comprobante(s) de IVA antes de la interrupción; puede reintentar en unos momentos.",
+                                "El servicio del SRI presentó un inconveniente interno al consultar el ejercicio {0}. Se recuperaron {1} comprobante(s) de IVA; intente nuevamente en unos momentos.",
                                 anio, lote.Nuevos));
                         }
                         else if (respuesta.CodigoEstadoHttp == (int)HttpStatusCode.BadGateway
@@ -1178,8 +1209,8 @@ namespace AspxMvc.GestionTributaria
                             resumen.TituloMensaje = "El servicio del SRI no está disponible temporalmente.";
                             mensajesPorAnio.Add(string.Format(
                                 CultureInfo.InvariantCulture,
-                                "El portal o servicio del SRI no está disponible temporalmente (HTTP {0}) en el ejercicio {1}. Se recuperaron {2} comprobante(s) de IVA; intente nuevamente en unos minutos.",
-                                respuesta.CodigoEstadoHttp, anio, lote.Nuevos));
+                                "No fue posible comunicarse con el SRI (servicio no disponible temporalmente en ejercicio {0}). Se recuperaron {1} comprobante(s) de IVA; intente nuevamente en unos minutos.",
+                                anio, lote.Nuevos));
                         }
                         else
                         {
@@ -1187,8 +1218,8 @@ namespace AspxMvc.GestionTributaria
                             resumen.TituloMensaje = "Consulta incompleta: se requiere revisión.";
                             mensajesPorAnio.Add(string.Format(
                                 CultureInfo.InvariantCulture,
-                                "La consulta del ejercicio {0} finalizó de forma incompleta (HTTP {1}). Se recuperaron {2} comprobante(s) de IVA; intente nuevamente.",
-                                anio, respuesta.CodigoEstadoHttp, lote.Nuevos));
+                                "La consulta del ejercicio {0} finalizó de forma incompleta. Se recuperaron {1} comprobante(s) de IVA; puede volver a intentar la consulta.",
+                                anio, lote.Nuevos));
                         }
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Estado=No exitoso", etapaActual, respuesta.CodigoEstadoHttp));
                         errorCriticoODescargaIncompleta = true;
@@ -1200,18 +1231,26 @@ namespace AspxMvc.GestionTributaria
                     string sufijoPendientes = pendientesAnio > 0
                         ? string.Format(
                             CultureInfo.InvariantCulture,
-                            ", {0} pendiente(s)/con error (verifique y reintente)",
+                            ", {0} con error de descarga/procesamiento",
                             pendientesAnio)
+                        : string.Empty;
+                    string sufijoOtraOrden = lote.ConflictosOtraOrden > 0
+                        ? string.Format(
+                            CultureInfo.InvariantCulture,
+                            ", {0} ya registrado(s) en otra orden ({1})",
+                            lote.ConflictosOtraOrden,
+                            string.Join(", ", lote.OrdenesEnConflicto.Select(o => "Orden #" + o)))
                         : string.Empty;
 
                     mensajesPorAnio.Add(string.Format(
                         CultureInfo.InvariantCulture,
-                        "{0}{1}: {2} nuevo(s) IVA, {3} complementado(s), {4} ya existente(s){5}{6}{7}.",
+                        "{0}{1}: {2} nuevo(s) IVA, {3} complementado(s), {4} ya existente(s) en esta orden{5}{6}{7}{8}.",
                         anio,
-                        pendientesAnio > 0 ? " [ATENCIÓN: DESCARGA INCOMPLETA]" : string.Empty,
+                        pendientesAnio > 0 ? " [INCOMPLETO]" : string.Empty,
                         lote.Nuevos,
                         lote.Complementados,
                         lote.YaExistentes,
+                        sufijoOtraOrden,
                         lote.FueraDePeriodo > 0 ? ", " + lote.FueraDePeriodo + " fuera de período" : string.Empty,
                         lote.SinIva > 0 ? ", " + lote.SinIva + " sin IVA (Renta/otros)" : string.Empty,
                         sufijoPendientes));
@@ -1220,8 +1259,21 @@ namespace AspxMvc.GestionTributaria
                 resumen.Exitoso = !errorCriticoODescargaIncompleta;
                 if (resumen.Exitoso)
                 {
-                    resumen.TipoResultado = TipoResultadoConsultaSriIva.Exito;
-                    resumen.TituloMensaje = "Consulta de retenciones finalizada correctamente.";
+                    if (resumen.ConflictosOtraOrden > 0 && resumen.NuevosIncorporados == 0 && resumen.ComplementadosDesdeXml == 0)
+                    {
+                        resumen.TipoResultado = TipoResultadoConsultaSriIva.ConflictoOtraOrden;
+                        resumen.TituloMensaje = "Comprobante(s) ya registrado(s) en otra orden.";
+                    }
+                    else if (resumen.NuevosIncorporados == 0 && resumen.ComplementadosDesdeXml == 0)
+                    {
+                        resumen.TipoResultado = TipoResultadoConsultaSriIva.Exito;
+                        resumen.TituloMensaje = "Consulta completada: no se encontraron comprobantes nuevos para incorporar.";
+                    }
+                    else
+                    {
+                        resumen.TipoResultado = TipoResultadoConsultaSriIva.Exito;
+                        resumen.TituloMensaje = "Consulta de retenciones finalizada correctamente.";
+                    }
                 }
                 else if (resumen.TipoResultado == TipoResultadoConsultaSriIva.EnCurso)
                 {
@@ -1254,8 +1306,8 @@ namespace AspxMvc.GestionTributaria
                 string detalle = ObtenerMensajeExcepcionSeguro(exHttp);
                 string endpointsTxt = string.Join(", ", endpoints.Select(u => u.AbsoluteUri));
                 resumen.TipoResultado = TipoResultadoConsultaSriIva.ErrorConexion;
-                resumen.TituloMensaje = "Error de conexión con el SRI.";
-                mensajesPorAnio.Add("No se pudo establecer comunicación con el servicio de consulta al SRI. Verifique que el servicio esté disponible e intente nuevamente.");
+                resumen.TituloMensaje = "Error de comunicación con el SRI.";
+                mensajesPorAnio.Add("No fue posible comunicarse con el SRI. Verifique su conexión e intente nuevamente.");
                 diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | Endpoints={1} | [{2}] {3}", etapaActual, endpointsTxt, exHttp.GetType().Name, detalle));
                 System.Diagnostics.Trace.TraceError(
                     "Consulta retenciones IVA SRI fallida (orden={0}, venta={1}, etapa={2}, endpoints={3}): [{4}] {5}",
@@ -1331,16 +1383,44 @@ namespace AspxMvc.GestionTributaria
             string aniosTxt = resumen.AniosConsultados != null && resumen.AniosConsultados.Count > 0
                 ? string.Join(", ", resumen.AniosConsultados.OrderByDescending(a => a))
                 : "-";
+            string ordenesConflictoTxt = resumen.OrdenesEnConflicto != null && resumen.OrdenesEnConflicto.Count > 0
+                ? string.Join(", ", resumen.OrdenesEnConflicto.Select(o => "Orden #" + o))
+                : "otra orden";
 
             if (resumen.Exitoso)
             {
+                if (resumen.TipoResultado == TipoResultadoConsultaSriIva.ConflictoOtraOrden)
+                {
+                    if (resumen.ConflictosOtraOrden == 1 && resumen.OrdenesEnConflicto.Count == 1)
+                    {
+                        return string.Format(
+                            CultureInfo.InvariantCulture,
+                            "Este comprobante ya se encuentra registrado en otra orden (Orden #{0}). No es posible registrarlo nuevamente.{1}",
+                            resumen.OrdenesEnConflicto[0],
+                            resumen.FueraDePeriodo > 0 ? " Adicionalmente, " + resumen.FueraDePeriodo + " comprobante(s) estaban fuera de período." : string.Empty);
+                    }
+                    return string.Format(
+                        CultureInfo.InvariantCulture,
+                        "Años consultados: {0}. {1} comprobante(s) de IVA ya se encuentran registrados en otra orden ({2}) y no pueden registrarse nuevamente.{3}{4}",
+                        aniosTxt,
+                        resumen.ConflictosOtraOrden,
+                        ordenesConflictoTxt,
+                        resumen.YaExistentesOmitidos > 0 ? " " + resumen.YaExistentesOmitidos + " ya existía(n) en esta orden." : string.Empty,
+                        resumen.FueraDePeriodo > 0 ? " " + resumen.FueraDePeriodo + " fuera de período." : string.Empty);
+                }
+
+                string parteOtraOrden = resumen.ConflictosOtraOrden > 0
+                    ? string.Format(CultureInfo.InvariantCulture, ", {0} ya registrado(s) en otra orden ({1})", resumen.ConflictosOtraOrden, ordenesConflictoTxt)
+                    : string.Empty;
+
                 return string.Format(
                     CultureInfo.InvariantCulture,
-                    "Años consultados: {0}. Se encontraron {1} retención(es) nueva(s) de IVA, {2} complementada(s), {3} ya existente(s), {4} sin IVA (Renta/otros), {5} fuera de período y {6} pendiente(s) de descarga.",
+                    "Años consultados: {0}. Se encontraron {1} retención(es) nueva(s) de IVA, {2} complementada(s), {3} ya existente(s) en esta orden{4}, {5} sin IVA (Renta/otros), {6} fuera de período y {7} pendiente(s) de descarga.",
                     aniosTxt,
                     resumen.NuevosIncorporados,
                     resumen.ComplementadosDesdeXml,
                     resumen.YaExistentesOmitidos,
+                    parteOtraOrden,
                     resumen.SinRetencionIva,
                     resumen.FueraDePeriodo,
                     resumen.PendientesOConError);
@@ -1352,9 +1432,11 @@ namespace AspxMvc.GestionTributaria
 
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "Se recuperaron {0} retención(es) nueva(s) de IVA y {1} complementada(s), pero quedaron {2} pendiente(s) o con error. Puede volver a intentar la consulta.{3}",
+                "Se recuperaron {0} retención(es) nueva(s) de IVA y {1} complementada(s) ({2} ya existente(s) en esta orden{3}), pero quedaron {4} con error de descarga o procesamiento. Puede volver a intentar la consulta.{5}",
                 resumen.NuevosIncorporados,
                 resumen.ComplementadosDesdeXml,
+                resumen.YaExistentesOmitidos,
+                resumen.ConflictosOtraOrden > 0 ? ", " + resumen.ConflictosOtraOrden + " en " + ordenesConflictoTxt : string.Empty,
                 resumen.PendientesOConError,
                 detalleAnios);
         }

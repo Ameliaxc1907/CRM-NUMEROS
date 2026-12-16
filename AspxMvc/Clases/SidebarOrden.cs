@@ -103,6 +103,7 @@ namespace AspxMvc.Clases
                     "gestiontributaria/clientesreporte.aspx",
                     "gestiontributaria/gtventas.aspx?modo=cotizacion",
                     "gestiontributaria/repositoriocotizaciones.aspx",
+                    "gestiontributaria/cotizadormanejocontable.aspx",
                     "gestiontributaria/iniciocoordinador.aspx",
                     "gestiontributaria/crmprospectos.aspx",
                     "gestiontributaria/oportunidades.aspx",

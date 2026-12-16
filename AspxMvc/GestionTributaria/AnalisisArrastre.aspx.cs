@@ -1536,7 +1536,7 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                MostrarError("Error en carga mensual de comprobantes: " + ex.Message);
+                MostrarError(FormatearAlertaErrorComprobante41("la carga mensual de comprobantes", ex));
             }
         }
 
@@ -1644,7 +1644,7 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                MostrarEstadoConsultaSri("No se pudo iniciar la consulta al SRI.", ex.Message, TipoResultadoConsultaSriIva.ErrorInesperado);
+                MostrarEstadoConsultaSri("No se pudo iniciar la consulta al SRI.", FormatearAlertaErrorComprobante41("la consulta al SRI", ex), TipoResultadoConsultaSriIva.ErrorInesperado);
             }
         }
 
@@ -1747,7 +1747,8 @@ namespace AspxMvc.GestionTributaria
             }
             else if (tipo == TipoResultadoConsultaSriIva.Incompleto
                 || tipo == TipoResultadoConsultaSriIva.CaptchaRequerido
-                || tipo == TipoResultadoConsultaSriIva.BloqueoTemporal)
+                || tipo == TipoResultadoConsultaSriIva.BloqueoTemporal
+                || tipo == TipoResultadoConsultaSriIva.ConflictoOtraOrden)
             {
                 bg = "#fffbeb";
                 border = "#fcd34d";
@@ -1803,6 +1804,55 @@ namespace AspxMvc.GestionTributaria
                 .OrderBy(t => t.Item1)
                 .ThenBy(t => t.Item2)
                 .ToList();
+        }
+
+        public static string FormatearAlertaErrorComprobante41(string operacion, Exception ex)
+        {
+            string detalle = ex != null ? (ex.Message ?? string.Empty).Trim() : string.Empty;
+            if (ex != null)
+                System.Diagnostics.Trace.TraceError("Error en apartado 4.1 ({0}): [{1}] {2}", operacion, ex.GetType().Name, detalle);
+
+            string lower = detalle.ToLowerInvariant();
+            if (lower.Contains("otro trámite") || lower.Contains("otro tramite") || lower.Contains("otra orden"))
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(detalle, @"Orden\s*#\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (match.Success)
+                {
+                    return string.Format(CultureInfo.InvariantCulture,
+                        "Este comprobante ya se encuentra registrado en otra orden (Orden #{0}). No es posible registrarlo nuevamente.",
+                        match.Groups[1].Value);
+                }
+                return "Este comprobante ya se encuentra registrado en otra orden. No es posible registrarlo nuevamente.";
+            }
+
+            if (lower.Contains("ya se encuentra registrado en este trámite")
+                || lower.Contains("ya se encuentra registrado en este tramite")
+                || lower.Contains("ya está registrado en esta orden")
+                || lower.Contains("ya existe en esta orden"))
+            {
+                return "Este comprobante ya se encuentra registrado en esta orden.";
+            }
+
+            if (lower.Contains("clave de acceso") || lower.Contains("49 dígitos") || lower.Contains("49 digitos"))
+            {
+                return "La clave de acceso ingresada no es válida. Verifique que tenga los 49 dígitos y que corresponda a un comprobante de retención del SRI.";
+            }
+
+            if (ex is System.Net.Http.HttpRequestException || lower.Contains("no se pudo conectar") || lower.Contains("comunicación") || lower.Contains("comunicacion"))
+            {
+                return "No fue posible comunicarse con el SRI. Verifique su conexión e intente nuevamente.";
+            }
+
+            if (lower.Contains("http 500") || lower.Contains("error interno del servidor") || lower.Contains("internal server error"))
+            {
+                return string.Format(CultureInfo.InvariantCulture,
+                    "Ocurrió un inconveniente inesperado al procesar {0}. Intente nuevamente o revise el registro técnico del servidor.",
+                    operacion);
+            }
+
+            return string.IsNullOrWhiteSpace(detalle)
+                ? string.Format(CultureInfo.InvariantCulture, "No se pudo completar {0}. Intente nuevamente.", operacion)
+                : string.Format(CultureInfo.InvariantCulture, "No se pudo completar {0}: {1}", operacion, detalle);
         }
 
         protected void btnCargarXml_Click(object sender, EventArgs e)
@@ -1870,7 +1920,7 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                MostrarError("Error durante el procesamiento masivo de comprobantes XML/ZIP: " + ex.Message);
+                MostrarError(FormatearAlertaErrorComprobante41("el procesamiento masivo de comprobantes XML/ZIP", ex));
             }
         }
 
@@ -1980,7 +2030,7 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                MostrarError("Error durante el procesamiento de PDFs: " + ex.Message);
+                MostrarError(FormatearAlertaErrorComprobante41("el procesamiento de comprobantes PDF", ex));
             }
         }
 
@@ -2082,7 +2132,7 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                MostrarError("Error al importar el levantamiento digital del SRI: " + ex.Message);
+                MostrarError(FormatearAlertaErrorComprobante41("la importación del listado del SRI", ex));
             }
         }
 
@@ -2222,7 +2272,7 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                MostrarMensajeRevisionComprobantes("Error al registrar comprobante manual: " + ex.Message, Color.FromArgb(185, 28, 28), true);
+                MostrarMensajeRevisionComprobantes(FormatearAlertaErrorComprobante41("el registro manual del comprobante", ex), Color.FromArgb(185, 28, 28), true);
             }
         }
 

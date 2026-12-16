@@ -750,8 +750,10 @@ namespace AspxMvc
 
             AgregarItemAlGrupoSiNoExiste(cotizaciones, "Nueva cotización", "~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
             AgregarItemAlGrupoSiNoExiste(cotizaciones, "Repositorio de cotizaciones", "~/GestionTributaria/RepositorioCotizaciones.aspx");
+            AgregarItemAlGrupoSiNoExiste(cotizaciones, "Manejo Contable", "~/GestionTributaria/CotizadorManejoContable.aspx");
             RenombrarItemSiExiste(cotizaciones.Items, "Nueva cotizaci\u00F3n", "NUEVA COTIZACI\u00D3N");
             RenombrarItemSiExiste(cotizaciones.Items, "Repositorio de cotizaciones", "REPOSITORIO DE COTIZACIONES");
+            RenombrarItemSiExiste(cotizaciones.Items, "Manejo Contable", "MANEJO CONTABLE");
         }
 
         private void CompletarAccesosClientes()
@@ -960,6 +962,7 @@ namespace AspxMvc
         {
             ActualizarUrlItemSiExiste("Cotizaciones", "~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
             ActualizarUrlItemSiExiste("Repositorio de cotizaciones", "~/GestionTributaria/RepositorioCotizaciones.aspx");
+            ActualizarUrlItemSiExiste("Manejo Contable", "~/GestionTributaria/CotizadorManejoContable.aspx");
             ActualizarUrlItemSiExiste("VENTA DEVOLUCIONES", "~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES");
             ActualizarUrlItemSiExiste("Venta Devoluciones", "~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES");
             ActualizarUrlItemSiExiste("VENTAS DEVOLUCIONES", "~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES");
