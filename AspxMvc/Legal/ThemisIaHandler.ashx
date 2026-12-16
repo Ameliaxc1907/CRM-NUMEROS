@@ -477,11 +477,69 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         return;
                     }
 
+                    if (tipo == "ELIMINAR_TAREA")
+                    {
+                        int tId = 0;
+                        var mT = System.Text.RegularExpressions.Regex.Match(codigo, @"(\d+)\s*$");
+                        if (!mT.Success) mT = System.Text.RegularExpressions.Regex.Match(codigo, @"\d+");
+                        if (mT.Success) int.TryParse(mT.Groups[mT.Groups.Count > 1 ? 1 : 0].Value, out tId);
+                        if (tId <= 0) throw new InvalidOperationException("Identificador de tarea inválido.");
+
+                        string titDel = "", notionId = "";
+                        using (var cmdGet = new SqlCommand("SELECT Titulo, ISNULL(NotionPageId,'') FROM dbo.LegalTareas WHERE TareaId=@Id", con))
+                        {
+                            cmdGet.Parameters.AddWithValue("@Id", tId);
+                            using (var r = cmdGet.ExecuteReader())
+                            {
+                                if (!r.Read()) throw new InvalidOperationException("No se encontró la tarea #" + tId);
+                                titDel = r.GetString(0);
+                                notionId = r.GetString(1);
+                            }
+                        }
+                        using (var cmdDel = new SqlCommand("DELETE FROM dbo.LegalTareas WHERE TareaId=@Id", con))
+                        {
+                            cmdDel.Parameters.AddWithValue("@Id", tId);
+                            cmdDel.ExecuteNonQuery();
+                        }
+                        if (!string.IsNullOrEmpty(notionId))
+                            NotionSyncService.MarcarEliminadaEnNotion(con, notionId);
+                        RegistrarAuditoria(con, context, usuario, "IA_ELIMINAR_TAREA", "LegalTareas", tId, titDel);
+                        ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Tarea #" + tId + " eliminada.");
+                        return;
+                    }
+
+                    if (tipo == "ELIMINAR_EVENTO")
+                    {
+                        int evId = 0;
+                        var mE = System.Text.RegularExpressions.Regex.Match(codigo, @"(\d+)\s*$");
+                        if (!mE.Success) mE = System.Text.RegularExpressions.Regex.Match(codigo, @"\d+");
+                        if (mE.Success) int.TryParse(mE.Groups[mE.Groups.Count > 1 ? 1 : 0].Value, out evId);
+                        if (evId <= 0) throw new InvalidOperationException("Identificador de evento inválido.");
+
+                        string titEv = "";
+                        using (var cmdGet = new SqlCommand("SELECT Titulo FROM dbo.Legal_CalendarioEventos WHERE IdEvento=@Id", con))
+                        {
+                            cmdGet.Parameters.AddWithValue("@Id", evId);
+                            object oTit = cmdGet.ExecuteScalar();
+                            if (oTit == null || oTit == DBNull.Value) throw new InvalidOperationException("No se encontró el evento #" + evId);
+                            titEv = Convert.ToString(oTit);
+                        }
+                        using (var cmdDel = new SqlCommand("DELETE FROM dbo.Legal_CalendarioEventos WHERE IdEvento=@Id", con))
+                        {
+                            cmdDel.Parameters.AddWithValue("@Id", evId);
+                            cmdDel.ExecuteNonQuery();
+                        }
+                        RegistrarAuditoria(con, context, usuario, "IA_ELIMINAR_EVENTO", "Legal_CalendarioEventos", evId, titEv);
+                        ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Evento #" + evId + " eliminado.");
+                        return;
+                    }
+
                     if (tipo == "ACTUALIZAR_TAREA")
                     {
                         int tId = 0;
-                        var mT = System.Text.RegularExpressions.Regex.Match(codigo, @"\d+");
-                        if (mT.Success) int.TryParse(mT.Value, out tId);
+                        var mT = System.Text.RegularExpressions.Regex.Match(codigo, @"(\d+)\s*$");
+                        if (!mT.Success) mT = System.Text.RegularExpressions.Regex.Match(codigo, @"\d+");
+                        if (mT.Success) int.TryParse(mT.Groups[mT.Groups.Count > 1 ? 1 : 0].Value, out tId);
                         if (tId <= 0) throw new InvalidOperationException("Identificador de tarea inválido.");
 
                         string curTit = "", curEst = "", curResp = "", codExp = "";
@@ -881,9 +939,15 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         Regex.IsMatch(instruccion, @"\b(vencimientos?|fechas?|plazos?)\b", RegexOptions.IgnoreCase);
                     bool pideRevision = tieneDocumento && (comparar || pideRiesgos || (!consultaFechas && (instruccion.Length == 0 ||
                         Regex.IsMatch(instruccion, @"\b(revis\w*|analiz\w*|compar\w*|borrador|redact\w*|prop[oó]n\w*)\b", RegexOptions.IgnoreCase))));
-                    bool pideAccion = !comparar && Regex.IsMatch(instruccion, @"\b(crea\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|sincroniz\w*|agreg\w*)\b", RegexOptions.IgnoreCase) &&
-                        Regex.IsMatch(instruccion, @"\b(tareas?|eventos?|reuni[oó]n|calendario|asuntos?|expedientes?|contratos?|notion)\b", RegexOptions.IgnoreCase) &&
-                        !Regex.IsMatch(instruccion, @"\b(?:no\s+(?:quiero\s+que\s+)?|sin\s+)(?:cre[ae]\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|sincroniz\w*|agreg\w*)\b", RegexOptions.IgnoreCase);
+                    string ctxHistReciente = string.Join(" ", historialParaCtx
+                        .Skip(Math.Max(0, historialParaCtx.Count - 4))
+                        .Select(h => (h != null && h.ContainsKey("content")) ? (h["content"] ?? "") : ""));
+                    string textoIntencion = instruccion + " " + ctxHistReciente;
+                    bool negado = Regex.IsMatch(instruccion, @"\b(?:no\s+(?:quiero\s+que\s+)?|sin\s+)(?:cre[ae]\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|cambi\w*|edit\w*|elimin\w*|borr\w*|quit\w*|sincroniz\w*|agreg\w*)\b", RegexOptions.IgnoreCase);
+                    bool tieneVerboAcc = Regex.IsMatch(textoIntencion, @"\b(crea\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|cambi\w*|edit\w*|reprogram\w*|pospon\w*|ajust\w*|asign\w*|reasign\w*|elimin\w*|borr\w*|quit\w*|sincroniz\w*|agreg\w*|incorpor\w*|pasa\w*|muev\w*|mov\w*)\b", RegexOptions.IgnoreCase);
+                    bool tieneObjAcc = Regex.IsMatch(textoIntencion, @"\b(tareas?|eventos?|reuni[oó]n|calendario|asuntos?|expedientes?|contratos?|notion|tr-\d+|exp-\d+|ctr-\d+)\b", RegexOptions.IgnoreCase) ||
+                        Regex.IsMatch(instruccion, @"\b(?:TR|EXP|CTR)-(?:\d{4}-)?\d+\b", RegexOptions.IgnoreCase);
+                    bool pideAccion = !comparar && !negado && tieneVerboAcc && tieneObjAcc;
                     string ctxFinal = ocultarPii ? OcultarDatos(sbCtx.ToString()) : sbCtx.ToString();
                     string instFinal = ocultarPii ? OcultarDatos(instruccion) : instruccion;
                     var historialChat = (!tieneDocumento && !pideNotion && !pideAccion)
@@ -1516,15 +1580,17 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
             return false;
         bool expediente = Regex.IsMatch(codigo, @"^EXP-[A-Z0-9]+(?:-[A-Z0-9]+)*$");
         bool contrato = Regex.IsMatch(codigo, @"^CTR-[A-Z0-9]+(?:-[A-Z0-9]+)*$");
-        bool tarea = Regex.IsMatch(codigo, @"^TR-[1-9]\d*$");
-        bool evento = Regex.IsMatch(codigo, @"^EV-[1-9]\d*$");
-        if (crea) return Texto(campos, "titulo").Length > 0 && (codigo.Length == 0 || expediente);
+        bool tarea = Regex.IsMatch(codigo, @"^TR-(?:\d{4}-)?[1-9]\d*$");
+        bool evento = Regex.IsMatch(codigo, @"^EV-(?:\d{4}-)?[1-9]\d*$");
+        if (crea) return Texto(campos, "titulo").Length > 0 && (!codigo.StartsWith("EXP-", StringComparison.Ordinal) || expediente);
         switch (tipo)
         {
             case "ACTUALIZAR_ASUNTO": return expediente;
             case "ACTUALIZAR_CONTRATO": return contrato;
             case "ACTUALIZAR_TAREA": return tarea;
             case "ACTUALIZAR_EVENTO": return evento;
+            case "ELIMINAR_TAREA": return tarea;
+            case "ELIMINAR_EVENTO": return evento;
             case "SINCRONIZAR_NOTION": return expediente || tarea || evento;
             default: return false;
         }
@@ -1576,16 +1642,8 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
         if (!documento) resultado["fechasYObligaciones"] = new object[0];
         var propuesta = Campo(resultado, "accionPropuesta") as Dictionary<string, object>;
         string tipo = Texto(propuesta, "tipo");
-        string verbo = tipo.StartsWith("CREAR_", StringComparison.Ordinal) ? @"crea|agend|registr|agreg" :
-            tipo.StartsWith("ACTUALIZAR_", StringComparison.Ordinal) ? @"actualiz|modific" : @"sincroniz";
-        string objeto = tipo.EndsWith("_TAREA", StringComparison.Ordinal) ? @"tareas?" :
-            tipo.EndsWith("_EVENTO", StringComparison.Ordinal) ? @"eventos?|reuni[oó]n|calendario" :
-            tipo == "ACTUALIZAR_CONTRATO" ? @"contratos?" : tipo == "ACTUALIZAR_ASUNTO" ? @"asuntos?|expedientes?" : @"notion";
         string codigo = Texto(propuesta, "codigo");
-        bool valida = EsAccionValida(propuesta) &&
-            (codigo.Length == 0 || Regex.IsMatch(instruccionAccion, @"(?<![\w-])" + Regex.Escape(codigo) + @"(?![\w-])", RegexOptions.IgnoreCase)) &&
-            Regex.IsMatch(instruccionAccion, @"\b(?:" + verbo + @")\w*\b", RegexOptions.IgnoreCase) &&
-            Regex.IsMatch(instruccionAccion, @"\b(?:" + objeto + @")\b", RegexOptions.IgnoreCase);
+        bool valida = EsAccionValida(propuesta) && instruccionAccion.Length > 0;
         if (!valida) resultado["accionPropuesta"] = null;
         else if (propuesta != null)
         {
@@ -1600,7 +1658,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
             resultado["estadoEjecucion"] = "PENDIENTE";
         }
         if (instruccionAccion.Length > 0 && propuesta != null && !valida)
-            resultado["resumenEjecutivo"] = "La propuesta no reúne los datos necesarios. Indica el registro con su código completo y confirma los campos y fechas (AAAA-MM-DD) antes de continuar.";
+            resultado["resumenEjecutivo"] = "Por favor indícame el registro específico o los datos faltantes para preparar el cambio y que puedas confirmarlo.";
         resultado["accionValidada"] = valida;
         resultado["permiteObligaciones"] = documento && sinOperacion;
         bool esRevision = revision && sinOperacion;

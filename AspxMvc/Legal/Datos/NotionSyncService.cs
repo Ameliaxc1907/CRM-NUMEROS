@@ -10,6 +10,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Web;
 using System.Web.Script.Serialization;
 
 namespace AspxMvc.Legal.Datos
@@ -50,7 +51,7 @@ namespace AspxMvc.Legal.Datos
             }
             catch { }
 
-            string token = (ConfigurationManager.AppSettings["Notion:ApiToken"] ?? "").Trim();
+            string token = ResolverTokenUsuarioActual(con);
             if (string.IsNullOrEmpty(token)) return;
             Task.Run(async () =>
             {
@@ -98,16 +99,115 @@ namespace AspxMvc.Legal.Datos
                 titleText, fechaIso, responsable, estado, enlace);
         }
 
+        public static void AsegurarTablaConexionesUsuario(SqlConnection con)
+        {
+            if (con == null) return;
+            using (var cmd = new SqlCommand(@"
+                IF OBJECT_ID('dbo.Legal_NotionConexionesUsuario', 'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.Legal_NotionConexionesUsuario (
+                        Id INT IDENTITY(1,1) PRIMARY KEY,
+                        Usuario NVARCHAR(120) NOT NULL UNIQUE,
+                        AccessToken NVARCHAR(500) NOT NULL,
+                        WorkspaceId NVARCHAR(100) NULL,
+                        WorkspaceName NVARCHAR(200) NULL,
+                        BotId NVARCHAR(100) NULL,
+                        OwnerEmail NVARCHAR(200) NULL,
+                        OwnerName NVARCHAR(200) NULL,
+                        DatabaseIdTareas NVARCHAR(100) NULL,
+                        DatabaseNameTareas NVARCHAR(200) NULL,
+                        DatabaseIdReuniones NVARCHAR(100) NULL,
+                        DatabaseNameReuniones NVARCHAR(200) NULL,
+                        FechaVinculacion DATETIME NOT NULL DEFAULT GETDATE(),
+                        FechaActualizacion DATETIME NOT NULL DEFAULT GETDATE()
+                    );
+                END", con))
+            {
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        private static string ObtenerUsuarioSesionActual()
+        {
+            try
+            {
+                var ctx = HttpContext.Current;
+                if (ctx != null && ctx.Session != null)
+                {
+                    string u = Convert.ToString(ctx.Session["userName"] ?? ctx.Session["usuario"] ?? ctx.Session["userId"] ?? "").Trim();
+                    if (!string.IsNullOrEmpty(u)) return u;
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        private static string ResolverTokenUsuarioActual(SqlConnection con)
+        {
+            string tok, db;
+            ResolverCredencialesNotion(con, ObtenerUsuarioSesionActual(), false, out tok, out db);
+            return tok;
+        }
+
+        private static void ResolverCredencialesNotion(SqlConnection conExterno, string usuario, bool esEvento, out string token, out string dbId)
+        {
+            token = "";
+            dbId = "";
+            if (!string.IsNullOrEmpty(usuario))
+            {
+                try
+                {
+                    bool cerrar = conExterno == null;
+                    var con = conExterno ?? LegalConexion.ObtenerConexion();
+                    try
+                    {
+                        if (cerrar) con.Open();
+                        using (var cmd = new SqlCommand(@"
+                            IF OBJECT_ID('dbo.Legal_NotionConexionesUsuario', 'U') IS NOT NULL
+                                SELECT TOP 1 AccessToken, ISNULL(DatabaseIdTareas,''), ISNULL(DatabaseIdReuniones,'')
+                                FROM dbo.Legal_NotionConexionesUsuario
+                                WHERE Usuario = @U;", con))
+                        {
+                            cmd.Parameters.AddWithValue("@U", usuario);
+                            using (var rd = cmd.ExecuteReader())
+                            {
+                                if (rd.Read())
+                                {
+                                    string uTok = (rd.GetString(0) ?? "").Trim();
+                                    string uTar = (rd.GetString(1) ?? "").Trim();
+                                    string uReu = (rd.GetString(2) ?? "").Trim();
+                                    if (!string.IsNullOrEmpty(uTok))
+                                    {
+                                        token = uTok;
+                                        dbId = esEvento && !string.IsNullOrEmpty(uReu) ? uReu : uTar;
+                                        if (!string.IsNullOrEmpty(dbId)) return;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        if (cerrar) con.Dispose();
+                    }
+                }
+                catch { }
+            }
+
+            token = (ConfigurationManager.AppSettings["Notion:ApiToken"] ?? "").Trim();
+            dbId = esEvento
+                ? (ConfigurationManager.AppSettings["Notion:ReunionesDatabaseId"] ?? "").Trim()
+                : "";
+            if (string.IsNullOrEmpty(dbId))
+                dbId = (ConfigurationManager.AppSettings["Notion:DatabaseId"] ?? "").Trim();
+        }
+
         private static void SincronizarEnSegundoPlano(string tabla, string pkCol, int idRegistro,
             string titulo, string fechaIso, string responsable, string estado, string enlace)
         {
             if (idRegistro <= 0) return;
-            string token = (ConfigurationManager.AppSettings["Notion:ApiToken"] ?? "").Trim();
-            string dbId = (tabla == "dbo.Legal_CalendarioEventos"
-                ? (ConfigurationManager.AppSettings["Notion:ReunionesDatabaseId"] ?? "").Trim()
-                : "");
-            if (string.IsNullOrEmpty(dbId))
-                dbId = (ConfigurationManager.AppSettings["Notion:DatabaseId"] ?? "").Trim();
+            string token, dbId;
+            ResolverCredencialesNotion(null, ObtenerUsuarioSesionActual(), tabla == "dbo.Legal_CalendarioEventos", out token, out dbId);
             if (string.IsNullOrEmpty(token) || string.IsNullOrEmpty(dbId)) return;
 
             Task.Run(async () =>

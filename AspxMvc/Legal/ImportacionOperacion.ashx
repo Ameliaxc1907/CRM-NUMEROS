@@ -783,7 +783,7 @@ public class ImportacionOperacion : IHttpHandler, IRequiresSessionState
         {
             string tessPath = server != null ? server.MapPath("~/App_Data/tessdata") : "";
             if (!Directory.Exists(tessPath))
-                throw new InvalidOperationException("No se encontró el directorio tessdata para OCR local.");
+                throw new InvalidOperationException("El lector de imágenes no está disponible en este momento. Intenta con un archivo Excel, CSV, Word o PDF.");
             using (var engine = new TesseractEngine(tessPath, "spa", EngineMode.Default))
             using (var img = Pix.LoadFromMemory(bytes))
             using (var page = engine.Process(img))
