@@ -555,7 +555,7 @@ WHERE MC.CotizacionServicioSec IS NOT NULL
             string relativa = ruta.Replace('\\', '/');
             if (relativa.StartsWith("~/", StringComparison.Ordinal)) relativa = relativa.Substring(2);
             else if (relativa.StartsWith("/", StringComparison.Ordinal)) relativa = relativa.Substring(1);
-            string[] permitidas = { "Uploads/Xperticia360/", "Documentos/OrdenesDevoluciones/", "archivosContratos/firmados/",
+            string[] permitidas = { "Uploads/Xperticia360/", "Documentos/OrdenesDevoluciones/", "Documentos/Clientes/", "archivosContratos/firmados/",
                 "App_Data/LiquidacionesDevolucion/", "App_Data/FacturacionElectronicaEvidencias/", "DocumentosCRM/", "archivosCobranza/comprobantes/" };
             string prefijo = permitidas.FirstOrDefault(p => relativa.StartsWith(p, StringComparison.OrdinalIgnoreCase));
             if (prefijo == null || relativa.IndexOf(':') >= 0) throw new InvalidOperationException("Ruta documental no permitida.");
