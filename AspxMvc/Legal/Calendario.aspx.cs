@@ -91,6 +91,12 @@ namespace AspxMvc.Legal
                         return;
                     }
 
+                    if (op == "descargar_evidencia")
+                    {
+                        DescargarEvidenciaEvento(con);
+                        return;
+                    }
+
                     Response.Clear();
                     Response.ContentType = "application/json; charset=utf-8";
 
@@ -184,8 +190,22 @@ namespace AspxMvc.Legal
                         int idSuplente = IntVal(data, "idResponsableSuplente");
                         string modalidad = Str(data, "modalidad", "NINGUNA").ToUpperInvariant();
                         string enlace = Str(data, "enlaceODireccion");
+                        string meetingId = Str(data, "meetingId");
+                        string meetingPasscode = Str(data, "meetingPasscode");
+                        if (string.IsNullOrWhiteSpace(meetingId) && !string.IsNullOrWhiteSpace(enlace))
+                        {
+                            var mZoom = Regex.Match(enlace, @"zoom\.us/(?:j|wc/join)/(\d+)", RegexOptions.IgnoreCase);
+                            if (mZoom.Success) meetingId = mZoom.Groups[1].Value;
+                        }
+                        if (string.IsNullOrWhiteSpace(meetingPasscode) && !string.IsNullOrWhiteSpace(enlace))
+                        {
+                            var mPwd = Regex.Match(enlace, @"[?&]pwd=([^&#]+)", RegexOptions.IgnoreCase);
+                            if (mPwd.Success) meetingPasscode = HttpUtility.UrlDecode(mPwd.Groups[1].Value);
+                        }
                         string correos = Str(data, "correosInvitados");
                         string resumenHoras = Str(data, "resumenHorasLocales");
+                        if (meetingId.Length > 60) meetingId = meetingId.Substring(0, 60);
+                        if (meetingPasscode.Length > 60) meetingPasscode = meetingPasscode.Substring(0, 60);
 
                         if (string.IsNullOrWhiteSpace(titulo))
                             throw new InvalidOperationException("El título o tema del evento es obligatorio.");
@@ -230,12 +250,12 @@ namespace AspxMvc.Legal
                                     TipoComputo = @TComp,
                                     FechaNotificacion = @FNot, DiasPlazo = @Dias, ConfirmadoPorAbogada = @Conf,
                                     IdResponsableTitular = @TitId, IdResponsableSuplente = @SupId,
-                                    Modalidad = @Mod, EnlaceODireccion = @Enl, CorreosInvitados = @Cor,
-                                    ResumenHorasLocales = @Res
+                                    Modalidad = @Mod, EnlaceODireccion = @Enl, MeetingId = @MId, MeetingPasscode = @MPass,
+                                    CorreosInvitados = @Cor, ResumenHorasLocales = @Res
                                 WHERE IdEvento = @Id", con))
                             {
                                 AsignarParametrosEvento(cmd, codExp, titulo, tipoAct, codPais, zona, fEv.Value, horaIni, horaFin, horaIniTxt, horaFinTxt,
-                                    tipoComp, fNotif, diasPlazo, confirmado, idTitular, idSuplente, modalidad, enlace, correos, resumenHoras);
+                                    tipoComp, fNotif, diasPlazo, confirmado, idTitular, idSuplente, modalidad, enlace, meetingId, meetingPasscode, correos, resumenHoras);
                                 cmd.Parameters.AddWithValue("@Id", id);
                                 cmd.ExecuteNonQuery();
                             }
@@ -246,15 +266,15 @@ namespace AspxMvc.Legal
                                 INSERT INTO dbo.Legal_CalendarioEventos
                                     (CodigoExpediente, Titulo, TipoActuacion, CodigoPais, ZonaHoraria, FechaEvento,
                                      HoraInicio, HoraFin, HoraInicioTexto, HoraFinTexto, TipoComputo, FechaNotificacion, DiasPlazo, ConfirmadoPorAbogada,
-                                     IdResponsableTitular, IdResponsableSuplente, Modalidad, EnlaceODireccion, CorreosInvitados, ResumenHorasLocales)
+                                     IdResponsableTitular, IdResponsableSuplente, Modalidad, EnlaceODireccion, MeetingId, MeetingPasscode, CorreosInvitados, ResumenHorasLocales)
                                 VALUES
                                     (@CodExp, @Tit, @Tip, @Pais, @Zona, @Fec,
                                      @HIni, @HFin, @HIniTxt, @HFinTxt, @TComp, @FNot, @Dias, @Conf,
-                                     @TitId, @SupId, @Mod, @Enl, @Cor, @Res);
+                                     @TitId, @SupId, @Mod, @Enl, @MId, @MPass, @Cor, @Res);
                                 SELECT CAST(SCOPE_IDENTITY() AS INT);", con))
                             {
                                 AsignarParametrosEvento(cmd, codExp, titulo, tipoAct, codPais, zona, fEv.Value, horaIni, horaFin, horaIniTxt, horaFinTxt,
-                                    tipoComp, fNotif, diasPlazo, confirmado, idTitular, idSuplente, modalidad, enlace, correos, resumenHoras);
+                                    tipoComp, fNotif, diasPlazo, confirmado, idTitular, idSuplente, modalidad, enlace, meetingId, meetingPasscode, correos, resumenHoras);
                                 id = Convert.ToInt32(cmd.ExecuteScalar());
                             }
                         }
@@ -268,7 +288,7 @@ namespace AspxMvc.Legal
                         {
                             try
                             {
-                                correosEnviados = DespacharInvitacionCorreoAsync(con, id, titulo, codExp, tipoAct, fEv.Value, horaIniTxt, horaFinTxt, modalidad, enlace, resumenHoras, correos);
+                                correosEnviados = DespacharInvitacionCorreoAsync(con, id, titulo, codExp, tipoAct, fEv.Value, horaIniTxt, horaFinTxt, modalidad, enlace, meetingId, meetingPasscode, resumenHoras, correos);
                             }
                             catch (Exception exSmtp)
                             {
@@ -295,6 +315,7 @@ namespace AspxMvc.Legal
                         using (SqlCommand cmd = new SqlCommand(@"
                             DELETE FROM dbo.Legal_EventoAlertas WHERE IdEvento = @Id;
                             DELETE FROM dbo.Legal_ReunionAcuerdos WHERE IdEvento = @Id;
+                            DELETE FROM dbo.Legal_CalendarioEvidencias WHERE IdEvento = @Id;
                             DELETE FROM dbo.Legal_CalendarioEventos WHERE IdEvento = @Id;", con))
                         {
                             cmd.Parameters.AddWithValue("@Id", id);
@@ -309,17 +330,66 @@ namespace AspxMvc.Legal
                     {
                         int id = IntVal(data, "idEvento");
                         string estado = Str(data, "estado", "CUMPLIDO").ToUpperInvariant();
+                        string obsCierre = Str(data, "observacion");
+                        bool sinArchivo = Str(data, "sinArchivo") == "1" || string.Equals(Str(data, "sinArchivo"), "true", StringComparison.OrdinalIgnoreCase);
+
                         if (id <= 0) throw new InvalidOperationException("Evento inválido.");
                         if (estado != "CUMPLIDO" && estado != "PENDIENTE")
                             throw new InvalidOperationException("Estado inválido.");
 
+                        if (obsCierre.Length > 500) obsCierre = obsCierre.Substring(0, 500);
+
+                        bool tieneArchivo = Request.Files != null && Request.Files.Count > 0 && Request.Files["archivo"] != null && Request.Files["archivo"].ContentLength > 0;
+                        if (estado == "CUMPLIDO" && tieneArchivo)
+                        {
+                            HttpPostedFile file = Request.Files["archivo"];
+                            if (file.ContentLength > 25 * 1024 * 1024)
+                                throw new InvalidOperationException("El archivo supera el límite permitido de 25 MB.");
+
+                            string nombreOrig = Path.GetFileName(file.FileName ?? "evidencia");
+                            if (string.IsNullOrWhiteSpace(nombreOrig)) nombreOrig = "evidencia";
+                            string ext = (Path.GetExtension(nombreOrig) ?? "").ToLowerInvariant();
+                            var extBloqueadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".msi", ".scr", ".com", ".hta" };
+                            if (extBloqueadas.Contains(ext))
+                                throw new InvalidOperationException("Por seguridad no se permiten archivos ejecutables (" + ext + ").");
+
+                            byte[] bytesArchivo;
+                            using (var br = new BinaryReader(file.InputStream))
+                            {
+                                bytesArchivo = br.ReadBytes(file.ContentLength);
+                            }
+
+                            string cType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType;
+                            string usrSubida = (Session != null && Session["userName"] != null) ? Convert.ToString(Session["userName"]) :
+                                               ((Context.User != null && Context.User.Identity != null && Context.User.Identity.IsAuthenticated) ? Context.User.Identity.Name : "Sistema");
+
+                            using (SqlCommand cmdEvd = new SqlCommand(@"
+                                DELETE FROM dbo.Legal_CalendarioEvidencias WHERE IdEvento = @IdEv;
+                                INSERT INTO dbo.Legal_CalendarioEvidencias (IdEvento, NombreArchivo, ContentType, TamanoBytes, Contenido, SubidoPor)
+                                VALUES (@IdEv, @Nom, @CType, @Tam, @Cont, @Usr);", con))
+                            {
+                                cmdEvd.Parameters.AddWithValue("@IdEv", id);
+                                cmdEvd.Parameters.AddWithValue("@Nom", nombreOrig.Length > 260 ? nombreOrig.Substring(0, 260) : nombreOrig);
+                                cmdEvd.Parameters.AddWithValue("@CType", cType.Length > 120 ? cType.Substring(0, 120) : cType);
+                                cmdEvd.Parameters.AddWithValue("@Tam", (long)bytesArchivo.Length);
+                                cmdEvd.Parameters.Add("@Cont", SqlDbType.VarBinary, -1).Value = bytesArchivo;
+                                cmdEvd.Parameters.AddWithValue("@Usr", usrSubida ?? "Sistema");
+                                cmdEvd.ExecuteNonQuery();
+                            }
+                            sinArchivo = false;
+                        }
+
                         using (SqlCommand cmd = new SqlCommand(@"
                             UPDATE dbo.Legal_CalendarioEventos
                             SET EstadoEvento = @Est,
-                                FechaCumplimiento = CASE WHEN @Est = 'CUMPLIDO' THEN GETDATE() ELSE NULL END
+                                FechaCumplimiento = CASE WHEN @Est = 'CUMPLIDO' THEN GETDATE() ELSE NULL END,
+                                ObservacionCierre = CASE WHEN @Est = 'CUMPLIDO' THEN @Obs ELSE NULL END,
+                                CerradoSinArchivo = CASE WHEN @Est = 'CUMPLIDO' THEN @SinArch ELSE 0 END
                             WHERE IdEvento = @Id;", con))
                         {
                             cmd.Parameters.AddWithValue("@Est", estado);
+                            cmd.Parameters.AddWithValue("@Obs", string.IsNullOrWhiteSpace(obsCierre) ? (object)DBNull.Value : obsCierre);
+                            cmd.Parameters.AddWithValue("@SinArch", sinArchivo ? 1 : 0);
                             cmd.Parameters.AddWithValue("@Id", id);
                             cmd.ExecuteNonQuery();
                         }
@@ -638,7 +708,7 @@ namespace AspxMvc.Legal
         }
 
         private static int DespacharInvitacionCorreoAsync(SqlConnection con, int idEvento, string titulo, string codExp, string tipoAct,
-            DateTime fecha, string hIniTxt, string hFinTxt, string modalidad, string enlace, string resumenHoras, string correos)
+            DateTime fecha, string hIniTxt, string hFinTxt, string modalidad, string enlace, string meetingId, string meetingPasscode, string resumenHoras, string correos)
         {
             string host = "", remCorreo = "", remNombre = "Números - Asesoría Legal y Tributaria", clave = "";
             string provOAuth = "", encAcc = "", encRef = "", encCorp = "";
@@ -702,34 +772,67 @@ namespace AspxMvc.Legal
                 (string.IsNullOrEmpty(codExp) ? "" : "Expediente: " + codExp + "\r\n") +
                 "Modalidad: " + modCorreo + "\r\n" +
                 (string.IsNullOrEmpty(enlace) ? "" : "Enlace / Ubicación: " + enlace + "\r\n") +
+                (string.IsNullOrEmpty(meetingId) ? "" : "Meeting ID: " + meetingId + "\r\n") +
+                (string.IsNullOrEmpty(meetingPasscode) ? "" : "Passcode: " + meetingPasscode + "\r\n") +
                 (string.IsNullOrEmpty(resumenHoras) ? "" : "Zonas horarias: " + resumenHoras + "\r\n") +
                 "\r\nAtentamente,\r\n" + remNombre;
 
+            var filasDetalle = new StringBuilder();
+            filasDetalle.Append("<tr><td style='padding:6px 0;color:#64748b;font-size:13px;width:130px;vertical-align:top;'>Fecha y horario</td><td style='padding:6px 0;color:#0f172a;font-size:13.5px;font-weight:700;'>" + fecha.ToString("dd/MM/yyyy") + " &nbsp;·&nbsp; " + HttpUtility.HtmlEncode(hIniTxt) + " – " + HttpUtility.HtmlEncode(hFinTxt) + "</td></tr>");
+            if (!string.IsNullOrEmpty(codExp))
+                filasDetalle.Append("<tr><td style='padding:6px 0;color:#64748b;font-size:13px;vertical-align:top;'>Expediente</td><td style='padding:6px 0;color:#0f172a;font-size:13.5px;font-weight:600;'>" + HttpUtility.HtmlEncode(codExp) + "</td></tr>");
+            filasDetalle.Append("<tr><td style='padding:6px 0;color:#64748b;font-size:13px;vertical-align:top;'>Modalidad</td><td style='padding:6px 0;color:#0f172a;font-size:13.5px;font-weight:600;'>" + HttpUtility.HtmlEncode(modCorreo) + "</td></tr>");
+            if (!string.IsNullOrEmpty(enlace))
+            {
+                if (enlace.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    filasDetalle.Append(
+                        "<tr><td style='padding:6px 0;color:#64748b;font-size:13px;vertical-align:top;'>Enlace</td><td style='padding:6px 0;'>" +
+                        "<table role='presentation' cellspacing='0' cellpadding='0' border='0' style='margin:0 0 6px;'><tr>" +
+                        "<td align='center' bgcolor='#0f4c81' style='border-radius:6px;padding:8px 16px;line-height:18px;'>" +
+                        "<a href='" + HttpUtility.HtmlAttributeEncode(enlace) + "' target='_blank' style='color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;font-family:Segoe UI,Arial,sans-serif;display:inline-block;'>Unirse a la reunión &rarr;</a>" +
+                        "</td></tr></table>" +
+                        "<div style='font-size:11.5px;color:#64748b;word-break:break-all;'><a href='" + HttpUtility.HtmlAttributeEncode(enlace) + "' style='color:#0f4c81;text-decoration:underline;'>" + HttpUtility.HtmlEncode(enlace) + "</a></div>" +
+                        "</td></tr>");
+                }
+                else
+                {
+                    filasDetalle.Append("<tr><td style='padding:6px 0;color:#64748b;font-size:13px;vertical-align:top;'>Ubicación</td><td style='padding:6px 0;color:#0f172a;font-size:13.5px;'>" + HttpUtility.HtmlEncode(enlace) + "</td></tr>");
+                }
+            }
+            if (!string.IsNullOrEmpty(meetingId))
+                filasDetalle.Append("<tr><td style='padding:6px 0;color:#64748b;font-size:13px;vertical-align:top;'>Meeting ID</td><td style='padding:6px 0;color:#0f4c81;font-size:14px;font-weight:700;font-family:Consolas,monospace;'>" + HttpUtility.HtmlEncode(meetingId) + "</td></tr>");
+            if (!string.IsNullOrEmpty(meetingPasscode))
+                filasDetalle.Append("<tr><td style='padding:6px 0;color:#64748b;font-size:13px;vertical-align:top;'>Passcode</td><td style='padding:6px 0;color:#0f4c81;font-size:14px;font-weight:700;font-family:Consolas,monospace;'>" + HttpUtility.HtmlEncode(meetingPasscode) + "</td></tr>");
+            if (!string.IsNullOrEmpty(resumenHoras))
+                filasDetalle.Append("<tr><td style='padding:6px 0;color:#64748b;font-size:13px;vertical-align:top;'>Zonas horarias</td><td style='padding:6px 0;color:#0f4c81;font-size:13px;font-weight:600;'>" + HttpUtility.HtmlEncode(resumenHoras) + "</td></tr>");
+
             string htmlBody =
-                "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'></head><body style='margin:0;padding:16px;background:#f8fafc;font-family:Segoe UI,Arial,sans-serif;'>" +
-                "<div style='max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;'>" +
-                "<div style='background:#0f4c81;color:#ffffff;padding:16px 20px;'><h2 style='margin:0;font-size:16px;'>" + HttpUtility.HtmlEncode(titulo) + "</h2>" +
-                "<div style='font-size:12px;color:#bae6fd;margin-top:3px;'>" + HttpUtility.HtmlEncode(remNombre) + "</div></div>" +
-                "<div style='padding:16px 20px;color:#0f172a;font-size:13.5px;line-height:1.6;'>" +
-                "<p style='margin:0 0 10px;'>Estimado/a, se ha programado la siguiente reunión en su agenda:</p>" +
-                "<p style='margin:0 0 8px;'><strong>Fecha:</strong> " + fecha.ToString("dd/MM/yyyy") + " &nbsp;|&nbsp; <strong>Horario:</strong> " + HttpUtility.HtmlEncode(hIniTxt) + " – " + HttpUtility.HtmlEncode(hFinTxt) + "</p>" +
-                (string.IsNullOrEmpty(codExp) ? "" : "<p style='margin:0 0 8px;'><strong>Expediente:</strong> " + HttpUtility.HtmlEncode(codExp) + "</p>") +
-                "<p style='margin:0 0 8px;'><strong>Modalidad:</strong> " + HttpUtility.HtmlEncode(modCorreo) + "</p>" +
-                (string.IsNullOrEmpty(enlace) ? "" :
-                    (enlace.StartsWith("http", StringComparison.OrdinalIgnoreCase)
-                        ? "<p style='margin:12px 0;'><a href='" + HttpUtility.HtmlAttributeEncode(enlace) + "' style='display:inline-block;background:#0f4c81;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:700;font-size:13.5px;'>Unirse a la reunión ↗</a></p>"
-                        : "<p style='margin:0 0 8px;'><strong>Ubicación:</strong> " + HttpUtility.HtmlEncode(enlace) + "</p>")) +
-                (string.IsNullOrEmpty(resumenHoras) ? "" : "<p style='margin:0 0 8px;color:#0f4c81;'><strong>Zonas horarias:</strong> " + HttpUtility.HtmlEncode(resumenHoras) + "</p>") +
-                "<p style='margin:14px 0 0;font-size:12px;color:#64748b;'>Atentamente,<br/>" + HttpUtility.HtmlEncode(remNombre) + "</p>" +
-                "</div></div></body></html>";
+                "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'></head>" +
+                "<body style='margin:0;padding:24px 12px;background-color:#f1f5f9;font-family:Segoe UI,Arial,sans-serif;'>" +
+                "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0'><tr><td align='center'>" +
+                "<table role='presentation' width='600' cellspacing='0' cellpadding='0' border='0' style='max-width:600px;width:100%;background-color:#ffffff;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;'>" +
+                "<tr><td bgcolor='#0f4c81' style='padding:20px 24px;'>" +
+                "<div style='font-size:11px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:#bae6fd;margin-bottom:4px;'>Invitación a reunión</div>" +
+                "<div style='font-size:18px;font-weight:700;color:#ffffff;line-height:1.3;'>" + HttpUtility.HtmlEncode(titulo) + "</div>" +
+                "<div style='font-size:12.5px;color:#e0f2fe;margin-top:4px;'>" + HttpUtility.HtmlEncode(remNombre) + "</div>" +
+                "</td></tr>" +
+                "<tr><td style='padding:22px 24px;color:#0f172a;font-size:14px;line-height:1.6;'>" +
+                "<p style='margin:0 0 16px;color:#334155;'>Estimado/a, se ha programado la siguiente reunión en su agenda:</p>" +
+                "<table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0' style='background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;'>" +
+                "<tr><td style='padding:14px 18px;'><table role='presentation' width='100%' cellspacing='0' cellpadding='0' border='0'>" +
+                filasDetalle.ToString() +
+                "</table></td></tr></table>" +
+                "<p style='margin:20px 0 0;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12.5px;color:#64748b;'>Atentamente,<br/><strong style='color:#334155;'>" + HttpUtility.HtmlEncode(remNombre) + "</strong></p>" +
+                "</td></tr></table>" +
+                "</td></tr></table></body></html>";
 
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
             if (usaOAuth)
             {
                 foreach (string d in destinos)
                 {
-                    string icsIndiv = ConstruirIcsTexto(idEvento, titulo, codExp, tipoAct, fecha, hIniTxt, hFinTxt, modalidad, enlace, correos, resumenHoras, remCorreo, remNombre, d);
-                    EnviarMailInstitucionalOAuth(con, provOAuth, usaCorp ? encCorp : encAcc, encRef, expOAuth, remCorreo, remNombre, d, subject, plainBody, htmlBody, icsIndiv, null, null);
+                    EnviarMailInstitucionalOAuth(con, provOAuth, usaCorp ? encCorp : encAcc, encRef, expOAuth, remCorreo, remNombre, d, subject, plainBody, htmlBody, null, null, null);
                 }
             }
             else
@@ -760,14 +863,6 @@ namespace AspxMvc.Legal
                             mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(plainBody, Encoding.UTF8, "text/plain"));
                             mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(htmlBody, Encoding.UTF8, "text/html"));
 
-                            string icsIndiv = ConstruirIcsTexto(idEvento, titulo, codExp, tipoAct, fecha, hIniTxt, hFinTxt, modalidad, enlace, correos, resumenHoras, remCorreo, remNombre, d);
-                            var calType = new System.Net.Mime.ContentType("text/calendar");
-                            calType.Parameters.Add("method", "REQUEST");
-                            calType.Parameters.Add("charset", "utf-8");
-                            var calView = AlternateView.CreateAlternateViewFromString(icsIndiv, calType);
-                            calView.TransferEncoding = System.Net.Mime.TransferEncoding.SevenBit;
-                            mail.AlternateViews.Add(calView);
-
                             smtp.Send(mail);
                         }
                     }
@@ -775,6 +870,40 @@ namespace AspxMvc.Legal
             }
 
             return destinos.Count;
+        }
+
+        private void DescargarEvidenciaEvento(SqlConnection con)
+        {
+            int idEvento = 0;
+            int.TryParse(Request["id"], out idEvento);
+            if (idEvento <= 0) throw new InvalidOperationException("Evento inválido.");
+
+            bool inline = Request["inline"] == "1";
+            string nombre = "evidencia", contentType = "application/octet-stream";
+            byte[] contenido = null;
+
+            using (SqlCommand cmd = new SqlCommand(@"
+                SELECT TOP 1 NombreArchivo, ContentType, Contenido
+                FROM dbo.Legal_CalendarioEvidencias
+                WHERE IdEvento = @Id
+                ORDER BY IdEvidencia DESC;", con))
+            {
+                cmd.Parameters.AddWithValue("@Id", idEvento);
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    if (!r.Read()) throw new InvalidOperationException("No se encontró evidencia para este evento.");
+                    nombre = Convert.ToString(r["NombreArchivo"]);
+                    contentType = Convert.ToString(r["ContentType"]);
+                    contenido = (byte[])r["Contenido"];
+                }
+            }
+
+            Response.Clear();
+            Response.ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType;
+            string disp = inline ? "inline" : "attachment";
+            Response.AddHeader("Content-Disposition", disp + "; filename=\"" + nombre.Replace("\"", "_") + "\"");
+            Response.BinaryWrite(contenido);
+            Response.End();
         }
 
         private void DescargarIcsEvento(SqlConnection con)
@@ -850,7 +979,7 @@ namespace AspxMvc.Legal
 
         private static void AsignarParametrosEvento(SqlCommand cmd, string codExp, string titulo, string tipoAct, string codPais, string zona,
             DateTime fecha, int hIni, int hFin, string hIniTxt, string hFinTxt, string tipoComp, DateTime? fNotif, int? diasPlazo, bool confirmado,
-            int idTitular, int idSuplente, string modalidad, string enlace, string correos, string resumen)
+            int idTitular, int idSuplente, string modalidad, string enlace, string meetingId, string meetingPasscode, string correos, string resumen)
         {
             cmd.Parameters.AddWithValue("@CodExp", string.IsNullOrEmpty(codExp) ? (object)DBNull.Value : codExp);
             cmd.Parameters.AddWithValue("@Tit", titulo);
@@ -870,6 +999,8 @@ namespace AspxMvc.Legal
             cmd.Parameters.AddWithValue("@SupId", idSuplente);
             cmd.Parameters.AddWithValue("@Mod", string.IsNullOrEmpty(modalidad) ? "NINGUNA" : modalidad);
             cmd.Parameters.AddWithValue("@Enl", string.IsNullOrEmpty(enlace) ? (object)DBNull.Value : enlace);
+            cmd.Parameters.AddWithValue("@MId", string.IsNullOrEmpty(meetingId) ? (object)DBNull.Value : meetingId);
+            cmd.Parameters.AddWithValue("@MPass", string.IsNullOrEmpty(meetingPasscode) ? (object)DBNull.Value : meetingPasscode);
             cmd.Parameters.AddWithValue("@Cor", string.IsNullOrEmpty(correos) ? (object)DBNull.Value : correos);
             cmd.Parameters.AddWithValue("@Res", string.IsNullOrEmpty(resumen) ? (object)DBNull.Value : resumen);
         }
@@ -1332,9 +1463,11 @@ namespace AspxMvc.Legal
                 string meetJson = HttpJsonRequest("POST", "https://api.zoom.us/v2/users/me/meetings", "Bearer " + access, body);
                 var meetObj = js.Deserialize<Dictionary<string, object>>(meetJson);
                 string joinUrl = (meetObj != null && meetObj.ContainsKey("join_url")) ? Convert.ToString(meetObj["join_url"]) : "";
+                string zoomId = (meetObj != null && meetObj.ContainsKey("id")) ? Convert.ToString(meetObj["id"]) : "";
+                string zoomPass = (meetObj != null && meetObj.ContainsKey("password")) ? Convert.ToString(meetObj["password"]) : "";
                 if (string.IsNullOrEmpty(joinUrl))
                     return new { success = false, error = "Zoom no devolvió un enlace de reunión." };
-                return new { success = true, url = joinUrl };
+                return new { success = true, url = joinUrl, meetingId = zoomId, passcode = zoomPass };
             }
 
             if (mod == "TEAMS")
@@ -1480,6 +1613,28 @@ namespace AspxMvc.Legal
                     ALTER TABLE dbo.Legal_CalendarioEventos ADD EstadoEvento NVARCHAR(20) NOT NULL CONSTRAINT DF_LegalCalEv_Estado DEFAULT ('PENDIENTE');
                 IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'FechaCumplimiento') IS NULL
                     ALTER TABLE dbo.Legal_CalendarioEventos ADD FechaCumplimiento DATETIME NULL;
+                IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'ObservacionCierre') IS NULL
+                    ALTER TABLE dbo.Legal_CalendarioEventos ADD ObservacionCierre NVARCHAR(500) NULL;
+                IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'CerradoSinArchivo') IS NULL
+                    ALTER TABLE dbo.Legal_CalendarioEventos ADD CerradoSinArchivo BIT NOT NULL CONSTRAINT DF_LegalCalEv_SinArch DEFAULT (0);
+                IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'MeetingId') IS NULL
+                    ALTER TABLE dbo.Legal_CalendarioEventos ADD MeetingId NVARCHAR(60) NULL;
+                IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'MeetingPasscode') IS NULL
+                    ALTER TABLE dbo.Legal_CalendarioEventos ADD MeetingPasscode NVARCHAR(60) NULL;
+                IF OBJECT_ID('dbo.Legal_CalendarioEvidencias', 'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.Legal_CalendarioEvidencias (
+                        IdEvidencia INT IDENTITY(1,1) PRIMARY KEY,
+                        IdEvento INT NOT NULL,
+                        NombreArchivo NVARCHAR(260) NOT NULL,
+                        ContentType NVARCHAR(120) NOT NULL,
+                        TamanoBytes BIGINT NOT NULL,
+                        Contenido VARBINARY(MAX) NOT NULL,
+                        SubidoPor NVARCHAR(120) NULL,
+                        FechaSubida DATETIME NOT NULL DEFAULT GETDATE()
+                    );
+                    CREATE INDEX IX_LegalCalEvidencias_IdEvento ON dbo.Legal_CalendarioEvidencias (IdEvento);
+                END;
                 IF OBJECT_ID('dbo.LegalResponsables', 'U') IS NOT NULL AND COL_LENGTH('dbo.LegalResponsables', 'Correo') IS NULL
                     ALTER TABLE dbo.LegalResponsables ADD Correo NVARCHAR(150) NULL;
                 IF OBJECT_ID('dbo.LegalConfigVideo', 'U') IS NULL
@@ -1755,6 +1910,37 @@ namespace AspxMvc.Legal
                 }
             }
 
+            var evidenciaPorEv = new Dictionary<int, object>();
+            using (SqlCommand cmdEvd = new SqlCommand(@"
+                SELECT IdEvidencia, IdEvento, NombreArchivo, ISNULL(ContentType,'') AS ContentType, TamanoBytes, ISNULL(SubidoPor,'') AS SubidoPor, FechaSubida
+                FROM dbo.Legal_CalendarioEvidencias
+                ORDER BY IdEvidencia ASC;", con))
+            using (SqlDataReader rEvd = cmdEvd.ExecuteReader())
+            {
+                while (rEvd.Read())
+                {
+                    int evId = Convert.ToInt32(rEvd["IdEvento"]);
+                    string ct = Convert.ToString(rEvd["ContentType"]);
+                    string nom = Convert.ToString(rEvd["NombreArchivo"]);
+                    bool esImg = ct.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".webp", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".gif", StringComparison.OrdinalIgnoreCase);
+                    evidenciaPorEv[evId] = new
+                    {
+                        idEvidencia = Convert.ToInt32(rEvd["IdEvidencia"]),
+                        nombreArchivo = nom,
+                        contentType = ct,
+                        tamanoBytes = Convert.ToInt64(rEvd["TamanoBytes"]),
+                        esImagen = esImg,
+                        subidoPor = Convert.ToString(rEvd["SubidoPor"]),
+                        fechaSubidaFmt = Convert.ToDateTime(rEvd["FechaSubida"]).ToString("dd/MM/yyyy HH:mm")
+                    };
+                }
+            }
+
             var eventos = new List<object>();
             using (SqlCommand cmdEv = new SqlCommand(@"
                 SELECT IdEvento, ISNULL(CodigoExpediente,'') AS CodigoExpediente, Titulo, TipoActuacion,
@@ -1764,8 +1950,11 @@ namespace AspxMvc.Legal
                        ISNULL(TipoComputo,'') AS TipoComputo, FechaNotificacion, DiasPlazo,
                        ConfirmadoPorAbogada, IdResponsableTitular, IdResponsableSuplente,
                        ISNULL(Modalidad,'NINGUNA') AS Modalidad, ISNULL(EnlaceODireccion,'') AS EnlaceODireccion,
+                       ISNULL(MeetingId,'') AS MeetingId, ISNULL(MeetingPasscode,'') AS MeetingPasscode,
                        ISNULL(CorreosInvitados,'') AS CorreosInvitados, ISNULL(ResumenHorasLocales,'') AS ResumenHorasLocales,
-                       ISNULL(EstadoEvento,'PENDIENTE') AS EstadoEvento, FechaCumplimiento
+                       ISNULL(EstadoEvento,'PENDIENTE') AS EstadoEvento, FechaCumplimiento,
+                       ISNULL(ObservacionCierre,'') AS ObservacionCierre,
+                       ISNULL(CerradoSinArchivo, 0) AS CerradoSinArchivo
                 FROM dbo.Legal_CalendarioEventos
                 ORDER BY FechaEvento ASC, HoraInicio ASC", con))
             using (SqlDataReader re = cmdEv.ExecuteReader())
@@ -1803,10 +1992,15 @@ namespace AspxMvc.Legal
                         nombreSuplente = nomS,
                         modalidad = Convert.ToString(re["Modalidad"]),
                         enlaceODireccion = Convert.ToString(re["EnlaceODireccion"]),
+                        meetingId = Convert.ToString(re["MeetingId"]),
+                        meetingPasscode = Convert.ToString(re["MeetingPasscode"]),
                         correosInvitados = Convert.ToString(re["CorreosInvitados"]),
                         resumenHorasLocales = Convert.ToString(re["ResumenHorasLocales"]),
                         estadoEvento = Convert.ToString(re["EstadoEvento"]),
                         fechaCumplimientoFmt = re["FechaCumplimiento"] == DBNull.Value ? "" : Convert.ToDateTime(re["FechaCumplimiento"]).ToString("dd/MM/yyyy HH:mm"),
+                        observacionCierre = Convert.ToString(re["ObservacionCierre"]),
+                        cerradoSinArchivo = Convert.ToBoolean(re["CerradoSinArchivo"]),
+                        evidencia = evidenciaPorEv.ContainsKey(evId) ? evidenciaPorEv[evId] : null,
                         alertas = alertasPorEv.ContainsKey(evId) ? alertasPorEv[evId] : new List<object>(),
                         acuerdos = acuerdosPorEv.ContainsKey(evId) ? acuerdosPorEv[evId] : new List<object>()
                     });

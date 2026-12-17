@@ -169,6 +169,15 @@
         .cal-g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
         @media (max-width: 640px) { .cal-g2, .cal-g3 { grid-template-columns: 1fr; } }
 
+        /* EVIDENCIA DE CUMPLIMIENTO (DRAG & DROP) */
+        .cal-evid-drop { border: 2px dashed #CBD5E1; border-radius: 12px; padding: 20px 14px; text-align: center; background: #F8FAFC; cursor: pointer; transition: border-color .15s, background .15s; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .cal-evid-drop:hover, .cal-evid-drop.dragover { border-color: #0f4c81; background: #EFF6FF; }
+        .cal-evid-prev { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #ECFDF5; border: 1px solid #A7F3D0; }
+        .cal-evid-prev.show { display: flex; }
+        .cal-evid-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid #A7F3D0; flex-shrink: 0; }
+        .cal-evid-card { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .cal-evid-file { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #FFFFFF; border: 1px solid #A7F3D0; border-radius: 9px; padding: 8px 10px; }
+
         .cal-drawer-bg { position: fixed !important; inset: 0; background: rgba(11, 37, 69, .42) !important; z-index: 9985 !important; display: none; justify-content: flex-end; }
         .cal-drawer-bg.open { display: flex !important; }
         .cal-drawer { width: 100%; max-width: 440px; height: 100vh; background: #FFFFFF; box-shadow: -12px 0 36px rgba(11, 37, 69, .24); display: flex; flex-direction: column; }
@@ -442,6 +451,8 @@
                             <span role="button" class="cal-btn-sec" onclick="generarEnlaceVideoAutomatico()" style="background:#eff6ff;border-color:#93c5fd;color:#0f4c81;height:36px;padding:0 16px;justify-content:center;gap:6px;white-space:nowrap;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Generar</span>
                         </div>
                     </div>
+                    <input type="hidden" id="agMeetingId" />
+                    <input type="hidden" id="agMeetingPasscode" />
                     <div>
                         <label class="cal-lbl">Correos de Invitados (envío automático de invitación)</label>
                         <div style="display:flex;gap:6px;align-items:center;">
@@ -531,6 +542,57 @@
             </div>
             <div class="cal-modal-body" id="fichaEvBody"></div>
             <div class="cal-modal-foot" id="fichaEvFoot"></div>
+        </div>
+    </div>
+
+    <!-- MODAL EVIDENCIA AL MARCAR CUMPLIDO -->
+    <div id="modalEvidenciaBg" class="cal-modal-bg" style="z-index:10060 !important;" onclick="if(event.target===this)cerrarModalEvidencia();">
+        <div class="cal-modal" style="max-width:500px;">
+            <div class="cal-modal-head">
+                <div>
+                    <div style="font-size:10.5px;font-weight:800;color:#BAE6FD;text-transform:uppercase;">Completar evento</div>
+                    <h3 style="color:#ffffff !important;">Respaldo de cumplimiento</h3>
+                </div>
+                <span role="button" tabindex="0" class="cal-modal-close" onclick="cerrarModalEvidencia()">✕</span>
+            </div>
+            <div class="cal-modal-tabs">
+                <span id="tabEvidArchivo" role="button" tabindex="0" class="cal-mtab active" onclick="cambiarModoEvidencia('archivo')">📎 Subir archivo de respaldo</span>
+                <span id="tabEvidSinArchivo" role="button" tabindex="0" class="cal-mtab" onclick="cambiarModoEvidencia('sin_archivo')">💬 Sin archivo (solo comentario)</span>
+            </div>
+            <div class="cal-modal-body">
+                <div id="evidSecArchivo" style="display:flex;flex-direction:column;gap:8px;">
+                    <div style="font-size:12px;color:#475569;">Puedes arrastrar aquí un documento, foto, captura de transferencia (o pegar con <strong>Ctrl + V</strong>), PDF o correo.</div>
+                    <div id="evidDropZone" class="cal-evid-drop" onclick="document.getElementById('evidFileInput').click()">
+                        <input id="evidFileInput" type="file" style="display:none;" onchange="seleccionarArchivoEvidencia(this.files[0])" />
+                        <div style="font-size:22px;line-height:1;">📎</div>
+                        <div style="font-size:12.5px;font-weight:800;color:#0f172a;">Arrastra y suelta tu archivo aquí</div>
+                        <div style="font-size:11.5px;color:#64748b;">o <span style="color:#0f4c81;text-decoration:underline;font-weight:700;">haz clic para buscar</span> · también puedes usar <strong>Ctrl + V</strong></div>
+                        <div style="font-size:10.5px;color:#94a3b8;">Máximo 25 MB</div>
+                    </div>
+                    <div id="evidPreviewBox" class="cal-evid-prev">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                            <img id="evidThumbImg" class="cal-evid-thumb" style="display:none;" alt="Vista previa" />
+                            <span id="evidThumbIcon" style="font-size:20px;flex-shrink:0;">📄</span>
+                            <div style="min-width:0;">
+                                <div id="evidPreviewNombre" style="font-size:12.5px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+                                <div id="evidPreviewPeso" style="font-size:11px;color:#047857;"></div>
+                            </div>
+                        </div>
+                        <span role="button" tabindex="0" onclick="quitarArchivoEvidencia()" style="font-size:11.5px;color:#DC2626;font-weight:700;cursor:pointer;flex-shrink:0;">Quitar</span>
+                    </div>
+                </div>
+                <div id="evidSecSinArchivo" style="display:none;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;font-size:12px;color:#475569;">
+                    Útil para reuniones o gestiones que no requieren documento adjunto. Si deseas, deja una breve nota abajo.
+                </div>
+                <div>
+                    <label class="cal-lbl" for="evidObsInput">Comentario de cumplimiento (opcional)</label>
+                    <input type="text" id="evidObsInput" class="cal-inp" maxlength="500" placeholder="Ej. Comprobante de transferencia adjunto..." />
+                </div>
+            </div>
+            <div class="cal-modal-foot">
+                <span role="button" tabindex="0" class="cal-btn-sec" onclick="cerrarModalEvidencia()">Cancelar</span>
+                <span id="btnConfirmarEvidencia" role="button" tabindex="0" class="cal-btn-hero" style="background:#047857 !important;border-color:#047857 !important;opacity:0.45;pointer-events:none;" onclick="confirmarMarcarCumplido()">Subir y marcar cumplido</span>
+            </div>
         </div>
     </div>
 
@@ -1450,6 +1512,8 @@
             }).then(function (r) { return r.json(); }).then(function (res) {
                 if (res && res.success && res.url) {
                     document.getElementById('agEnlace').value = res.url;
+                    if (res.meetingId) document.getElementById('agMeetingId').value = res.meetingId;
+                    if (res.passcode) document.getElementById('agMeetingPasscode').value = res.passcode;
                     Swal.fire({ icon: 'success', title: 'Enlace generado', text: 'La sala quedó vinculada a esta reunión.', timer: 1400, showConfirmButton: false });
                 } else if (res && res.needsConfig) {
                     Swal.fire({ icon: 'info', title: 'Integración pendiente', text: res.error + ' Mientras tanto puedes pegar el enlace manualmente.' });
@@ -1713,6 +1777,8 @@
                 document.getElementById('agHoraFin').value = '';
             }
             document.getElementById('agEnlace').value = '';
+            document.getElementById('agMeetingId').value = '';
+            document.getElementById('agMeetingPasscode').value = '';
             listaCorreosInv = [];
             document.getElementById('agCorreoInput').value = '';
             alCambiarExpedienteModal();
@@ -1770,6 +1836,8 @@
             } else {
                 document.getElementById('agModalidad').value = (e.modalidad && e.modalidad !== 'NINGUNA') ? e.modalidad : 'ZOOM';
                 document.getElementById('agEnlace').value = e.enlaceODireccion || '';
+                document.getElementById('agMeetingId').value = e.meetingId || '';
+                document.getElementById('agMeetingPasscode').value = e.meetingPasscode || '';
                 listaCorreosInv = (e.correosInvitados || '').split(/[;,\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
                 document.getElementById('agCorreoInput').value = '';
                 renderChipsCorreosInv();
@@ -1966,6 +2034,8 @@
                 idResponsableSuplente: String(idSup),
                 modalidad: modalTabActual === 'REUNION' ? document.getElementById('agModalidad').value : 'NINGUNA',
                 enlaceODireccion: modalTabActual === 'REUNION' ? document.getElementById('agEnlace').value : '',
+                meetingId: modalTabActual === 'REUNION' ? document.getElementById('agMeetingId').value.trim() : '',
+                meetingPasscode: modalTabActual === 'REUNION' ? document.getElementById('agMeetingPasscode').value.trim() : '',
                 correosInvitados: modalTabActual === 'REUNION' ? listaCorreosInv.join(';') : '',
                 resumenHorasLocales: resumenZonas
             });
@@ -2075,6 +2145,44 @@
                 : (isOver
                     ? ('<span class="cal-pill cal-pill--red">' + SVG_ALERT + ' Vencido (fecha pasada)</span>')
                     : '<span class="cal-pill cal-pill--amber">Pendiente</span>');
+            var cumplimientoHtml = '';
+            if (isDone) {
+                var evd = e.evidencia || null;
+                var obsTxt = (e.observacionCierre || '').trim();
+                if (evd || e.cerradoSinArchivo || obsTxt) {
+                    cumplimientoHtml = '<div class="cal-evid-card">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+                            '<span style="font-size:11.5px;font-weight:800;color:#065F46;text-transform:uppercase;">Detalle de cumplimiento</span>' +
+                            (evd && evd.fechaSubidaFmt ? '<span style="font-size:11px;color:#047857;">' + escC(evd.fechaSubidaFmt) + '</span>' : '') +
+                        '</div>';
+                    if (evd) {
+                        var urlDl = 'Calendario?op=descargar_evidencia&id=' + e.idEvento;
+                        var urlInline = urlDl + '&inline=1';
+                        cumplimientoHtml += '<div class="cal-evid-file">' +
+                            '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                                (evd.esImagen
+                                    ? '<a href="' + urlInline + '" target="_blank" title="Ver imagen completa"><img src="' + urlInline + '" class="cal-evid-thumb" alt="Evidencia" /></a>'
+                                    : '<span style="font-size:20px;flex-shrink:0;">📄</span>') +
+                                '<div style="min-width:0;">' +
+                                    '<div style="font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escC(evd.nombreArchivo) + '</div>' +
+                                    '<div style="font-size:11px;color:#64748B;">' + formatBytesEvid(evd.tamanoBytes) + (evd.subidoPor ? ' · ' + escC(evd.subidoPor) : '') + '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+                                (evd.esImagen ? '<a href="' + urlInline + '" target="_blank" class="cal-btn-sec" style="padding:5px 10px;font-size:11.5px;text-decoration:none;">Ver</a>' : '') +
+                                '<a href="' + urlDl + '" class="cal-btn-hero" style="padding:5px 10px;font-size:11.5px;text-decoration:none;background:#047857 !important;">⬇ Descargar</a>' +
+                            '</div>' +
+                        '</div>';
+                    } else if (e.cerradoSinArchivo) {
+                        cumplimientoHtml += '<div style="font-size:12px;color:#065F46;background:#FFFFFF;border:1px solid #A7F3D0;border-radius:8px;padding:7px 10px;">Completado sin archivo adjunto.</div>';
+                    }
+                    if (obsTxt) {
+                        cumplimientoHtml += '<div style="font-size:12px;color:#065F46;background:rgba(255,255,255,.7);border:1px solid #A7F3D0;border-radius:8px;padding:6px 10px;"><strong>Comentario:</strong> ' + escC(obsTxt) + '</div>';
+                    }
+                    cumplimientoHtml += '</div>';
+                }
+            }
+
             document.getElementById('fichaEvBody').innerHTML =
                 '<div class="cal-g2" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;font-size:12.5px;">' +
                     '<div><span class="cal-lbl">Fecha y Hora</span><strong>' + escC(e.fechaEventoFmt) + ' · ' + escC(e.horaInicioTxt || (String(e.horaInicio).padStart(2, '0') + ':00')) + '–' + escC(e.horaFinTxt || (String(e.horaFin).padStart(2, '0') + ':00')) + '</strong></div>' +
@@ -2083,8 +2191,11 @@
                     '<div><span class="cal-lbl">Responsable Suplente</span><strong>' + escC(e.nombreSuplente) + '</strong></div>' +
                     '<div style="grid-column:1/-1;"><span class="cal-lbl">Estado</span>' + estFicha + '</div>' +
                     (e.enlaceODireccion ? '<div style="grid-column:1/-1;"><span class="cal-lbl">Enlace / Ubicación</span><strong>' + escC(e.enlaceODireccion) + '</strong></div>' : '') +
+                    (e.meetingId ? '<div><span class="cal-lbl">Meeting ID</span><strong style="font-family:Consolas,monospace;color:#0f4c81;">' + escC(e.meetingId) + '</strong></div>' : '') +
+                    (e.meetingPasscode ? '<div><span class="cal-lbl">Passcode</span><strong style="font-family:Consolas,monospace;color:#0f4c81;">' + escC(e.meetingPasscode) + '</strong></div>' : '') +
                     (e.resumenHorasLocales ? '<div style="grid-column:1/-1;"><span class="cal-lbl">Zonas Horarias</span><strong style="color:#0f4c81;display:inline-flex;align-items:center;gap:5px;">' + SVG_GLOBE + ' ' + escC(e.resumenHorasLocales) + '</strong></div>' : '') +
                 '</div>' +
+                cumplimientoHtml +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
                     ((e.modalidad === 'ZOOM' || e.modalidad === 'TEAMS') && e.enlaceODireccion ? '<a href="' + escC(e.enlaceODireccion) + '" target="_blank" class="cal-btn-hero" style="text-decoration:none;">Unirse a ' + escC(e.modalidad) + ' ↗</a>' : '') +
                     '<a href="' + urlGoogleCal(e) + '" target="_blank" class="cal-btn-sec">' + SVG_CAL + ' Agregar a Google Calendar</a>' +
@@ -2112,7 +2223,20 @@
             document.getElementById('modalFichaEvBg').classList.remove('open');
         }
 
+        var EVID_CTX = { idEv: 0, desdeFicha: false, modo: 'archivo', archivo: null, thumbUrl: null };
+
+        function formatBytesEvid(bytes) {
+            if (!bytes || bytes <= 0) return '0 B';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
         function cambiarEstadoEvento(idEv, nuevoEstado, desdeFicha) {
+            if (nuevoEstado === 'CUMPLIDO') {
+                abrirModalEvidencia(idEv, desdeFicha);
+                return;
+            }
             fetch('Calendario?op=cambiar_estado_evento', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -2125,7 +2249,7 @@
                     else document.getElementById('eventHoverPopover').classList.remove('open');
                     Swal.fire({
                         icon: 'success',
-                        title: nuevoEstado === 'CUMPLIDO' ? 'Marcado como cumplido' : 'Evento reabierto',
+                        title: 'Evento reabierto',
                         timer: 1300,
                         showConfirmButton: false
                     });
@@ -2134,6 +2258,164 @@
                 }
             });
         }
+
+        function abrirModalEvidencia(idEv, desdeFicha) {
+            EVID_CTX.idEv = idEv;
+            EVID_CTX.desdeFicha = !!desdeFicha;
+            document.getElementById('evidObsInput').value = '';
+            quitarArchivoEvidencia();
+            cambiarModoEvidencia('archivo');
+            document.getElementById('modalEvidenciaBg').classList.add('open');
+        }
+
+        function cerrarModalEvidencia() {
+            document.getElementById('modalEvidenciaBg').classList.remove('open');
+            quitarArchivoEvidencia();
+        }
+
+        function cambiarModoEvidencia(modo) {
+            EVID_CTX.modo = modo;
+            var esArch = (modo === 'archivo');
+            document.getElementById('tabEvidArchivo').className = esArch ? 'cal-mtab active' : 'cal-mtab';
+            document.getElementById('tabEvidSinArchivo').className = !esArch ? 'cal-mtab active' : 'cal-mtab';
+            document.getElementById('evidSecArchivo').style.display = esArch ? 'flex' : 'none';
+            document.getElementById('evidSecSinArchivo').style.display = !esArch ? 'block' : 'none';
+            document.getElementById('evidObsInput').placeholder = esArch
+                ? 'Ej. Comprobante de transferencia adjunto...'
+                : 'Ej. Reunión realizada sin documentos pendientes...';
+            actualizarBotonEvidencia();
+        }
+
+        function actualizarBotonEvidencia() {
+            var btn = document.getElementById('btnConfirmarEvidencia');
+            var esArch = (EVID_CTX.modo === 'archivo');
+            btn.textContent = esArch ? 'Subir y marcar cumplido' : 'Marcar cumplido';
+            var habilitado = !esArch || !!EVID_CTX.archivo;
+            btn.style.opacity = habilitado ? '1' : '0.45';
+            btn.style.pointerEvents = habilitado ? '' : 'none';
+        }
+
+        function seleccionarArchivoEvidencia(file) {
+            if (!file) return;
+            if (file.size > 25 * 1024 * 1024) {
+                Swal.fire({ icon: 'warning', title: 'Archivo demasiado grande', text: 'El tamaño máximo permitido es 25 MB.' });
+                return;
+            }
+            if (EVID_CTX.thumbUrl) {
+                URL.revokeObjectURL(EVID_CTX.thumbUrl);
+                EVID_CTX.thumbUrl = null;
+            }
+            EVID_CTX.archivo = file;
+            document.getElementById('evidPreviewNombre').textContent = file.name || 'captura.png';
+            document.getElementById('evidPreviewPeso').textContent = formatBytesEvid(file.size) + ' · Listo para subir';
+
+            var imgEl = document.getElementById('evidThumbImg');
+            var icoEl = document.getElementById('evidThumbIcon');
+            if (file.type && file.type.indexOf('image/') === 0) {
+                EVID_CTX.thumbUrl = URL.createObjectURL(file);
+                imgEl.src = EVID_CTX.thumbUrl;
+                imgEl.style.display = 'block';
+                icoEl.style.display = 'none';
+            } else {
+                imgEl.style.display = 'none';
+                icoEl.style.display = 'inline';
+            }
+
+            document.getElementById('evidPreviewBox').classList.add('show');
+            actualizarBotonEvidencia();
+        }
+
+        function quitarArchivoEvidencia() {
+            if (EVID_CTX.thumbUrl) {
+                URL.revokeObjectURL(EVID_CTX.thumbUrl);
+                EVID_CTX.thumbUrl = null;
+            }
+            EVID_CTX.archivo = null;
+            var inp = document.getElementById('evidFileInput');
+            if (inp) inp.value = '';
+            var box = document.getElementById('evidPreviewBox');
+            if (box) box.classList.remove('show');
+            actualizarBotonEvidencia();
+        }
+
+        function confirmarMarcarCumplido() {
+            if (EVID_CTX.modo === 'archivo' && !EVID_CTX.archivo) return;
+            var btn = document.getElementById('btnConfirmarEvidencia');
+            btn.style.opacity = '0.5';
+            btn.style.pointerEvents = 'none';
+
+            var fd = new FormData();
+            fd.append('idEvento', String(EVID_CTX.idEv));
+            fd.append('estado', 'CUMPLIDO');
+            fd.append('sinArchivo', EVID_CTX.modo === 'sin_archivo' ? '1' : '0');
+            fd.append('observacion', (document.getElementById('evidObsInput').value || '').trim());
+            if (EVID_CTX.modo === 'archivo' && EVID_CTX.archivo) {
+                fd.append('archivo', EVID_CTX.archivo, EVID_CTX.archivo.name || 'evidencia.png');
+            }
+
+            fetch('Calendario?op=cambiar_estado_evento', {
+                method: 'POST',
+                body: fd
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) {
+                    var idEv = EVID_CTX.idEv;
+                    var desdeFicha = EVID_CTX.desdeFicha;
+                    cerrarModalEvidencia();
+                    CAL_DATA = res.payload || CAL_DATA;
+                    renderCalendario();
+                    if (desdeFicha) abrirFichaEvento(idEv);
+                    else document.getElementById('eventHoverPopover').classList.remove('open');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Marcado como cumplido',
+                        timer: 1300,
+                        showConfirmButton: false
+                    });
+                } else {
+                    actualizarBotonEvidencia();
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo marcar como cumplido.' });
+                }
+            }).catch(function () {
+                actualizarBotonEvidencia();
+                Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'No se pudo completar la operación.' });
+            });
+        }
+
+        (function initEvidenciaDropAndPaste() {
+            var dz = document.getElementById('evidDropZone');
+            if (dz) {
+                ['dragenter', 'dragover'].forEach(function (ev) {
+                    dz.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); dz.classList.add('dragover'); });
+                });
+                ['dragleave', 'drop'].forEach(function (ev) {
+                    dz.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); dz.classList.remove('dragover'); });
+                });
+                dz.addEventListener('drop', function (e) {
+                    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                    if (f) {
+                        if (EVID_CTX.modo !== 'archivo') cambiarModoEvidencia('archivo');
+                        seleccionarArchivoEvidencia(f);
+                    }
+                });
+            }
+            document.addEventListener('paste', function (e) {
+                var bg = document.getElementById('modalEvidenciaBg');
+                if (!bg || !bg.classList.contains('open')) return;
+                var items = e.clipboardData && e.clipboardData.items;
+                if (!items) return;
+                for (var i = 0; i < items.length; i++) {
+                    if (items[i].kind === 'file') {
+                        var f = items[i].getAsFile();
+                        if (f) {
+                            e.preventDefault();
+                            if (EVID_CTX.modo !== 'archivo') cambiarModoEvidencia('archivo');
+                            seleccionarArchivoEvidencia(f);
+                            break;
+                        }
+                    }
+                }
+            });
+        })();
 
         function agregarAcuerdoEvento(idEv) {
             var txt = (document.getElementById('txtNuevoAcuerdo').value || '').trim();
@@ -2301,7 +2583,7 @@
         var _calSyncBusy = false;
         function refrescarCalendarioTiempoReal() {
             if (_calSyncBusy || document.hidden) return;
-            if (document.querySelector('#modalAgendarBg.open, #modalFichaEvBg.open, #drawerFeriadosBg.open')) return;
+            if (document.querySelector('#modalAgendarBg.open, #modalFichaEvBg.open, #modalEvidenciaBg.open, #drawerFeriadosBg.open')) return;
             _calSyncBusy = true;
             fetch('Calendario?op=listar', { cache: 'no-store' })
                 .then(function (r) { return r.json(); })
@@ -2332,7 +2614,7 @@
             }
             setInterval(refrescarCalendarioTiempoReal, 30000);
             setInterval(function () {
-                if (!document.hidden && !document.querySelector('#modalAgendarBg.open, #modalFichaEvBg.open')) {
+                if (!document.hidden && !document.querySelector('#modalAgendarBg.open, #modalFichaEvBg.open, #modalEvidenciaBg.open')) {
                     if (calVistaActual !== 'MES') renderGrillaPrincipal();
                 }
             }, 60000);

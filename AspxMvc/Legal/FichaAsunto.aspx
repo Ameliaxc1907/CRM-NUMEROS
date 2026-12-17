@@ -2705,6 +2705,214 @@
     })();
 
     setTimeout(cargarDocumentosExpediente, 250);
+
+    var CC_ASUNTO_STATE = { rutaBase: '', rutaActual: '' };
+
+    function ccAsuntoEsc(s) {
+        return String(s || '').replace(/[&<>"']/g, function (m) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+    }
+
+    function obtenerClienteAsuntoActual() {
+        var expId = obtenerExpIdDoc();
+        var key = 'EXP-' + expId;
+        if (typeof ASUNTOS_DB === 'object' && ASUNTOS_DB && ASUNTOS_DB[key]) {
+            return ASUNTOS_DB[key].cliente || ASUNTOS_DB[key].titulo || '';
+        }
+        return '';
+    }
+
+    function cargarCarpetaVinculadaAsunto(subRuta) {
+        var expId = obtenerExpIdDoc();
+        var body = document.getElementById('ccAsuntoBody');
+        var badge = document.getElementById('ccAsuntoBadge');
+        var acc = document.getElementById('ccAsuntoAcciones');
+        if (!expId || !body) return;
+
+        var url = subRuta
+            ? ('CarpetasCompartidasOperacion.ashx?accion=listar&ruta=' + encodeURIComponent(subRuta))
+            : ('CarpetasCompartidasOperacion.ashx?accion=listar_por_asunto&expedienteId=' + expId);
+
+        fetch(url, { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res || !res.ok) return;
+                if (!subRuta && !res.vinculada) {
+                    CC_ASUNTO_STATE.rutaBase = '';
+                    CC_ASUNTO_STATE.rutaActual = '';
+                    if (badge) badge.style.display = 'none';
+                    if (acc) acc.innerHTML = '<button type="button" class="btn-card-action" onclick="abrirModalVincularCarpeta()">🔗 Vincular carpeta compartida</button>';
+                    body.innerHTML = '<div style="text-align:center; padding:12px; font-size:13px; color:#64748b;">Este asunto aún no tiene una carpeta compartida vinculada. Haz clic en <strong>🔗 Vincular carpeta compartida</strong> para asociar la carpeta del cliente.</div>';
+                    return;
+                }
+
+                if (!subRuta) {
+                    CC_ASUNTO_STATE.rutaBase = res.rutaVinculada || '';
+                    CC_ASUNTO_STATE.rutaActual = res.rutaVinculada || '';
+                } else {
+                    CC_ASUNTO_STATE.rutaActual = res.rutaActual || subRuta;
+                }
+
+                if (badge) badge.style.display = 'inline-flex';
+                if (acc) {
+                    acc.innerHTML =
+                        '<button type="button" class="btn-card-action" onclick="document.getElementById(\'ccAsuntoFileInp\').click()">＋ Subir aquí</button>' +
+                        '<input id="ccAsuntoFileInp" type="file" multiple style="display:none" onchange="subirArchivoCarpetaVinculada(this.files); this.value=\'\';" />' +
+                        '<button type="button" class="btn-card-action" onclick="abrirModalVincularCarpeta()">Cambiar carpeta</button>' +
+                        '<button type="button" class="btn-card-action" style="color:#dc2626 !important; border-color:#fecaca !important;" onclick="desvincularCarpetaAsunto()">Desvincular</button>';
+                }
+
+                if (res.noEncontrada) {
+                    body.innerHTML = '<div style="font-size:13px; color:#b45309;">La carpeta vinculada (<strong>' + ccAsuntoEsc(CC_ASUNTO_STATE.rutaBase) + '</strong>) aún no existe o no está sincronizada.</div>';
+                    return;
+                }
+
+                var html = '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:12.5px;">' +
+                    '<div>📁 <strong>' + ccAsuntoEsc(CC_ASUNTO_STATE.rutaActual) + '</strong></div>' +
+                    (CC_ASUNTO_STATE.rutaActual !== CC_ASUNTO_STATE.rutaBase
+                        ? '<button type="button" class="btn-card-action" onclick="cargarCarpetaVinculadaAsunto(\'\')">← Volver a carpeta vinculada</button>'
+                        : '') +
+                    '</div>';
+
+                var carpetas = res.carpetas || [];
+                var archivos = res.archivos || [];
+                if (!carpetas.length && !archivos.length) {
+                    html += '<div style="text-align:center; padding:18px; font-size:13px; color:#64748b; border:1px dashed #cbd5e1; border-radius:10px;">Esta carpeta está vacía.</div>';
+                    body.innerHTML = html;
+                    return;
+                }
+
+                html += '<table class="docs-table"><thead><tr><th>Nombre</th><th>Modificado</th><th>Tamaño</th><th>Acciones</th></tr></thead><tbody>';
+                carpetas.forEach(function (c) {
+                    var rEsc = ccAsuntoEsc(c.ruta).replace(/'/g, "\\'");
+                    html += '<tr><td><a href="javascript:void(0)" style="font-weight:600; color:#0f172a; text-decoration:none;" onclick="cargarCarpetaVinculadaAsunto(\'' + rEsc + '\')">📁 ' + ccAsuntoEsc(c.nombre) + '</a></td>' +
+                        '<td>' + ccAsuntoEsc(c.modificado) + '</td><td>—</td>' +
+                        '<td><button type="button" class="btn-card-action" onclick="cargarCarpetaVinculadaAsunto(\'' + rEsc + '\')">Abrir</button></td></tr>';
+                });
+                archivos.forEach(function (a) {
+                    var urlDesc = 'CarpetasCompartidasOperacion.ashx?accion=descargar&ruta=' + encodeURIComponent(a.ruta);
+                    var urlVer = 'CarpetasCompartidasOperacion.ashx?accion=descargar&inline=1&ruta=' + encodeURIComponent(a.ruta);
+                    var esPdfImg = (a.extension === '.pdf' || a.extension === '.png' || a.extension === '.jpg' || a.extension === '.jpeg');
+                    html += '<tr><td>' + ccAsuntoEsc(a.nombre) + '</td><td>' + ccAsuntoEsc(a.modificado) + '</td><td>' + ccAsuntoEsc(a.tamanoTexto) + '</td>' +
+                        '<td style="white-space:nowrap;">' +
+                        (esPdfImg ? '<a class="btn-card-action" href="' + urlVer + '" target="_blank">Ver</a> ' : '') +
+                        '<a class="btn-card-action" href="' + urlDesc + '">Descargar</a>' +
+                        '</td></tr>';
+                });
+                html += '</tbody></table>';
+                body.innerHTML = html;
+            });
+    }
+
+    function abrirModalVincularCarpeta() {
+        var old = document.getElementById('modalVincularCarpetaBg');
+        if (old) old.remove();
+        var cliente = obtenerClienteAsuntoActual();
+
+        var modal = document.createElement('div');
+        modal.id = 'modalVincularCarpetaBg';
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:10050;';
+        modal.innerHTML =
+            '<div style="background:#fff;border-radius:16px;width:100%;max-width:580px;padding:18px 20px;box-shadow:0 20px 50px rgba(15,23,42,.25);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+            '<div><h3 style="margin:0;font-size:16px;font-weight:800;color:#0F315F;">Vincular carpeta compartida</h3>' +
+            '<div style="font-size:12px;color:#64748b;">Cliente actual: <strong>' + ccAsuntoEsc(cliente || 'Sin cliente') + '</strong></div></div>' +
+            '<button type="button" class="btn-card-action" onclick="document.getElementById(\'modalVincularCarpetaBg\').remove()">Cerrar</button>' +
+            '</div>' +
+            '<input id="inpBuscarCarpetaAsunto" type="text" placeholder="Buscar carpeta en \\\\servidor\\\\servidor..." style="width:100%;box-sizing:border-box;padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;margin-bottom:10px;" />' +
+            '<div id="listaCarpetasVincular" style="max-height:320px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;">' +
+            '<div style="padding:20px;text-align:center;font-size:13px;color:#64748b;">Buscando carpetas...</div></div></div>';
+        modal.onclick = function (e) { if (e.target === modal) modal.remove(); };
+        document.body.appendChild(modal);
+
+        var timer = null;
+        var cargarLista = function () {
+            var q = (document.getElementById('inpBuscarCarpetaAsunto').value || '').trim();
+            fetch('CarpetasCompartidasOperacion.ashx?accion=buscar_carpetas&q=' + encodeURIComponent(q) + '&cliente=' + encodeURIComponent(cliente), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    var box = document.getElementById('listaCarpetasVincular');
+                    if (!box) return;
+                    if (!res || !res.ok || !res.carpetas || !res.carpetas.length) {
+                        box.innerHTML = '<div style="padding:20px;text-align:center;font-size:13px;color:#64748b;">No se encontraron carpetas coincidentes.</div>';
+                        return;
+                    }
+                    box.innerHTML = res.carpetas.map(function (c) {
+                        var rEsc = ccAsuntoEsc(c.ruta).replace(/'/g, "\\'");
+                        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9;">' +
+                            '<div style="min-width:0;">' +
+                            (c.sugerida ? '<span style="display:inline-block;margin-bottom:2px;padding:1px 7px;border-radius:9999px;font-size:10.5px;font-weight:700;background:#fef3c7;color:#92400e;">Sugerida para este cliente</span><br/>' : '') +
+                            '<span style="font-size:12.5px;font-weight:600;color:#0f172a;word-break:break-word;">📁 ' + ccAsuntoEsc(c.ruta) + '</span>' +
+                            '</div>' +
+                            '<button type="button" class="btn-card-action" style="flex-shrink:0;" onclick="vincularCarpetaAlAsunto(\'' + rEsc + '\')">Vincular</button>' +
+                            '</div>';
+                    }).join('');
+                });
+        };
+        document.getElementById('inpBuscarCarpetaAsunto').oninput = function () {
+            clearTimeout(timer);
+            timer = setTimeout(cargarLista, 220);
+        };
+        cargarLista();
+    }
+
+    function vincularCarpetaAlAsunto(rutaRelativa) {
+        var expId = obtenerExpIdDoc();
+        fetch('CarpetasCompartidasOperacion.ashx', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ accion: 'vincular_asunto', expedienteId: expId, rutaRelativa: rutaRelativa })
+        }).then(function (r) { return r.json(); }).then(function (res) {
+            if (!res || !res.ok) {
+                Swal.fire('Error', (res && res.mensaje) ? res.mensaje : 'No se pudo vincular.', 'error');
+                return;
+            }
+            var m = document.getElementById('modalVincularCarpetaBg');
+            if (m) m.remove();
+            Swal.fire({ icon: 'success', title: 'Carpeta vinculada', timer: 1400, showConfirmButton: false });
+            cargarCarpetaVinculadaAsunto('');
+        });
+    }
+
+    function desvincularCarpetaAsunto() {
+        Swal.fire({
+            icon: 'warning',
+            title: '¿Desvincular carpeta compartida?',
+            text: 'Los archivos en \\\\servidor\\\\servidor no se eliminarán.',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, desvincular',
+            cancelButtonText: 'Cancelar'
+        }).then(function (r) {
+            if (!r.isConfirmed) return;
+            fetch('CarpetasCompartidasOperacion.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ accion: 'desvincular_asunto', expedienteId: obtenerExpIdDoc() })
+            }).then(function (x) { return x.json(); }).then(function (res) {
+                if (res && res.ok) cargarCarpetaVinculadaAsunto('');
+            });
+        });
+    }
+
+    function subirArchivoCarpetaVinculada(files) {
+        if (!files || !files.length || !CC_ASUNTO_STATE.rutaActual) return;
+        var fd = new FormData();
+        fd.append('ruta', CC_ASUNTO_STATE.rutaActual);
+        for (var i = 0; i < files.length; i++) fd.append('archivos', files[i]);
+        Swal.fire({ title: 'Subiendo archivo(s)...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+        fetch('CarpetasCompartidasOperacion.ashx?accion=subir', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res || !res.ok) { Swal.fire('Error', (res && res.mensaje) || 'No se pudo subir.', 'error'); return; }
+                Swal.fire({ icon: 'success', title: 'Archivo subido y listo para sincronizar', timer: 1400, showConfirmButton: false });
+                cargarCarpetaVinculadaAsunto(CC_ASUNTO_STATE.rutaActual);
+            });
+    }
+
+    setTimeout(function () { cargarCarpetaVinculadaAsunto(''); }, 350);
 </script>
 </asp:Content>
 
@@ -2898,8 +3106,9 @@
         <div class="panel-card">
             <div class="panel-card-header">
                 <h2>Expediente documental y archivos del asunto</h2>
-                <div style="display:flex; gap:8px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <a href="Contratos.aspx" class="btn-card-action">Ir al flujo de contratos</a>
+                    <button type="button" class="btn-card-action" onclick="abrirModalVincularCarpeta()">🔗 Vincular carpeta compartida</button>
                     <button type="button" class="btn-client-summary" onclick="abrirModalSubirDoc()">＋ Subir documento</button>
                 </div>
             </div>
@@ -2919,6 +3128,21 @@
                         <!-- Llenado dinámico -->
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <div class="panel-card" id="panelCarpetaVinculada" style="margin-top:16px;">
+            <div class="panel-card-header" style="flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <h2>Carpeta compartida vinculada</h2>
+                    <span id="ccAsuntoBadge" style="display:none; padding:3px 10px; border-radius:9999px; font-size:12px; font-weight:700; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;">Sincronizado · \\servidor\servidor</span>
+                </div>
+                <div id="ccAsuntoAcciones" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn-card-action" onclick="abrirModalVincularCarpeta()">🔗 Vincular carpeta</button>
+                </div>
+            </div>
+            <div class="panel-card-body" id="ccAsuntoBody" style="padding:14px 18px;">
+                <div style="font-size:13px; color:#64748b;">Cargando vínculo de carpeta compartida...</div>
             </div>
         </div>
     </div>
@@ -2945,6 +3169,21 @@
                         <!-- Llenado dinámico -->
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <div class="panel-card" id="panelCarpetaVinculada" style="margin-top:16px;">
+            <div class="panel-card-header" style="flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <h2>Carpeta compartida vinculada</h2>
+                    <span id="ccAsuntoBadge" style="display:none; padding:3px 10px; border-radius:9999px; font-size:12px; font-weight:700; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;">Sincronizado · \\servidor\servidor</span>
+                </div>
+                <div id="ccAsuntoAcciones" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn-card-action" onclick="abrirModalVincularCarpeta()">🔗 Vincular carpeta</button>
+                </div>
+            </div>
+            <div class="panel-card-body" id="ccAsuntoBody" style="padding:14px 18px;">
+                <div style="font-size:13px; color:#64748b;">Cargando vínculo de carpeta compartida...</div>
             </div>
         </div>
     </div>
@@ -3041,6 +3280,21 @@
                         <!-- Llenado dinámico -->
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <div class="panel-card" id="panelCarpetaVinculada" style="margin-top:16px;">
+            <div class="panel-card-header" style="flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <h2>Carpeta compartida vinculada</h2>
+                    <span id="ccAsuntoBadge" style="display:none; padding:3px 10px; border-radius:9999px; font-size:12px; font-weight:700; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;">Sincronizado · \\servidor\servidor</span>
+                </div>
+                <div id="ccAsuntoAcciones" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn-card-action" onclick="abrirModalVincularCarpeta()">🔗 Vincular carpeta</button>
+                </div>
+            </div>
+            <div class="panel-card-body" id="ccAsuntoBody" style="padding:14px 18px;">
+                <div style="font-size:13px; color:#64748b;">Cargando vínculo de carpeta compartida...</div>
             </div>
         </div>
     </div>
@@ -5835,6 +6089,214 @@
     })();
 
     setTimeout(cargarDocumentosExpediente, 250);
+
+    var CC_ASUNTO_STATE = { rutaBase: '', rutaActual: '' };
+
+    function ccAsuntoEsc(s) {
+        return String(s || '').replace(/[&<>"']/g, function (m) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+    }
+
+    function obtenerClienteAsuntoActual() {
+        var expId = obtenerExpIdDoc();
+        var key = 'EXP-' + expId;
+        if (typeof ASUNTOS_DB === 'object' && ASUNTOS_DB && ASUNTOS_DB[key]) {
+            return ASUNTOS_DB[key].cliente || ASUNTOS_DB[key].titulo || '';
+        }
+        return '';
+    }
+
+    function cargarCarpetaVinculadaAsunto(subRuta) {
+        var expId = obtenerExpIdDoc();
+        var body = document.getElementById('ccAsuntoBody');
+        var badge = document.getElementById('ccAsuntoBadge');
+        var acc = document.getElementById('ccAsuntoAcciones');
+        if (!expId || !body) return;
+
+        var url = subRuta
+            ? ('CarpetasCompartidasOperacion.ashx?accion=listar&ruta=' + encodeURIComponent(subRuta))
+            : ('CarpetasCompartidasOperacion.ashx?accion=listar_por_asunto&expedienteId=' + expId);
+
+        fetch(url, { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res || !res.ok) return;
+                if (!subRuta && !res.vinculada) {
+                    CC_ASUNTO_STATE.rutaBase = '';
+                    CC_ASUNTO_STATE.rutaActual = '';
+                    if (badge) badge.style.display = 'none';
+                    if (acc) acc.innerHTML = '<button type="button" class="btn-card-action" onclick="abrirModalVincularCarpeta()">🔗 Vincular carpeta compartida</button>';
+                    body.innerHTML = '<div style="text-align:center; padding:12px; font-size:13px; color:#64748b;">Este asunto aún no tiene una carpeta compartida vinculada. Haz clic en <strong>🔗 Vincular carpeta compartida</strong> para asociar la carpeta del cliente.</div>';
+                    return;
+                }
+
+                if (!subRuta) {
+                    CC_ASUNTO_STATE.rutaBase = res.rutaVinculada || '';
+                    CC_ASUNTO_STATE.rutaActual = res.rutaVinculada || '';
+                } else {
+                    CC_ASUNTO_STATE.rutaActual = res.rutaActual || subRuta;
+                }
+
+                if (badge) badge.style.display = 'inline-flex';
+                if (acc) {
+                    acc.innerHTML =
+                        '<button type="button" class="btn-card-action" onclick="document.getElementById(\'ccAsuntoFileInp\').click()">＋ Subir aquí</button>' +
+                        '<input id="ccAsuntoFileInp" type="file" multiple style="display:none" onchange="subirArchivoCarpetaVinculada(this.files); this.value=\'\';" />' +
+                        '<button type="button" class="btn-card-action" onclick="abrirModalVincularCarpeta()">Cambiar carpeta</button>' +
+                        '<button type="button" class="btn-card-action" style="color:#dc2626 !important; border-color:#fecaca !important;" onclick="desvincularCarpetaAsunto()">Desvincular</button>';
+                }
+
+                if (res.noEncontrada) {
+                    body.innerHTML = '<div style="font-size:13px; color:#b45309;">La carpeta vinculada (<strong>' + ccAsuntoEsc(CC_ASUNTO_STATE.rutaBase) + '</strong>) aún no existe o no está sincronizada.</div>';
+                    return;
+                }
+
+                var html = '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:12.5px;">' +
+                    '<div>📁 <strong>' + ccAsuntoEsc(CC_ASUNTO_STATE.rutaActual) + '</strong></div>' +
+                    (CC_ASUNTO_STATE.rutaActual !== CC_ASUNTO_STATE.rutaBase
+                        ? '<button type="button" class="btn-card-action" onclick="cargarCarpetaVinculadaAsunto(\'\')">← Volver a carpeta vinculada</button>'
+                        : '') +
+                    '</div>';
+
+                var carpetas = res.carpetas || [];
+                var archivos = res.archivos || [];
+                if (!carpetas.length && !archivos.length) {
+                    html += '<div style="text-align:center; padding:18px; font-size:13px; color:#64748b; border:1px dashed #cbd5e1; border-radius:10px;">Esta carpeta está vacía.</div>';
+                    body.innerHTML = html;
+                    return;
+                }
+
+                html += '<table class="docs-table"><thead><tr><th>Nombre</th><th>Modificado</th><th>Tamaño</th><th>Acciones</th></tr></thead><tbody>';
+                carpetas.forEach(function (c) {
+                    var rEsc = ccAsuntoEsc(c.ruta).replace(/'/g, "\\'");
+                    html += '<tr><td><a href="javascript:void(0)" style="font-weight:600; color:#0f172a; text-decoration:none;" onclick="cargarCarpetaVinculadaAsunto(\'' + rEsc + '\')">📁 ' + ccAsuntoEsc(c.nombre) + '</a></td>' +
+                        '<td>' + ccAsuntoEsc(c.modificado) + '</td><td>—</td>' +
+                        '<td><button type="button" class="btn-card-action" onclick="cargarCarpetaVinculadaAsunto(\'' + rEsc + '\')">Abrir</button></td></tr>';
+                });
+                archivos.forEach(function (a) {
+                    var urlDesc = 'CarpetasCompartidasOperacion.ashx?accion=descargar&ruta=' + encodeURIComponent(a.ruta);
+                    var urlVer = 'CarpetasCompartidasOperacion.ashx?accion=descargar&inline=1&ruta=' + encodeURIComponent(a.ruta);
+                    var esPdfImg = (a.extension === '.pdf' || a.extension === '.png' || a.extension === '.jpg' || a.extension === '.jpeg');
+                    html += '<tr><td>' + ccAsuntoEsc(a.nombre) + '</td><td>' + ccAsuntoEsc(a.modificado) + '</td><td>' + ccAsuntoEsc(a.tamanoTexto) + '</td>' +
+                        '<td style="white-space:nowrap;">' +
+                        (esPdfImg ? '<a class="btn-card-action" href="' + urlVer + '" target="_blank">Ver</a> ' : '') +
+                        '<a class="btn-card-action" href="' + urlDesc + '">Descargar</a>' +
+                        '</td></tr>';
+                });
+                html += '</tbody></table>';
+                body.innerHTML = html;
+            });
+    }
+
+    function abrirModalVincularCarpeta() {
+        var old = document.getElementById('modalVincularCarpetaBg');
+        if (old) old.remove();
+        var cliente = obtenerClienteAsuntoActual();
+
+        var modal = document.createElement('div');
+        modal.id = 'modalVincularCarpetaBg';
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:10050;';
+        modal.innerHTML =
+            '<div style="background:#fff;border-radius:16px;width:100%;max-width:580px;padding:18px 20px;box-shadow:0 20px 50px rgba(15,23,42,.25);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+            '<div><h3 style="margin:0;font-size:16px;font-weight:800;color:#0F315F;">Vincular carpeta compartida</h3>' +
+            '<div style="font-size:12px;color:#64748b;">Cliente actual: <strong>' + ccAsuntoEsc(cliente || 'Sin cliente') + '</strong></div></div>' +
+            '<button type="button" class="btn-card-action" onclick="document.getElementById(\'modalVincularCarpetaBg\').remove()">Cerrar</button>' +
+            '</div>' +
+            '<input id="inpBuscarCarpetaAsunto" type="text" placeholder="Buscar carpeta en \\\\servidor\\\\servidor..." style="width:100%;box-sizing:border-box;padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;margin-bottom:10px;" />' +
+            '<div id="listaCarpetasVincular" style="max-height:320px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;">' +
+            '<div style="padding:20px;text-align:center;font-size:13px;color:#64748b;">Buscando carpetas...</div></div></div>';
+        modal.onclick = function (e) { if (e.target === modal) modal.remove(); };
+        document.body.appendChild(modal);
+
+        var timer = null;
+        var cargarLista = function () {
+            var q = (document.getElementById('inpBuscarCarpetaAsunto').value || '').trim();
+            fetch('CarpetasCompartidasOperacion.ashx?accion=buscar_carpetas&q=' + encodeURIComponent(q) + '&cliente=' + encodeURIComponent(cliente), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    var box = document.getElementById('listaCarpetasVincular');
+                    if (!box) return;
+                    if (!res || !res.ok || !res.carpetas || !res.carpetas.length) {
+                        box.innerHTML = '<div style="padding:20px;text-align:center;font-size:13px;color:#64748b;">No se encontraron carpetas coincidentes.</div>';
+                        return;
+                    }
+                    box.innerHTML = res.carpetas.map(function (c) {
+                        var rEsc = ccAsuntoEsc(c.ruta).replace(/'/g, "\\'");
+                        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9;">' +
+                            '<div style="min-width:0;">' +
+                            (c.sugerida ? '<span style="display:inline-block;margin-bottom:2px;padding:1px 7px;border-radius:9999px;font-size:10.5px;font-weight:700;background:#fef3c7;color:#92400e;">Sugerida para este cliente</span><br/>' : '') +
+                            '<span style="font-size:12.5px;font-weight:600;color:#0f172a;word-break:break-word;">📁 ' + ccAsuntoEsc(c.ruta) + '</span>' +
+                            '</div>' +
+                            '<button type="button" class="btn-card-action" style="flex-shrink:0;" onclick="vincularCarpetaAlAsunto(\'' + rEsc + '\')">Vincular</button>' +
+                            '</div>';
+                    }).join('');
+                });
+        };
+        document.getElementById('inpBuscarCarpetaAsunto').oninput = function () {
+            clearTimeout(timer);
+            timer = setTimeout(cargarLista, 220);
+        };
+        cargarLista();
+    }
+
+    function vincularCarpetaAlAsunto(rutaRelativa) {
+        var expId = obtenerExpIdDoc();
+        fetch('CarpetasCompartidasOperacion.ashx', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ accion: 'vincular_asunto', expedienteId: expId, rutaRelativa: rutaRelativa })
+        }).then(function (r) { return r.json(); }).then(function (res) {
+            if (!res || !res.ok) {
+                Swal.fire('Error', (res && res.mensaje) ? res.mensaje : 'No se pudo vincular.', 'error');
+                return;
+            }
+            var m = document.getElementById('modalVincularCarpetaBg');
+            if (m) m.remove();
+            Swal.fire({ icon: 'success', title: 'Carpeta vinculada', timer: 1400, showConfirmButton: false });
+            cargarCarpetaVinculadaAsunto('');
+        });
+    }
+
+    function desvincularCarpetaAsunto() {
+        Swal.fire({
+            icon: 'warning',
+            title: '¿Desvincular carpeta compartida?',
+            text: 'Los archivos en \\\\servidor\\\\servidor no se eliminarán.',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, desvincular',
+            cancelButtonText: 'Cancelar'
+        }).then(function (r) {
+            if (!r.isConfirmed) return;
+            fetch('CarpetasCompartidasOperacion.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ accion: 'desvincular_asunto', expedienteId: obtenerExpIdDoc() })
+            }).then(function (x) { return x.json(); }).then(function (res) {
+                if (res && res.ok) cargarCarpetaVinculadaAsunto('');
+            });
+        });
+    }
+
+    function subirArchivoCarpetaVinculada(files) {
+        if (!files || !files.length || !CC_ASUNTO_STATE.rutaActual) return;
+        var fd = new FormData();
+        fd.append('ruta', CC_ASUNTO_STATE.rutaActual);
+        for (var i = 0; i < files.length; i++) fd.append('archivos', files[i]);
+        Swal.fire({ title: 'Subiendo archivo(s)...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+        fetch('CarpetasCompartidasOperacion.ashx?accion=subir', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res || !res.ok) { Swal.fire('Error', (res && res.mensaje) || 'No se pudo subir.', 'error'); return; }
+                Swal.fire({ icon: 'success', title: 'Archivo subido y listo para sincronizar', timer: 1400, showConfirmButton: false });
+                cargarCarpetaVinculadaAsunto(CC_ASUNTO_STATE.rutaActual);
+            });
+    }
+
+    setTimeout(function () { cargarCarpetaVinculadaAsunto(''); }, 350);
 </script>
     <script>
         (function () {

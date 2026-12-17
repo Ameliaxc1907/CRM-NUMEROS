@@ -865,6 +865,8 @@
     <Content Include="Legal\Paises.aspx" />
     <Content Include="Legal\BibliotecaJuridica.aspx" />
     <Content Include="Legal\BibliotecaOperacion.ashx" />
+    <Content Include="Legal\CarpetasCompartidas.aspx" />
+    <Content Include="Legal\CarpetasCompartidasOperacion.ashx" />
     <Content Include="Legal\Cumplimiento.aspx" />
     <Content Include="Legal\CumplimientoOperacion.ashx" />
     <Content Include="Legal\Sociedades.aspx" />
@@ -931,6 +933,7 @@
     <Compile Include="Legal\ContratoOperacion.ashx.cs">
       <DependentUpon>ContratoOperacion.ashx</DependentUpon>
     </Compile>
+    <Compile Include="Legal\PdfFirmaElectronicaSigner.cs" />
     <Compile Include="Legal\DashboardLegal.aspx.cs">
       <DependentUpon>DashboardLegal.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

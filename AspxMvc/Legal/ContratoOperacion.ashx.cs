@@ -4,6 +4,7 @@ using System.Data.SqlClient;
 using AspxMvc.Legal.Datos;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using System.Web;
 using System.Web.Script.Serialization;
@@ -305,11 +306,84 @@ namespace AspxMvc.Legal
                         int.TryParse(context.Request.Form["contratoId"], out contratoId);
                         string usr = UsuarioActual(context);
 
+                        if (actF == "validarfirma")
+                        {
+                            int verIdVal = 0; int.TryParse(context.Request.Form["versionId"], out verIdVal);
+                            byte[] pdfBytesVal = null;
+                            string nombreVal = "documento.pdf";
+
+                            HttpPostedFile fileVal = context.Request.Files["archivo"];
+                            if (fileVal != null && fileVal.ContentLength > 0)
+                            {
+                                string extV = Path.GetExtension(fileVal.FileName ?? "").ToLowerInvariant();
+                                if (extV != ".pdf") throw new InvalidOperationException("Solo se pueden validar archivos .pdf.");
+                                nombreVal = Path.GetFileName(fileVal.FileName);
+                                using (var ms = new MemoryStream()) { fileVal.InputStream.CopyTo(ms); pdfBytesVal = ms.ToArray(); }
+                            }
+                            else if (verIdVal > 0)
+                            {
+                                using (SqlCommand cmdB = new SqlCommand("SELECT NombreArchivo, Contenido FROM dbo.LegalContratoVersiones WHERE VersionId = @V", con))
+                                {
+                                    cmdB.Parameters.AddWithValue("@V", verIdVal);
+                                    using (SqlDataReader rB = cmdB.ExecuteReader())
+                                    {
+                                        if (!rB.Read() || rB["Contenido"] == DBNull.Value)
+                                            throw new InvalidOperationException("No se encontró el archivo de la versión seleccionada.");
+                                        nombreVal = Convert.ToString(rB["NombreArchivo"]);
+                                        pdfBytesVal = (byte[])rB["Contenido"];
+                                    }
+                                }
+                                if (!nombreVal.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                                    throw new InvalidOperationException("La versión seleccionada no es un archivo .pdf.");
+                            }
+                            else
+                            {
+                                throw new InvalidOperationException("Selecciona una versión PDF o sube un archivo .pdf para validar.");
+                            }
+
+                            var vr = AspxMvc.GestionTributaria.PdfFirmaElectronicaValidator.Validar(
+                                nombreVal, pdfBytesVal, null, null, context.Server.MapPath("~"));
+                            context.Response.Write(js.Serialize(new
+                            {
+                                success = true,
+                                archivo = nombreVal,
+                                tieneFirmaDigital = vr.TieneFirmaDigital,
+                                integridadValida = vr.IntegridadValida,
+                                cadenaConfianzaValida = vr.CadenaConfianzaValida,
+                                vigenciaEnFirmaValida = vr.VigenciaEnFirmaValida,
+                                estadoRevocacion = vr.EstadoRevocacion,
+                                estadoClasificacion = vr.EstadoClasificacion,
+                                cantidadFirmas = vr.CantidadFirmas,
+                                firmanteNombre = vr.FirmanteNombre,
+                                firmanteIdentificacion = vr.FirmanteIdentificacion,
+                                entidadCertificadora = vr.EntidadCertificadora,
+                                fechaFirma = vr.FechaFirma.HasValue ? vr.FechaFirma.Value.ToString("dd/MM/yyyy HH:mm") : "",
+                                resumenValidacion = vr.ResumenValidacion,
+                                motivoInvalidez = vr.MotivoInvalidez,
+                                hashSha256 = vr.HashSha256,
+                                firmas = vr.Firmas.Select(x => new
+                                {
+                                    indice = x.Indice,
+                                    firmanteNombre = x.FirmanteNombre,
+                                    firmanteIdentificacion = x.FirmanteIdentificacion,
+                                    entidadCertificadora = x.EntidadCertificadora,
+                                    integridadValida = x.IntegridadValida,
+                                    cadenaConfianzaValida = x.CadenaConfianzaValida,
+                                    vigenciaEnFirmaValida = x.VigenciaEnFirmaValida,
+                                    estadoRevocacion = x.EstadoRevocacion,
+                                    fechaFirma = x.FechaFirma.HasValue ? x.FechaFirma.Value.ToString("dd/MM/yyyy HH:mm") : "",
+                                    motivo = x.Motivo
+                                }).ToList()
+                            }));
+                            return;
+                        }
+
                         if (actF == "firmar")
                         {
                             if (contratoId <= 0) throw new InvalidOperationException("Contrato inválido.");
                             int verId = 0; int.TryParse(context.Request.Form["versionId"], out verId);
                             string tipoFirma = (context.Request.Form["tipoFirma"] ?? "ELECTRONICA").Trim().ToUpperInvariant();
+                            string modoFirma = (context.Request.Form["modoFirma"] ?? "EXTERNO").Trim().ToUpperInvariant();
                             string validacion = (context.Request.Form["validacionFirma"] ?? "").Trim();
                             string fVenc = (context.Request.Form["fechaVencimiento"] ?? "").Trim();
                             string fRenov = (context.Request.Form["fechaRenovacion"] ?? "").Trim();
@@ -319,65 +393,160 @@ namespace AspxMvc.Legal
                             string respaldoNombre = "";
                             string respaldoRuta = "";
 
-                            HttpPostedFile fileFirma = context.Request.Files["archivo"];
-                            if (fileFirma != null && fileFirma.ContentLength > 0)
+                            if (tipoFirma == "ELECTRONICA" && modoFirma == "P12")
                             {
-                                string ext = Path.GetExtension(fileFirma.FileName ?? "").ToLowerInvariant();
-                                if (ext != ".pdf") throw new InvalidOperationException("El respaldo de firma debe estar en formato .pdf.");
+                                HttpPostedFile fileP12 = context.Request.Files["certificadoP12"];
+                                string p12Pin = context.Request.Form["p12Pin"] ?? "";
+                                string razonFirma = (context.Request.Form["razonFirma"] ?? "").Trim();
+                                string ubicacionFirma = (context.Request.Form["ubicacionFirma"] ?? "").Trim();
+                                string zonasJson = context.Request.Form["zonasFirma"] ?? "[]";
+
+                                if (fileP12 == null || fileP12.ContentLength == 0)
+                                    throw new InvalidOperationException("Selecciona tu archivo de certificado electrónico (.p12 o .pfx).");
+                                string extP12 = Path.GetExtension(fileP12.FileName ?? "").ToLowerInvariant();
+                                if (extP12 != ".p12" && extP12 != ".pfx")
+                                    throw new InvalidOperationException("El certificado debe tener extensión .p12 o .pfx.");
+
+                                byte[] p12Bytes;
+                                using (var msP = new MemoryStream()) { fileP12.InputStream.CopyTo(msP); p12Bytes = msP.ToArray(); }
+
+                                byte[] pdfOrigenBytes = null;
+                                string pdfOrigenNombre = "contrato_firmado.pdf";
+                                HttpPostedFile filePdfOpt = context.Request.Files["archivo"];
+                                if (filePdfOpt != null && filePdfOpt.ContentLength > 0)
+                                {
+                                    if (!Path.GetExtension(filePdfOpt.FileName ?? "").Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+                                        throw new InvalidOperationException("El documento a firmar debe estar en formato .pdf.");
+                                    pdfOrigenNombre = Path.GetFileName(filePdfOpt.FileName);
+                                    using (var msPdf = new MemoryStream()) { filePdfOpt.InputStream.CopyTo(msPdf); pdfOrigenBytes = msPdf.ToArray(); }
+                                }
+                                else if (verId > 0)
+                                {
+                                    using (SqlCommand cmdB = new SqlCommand("SELECT NombreArchivo, Contenido FROM dbo.LegalContratoVersiones WHERE VersionId = @V AND ContratoId = @C", con))
+                                    {
+                                        cmdB.Parameters.AddWithValue("@V", verId);
+                                        cmdB.Parameters.AddWithValue("@C", contratoId);
+                                        using (SqlDataReader rB = cmdB.ExecuteReader())
+                                        {
+                                            if (!rB.Read() || rB["Contenido"] == DBNull.Value)
+                                                throw new InvalidOperationException("No se encontró el archivo de la versión seleccionada.");
+                                            pdfOrigenNombre = Convert.ToString(rB["NombreArchivo"]);
+                                            pdfOrigenBytes = (byte[])rB["Contenido"];
+                                        }
+                                    }
+                                    if (!pdfOrigenNombre.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                                        throw new InvalidOperationException("La versión seleccionada debe ser .pdf para firmar electrónicamente. Sube o convierte la versión a PDF.");
+                                }
+                                else
+                                {
+                                    throw new InvalidOperationException("Selecciona una versión PDF o sube un archivo .pdf para firmar.");
+                                }
+
+                                List<ZonaFirmaPdfDto> zonas = null;
+                                try { zonas = js.Deserialize<List<ZonaFirmaPdfDto>>(zonasJson); } catch { zonas = new List<ZonaFirmaPdfDto>(); }
+
+                                var firmado = PdfFirmaElectronicaSigner.FirmarPdf(pdfOrigenBytes, p12Bytes, p12Pin, razonFirma, ubicacionFirma, zonas);
+
+                                // Validar el PDF resultante con el validador criptográfico del sistema
+                                var valRes = AspxMvc.GestionTributaria.PdfFirmaElectronicaValidator.Validar(
+                                    pdfOrigenNombre, firmado.PdfBytes, null, null, context.Server.MapPath("~"));
+                                if (!valRes.TieneFirmaDigital || !valRes.IntegridadValida)
+                                    throw new InvalidOperationException("La firma generada no superó la verificación de integridad.");
+
                                 string dirRel = "~/Legal/RespaldosFirma";
                                 string dirFis = context.Server.MapPath(dirRel);
                                 if (!Directory.Exists(dirFis)) Directory.CreateDirectory(dirFis);
-                                string safeName = Path.GetFileName(fileFirma.FileName);
-                                string diskName = "CTR-" + contratoId + "-" + DateTime.UtcNow.AddHours(-5).ToString("yyyyMMddHHmmss") + "_" + safeName;
-                                string fullPath = Path.Combine(dirFis, diskName);
-                                byte[] bytes;
-                                using (var ms = new MemoryStream()) { fileFirma.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
-
-                                if (tipoFirma == "ELECTRONICA")
-                                {
-                                    var valRes = AspxMvc.GestionTributaria.PdfFirmaElectronicaValidator.Validar(
-                                        safeName, bytes, null, null, context.Server.MapPath("~"));
-                                    if (!valRes.TieneFirmaDigital || !valRes.IntegridadValida ||
-                                        valRes.EstadoClasificacion == AspxMvc.GestionTributaria.PdfFirmaElectronicaValidator.EstadoFirmaElectronicaInvalida)
-                                    {
-                                        string detErr = !string.IsNullOrWhiteSpace(valRes.MotivoInvalidez) ? valRes.MotivoInvalidez : valRes.ResumenValidacion;
-                                        throw new InvalidOperationException("El PDF no supera la validación criptográfica de firma electrónica (FirmaEC): " + detErr);
-                                    }
-                                    string infoCripto = "FirmaEC válida · Firmante: " + (valRes.FirmanteNombre ?? "N/D") +
-                                        (string.IsNullOrWhiteSpace(valRes.EntidadCertificadora) ? "" : " · CA: " + valRes.EntidadCertificadora) +
-                                        (valRes.FechaFirma.HasValue ? " · " + valRes.FechaFirma.Value.ToString("dd/MM/yyyy HH:mm") : "");
-                                    validacion = string.IsNullOrWhiteSpace(validacion) ? infoCripto : (validacion + " | " + infoCripto);
-                                }
-
-                                File.WriteAllBytes(fullPath, bytes);
-                                respaldoNombre = safeName;
+                                string basePdf = Path.GetFileNameWithoutExtension(pdfOrigenNombre) + "_FIRMADO.pdf";
+                                string diskName = "CTR-" + contratoId + "-" + DateTime.UtcNow.AddHours(-5).ToString("yyyyMMddHHmmss") + "_" + basePdf;
+                                File.WriteAllBytes(Path.Combine(dirFis, diskName), firmado.PdfBytes);
+                                respaldoNombre = basePdf;
                                 respaldoRuta = "RespaldosFirma/" + diskName;
 
-                                try
+                                // Crear nueva versión final firmada y protegida en el historial
+                                int cntVerF = Convert.ToInt32(new SqlCommand("SELECT COUNT(*) FROM dbo.LegalContratoVersiones WHERE ContratoId = " + contratoId, con).ExecuteScalar());
+                                string numVerF = "v" + (cntVerF + 1) + ".0";
+                                using (SqlCommand cmdVf = new SqlCommand(@"
+                                    INSERT INTO dbo.LegalContratoVersiones (ContratoId, NumeroVersion, NombreArchivo, ContentType, TamanoBytes, Contenido, Observaciones, SubidoPor)
+                                    OUTPUT INSERTED.VersionId
+                                    VALUES (@C, @Num, @Nom, 'application/pdf', @Tam, @Bin, @Obs, @Usr)", con))
                                 {
-                                    object expObj = new SqlCommand("SELECT ExpedienteId FROM dbo.LegalContratos WHERE ContratoId = " + contratoId, con).ExecuteScalar();
-                                    int expId = (expObj != null && expObj != DBNull.Value) ? Convert.ToInt32(expObj) : 0;
-                                    if (expId > 0)
+                                    cmdVf.Parameters.AddWithValue("@C", contratoId);
+                                    cmdVf.Parameters.AddWithValue("@Num", numVerF);
+                                    cmdVf.Parameters.AddWithValue("@Nom", basePdf);
+                                    cmdVf.Parameters.AddWithValue("@Tam", firmado.PdfBytes.LongLength);
+                                    cmdVf.Parameters.AddWithValue("@Bin", firmado.PdfBytes);
+                                    cmdVf.Parameters.AddWithValue("@Obs", "Firmado electrónicamente (PAdES) por " + firmado.FirmanteNombre);
+                                    cmdVf.Parameters.AddWithValue("@Usr", usr);
+                                    verId = Convert.ToInt32(cmdVf.ExecuteScalar());
+                                }
+
+                                validacion = "FirmaEC/PAdES válida · Firmante: " + firmado.FirmanteNombre +
+                                    (string.IsNullOrWhiteSpace(firmado.FirmanteIdentificacion) ? "" : " (" + firmado.FirmanteIdentificacion + ")") +
+                                    (string.IsNullOrWhiteSpace(firmado.EntidadCertificadora) ? "" : " · CA: " + firmado.EntidadCertificadora) +
+                                    " · " + firmado.FechaFirma.ToString("dd/MM/yyyy HH:mm");
+                            }
+                            else
+                            {
+                                HttpPostedFile fileFirma = context.Request.Files["archivo"];
+                                if (fileFirma != null && fileFirma.ContentLength > 0)
+                                {
+                                    string ext = Path.GetExtension(fileFirma.FileName ?? "").ToLowerInvariant();
+                                    if (ext != ".pdf") throw new InvalidOperationException("El respaldo de firma debe estar en formato .pdf.");
+                                    string dirRel = "~/Legal/RespaldosFirma";
+                                    string dirFis = context.Server.MapPath(dirRel);
+                                    if (!Directory.Exists(dirFis)) Directory.CreateDirectory(dirFis);
+                                    string safeName = Path.GetFileName(fileFirma.FileName);
+                                    string diskName = "CTR-" + contratoId + "-" + DateTime.UtcNow.AddHours(-5).ToString("yyyyMMddHHmmss") + "_" + safeName;
+                                    string fullPath = Path.Combine(dirFis, diskName);
+                                    byte[] bytes;
+                                    using (var ms = new MemoryStream()) { fileFirma.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
+
+                                    if (tipoFirma == "ELECTRONICA")
                                     {
-                                        using (SqlCommand cmdDoc = new SqlCommand(@"
-                                            IF OBJECT_ID('dbo.LegalDocumentos','U') IS NOT NULL
-                                            INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, ContentType, TamanoBytes, Contenido, SubidoPor, FechaSubida)
-                                            VALUES (@E, @N, 'application/pdf', @T, @C, @U, DATEADD(hour, -5, GETUTCDATE()))", con))
+                                        var valRes = AspxMvc.GestionTributaria.PdfFirmaElectronicaValidator.Validar(
+                                            safeName, bytes, null, null, context.Server.MapPath("~"));
+                                        if (!valRes.TieneFirmaDigital || !valRes.IntegridadValida ||
+                                            valRes.EstadoClasificacion == AspxMvc.GestionTributaria.PdfFirmaElectronicaValidator.EstadoFirmaElectronicaInvalida)
                                         {
-                                            cmdDoc.Parameters.AddWithValue("@E", expId);
-                                            cmdDoc.Parameters.AddWithValue("@N", safeName);
-                                            cmdDoc.Parameters.AddWithValue("@T", bytes.LongLength);
-                                            cmdDoc.Parameters.AddWithValue("@C", bytes);
-                                            cmdDoc.Parameters.AddWithValue("@U", usr);
-                                            cmdDoc.ExecuteNonQuery();
+                                            string detErr = !string.IsNullOrWhiteSpace(valRes.MotivoInvalidez) ? valRes.MotivoInvalidez : valRes.ResumenValidacion;
+                                            throw new InvalidOperationException("El PDF no supera la validación criptográfica de firma electrónica (FirmaEC): " + detErr);
+                                        }
+                                        string infoCripto = "FirmaEC válida · Firmante: " + (valRes.FirmanteNombre ?? "N/D") +
+                                            (string.IsNullOrWhiteSpace(valRes.EntidadCertificadora) ? "" : " · CA: " + valRes.EntidadCertificadora) +
+                                            (valRes.FechaFirma.HasValue ? " · " + valRes.FechaFirma.Value.ToString("dd/MM/yyyy HH:mm") : "");
+                                        validacion = string.IsNullOrWhiteSpace(validacion) ? infoCripto : (validacion + " | " + infoCripto);
+                                    }
+
+                                    File.WriteAllBytes(fullPath, bytes);
+                                    respaldoNombre = safeName;
+                                    respaldoRuta = "RespaldosFirma/" + diskName;
+
+                                    try
+                                    {
+                                        object expObj = new SqlCommand("SELECT ExpedienteId FROM dbo.LegalContratos WHERE ContratoId = " + contratoId, con).ExecuteScalar();
+                                        int expId = (expObj != null && expObj != DBNull.Value) ? Convert.ToInt32(expObj) : 0;
+                                        if (expId > 0)
+                                        {
+                                            using (SqlCommand cmdDoc = new SqlCommand(@"
+                                                IF OBJECT_ID('dbo.LegalDocumentos','U') IS NOT NULL
+                                                INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, ContentType, TamanoBytes, Contenido, SubidoPor, FechaSubida)
+                                                VALUES (@E, @N, 'application/pdf', @T, @C, @U, DATEADD(hour, -5, GETUTCDATE()))", con))
+                                            {
+                                                cmdDoc.Parameters.AddWithValue("@E", expId);
+                                                cmdDoc.Parameters.AddWithValue("@N", safeName);
+                                                cmdDoc.Parameters.AddWithValue("@T", bytes.LongLength);
+                                                cmdDoc.Parameters.AddWithValue("@C", bytes);
+                                                cmdDoc.Parameters.AddWithValue("@U", usr);
+                                                cmdDoc.ExecuteNonQuery();
+                                            }
                                         }
                                     }
+                                    catch { }
                                 }
-                                catch { }
                             }
 
                             FirmarContrato(con, context, usr, contratoId, verId, tipoFirma, validacion, fVenc, fRenov, vigencia, obligaciones, respSeg, respaldoNombre, respaldoRuta);
-                            context.Response.Write(js.Serialize(new { success = true, contratoId = contratoId, respaldoFirmaRuta = respaldoRuta }));
+                            context.Response.Write(js.Serialize(new { success = true, contratoId = contratoId, respaldoFirmaRuta = respaldoRuta, validacion = validacion }));
                             return;
                         }
 
