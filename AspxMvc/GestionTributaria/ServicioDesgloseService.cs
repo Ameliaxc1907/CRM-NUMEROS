@@ -906,6 +906,8 @@ namespace AspxMvc.GestionTributaria
                                 string rutaExistente = Convert.ToString(rdFind["ArchivoRuta"]);
                                 string fisicaExistente = string.IsNullOrWhiteSpace(rutaExistente) ? null : HostingEnvironment.MapPath(rutaExistente);
                                 if (comExistente.EndsWith("SHA256: " + hashSha256, StringComparison.OrdinalIgnoreCase)
+                                    && !string.IsNullOrWhiteSpace(rutaExistente)
+                                    && rutaExistente.Replace('\\', '/').StartsWith("~/Uploads/Xperticia360/", StringComparison.OrdinalIgnoreCase)
                                     && !string.IsNullOrWhiteSpace(fisicaExistente)
                                     && File.Exists(fisicaExistente))
                                 {
@@ -924,7 +926,7 @@ namespace AspxMvc.GestionTributaria
                     }
 
                     string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "DesgloseInterno_{0}_v{1}.pdf", nombreSeguro, version);
-                    string rutaVirtual = string.Format(CultureInfo.InvariantCulture, "~/Documentos/Clientes/{0}/DesglosesInternos/{1}", clienteId, nombreArchivo);
+                    string rutaVirtual = string.Format(CultureInfo.InvariantCulture, "~/Uploads/Xperticia360/DesglosesInternos/{0}/{1}", clienteId, nombreArchivo);
                     string rutaFisica = HostingEnvironment.MapPath(rutaVirtual);
                     if (string.IsNullOrWhiteSpace(rutaFisica))
                         throw new InvalidOperationException("No se pudo resolver la ruta de almacenamiento documental.");

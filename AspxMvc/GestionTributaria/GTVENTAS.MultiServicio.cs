@@ -1344,7 +1344,21 @@ namespace AspxMvc
             if (advertencias.Count > 0)
                 mensajeFinal += ". REVISE: " + string.Join(", ", advertencias.Distinct());
             if (!avisoEnPopup)
-                mostrarMensaje(mensajeFinal);
+            {
+                if (!esCotizacion && !guardarIncompleta && !procesandoLoteRenovaciones)
+                {
+                    string textoEnc = System.Web.HttpUtility.JavaScriptStringEncode(mensajeFinal);
+                    string urlDestino = System.Web.HttpUtility.JavaScriptStringEncode(ResolveUrl("~/GestionTributaria/VentasConsultas.aspx"));
+                    string scriptRedir = "(function(){var go=function(){window.location.href='" + urlDestino + "';};"
+                        + "if(window.Swal&&Swal.fire){Swal.fire({icon:'success',title:'Venta registrada',text:'" + textoEnc + "',confirmButtonText:'Aceptar'}).then(go);}"
+                        + "else{alert('" + textoEnc + "');go();}})();";
+                    System.Web.UI.ScriptManager.RegisterStartupScript(this, GetType(), "msgboxRedirect", scriptRedir, true);
+                }
+                else
+                {
+                    mostrarMensaje(mensajeFinal);
+                }
+            }
         }
     }
 }
