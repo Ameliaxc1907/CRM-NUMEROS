@@ -508,6 +508,7 @@ namespace AspxMvc
             dt.Rows.Add(8, DBNull.Value, "Pa\u00EDses", "~/Legal/Paises");
             dt.Rows.Add(13, DBNull.Value, "Sociedades", "~/Legal/Sociedades");
             dt.Rows.Add(9, DBNull.Value, "Biblioteca Jur\u00EDdica", "~/Legal/BibliotecaJuridica");
+            dt.Rows.Add(15, DBNull.Value, "Carpetas Compartidas", "~/Legal/CarpetasCompartidas");
             dt.Rows.Add(14, DBNull.Value, "Themis IA", "~/Legal/ThemisIA");
             dt.Rows.Add(11, DBNull.Value, "Reportes", "~/Legal/Reportes");
             dt.Rows.Add(12, DBNull.Value, "Configuraci\u00F3n", "~/Legal/Configuracion");

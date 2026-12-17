@@ -128,6 +128,21 @@
         .cmp-block-hd { font-size: 10.5px; font-weight: 800; color: #0F315F; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
         .cmp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         @media (max-width: 640px) { .cmp-cols, .cmp-sel-box { grid-template-columns: 1fr; } }
+
+        .ctr-drw--xl { width: 1020px; }
+        .ctr-sig-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+        @media (max-width: 900px) { .ctr-sig-grid { grid-template-columns: 1fr; } }
+        .ctr-sig-viewer { border: 1px solid #CBD5E1; border-radius: 12px; background: #F1F5F9; overflow: hidden; }
+        .ctr-sig-vbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: #FFFFFF; border-bottom: 1px solid #E2E8F0; font-size: 12px; flex-wrap: wrap; }
+        .ctr-sig-stage { position: relative; margin: 12px auto; background: #FFFFFF; box-shadow: 0 4px 14px rgba(15,23,42,.12); width: 100%; max-width: 480px; overflow: hidden; }
+        .ctr-sig-stage canvas { display: block; width: 100%; height: auto; }
+        .ctr-sig-layer { position: absolute; inset: 0; }
+        .ctr-sig-box { position: absolute; width: 28%; border: 2px dashed #084298; background: rgba(8,66,152,0.10); border-radius: 6px; padding: 5px 6px; text-align: center; cursor: move; user-select: none; box-sizing: border-box; }
+        .ctr-sig-box--stamp { border: 1.5px solid #047857; background: rgba(255,255,255,0.95); text-align: left; box-shadow: 0 2px 8px rgba(15,23,42,.15); }
+        .ctr-sig-tabs { display: inline-flex; border: 1px solid #CBD5E1; border-radius: 8px; padding: 2px; background: #F8FAFC; gap: 2px; width: 100%; }
+        .ctr-sig-tab { flex: 1; text-align: center; padding: 6px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; color: #475569; }
+        .ctr-sig-tab.active { background: #084298; color: #FFFFFF; }
+        .ctr-sig-check { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; border: 1px solid #E2E8F0; background: #F8FAFC; font-size: 12px; margin-bottom: 6px; }
         .cmp-card-old { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #7F1D1D; }
         .cmp-card-new { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #064E3B; }
         .cmp-card-tit { font-size: 11px; font-weight: 800; margin-bottom: 4px; }
@@ -375,6 +390,7 @@
                     '<td>' + escC(vr.subidoPor) + '<div style="font-size:11px;color:#64748B;">' + escC(vr.fechaSubida) + '</div></td>' +
                     '<td style="text-align:right;white-space:nowrap;">' +
                     '<a class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" href="ContratoOperacion.ashx?accion=descargar&versionId=' + vr.versionId + '" target="_blank">Descargar</a> ' +
+                    (/\.pdf$/i.test(vr.archivo || '') ? '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" onclick="abrirDrawerValidarFirma(' + vr.versionId + ',\'' + escC(vr.archivo) + '\')">Validar Firma</span> ' : '') +
                     (!hayFinal ? '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" onclick="recuperarVersion(' + c.id + ',' + vr.versionId + ',\'' + escC(vr.numero) + '\')">Recuperar</span>' : '') +
                     '</td></tr>';
             }
@@ -459,6 +475,7 @@
                 clsBtn.style.color = '#FFFFFF';
             } else {
                 pan.classList.remove('ctr-drw--wide');
+                pan.classList.remove('ctr-drw--xl');
                 hd.classList.remove('ctr-drw-head--hero');
                 tit.style.color = '#0F172A';
                 sub.style.display = 'none';
@@ -773,57 +790,375 @@
             });
         }
 
+        var FM_SIG_STATE = { pdfDoc: null, page: 1, numPages: 1, slots: [], preview: false, modo: 'P12', draggingId: null, dragOffX: 0, dragOffY: 0 };
+
         function abrirDrawerFirmar(cid) {
             var c = buscarContratoSel();
             if (!c || !c.versiones || !c.versiones.length) { Swal.fire({ icon: 'warning', title: 'Sube primero al menos una versión' }); return; }
-            var vOpts = c.versiones.map(function (v) { return '<option value="' + v.versionId + '">' + escC(v.numero + ' · ' + v.archivo) + '</option>'; }).join('');
+            var vOpts = c.versiones.map(function (v) { return '<option value="' + v.versionId + '" data-archivo="' + escC(v.archivo) + '">' + escC(v.numero + ' · ' + v.archivo) + '</option>'; }).join('');
             var rOpts = '<option value="">-- Seleccionar responsable --</option>' + (CTR_CAT.responsables || []).map(function (x) {
                 return '<option value="' + escC(x) + '"' + (x === c.responsable ? ' selected' : '') + '>' + escC(x) + '</option>';
             }).join('');
-            abrirCtrDrawer('Firmar y Proteger Versión Final',
-                '<div><label class="ctr-lbl">Versión Final Definitiva *</label><select id="fmVer" class="ctr-inp">' + vOpts + '</select></div>' +
-                '<div><label class="ctr-lbl">Tipo de firma *</label><select id="fmTipo" class="ctr-inp"><option value="ELECTRONICA">Electrónica (FirmaEC / PKI)</option><option value="NOTARIAL">Ante Notario</option><option value="FISICA">Física</option></select></div>' +
-                '<div><label class="ctr-lbl">Validación FirmaEC / Certificado / Notaría *</label><input id="fmVal" class="ctr-inp" placeholder="Ej. Validado FirmaEC · Cert. Banco Central" /></div>' +
-                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+
+            FM_SIG_STATE = { pdfDoc: null, page: 1, numPages: 1, slots: [{ id: 1, page: 1, x: 8, y: 74, label: 'Firma 1' }], preview: false, modo: 'P12', draggingId: null, dragOffX: 0, dragOffY: 0 };
+
+            var bodyHtml =
+                '<div class="ctr-sig-grid">' +
+                '<div>' +
+                '<div class="ctr-sig-viewer">' +
+                '<div class="ctr-sig-vbar">' +
+                '<div style="display:flex;align-items:center;gap:6px;">' +
+                '<span role="button" class="ctr-btn-sec" style="padding:3px 9px;font-size:11px;" onclick="fmCambiarPag(-1)">◀</span>' +
+                '<span id="fmPagInd" style="font-weight:700;">Pág. 1 / 1</span>' +
+                '<span role="button" class="ctr-btn-sec" style="padding:3px 9px;font-size:11px;" onclick="fmCambiarPag(1)">▶</span>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:6px;">' +
+                '<span role="button" class="ctr-btn-sec" style="padding:3px 9px;font-size:11px;" onclick="fmDetectarMarcadores()">Detectar [FIRMA]</span>' +
+                '<span role="button" class="ctr-btn-hero" style="padding:3px 10px;font-size:11px;" onclick="fmAgregarSlot()">+ Firma (<span id="fmSlotCount">1</span>/3)</span>' +
+                '</div></div>' +
+                '<div id="fmPdfStage" class="ctr-sig-stage">' +
+                '<canvas id="fmPdfCanvas"></canvas>' +
+                '<div id="fmSigLayer" class="ctr-sig-layer"></div>' +
+                '<div id="fmPdfPlaceholder" style="padding:48px 18px;text-align:center;color:#64748B;font-size:12px;">Cargando vista previa PDF...</div>' +
+                '</div>' +
+                '<div class="ctr-sig-vbar" style="border-top:1px solid #E2E8F0;border-bottom:none;">' +
+                '<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;"><input type="checkbox" id="fmPreviewChk" onchange="fmTogglePreview()" /> Previsualizar estampa</label>' +
+                '<span id="fmCoordsHint" style="color:#64748B;font-size:11px;">Arrastra las cajas de firma sobre la hoja</span>' +
+                '</div></div>' +
+                '<div id="fmSlotBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>' +
+                '</div>' +
+                '<div style="display:flex;flex-direction:column;gap:10px;">' +
+                '<div><label class="ctr-lbl">Versión Final Definitiva *</label><select id="fmVer" class="ctr-inp" onchange="fmCargarPdfDeVersion()">' + vOpts + '</select></div>' +
+                '<div><label class="ctr-lbl">Tipo de firma *</label><select id="fmTipo" class="ctr-inp" onchange="fmCambioTipoFirma()"><option value="ELECTRONICA">Electrónica (FirmaEC / PKI)</option><option value="NOTARIAL">Ante Notario</option><option value="FISICA">Física</option></select></div>' +
+                '<div id="fmElecBox" style="border:1px solid #CBD5E1;border-radius:10px;padding:10px;background:#F8FAFC;display:flex;flex-direction:column;gap:8px;">' +
+                '<div class="ctr-sig-tabs">' +
+                '<div id="fmTabP12" class="ctr-sig-tab active" onclick="fmSetModo(\'P12\')">Firmar aquí (.p12)</div>' +
+                '<div id="fmTabExt" class="ctr-sig-tab" onclick="fmSetModo(\'EXTERNO\')">Ya firmado (Validar)</div>' +
+                '</div>' +
+                '<div id="fmModoP12" style="display:flex;flex-direction:column;gap:8px;">' +
+                '<div><label class="ctr-lbl">Certificado Electrónico (.p12 / .pfx) *</label><input type="file" id="fmP12File" accept=".p12,.pfx" class="ctr-inp" /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                '<div><label class="ctr-lbl">Contraseña (PIN) *</label><input type="password" id="fmP12Pin" class="ctr-inp" placeholder="PIN FirmaEC" autocomplete="off" /></div>' +
+                '<div><label class="ctr-lbl">Ubicación</label><input type="text" id="fmUbicacion" class="ctr-inp" value="Quito, Ecuador" /></div></div>' +
+                '<div><label class="ctr-lbl">Razón de firma</label><input type="text" id="fmRazon" class="ctr-inp" value="Aprobación y firma de contrato" /></div>' +
+                '<div><label class="ctr-lbl">O subir otro PDF puntual a firmar (opcional)</label><input type="file" id="fmPdfCustom" accept=".pdf,application/pdf" class="ctr-inp" onchange="fmCargarPdfCustom(event)" /></div>' +
+                '</div>' +
+                '<div id="fmModoExt" style="display:none;flex-direction:column;gap:8px;">' +
+                '<div><label class="ctr-lbl">PDF ya firmado electrónicamente (.pdf) *</label><input type="file" id="fmFile" accept=".pdf,application/pdf" class="ctr-inp" onchange="fmCargarPdfCustom(event)" /></div>' +
+                '<div style="display:flex;gap:8px;align-items:center;">' +
+                '<span role="button" class="ctr-btn-sec" style="padding:5px 10px;font-size:11px;" onclick="fmValidarExternoRapido()">Validar FirmaEC ahora</span>' +
+                '<span id="fmExtValBadge" style="font-size:11.5px;color:#64748B;"></span></div>' +
+                '<div><label class="ctr-lbl">Detalle / Observación de validación</label><input id="fmVal" class="ctr-inp" placeholder="Se autocompleta al validar el PDF" /></div>' +
+                '</div></div>' +
+                '<div id="fmValManualBox" style="display:none;"><label class="ctr-lbl">Detalle Notaría / Firma Física *</label><input id="fmValManual" class="ctr-inp" placeholder="Ej. Notaría 12 · Escritura pública" /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
                 '<div><label class="ctr-lbl">Vigencia del contrato *</label><input id="fmVig" class="ctr-inp" placeholder="Ej. 12 meses / Indefinida" /></div>' +
-                '<div><label class="ctr-lbl">Responsable de seguimiento *</label><select id="fmRespSeg" class="ctr-inp">' + rOpts + '</select></div></div>' +
-                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-                '<div><label class="ctr-lbl">Fecha vencimiento (Calendario)</label><input type="date" id="fmVenc" class="ctr-inp" /></div>' +
+                '<div><label class="ctr-lbl">Responsable seguimiento *</label><select id="fmRespSeg" class="ctr-inp">' + rOpts + '</select></div></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                '<div><label class="ctr-lbl">Fecha vencimiento</label><input type="date" id="fmVenc" class="ctr-inp" /></div>' +
                 '<div><label class="ctr-lbl">Fecha renovación</label><input type="date" id="fmRenov" class="ctr-inp" /></div></div>' +
-                '<div><label class="ctr-lbl">Obligaciones / Entregables post-firma</label><textarea id="fmOblig" class="ctr-inp" rows="2" placeholder="Ej. Reporte trimestral, póliza de fiel cumplimiento, aviso previo de 30 días..."></textarea></div>' +
-                '<div><label class="ctr-lbl">Documento final firmado / Comprobante de validación FirmaEC (.pdf)</label><input type="file" id="fmFile" accept=".pdf,application/pdf" class="ctr-inp" /></div>',
+                '<div><label class="ctr-lbl">Obligaciones / Entregables post-firma</label><textarea id="fmOblig" class="ctr-inp" rows="2" placeholder="Ej. Reporte trimestral, póliza de fiel cumplimiento..."></textarea></div>' +
+                '</div></div>';
+
+            abrirCtrDrawer('Firmar y Proteger Versión Final', bodyHtml,
                 '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cancelar</span>' +
-                '<span role="button" class="ctr-btn-hero" onclick="confirmarFirmaCtr(' + cid + ')">Proteger y Firmar</span>');
+                '<span role="button" class="ctr-btn-hero" onclick="confirmarFirmaCtr(' + cid + ')">Proteger y Firmar</span>',
+                'Posiciona hasta 3 firmas sobre el PDF, previsualiza la estampa y firma con certificado .p12');
+            document.getElementById('ctrDrawerPanel').classList.add('ctr-drw--xl');
+            fmRenderSlots();
+            fmCargarPdfDeVersion();
+        }
+
+        function fmSetModo(m) {
+            FM_SIG_STATE.modo = m;
+            document.getElementById('fmTabP12').classList.toggle('active', m === 'P12');
+            document.getElementById('fmTabExt').classList.toggle('active', m === 'EXTERNO');
+            document.getElementById('fmModoP12').style.display = m === 'P12' ? 'flex' : 'none';
+            document.getElementById('fmModoExt').style.display = m === 'EXTERNO' ? 'flex' : 'none';
+        }
+
+        function fmCambioTipoFirma() {
+            var tipo = (document.getElementById('fmTipo').value || '').trim();
+            document.getElementById('fmElecBox').style.display = tipo === 'ELECTRONICA' ? 'flex' : 'none';
+            document.getElementById('fmValManualBox').style.display = tipo !== 'ELECTRONICA' ? 'block' : 'none';
+        }
+
+        function fmCargarPdfDeVersion() {
+            var sel = document.getElementById('fmVer');
+            if (!sel || !sel.value) return;
+            var opt = sel.options[sel.selectedIndex];
+            var arch = opt ? (opt.getAttribute('data-archivo') || '') : '';
+            if (!/\.pdf$/i.test(arch)) {
+                FM_SIG_STATE.pdfDoc = null;
+                var ph = document.getElementById('fmPdfPlaceholder');
+                if (ph) { ph.style.display = 'block'; ph.textContent = 'La versión seleccionada (' + arch + ') no es PDF. Sube un .pdf abajo para previsualizar y firmar.'; }
+                var cv = document.getElementById('fmPdfCanvas');
+                if (cv) cv.style.display = 'none';
+                return;
+            }
+            fetch('ContratoOperacion.ashx?accion=descargar&versionId=' + sel.value)
+                .then(function (r) { if (!r.ok) throw new Error('No se pudo cargar PDF'); return r.arrayBuffer(); })
+                .then(function (buf) { return fmRenderPdfBuffer(buf); })
+                .catch(function () {
+                    var ph = document.getElementById('fmPdfPlaceholder');
+                    if (ph) { ph.style.display = 'block'; ph.textContent = 'No se pudo cargar la vista previa del PDF.'; }
+                });
+        }
+
+        function fmCargarPdfCustom(ev) {
+            var f = ev.target.files && ev.target.files[0];
+            if (!f) return;
+            if (!/\.pdf$/i.test(f.name || '')) { Swal.fire({ icon: 'warning', title: 'Formato inválido', text: 'Selecciona un archivo .pdf.' }); ev.target.value = ''; return; }
+            f.arrayBuffer().then(function (buf) { fmRenderPdfBuffer(buf); });
+        }
+
+        function fmRenderPdfBuffer(buf) {
+            return cargarScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', function () { return !!window.pdfjsLib; })
+                .then(function () {
+                    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    return window.pdfjsLib.getDocument({ data: buf }).promise;
+                })
+                .then(function (pdf) {
+                    FM_SIG_STATE.pdfDoc = pdf;
+                    FM_SIG_STATE.numPages = pdf.numPages;
+                    FM_SIG_STATE.page = 1;
+                    return fmRenderPagina(1);
+                });
+        }
+
+        function fmRenderPagina(pNum) {
+            if (!FM_SIG_STATE.pdfDoc) return Promise.resolve();
+            FM_SIG_STATE.page = pNum;
+            document.getElementById('fmPagInd').textContent = 'Pág. ' + pNum + ' / ' + FM_SIG_STATE.numPages;
+            return FM_SIG_STATE.pdfDoc.getPage(pNum).then(function (pg) {
+                var vp = pg.getViewport({ scale: 1.35 });
+                var cv = document.getElementById('fmPdfCanvas');
+                var ph = document.getElementById('fmPdfPlaceholder');
+                if (ph) ph.style.display = 'none';
+                cv.style.display = 'block';
+                cv.width = vp.width; cv.height = vp.height;
+                return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+            }).then(function () { fmRenderSlots(); });
+        }
+
+        function fmCambiarPag(delta) {
+            if (!FM_SIG_STATE.pdfDoc) return;
+            var nxt = FM_SIG_STATE.page + delta;
+            if (nxt >= 1 && nxt <= FM_SIG_STATE.numPages) fmRenderPagina(nxt);
+        }
+
+        function fmAgregarSlot() {
+            if (FM_SIG_STATE.slots.length >= 3) { Swal.fire({ icon: 'info', title: 'Máximo 3 firmas', text: 'Puedes ubicar hasta 3 zonas de firma por documento.' }); return; }
+            var usados = FM_SIG_STATE.slots.map(function (s) { return s.id; });
+            var id = [1, 2, 3].filter(function (n) { return usados.indexOf(n) === -1; })[0] || (FM_SIG_STATE.slots.length + 1);
+            var defX = id === 1 ? 8 : (id === 2 ? 36 : 64);
+            FM_SIG_STATE.slots.push({ id: id, page: FM_SIG_STATE.page, x: defX, y: 74, label: 'Firma ' + id });
+            fmRenderSlots();
+        }
+
+        function fmQuitarSlot(id) {
+            FM_SIG_STATE.slots = FM_SIG_STATE.slots.filter(function (s) { return s.id !== id; });
+            fmRenderSlots();
+        }
+
+        function fmTogglePreview() {
+            FM_SIG_STATE.preview = !!document.getElementById('fmPreviewChk').checked;
+            fmRenderSlots();
+        }
+
+        function fmDetectarMarcadores() {
+            if (!FM_SIG_STATE.pdfDoc) { Swal.fire({ icon: 'info', title: 'Carga un PDF primero' }); return; }
+            FM_SIG_STATE.pdfDoc.getPage(FM_SIG_STATE.page).then(function (pg) {
+                var vp = pg.getViewport({ scale: 1.0 });
+                return pg.getTextContent().then(function (tc) {
+                    var numberedMap = {};
+                    var generic = [];
+                    tc.items.forEach(function (it) {
+                        var str = (it.str || '').trim();
+                        var allMatches = str.match(/\[FIRMA(?:[_\s-]?\d+)?\]/gi);
+                        if (allMatches && allMatches.length > 1) return;
+                        var mNum = str.match(/\[FIRMA[_\s-]?(\d+)\]/i);
+                        var mGen = !mNum && /\[FIRMA\]/i.test(str) && !/Detectar\s+\[FIRMA\]/i.test(str);
+                        if (mNum || mGen) {
+                            var tx = it.transform[4], ty = it.transform[5];
+                            var xPct = Math.max(2, Math.min(70, (tx / vp.width) * 100 - 1));
+                            var yPct = Math.max(2, Math.min(84, ((vp.height - ty) / vp.height) * 100 - 1.5));
+                            var entry = { num: mNum ? parseInt(mNum[1], 10) : 99, x: xPct, y: yPct };
+                            if (mNum) {
+                                if (!numberedMap[entry.num] || entry.y > numberedMap[entry.num].y) {
+                                    numberedMap[entry.num] = entry;
+                                }
+                            } else {
+                                generic.push(entry);
+                            }
+                        }
+                    });
+                    var numbered = Object.keys(numberedMap).map(function (k) { return numberedMap[k]; });
+                    var picks = (numbered.length ? numbered : generic).sort(function (a, b) { return a.num - b.num || a.x - b.x; }).slice(0, 3);
+                    if (!picks.length) {
+                        Swal.fire({ icon: 'info', title: 'Sin marcadores [FIRMA_X]', text: 'No se encontró [FIRMA_1], [FIRMA_2] o [FIRMA_3] en esta página; puedes arrastrar las cajas manualmente.' });
+                        return;
+                    }
+                    FM_SIG_STATE.slots = picks.map(function (p, idx) {
+                        return { id: idx + 1, page: FM_SIG_STATE.page, x: p.x, y: p.y, label: 'Firma ' + (p.num < 99 ? p.num : (idx + 1)) };
+                    });
+                    fmRenderSlots();
+                });
+            });
+        }
+
+        function fmRenderSlots() {
+            var layer = document.getElementById('fmSigLayer');
+            var badges = document.getElementById('fmSlotBadges');
+            var cnt = document.getElementById('fmSlotCount');
+            if (!layer || !badges) return;
+            layer.innerHTML = ''; badges.innerHTML = '';
+            if (cnt) cnt.textContent = FM_SIG_STATE.slots.length;
+
+            FM_SIG_STATE.slots.forEach(function (s) {
+                var b = document.createElement('span');
+                b.className = 'ctr-pill ctr-pill--blue';
+                b.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:4px 10px;';
+                b.innerHTML = escC(s.label) + ' (Pág.' + s.page + ') <span role="button" style="cursor:pointer;color:#BE123C;font-weight:900;" onclick="fmQuitarSlot(' + s.id + ')">×</span>';
+                badges.appendChild(b);
+
+                if (s.page !== FM_SIG_STATE.page) return;
+                var box = document.createElement('div');
+                box.className = 'ctr-sig-box' + (FM_SIG_STATE.preview ? ' ctr-sig-box--stamp' : '');
+                box.style.left = s.x + '%';
+                box.style.top = s.y + '%';
+                if (FM_SIG_STATE.preview) {
+                    var ub = (document.getElementById('fmUbicacion') || {}).value || 'Ecuador';
+                    box.innerHTML = '<div style="font-size:10px;font-weight:800;color:#0F315F;line-height:1.2;">FIRMADO ELECTRÓNICAMENTE</div>' +
+                        '<div style="font-size:9.5px;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Certificado .p12 · ' + escC(ub) + '</div>' +
+                        '<div style="font-size:9px;color:#047857;font-weight:700;">PAdES / FirmaEC</div>';
+                } else {
+                    box.innerHTML = '<div style="font-size:11px;font-weight:800;color:#084298;">' + escC(s.label) + '</div><div style="font-size:10px;color:#64748B;">Arrastrar</div>';
+                }
+                box.onmousedown = function (ev) {
+                    ev.preventDefault();
+                    FM_SIG_STATE.draggingId = s.id;
+                    var r = box.getBoundingClientRect();
+                    FM_SIG_STATE.dragOffX = ev.clientX - r.left;
+                    FM_SIG_STATE.dragOffY = ev.clientY - r.top;
+                };
+                layer.appendChild(box);
+            });
+        }
+
+        window.addEventListener('mousemove', function (ev) {
+            if (FM_SIG_STATE.draggingId === null) return;
+            var st = document.getElementById('fmPdfStage');
+            if (!st) return;
+            var pr = st.getBoundingClientRect();
+            var xPct = Math.max(1, Math.min(71, ((ev.clientX - pr.left - FM_SIG_STATE.dragOffX) / pr.width) * 100));
+            var yPct = Math.max(1, Math.min(85, ((ev.clientY - pr.top - FM_SIG_STATE.dragOffY) / pr.height) * 100));
+            for (var i = 0; i < FM_SIG_STATE.slots.length; i++) {
+                if (FM_SIG_STATE.slots[i].id === FM_SIG_STATE.draggingId) {
+                    FM_SIG_STATE.slots[i].x = xPct;
+                    FM_SIG_STATE.slots[i].y = yPct;
+                    var hint = document.getElementById('fmCoordsHint');
+                    if (hint) hint.textContent = FM_SIG_STATE.slots[i].label + ': X=' + Math.round(xPct) + '% Y=' + Math.round(yPct) + '%';
+                    fmRenderSlots();
+                    break;
+                }
+            }
+        });
+        window.addEventListener('mouseup', function () { FM_SIG_STATE.draggingId = null; });
+
+        function fmValidarExternoRapido() {
+            var f = document.getElementById('fmFile').files[0];
+            if (!f) { Swal.fire({ icon: 'warning', title: 'Selecciona un archivo .pdf primero' }); return; }
+            var fd = new FormData();
+            fd.append('accion', 'validarfirma');
+            fd.append('archivo', f);
+            fetch('ContratoOperacion.ashx', { method: 'POST', body: fd })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) { Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) || 'No se pudo validar.' }); return; }
+                    var ok = res.tieneFirmaDigital && res.integridadValida;
+                    var badge = document.getElementById('fmExtValBadge');
+                    if (badge) {
+                        badge.textContent = ok ? ('✓ Válida (' + (res.firmanteNombre || 'Firmante') + ')') : ('✗ ' + (res.motivoInvalidez || 'Sin firma válida'));
+                        badge.style.color = ok ? '#047857' : '#BE123C';
+                    }
+                    if (ok && document.getElementById('fmVal')) {
+                        document.getElementById('fmVal').value = 'FirmaEC válida · ' + (res.firmanteNombre || '') + (res.entidadCertificadora ? ' · ' + res.entidadCertificadora : '');
+                    }
+                });
+        }
+
+        function abrirDrawerValidarFirma(versionId, nombreArchivo) {
+            abrirCtrDrawer('Verificación de Firma Electrónica',
+                '<div style="padding:12px 0;text-align:center;color:#64748B;">Revisando firma del documento...</div>',
+                '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cerrar</span>');
+            var fd = new FormData();
+            fd.append('accion', 'validarfirma');
+            fd.append('versionId', versionId);
+            fetch('ContratoOperacion.ashx', { method: 'POST', body: fd })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) {
+                        document.getElementById('ctrDrawerBody').innerHTML = '<div class="ctr-pill ctr-pill--rose">' + escC((res && res.error) || 'No se pudo revisar el documento.') + '</div>';
+                        return;
+                    }
+                    if (!res.tieneFirmaDigital) {
+                        document.getElementById('ctrDrawerBody').innerHTML =
+                            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;">' +
+                            '<strong style="font-size:13px;">' + escC(nombreArchivo) + '</strong>' +
+                            '<span class="ctr-pill ctr-pill--amber">SIN FIRMA</span></div>' +
+                            '<div style="padding:14px;border:1px solid #FDE68A;border-radius:10px;background:#FFFBEB;font-size:12.5px;color:#92400E;line-height:1.5;">' +
+                            '<strong>Este documento aún no tiene firma electrónica.</strong><br/>' +
+                            'Cuando esté listo, usa el botón <strong>Firmar y Proteger Final</strong> para firmarlo con tu certificado.' +
+                            '</div>';
+                        return;
+                    }
+
+                    var ok = res.tieneFirmaDigital && res.integridadValida && res.vigenciaEnFirmaValida;
+                    var revTxt = res.estadoRevocacion === 'NO_REVOCADO' ? '✓ Activo (no anulado)'
+                        : (res.estadoRevocacion === 'REVOCADO' ? '✗ Certificado anulado' : 'Sin novedad');
+                    var revColor = res.estadoRevocacion === 'REVOCADO' ? '#BE123C' : '#047857';
+
+                    var firmasHtml = (res.firmas || []).map(function (f) {
+                        return '<div style="padding:10px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;margin-bottom:8px;font-size:12px;">' +
+                            '<div style="display:flex;justify-content:space-between;font-weight:800;"><span>' + escC(f.firmanteNombre || 'Firmante #' + f.indice) + '</span>' +
+                            '<span class="ctr-pill ' + (f.integridadValida ? 'ctr-pill--green' : 'ctr-pill--rose') + '">' + (f.integridadValida ? 'Válida' : 'Observada') + '</span></div>' +
+                            '<div style="color:#64748B;margin-top:3px;">Cédula/ID: ' + escC(f.firmanteIdentificacion || 'N/D') + ' · Emisor: ' + escC(f.entidadCertificadora || 'N/D') + ' · ' + escC(f.fechaFirma || '') + '</div>' +
+                            (f.motivo ? '<div style="color:#BE123C;margin-top:3px;">' + escC(f.motivo) + '</div>' : '') + '</div>';
+                    }).join('');
+
+                    document.getElementById('ctrDrawerBody').innerHTML =
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;">' +
+                        '<strong style="font-size:13px;">' + escC(nombreArchivo) + '</strong>' +
+                        '<span class="ctr-pill ' + (ok ? 'ctr-pill--green' : 'ctr-pill--rose') + '">' + (ok ? 'FIRMA VÁLIDA' : 'CON OBSERVACIONES') + '</span></div>' +
+                        '<div class="ctr-sig-check"><span>1. Documento sin alteraciones</span><strong style="color:' + (res.integridadValida ? '#047857' : '#BE123C') + ';">' + (res.integridadValida ? '✓ Intacto' : '✗ Documento modificado') + '</strong></div>' +
+                        '<div class="ctr-sig-check"><span>2. Entidad emisora oficial</span><strong style="color:' + (res.cadenaConfianzaValida ? '#047857' : '#B45309') + ';">' + (res.cadenaConfianzaValida ? '✓ Verificada' : '⚠ No confirmada') + '</strong></div>' +
+                        '<div class="ctr-sig-check"><span>3. Vigencia al momento de firmar</span><strong style="color:' + (res.vigenciaEnFirmaValida ? '#047857' : '#BE123C') + ';">' + (res.vigenciaEnFirmaValida ? '✓ Vigente' : '✗ Certificado caducado') + '</strong></div>' +
+                        '<div class="ctr-sig-check"><span>4. Estado del certificado</span><strong style="color:' + revColor + ';">' + revTxt + '</strong></div>' +
+                        (firmasHtml ? '<div style="margin-top:10px;"><label class="ctr-lbl">Personas que firmaron (' + res.cantidadFirmas + ')</label>' + firmasHtml + '</div>' : '');
+                });
         }
 
         function confirmarFirmaCtr(cid) {
             var verId = document.getElementById('fmVer').value;
             var tipo = (document.getElementById('fmTipo').value || '').trim();
-            var val = (document.getElementById('fmVal').value || '').trim();
             var vig = (document.getElementById('fmVig').value || '').trim();
             var respSeg = (document.getElementById('fmRespSeg').value || '').trim();
             var venc = (document.getElementById('fmVenc').value || '').trim();
             var renov = (document.getElementById('fmRenov').value || '').trim();
             var oblig = (document.getElementById('fmOblig').value || '').trim();
-            var f = document.getElementById('fmFile').files[0];
 
             if (!verId) { Swal.fire({ icon: 'warning', title: 'Campo obligatorio', text: 'Selecciona la versión final definitiva.' }); return; }
             if (!tipo) { Swal.fire({ icon: 'warning', title: 'Campo obligatorio', text: 'Selecciona el tipo de firma.' }); return; }
             if (!vig) { Swal.fire({ icon: 'warning', title: 'Campo obligatorio', text: 'Ingresa la vigencia del contrato (ej. 12 meses o Indefinida).' }); return; }
             if (!respSeg) { Swal.fire({ icon: 'warning', title: 'Campo obligatorio', text: 'Selecciona el responsable de seguimiento.' }); return; }
-            if (tipo === 'ELECTRONICA' && !val && !f) {
-                Swal.fire({ icon: 'warning', title: 'Validación requerida', text: 'Para firma electrónica debes adjuntar el .pdf firmado/FirmaEC o completar el campo de validación.' });
-                return;
-            }
 
             var esIndef = /indefinida/i.test(vig);
             var hoy = new Date();
             var hoyIso = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
-            if (!esIndef) {
-                if (!venc || venc <= hoyIso) {
-                    Swal.fire({ icon: 'warning', title: 'Fecha de vencimiento inválida', text: 'Si la vigencia no es Indefinida, la fecha de vencimiento es obligatoria y debe ser posterior a hoy.' });
-                    return;
-                }
+            if (!esIndef && (!venc || venc <= hoyIso)) {
+                Swal.fire({ icon: 'warning', title: 'Fecha de vencimiento inválida', text: 'Si la vigencia no es Indefinida, la fecha de vencimiento es obligatoria y debe ser posterior a hoy.' });
+                return;
             }
             if (renov && venc && renov > venc) {
                 Swal.fire({ icon: 'warning', title: 'Fechas incoherentes', text: 'El preaviso / fecha de renovación debe ser anterior o igual a la fecha de vencimiento.' });
@@ -835,18 +1170,54 @@
             fd.append('contratoId', cid);
             fd.append('versionId', verId);
             fd.append('tipoFirma', tipo);
-            fd.append('validacionFirma', val);
             fd.append('vigencia', vig);
             fd.append('responsableSeguimiento', respSeg);
             fd.append('fechaVencimiento', venc);
             fd.append('fechaRenovacion', renov);
             fd.append('obligaciones', oblig);
-            if (f) fd.append('archivo', f);
+
+            if (tipo === 'ELECTRONICA') {
+                fd.append('modoFirma', FM_SIG_STATE.modo);
+                if (FM_SIG_STATE.modo === 'P12') {
+                    var p12File = (document.getElementById('fmP12File') || {}).files ? document.getElementById('fmP12File').files[0] : null;
+                    var p12Pin = (document.getElementById('fmP12Pin') || {}).value || '';
+                    if (!p12File || !/\.(p12|pfx)$/i.test(p12File.name || '')) {
+                        Swal.fire({ icon: 'warning', title: 'Certificado requerido', text: 'Selecciona un archivo .p12 o .pfx válido.' }); return;
+                    }
+                    if (!p12Pin) {
+                        Swal.fire({ icon: 'warning', title: 'Contraseña requerida', text: 'Ingresa la contraseña (PIN) de tu certificado .p12.' }); return;
+                    }
+                    fd.append('certificadoP12', p12File);
+                    fd.append('p12Pin', p12Pin);
+                    fd.append('razonFirma', (document.getElementById('fmRazon') || {}).value || '');
+                    fd.append('ubicacionFirma', (document.getElementById('fmUbicacion') || {}).value || '');
+                    fd.append('zonasFirma', JSON.stringify(FM_SIG_STATE.slots));
+                    var fCustom = (document.getElementById('fmPdfCustom') || {}).files ? document.getElementById('fmPdfCustom').files[0] : null;
+                    if (fCustom) fd.append('archivo', fCustom);
+                } else {
+                    var valExt = (document.getElementById('fmVal').value || '').trim();
+                    var fExt = (document.getElementById('fmFile') || {}).files ? document.getElementById('fmFile').files[0] : null;
+                    if (!valExt && !fExt) {
+                        Swal.fire({ icon: 'warning', title: 'Validación requerida', text: 'Adjunta el .pdf firmado o ingresa la validación.' }); return;
+                    }
+                    fd.append('validacionFirma', valExt);
+                    if (fExt) fd.append('archivo', fExt);
+                }
+            } else {
+                var valMan = (document.getElementById('fmValManual').value || '').trim();
+                fd.append('validacionFirma', valMan);
+            }
+
+            Swal.fire({ title: 'Firmando y protegiendo...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
             fetch('ContratoOperacion.ashx', { method: 'POST', body: fd })
                 .then(function (r) { return r.json(); }).then(function (res) {
-                    if (res && res.success) { cerrarCtrDrawer(); cargarContratos(); Swal.fire({ icon: 'success', title: 'Contrato firmado y seguimiento programado', timer: 1500, showConfirmButton: false }); }
+                    if (res && res.success) {
+                        cerrarCtrDrawer(); cargarContratos();
+                        Swal.fire({ icon: 'success', title: 'Contrato firmado y protegido', text: res.validacion || 'Versión final sellada correctamente.', timer: 2200, showConfirmButton: false });
+                    }
                     else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo firmar.' });
-                });
+                })
+                .catch(function () { Swal.fire({ icon: 'error', title: 'Error de red', text: 'No se pudo conectar con el servidor.' }); });
         }
 
         function abrirDrawerComparar(cid) {

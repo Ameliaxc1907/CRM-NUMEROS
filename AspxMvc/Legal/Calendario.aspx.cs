@@ -91,6 +91,12 @@ namespace AspxMvc.Legal
                         return;
                     }
 
+                    if (op == "descargar_evidencia")
+                    {
+                        DescargarEvidenciaEvento(con);
+                        return;
+                    }
+
                     Response.Clear();
                     Response.ContentType = "application/json; charset=utf-8";
 
@@ -295,6 +301,7 @@ namespace AspxMvc.Legal
                         using (SqlCommand cmd = new SqlCommand(@"
                             DELETE FROM dbo.Legal_EventoAlertas WHERE IdEvento = @Id;
                             DELETE FROM dbo.Legal_ReunionAcuerdos WHERE IdEvento = @Id;
+                            DELETE FROM dbo.Legal_CalendarioEvidencias WHERE IdEvento = @Id;
                             DELETE FROM dbo.Legal_CalendarioEventos WHERE IdEvento = @Id;", con))
                         {
                             cmd.Parameters.AddWithValue("@Id", id);
@@ -309,17 +316,66 @@ namespace AspxMvc.Legal
                     {
                         int id = IntVal(data, "idEvento");
                         string estado = Str(data, "estado", "CUMPLIDO").ToUpperInvariant();
+                        string obsCierre = Str(data, "observacion");
+                        bool sinArchivo = Str(data, "sinArchivo") == "1" || string.Equals(Str(data, "sinArchivo"), "true", StringComparison.OrdinalIgnoreCase);
+
                         if (id <= 0) throw new InvalidOperationException("Evento inválido.");
                         if (estado != "CUMPLIDO" && estado != "PENDIENTE")
                             throw new InvalidOperationException("Estado inválido.");
 
+                        if (obsCierre.Length > 500) obsCierre = obsCierre.Substring(0, 500);
+
+                        bool tieneArchivo = Request.Files != null && Request.Files.Count > 0 && Request.Files["archivo"] != null && Request.Files["archivo"].ContentLength > 0;
+                        if (estado == "CUMPLIDO" && tieneArchivo)
+                        {
+                            HttpPostedFile file = Request.Files["archivo"];
+                            if (file.ContentLength > 25 * 1024 * 1024)
+                                throw new InvalidOperationException("El archivo supera el límite permitido de 25 MB.");
+
+                            string nombreOrig = Path.GetFileName(file.FileName ?? "evidencia");
+                            if (string.IsNullOrWhiteSpace(nombreOrig)) nombreOrig = "evidencia";
+                            string ext = (Path.GetExtension(nombreOrig) ?? "").ToLowerInvariant();
+                            var extBloqueadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".msi", ".scr", ".com", ".hta" };
+                            if (extBloqueadas.Contains(ext))
+                                throw new InvalidOperationException("Por seguridad no se permiten archivos ejecutables (" + ext + ").");
+
+                            byte[] bytesArchivo;
+                            using (var br = new BinaryReader(file.InputStream))
+                            {
+                                bytesArchivo = br.ReadBytes(file.ContentLength);
+                            }
+
+                            string cType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType;
+                            string usrSubida = (Session != null && Session["userName"] != null) ? Convert.ToString(Session["userName"]) :
+                                               ((Context.User != null && Context.User.Identity != null && Context.User.Identity.IsAuthenticated) ? Context.User.Identity.Name : "Sistema");
+
+                            using (SqlCommand cmdEvd = new SqlCommand(@"
+                                DELETE FROM dbo.Legal_CalendarioEvidencias WHERE IdEvento = @IdEv;
+                                INSERT INTO dbo.Legal_CalendarioEvidencias (IdEvento, NombreArchivo, ContentType, TamanoBytes, Contenido, SubidoPor)
+                                VALUES (@IdEv, @Nom, @CType, @Tam, @Cont, @Usr);", con))
+                            {
+                                cmdEvd.Parameters.AddWithValue("@IdEv", id);
+                                cmdEvd.Parameters.AddWithValue("@Nom", nombreOrig.Length > 260 ? nombreOrig.Substring(0, 260) : nombreOrig);
+                                cmdEvd.Parameters.AddWithValue("@CType", cType.Length > 120 ? cType.Substring(0, 120) : cType);
+                                cmdEvd.Parameters.AddWithValue("@Tam", (long)bytesArchivo.Length);
+                                cmdEvd.Parameters.Add("@Cont", SqlDbType.VarBinary, -1).Value = bytesArchivo;
+                                cmdEvd.Parameters.AddWithValue("@Usr", usrSubida ?? "Sistema");
+                                cmdEvd.ExecuteNonQuery();
+                            }
+                            sinArchivo = false;
+                        }
+
                         using (SqlCommand cmd = new SqlCommand(@"
                             UPDATE dbo.Legal_CalendarioEventos
                             SET EstadoEvento = @Est,
-                                FechaCumplimiento = CASE WHEN @Est = 'CUMPLIDO' THEN GETDATE() ELSE NULL END
+                                FechaCumplimiento = CASE WHEN @Est = 'CUMPLIDO' THEN GETDATE() ELSE NULL END,
+                                ObservacionCierre = CASE WHEN @Est = 'CUMPLIDO' THEN @Obs ELSE NULL END,
+                                CerradoSinArchivo = CASE WHEN @Est = 'CUMPLIDO' THEN @SinArch ELSE 0 END
                             WHERE IdEvento = @Id;", con))
                         {
                             cmd.Parameters.AddWithValue("@Est", estado);
+                            cmd.Parameters.AddWithValue("@Obs", string.IsNullOrWhiteSpace(obsCierre) ? (object)DBNull.Value : obsCierre);
+                            cmd.Parameters.AddWithValue("@SinArch", sinArchivo ? 1 : 0);
                             cmd.Parameters.AddWithValue("@Id", id);
                             cmd.ExecuteNonQuery();
                         }
@@ -775,6 +831,40 @@ namespace AspxMvc.Legal
             }
 
             return destinos.Count;
+        }
+
+        private void DescargarEvidenciaEvento(SqlConnection con)
+        {
+            int idEvento = 0;
+            int.TryParse(Request["id"], out idEvento);
+            if (idEvento <= 0) throw new InvalidOperationException("Evento inválido.");
+
+            bool inline = Request["inline"] == "1";
+            string nombre = "evidencia", contentType = "application/octet-stream";
+            byte[] contenido = null;
+
+            using (SqlCommand cmd = new SqlCommand(@"
+                SELECT TOP 1 NombreArchivo, ContentType, Contenido
+                FROM dbo.Legal_CalendarioEvidencias
+                WHERE IdEvento = @Id
+                ORDER BY IdEvidencia DESC;", con))
+            {
+                cmd.Parameters.AddWithValue("@Id", idEvento);
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    if (!r.Read()) throw new InvalidOperationException("No se encontró evidencia para este evento.");
+                    nombre = Convert.ToString(r["NombreArchivo"]);
+                    contentType = Convert.ToString(r["ContentType"]);
+                    contenido = (byte[])r["Contenido"];
+                }
+            }
+
+            Response.Clear();
+            Response.ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType;
+            string disp = inline ? "inline" : "attachment";
+            Response.AddHeader("Content-Disposition", disp + "; filename=\"" + nombre.Replace("\"", "_") + "\"");
+            Response.BinaryWrite(contenido);
+            Response.End();
         }
 
         private void DescargarIcsEvento(SqlConnection con)
@@ -1480,6 +1570,24 @@ namespace AspxMvc.Legal
                     ALTER TABLE dbo.Legal_CalendarioEventos ADD EstadoEvento NVARCHAR(20) NOT NULL CONSTRAINT DF_LegalCalEv_Estado DEFAULT ('PENDIENTE');
                 IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'FechaCumplimiento') IS NULL
                     ALTER TABLE dbo.Legal_CalendarioEventos ADD FechaCumplimiento DATETIME NULL;
+                IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'ObservacionCierre') IS NULL
+                    ALTER TABLE dbo.Legal_CalendarioEventos ADD ObservacionCierre NVARCHAR(500) NULL;
+                IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'CerradoSinArchivo') IS NULL
+                    ALTER TABLE dbo.Legal_CalendarioEventos ADD CerradoSinArchivo BIT NOT NULL CONSTRAINT DF_LegalCalEv_SinArch DEFAULT (0);
+                IF OBJECT_ID('dbo.Legal_CalendarioEvidencias', 'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.Legal_CalendarioEvidencias (
+                        IdEvidencia INT IDENTITY(1,1) PRIMARY KEY,
+                        IdEvento INT NOT NULL,
+                        NombreArchivo NVARCHAR(260) NOT NULL,
+                        ContentType NVARCHAR(120) NOT NULL,
+                        TamanoBytes BIGINT NOT NULL,
+                        Contenido VARBINARY(MAX) NOT NULL,
+                        SubidoPor NVARCHAR(120) NULL,
+                        FechaSubida DATETIME NOT NULL DEFAULT GETDATE()
+                    );
+                    CREATE INDEX IX_LegalCalEvidencias_IdEvento ON dbo.Legal_CalendarioEvidencias (IdEvento);
+                END;
                 IF OBJECT_ID('dbo.LegalResponsables', 'U') IS NOT NULL AND COL_LENGTH('dbo.LegalResponsables', 'Correo') IS NULL
                     ALTER TABLE dbo.LegalResponsables ADD Correo NVARCHAR(150) NULL;
                 IF OBJECT_ID('dbo.LegalConfigVideo', 'U') IS NULL
@@ -1755,6 +1863,37 @@ namespace AspxMvc.Legal
                 }
             }
 
+            var evidenciaPorEv = new Dictionary<int, object>();
+            using (SqlCommand cmdEvd = new SqlCommand(@"
+                SELECT IdEvidencia, IdEvento, NombreArchivo, ISNULL(ContentType,'') AS ContentType, TamanoBytes, ISNULL(SubidoPor,'') AS SubidoPor, FechaSubida
+                FROM dbo.Legal_CalendarioEvidencias
+                ORDER BY IdEvidencia ASC;", con))
+            using (SqlDataReader rEvd = cmdEvd.ExecuteReader())
+            {
+                while (rEvd.Read())
+                {
+                    int evId = Convert.ToInt32(rEvd["IdEvento"]);
+                    string ct = Convert.ToString(rEvd["ContentType"]);
+                    string nom = Convert.ToString(rEvd["NombreArchivo"]);
+                    bool esImg = ct.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".webp", StringComparison.OrdinalIgnoreCase) ||
+                                 nom.EndsWith(".gif", StringComparison.OrdinalIgnoreCase);
+                    evidenciaPorEv[evId] = new
+                    {
+                        idEvidencia = Convert.ToInt32(rEvd["IdEvidencia"]),
+                        nombreArchivo = nom,
+                        contentType = ct,
+                        tamanoBytes = Convert.ToInt64(rEvd["TamanoBytes"]),
+                        esImagen = esImg,
+                        subidoPor = Convert.ToString(rEvd["SubidoPor"]),
+                        fechaSubidaFmt = Convert.ToDateTime(rEvd["FechaSubida"]).ToString("dd/MM/yyyy HH:mm")
+                    };
+                }
+            }
+
             var eventos = new List<object>();
             using (SqlCommand cmdEv = new SqlCommand(@"
                 SELECT IdEvento, ISNULL(CodigoExpediente,'') AS CodigoExpediente, Titulo, TipoActuacion,
@@ -1765,7 +1904,9 @@ namespace AspxMvc.Legal
                        ConfirmadoPorAbogada, IdResponsableTitular, IdResponsableSuplente,
                        ISNULL(Modalidad,'NINGUNA') AS Modalidad, ISNULL(EnlaceODireccion,'') AS EnlaceODireccion,
                        ISNULL(CorreosInvitados,'') AS CorreosInvitados, ISNULL(ResumenHorasLocales,'') AS ResumenHorasLocales,
-                       ISNULL(EstadoEvento,'PENDIENTE') AS EstadoEvento, FechaCumplimiento
+                       ISNULL(EstadoEvento,'PENDIENTE') AS EstadoEvento, FechaCumplimiento,
+                       ISNULL(ObservacionCierre,'') AS ObservacionCierre,
+                       ISNULL(CerradoSinArchivo, 0) AS CerradoSinArchivo
                 FROM dbo.Legal_CalendarioEventos
                 ORDER BY FechaEvento ASC, HoraInicio ASC", con))
             using (SqlDataReader re = cmdEv.ExecuteReader())
@@ -1807,6 +1948,9 @@ namespace AspxMvc.Legal
                         resumenHorasLocales = Convert.ToString(re["ResumenHorasLocales"]),
                         estadoEvento = Convert.ToString(re["EstadoEvento"]),
                         fechaCumplimientoFmt = re["FechaCumplimiento"] == DBNull.Value ? "" : Convert.ToDateTime(re["FechaCumplimiento"]).ToString("dd/MM/yyyy HH:mm"),
+                        observacionCierre = Convert.ToString(re["ObservacionCierre"]),
+                        cerradoSinArchivo = Convert.ToBoolean(re["CerradoSinArchivo"]),
+                        evidencia = evidenciaPorEv.ContainsKey(evId) ? evidenciaPorEv[evId] : null,
                         alertas = alertasPorEv.ContainsKey(evId) ? alertasPorEv[evId] : new List<object>(),
                         acuerdos = acuerdosPorEv.ContainsKey(evId) ? acuerdosPorEv[evId] : new List<object>()
                     });
