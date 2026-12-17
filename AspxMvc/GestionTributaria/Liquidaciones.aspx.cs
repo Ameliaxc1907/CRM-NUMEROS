@@ -112,14 +112,18 @@ namespace AspxMvc.GestionTributaria
                 DataTable dtTodos = NotasNegociacionesService.ListarTramitesLiquidaciones(filtro, "TODOS", servicio);
                 var kpi = NotasNegociacionesService.ObtenerIndicadoresBandeja(dtTodos);
 
-                lblKpiTotal.Text = kpi.Total.ToString(CultureInfo.InvariantCulture);
-                lblKpiPendientes.Text = kpi.Pendientes.ToString(CultureInfo.InvariantCulture);
-                lblKpiRealizadas.Text = kpi.Realizadas.ToString(CultureInfo.InvariantCulture);
-                lblKpiConNovedad.Text = kpi.ConNovedad.ToString(CultureInfo.InvariantCulture);
-                lblKpiNovedadNota.Text = kpi.EsquemaFlujoIvaDisponible
-                    ? "Devoluciones u observaciones reales (atrasos sin SLA definido)"
-                    : "Requiere esquema flujo IVA para novedades (atrasos sin SLA)";
-                lblUltimaActualizacion.Text = "Actualizado: " + kpi.FechaConsulta.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
+                if (lblKpiTotal != null) lblKpiTotal.Text = kpi.Total.ToString(CultureInfo.InvariantCulture);
+                if (lblKpiPendientes != null) lblKpiPendientes.Text = kpi.Pendientes.ToString(CultureInfo.InvariantCulture);
+                if (lblKpiRealizadas != null) lblKpiRealizadas.Text = kpi.Realizadas.ToString(CultureInfo.InvariantCulture);
+                if (lblKpiConNovedad != null) lblKpiConNovedad.Text = kpi.ConNovedad.ToString(CultureInfo.InvariantCulture);
+                if (lblKpiNovedadNota != null)
+                {
+                    lblKpiNovedadNota.Text = kpi.EsquemaFlujoIvaDisponible
+                        ? "Devoluciones u observaciones reales (atrasos sin SLA definido)"
+                        : "Requiere esquema flujo IVA para novedades (atrasos sin SLA)";
+                }
+                if (lblUltimaActualizacion != null)
+                    lblUltimaActualizacion.Text = "Actualizado: " + kpi.FechaConsulta.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
 
                 DataTable dtEnCobranzas = dtTodos.Clone();
                 DataTable dtPendientes = dtTodos.Clone();
@@ -186,13 +190,20 @@ namespace AspxMvc.GestionTributaria
                 }
                 ActualizarEstiloChipsFiltro(estado);
 
-                gvLiquidaciones.DataSource = dtPrincipal;
-                gvLiquidaciones.DataBind();
-                gvLiquidaciones.Visible = true;
+                if (gvLiquidaciones != null)
+                {
+                    gvLiquidaciones.DataSource = dtPrincipal;
+                    gvLiquidaciones.DataBind();
+                    gvLiquidaciones.Visible = true;
+                }
 
-                gvHistoricoFinalizados.DataSource = dtFinalizados;
-                gvHistoricoFinalizados.DataBind();
-                litCountFinalizados.Text = dtFinalizados.Rows.Count.ToString(CultureInfo.InvariantCulture);
+                if (gvHistoricoFinalizados != null)
+                {
+                    gvHistoricoFinalizados.DataSource = dtFinalizados;
+                    gvHistoricoFinalizados.DataBind();
+                }
+                if (litCountFinalizados != null)
+                    litCountFinalizados.Text = dtFinalizados.Rows.Count.ToString(CultureInfo.InvariantCulture);
 
                 PoblarSelectorRapido(dtTodos);
                 CargarControlOperativo();
