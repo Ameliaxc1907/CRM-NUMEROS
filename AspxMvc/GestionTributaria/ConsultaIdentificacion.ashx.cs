@@ -72,14 +72,20 @@ namespace AspxMvc.GestionTributaria
             { Responder(context, 400, null, "Ingrese una cédula de 10 dígitos o un RUC de 13 dígitos."); return; }
             try
             {
-                string nombre = await ConsultaIdentificacionService.ConsultarAsync(identificacion);
-                Responder(context, 200, nombre, string.IsNullOrEmpty(nombre)
+                var consulta = await ConsultaIdentificacionService.ConsultarNombreDetalladoAsync(identificacion);
+                if (consulta.EstadoHttp != 200)
+                {
+                    Responder(context, consulta.EstadoHttp, null, consulta.Mensaje);
+                    return;
+                }
+
+                Responder(context, 200, consulta.Nombre, string.IsNullOrEmpty(consulta.Nombre)
                     ? "No se encontró el nombre. Puede ingresarlo manualmente." : "Nombre consultado.");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.TraceWarning("Consulta de identificación no disponible ({0}).", ex.GetType().Name);
-                Responder(context, 503, null, "No se pudo consultar el nombre. Puede ingresarlo manualmente.");
+                System.Diagnostics.Trace.TraceWarning("Consulta de identificación no disponible ({0}): {1}", ex.GetType().Name, ex.Message);
+                Responder(context, 503, null, "Servicio de consulta temporalmente no disponible. Puede ingresar los datos manualmente.");
             }
         }
 
@@ -411,6 +417,90 @@ namespace AspxMvc.GestionTributaria
 
             string envClave = Environment.GetEnvironmentVariable("ConsultaIdentificacionApiKey");
             return string.IsNullOrWhiteSpace(envClave) ? string.Empty : envClave.Trim();
+        }
+
+        internal sealed class ResultadoConsultaNombre
+        {
+            public int EstadoHttp { get; set; }
+            public string Nombre { get; set; }
+            public string Mensaje { get; set; }
+        }
+
+        internal static async Task<ResultadoConsultaNombre> ConsultarNombreDetalladoAsync(string identificacion)
+        {
+            if (!EsValida(identificacion))
+                return new ResultadoConsultaNombre { EstadoHttp = 400, Mensaje = "Ingrese una cédula de 10 dígitos o un RUC de 13 dígitos." };
+
+            string cache = "ConsultaIdentificacion:Nombre:" + identificacion;
+            string nombreCache = HttpRuntime.Cache[cache] as string;
+            if (!string.IsNullOrWhiteSpace(nombreCache))
+                return new ResultadoConsultaNombre { EstadoHttp = 200, Nombre = nombreCache, Mensaje = "Nombre consultado." };
+
+            string clave = ObtenerApiKeyConfigurada();
+            if (string.IsNullOrWhiteSpace(clave))
+            {
+                System.Diagnostics.Trace.TraceWarning("ConsultaIdentificacionApiKey no configurada en el servidor.");
+                return new ResultadoConsultaNombre { EstadoHttp = 500, Mensaje = "El servicio de consulta no está configurado en el servidor. Puede ingresar los datos manualmente." };
+            }
+
+            if (identificacion.Length == 13)
+            {
+                var sri = await ConsultarRucSriDetalladoAsync(identificacion, Cliente, clave).ConfigureAwait(false);
+                if (sri != null && sri.ConsultaExitosa && !string.IsNullOrWhiteSpace(sri.RazonSocial))
+                {
+                    string nombreSri = sri.RazonSocial.Trim().ToUpperInvariant();
+                    if (nombreSri.Length > 300) nombreSri = nombreSri.Substring(0, 300);
+                    HttpRuntime.Cache.Insert(cache, nombreSri, null, DateTime.UtcNow.AddMinutes(10), System.Web.Caching.Cache.NoSlidingExpiration);
+                    return new ResultadoConsultaNombre { EstadoHttp = 200, Nombre = nombreSri, Mensaje = "Nombre consultado." };
+                }
+
+                if (sri != null && sri.RespuestaRecibida && (sri.CodigoHttp ?? 200) == 200
+                    && !string.IsNullOrWhiteSpace(sri.MensajeError)
+                    && sri.MensajeError.IndexOf("JSON", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    return new ResultadoConsultaNombre { EstadoHttp = 200, Nombre = string.Empty, Mensaje = "No se encontró el nombre. Puede ingresarlo manualmente." };
+                }
+
+                int httpErr = (sri != null && sri.MensajeError != null && sri.MensajeError.IndexOf("tiempo", StringComparison.OrdinalIgnoreCase) >= 0) ? 504
+                    : (sri != null && sri.MensajeError != null && sri.MensajeError.IndexOf("JSON", StringComparison.OrdinalIgnoreCase) >= 0) ? 502 : 503;
+                return new ResultadoConsultaNombre
+                {
+                    EstadoHttp = httpErr,
+                    Mensaje = (sri != null && !string.IsNullOrWhiteSpace(sri.MensajeError))
+                        ? sri.MensajeError
+                        : "Servicio de consulta temporalmente no disponible. Puede ingresar los datos manualmente."
+                };
+            }
+
+            try
+            {
+                string nombre = await ConsultarAsync(identificacion, Cliente, clave).ConfigureAwait(false);
+                if (!string.IsNullOrWhiteSpace(nombre))
+                    HttpRuntime.Cache.Insert(cache, nombre, null, DateTime.UtcNow.AddMinutes(10), System.Web.Caching.Cache.NoSlidingExpiration);
+                return new ResultadoConsultaNombre
+                {
+                    EstadoHttp = 200,
+                    Nombre = nombre ?? string.Empty,
+                    Mensaje = string.IsNullOrWhiteSpace(nombre)
+                        ? "No se encontró el nombre. Puede ingresarlo manualmente."
+                        : "Nombre consultado."
+                };
+            }
+            catch (TaskCanceledException)
+            {
+                System.Diagnostics.Trace.TraceWarning("Consulta de cédula excedió el tiempo de espera.");
+                return new ResultadoConsultaNombre { EstadoHttp = 504, Mensaje = "El servicio de consulta tardó demasiado en responder. Puede ingresar los datos manualmente." };
+            }
+            catch (HttpRequestException ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Error de conexión en consulta de cédula ({0}): {1}", ex.GetType().Name, ex.Message);
+                return new ResultadoConsultaNombre { EstadoHttp = 503, Mensaje = "Servicio de consulta temporalmente no disponible. Puede ingresar los datos manualmente." };
+            }
+            catch (JsonException)
+            {
+                System.Diagnostics.Trace.TraceWarning("Respuesta JSON inválida en consulta de cédula.");
+                return new ResultadoConsultaNombre { EstadoHttp = 502, Mensaje = "La respuesta recibida desde el servicio de consulta no es válida." };
+            }
         }
 
         internal static async Task<string> ConsultarAsync(string identificacion)

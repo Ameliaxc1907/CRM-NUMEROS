@@ -1565,6 +1565,7 @@
                 }).then(function (res) {
                     if (seq !== state.busquedaSeq || state.modoCliente !== 'BUSQUEDA') return;
                     if (!res.ok) {
+                        state.ultimoTerminoBuscado = '';
                         var errMsg = (res.data && res.data.Mensaje) || ('No se pudo consultar la identificación (HTTP ' + res.status + ').');
                         listaClientes.style.display = 'none';
                         actualizarEstadoClienteUI('error', errMsg);
@@ -1588,6 +1589,7 @@
                 }).catch(function (err) {
                     if (err && err.name === 'AbortError') return;
                     if (seq !== state.busquedaSeq) return;
+                    state.ultimoTerminoBuscado = '';
                     listaClientes.style.display = 'none';
                     actualizarEstadoClienteUI('error', 'No se pudo conectar con el servicio de consulta de contribuyentes.');
                     btnClienteTemporal.style.display = 'inline-flex';
