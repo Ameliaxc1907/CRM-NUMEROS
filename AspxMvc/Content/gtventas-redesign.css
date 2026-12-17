@@ -985,12 +985,14 @@ html body .app-content .gtv-redesign .sales-service-card .service-values-panel >
 
 html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row,
 html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row {
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
-    align-items: stretch !important;
-    gap: 9px !important;
-    min-height: 92px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 22px 40px minmax(26px, auto) !important;
+    align-items: center !important;
+    align-content: start !important;
+    gap: 6px !important;
+    min-height: 118px !important;
+    height: 100% !important;
     margin: 0 !important;
     padding: 13px 15px !important;
     background: #ffffff !important;
@@ -1000,9 +1002,22 @@ html body .app-content .gtv-redesign .sales-service-card .service-values-panel >
     box-sizing: border-box !important;
 }
 
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row .dsg-precio-composicion,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row .dsg-precio-composicion {
+    grid-row: 3 !important;
+    align-self: start !important;
+    font-size: 11px !important;
+    color: #64748b !important;
+    line-height: 1.25 !important;
+    margin-top: 2px !important;
+    white-space: normal !important;
+}
+
 html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row label,
 html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row label {
+    grid-row: 1 !important;
     margin: 0 !important;
+    min-height: 18px !important;
     color: var(--gtv-muted) !important;
     font-size: 11.5px !important;
     font-weight: 800 !important;
@@ -1016,7 +1031,11 @@ html body.module-comercial.crm-reference-active .app-content .crm-reference-layo
 html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row select,
 html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row input,
 html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row select {
+    grid-row: 2 !important;
     width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
     min-height: 40px !important;
     height: 40px !important;
     padding: 6px 12px !important;
@@ -1024,6 +1043,14 @@ html body .app-content .gtv-redesign .sales-service-card .service-values-panel >
     font-size: 14.5px !important;
     font-weight: 700 !important;
     font-variant-numeric: tabular-nums !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row .total-amount,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row .text-bold-blue,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row .total-amount,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row .text-bold-blue {
+    grid-row: 2 !important;
+    align-self: center !important;
 }
 
 html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row.total-row,

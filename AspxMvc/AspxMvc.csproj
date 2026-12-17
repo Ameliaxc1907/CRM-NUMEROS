@@ -56,6 +56,23 @@
     <Content Include="Legal\Default.aspx" />
     <Content Include="Scripts\clientes-navegacion.js" />
     <Compile Include="GestionTributaria\VentaElectronicaDatosService.cs" />
+    <Compile Include="GestionTributaria\ServicioDesgloseService.cs" />
+    <Compile Include="GestionTributaria\ServicioAsociadoCatalogoData.cs" />
+    <Compile Include="GestionTributaria\ServicioDesglosePdfService.cs" />
+    <Compile Include="GestionTributaria\GTVENTAS.Desglose.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTASEDICION.Desglose.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ServicioDesglosePanel.ascx.cs">
+      <DependentUpon>ServicioDesglosePanel.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ServicioDesglosePanel.ascx.designer.cs">
+      <DependentUpon>ServicioDesglosePanel.ascx</DependentUpon>
+    </Compile>
+    <Content Include="GestionTributaria\ServicioDesglosePanel.ascx" />
     <Compile Include="GestionTributaria\VentaElectronicaDatos.ascx.cs">
       <DependentUpon>VentaElectronicaDatos.ascx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -338,6 +355,7 @@
     <Content Include="GestionTributaria\CotizadorManejoContable.aspx" />
     <Content Include="GestionTributaria\CotizadorManejoContableApi.ashx" />
     <Content Include="GestionTributaria\CotizadorManejoContablePdf.ashx" />
+    <Content Include="GestionTributaria\ServicioDesglosePdf.ashx" />
     <Content Include="GestionTributaria\ContratoRetencionIva.ashx" />
     <Content Include="baseFormato\Plantilla_Propuesta_Credito_Tributario_IVA.docx" />
     <Content Include="baseFormato\1. MODELO INFORME DIAGNOSTICO1.docx" />
@@ -2195,6 +2213,9 @@
     </Compile>
     <Compile Include="GestionTributaria\CotizadorManejoContablePdf.ashx.cs">
       <DependentUpon>CotizadorManejoContablePdf.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ServicioDesglosePdf.ashx.cs">
+      <DependentUpon>ServicioDesglosePdf.ashx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\ContratoRetencionIva.ashx.cs">
       <DependentUpon>ContratoRetencionIva.ashx</DependentUpon>

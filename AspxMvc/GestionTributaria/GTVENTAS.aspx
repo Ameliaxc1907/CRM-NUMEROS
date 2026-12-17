@@ -1,6 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
+<%@ Register Src="~/GestionTributaria/ServicioDesglosePanel.ascx" TagPrefix="crm" TagName="ServicioDesglosePanel" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -2246,7 +2247,7 @@
     </script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/gtventas-redesign.css?v=20261123-redesign-v10") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/gtventas-redesign.css?v=20261217-redesign-v12") %>" />
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
             <div class='commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar gtv-redesign<%= EsSolicitudRenovacion ? " commercial-workflow--renovacion" : "" %>' style="margin: 0 auto; background-color: white">
@@ -2476,7 +2477,7 @@
                                                 AutoPostBack="True" OnSelectedIndexChanged="ddlLegalResponsable_SelectedIndexChanged">
                                                 <asp:ListItem Value="" Text="Seleccione un responsable"></asp:ListItem>
                                                 <asp:ListItem Value="JEANNETH_JARA" Text="Jeanneth Jara"></asp:ListItem>
-                                                <asp:ListItem Value="DIANA_TIMBILA" Text="Diana Timbila"></asp:ListItem>
+                                                <asp:ListItem Value="DIANA_TIMBILA" Text="Barbara David"></asp:ListItem>
                                                 <asp:ListItem Value="OTRO" Text="Otro abogado"></asp:ListItem>
                                             </asp:DropDownList>
                                         </div>
@@ -2505,6 +2506,8 @@
                                         </asp:Panel>
                                     </div>
                                 </asp:Panel>
+
+                                <crm:ServicioDesglosePanel ID="ucServicioDesglose" runat="server" />
 
                                 <div class="form-item" id="divDevolucionFechaInicio" runat="server" visible="false">
                                     <label class="label-modern" style="color: #004b87; font-weight: bold;">Fecha de Inicio <span style="color: red;">*</span></label>
@@ -3707,6 +3710,7 @@
                                         <label>
                                             <asp:Label ID="lblValor" runat="server" Text="Precio"></asp:Label></label>
                                         <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                        <small class="dsg-precio-composicion" style="display:none; font-size:11px; color:#64748b; margin-top:4px; line-height:1.25;"></small>
                                     </div>
                                     <div class="price-row" id="divAutorizacionPatente" runat="server" visible="false" style="grid-column: span 2;">
                                         <asp:CheckBox ID="chkAutorizacionPatente" runat="server" Text="¿Autorización para editar precio?" AutoPostBack="True" OnCheckedChanged="chkAutorizacionPatente_CheckedChanged" Style="color: #d32f2f; font-weight: bold;" />

@@ -77,6 +77,7 @@ namespace AspxMvc
             public string TipoCostoLegal { get; set; }
             public Dictionary<int, bool> Requisitos { get; set; }
             public Dictionary<string, string> ConfiguracionServicio { get; set; }
+            public GestionTributaria.ServicioDesgloseCabeceraDto DesgloseServicio { get; set; }
         }
 
         private sealed class VentaDuplicadaException : Exception
@@ -412,6 +413,23 @@ namespace AspxMvc
             var periodo = new Datos.GTCLIENTESSERVICIOS { idServicio = idServicio };
             AplicarPeriodoVenta(periodo);
 
+            GestionTributaria.ServicioDesgloseCabeceraDto desgloseCapturado = null;
+            if (ucServicioDesglose != null && ucServicioDesglose.EstaActivo)
+            {
+                desgloseCapturado = ucServicioDesglose.ObtenerDesgloseValidado(idServicio);
+                if (desgloseCapturado != null)
+                {
+                    string errorAsociado = GestionTributaria.ServicioDesgloseService.ValidarServiciosAsociados(desgloseCapturado);
+                    if (!string.IsNullOrEmpty(errorAsociado))
+                    {
+                        mostrarMensaje(errorAsociado);
+                        return false;
+                    }
+                    txtValorSolicitar.Text = desgloseCapturado.TotalServicio.ToString("0.00", CultureInfo.InvariantCulture);
+                    calculoTotal();
+                }
+            }
+
             pendiente = new VentaServicioPendiente
             {
                 Token = Guid.NewGuid().ToString("N"),
@@ -468,6 +486,7 @@ namespace AspxMvc
                 DatosElectronicos = datosElectronicosPendientes,
                 Requisitos = GestionTributaria.FormularioVentaCampos.CapturarRequisitos(rdgRequisitos),
                 ConfiguracionServicio = CapturarConfiguracionServicio(),
+                DesgloseServicio = desgloseCapturado,
                 TipoRequisitosFirma = ddlTipoRequisitosFirma.Visible ? ddlTipoRequisitosFirma.SelectedValue : null
             };
             CompletarDetalleLegal(pendiente);
@@ -1077,6 +1096,17 @@ namespace AspxMvc
                                 guardado.Value.sec,
                                 guardado.Key);
                         }
+                        if (guardado.Key.DesgloseServicio != null)
+                        {
+                            GestionTributaria.ServicioDesgloseService.GuardarEnTransaccion(
+                                (SqlConnection)contexto.Database.Connection,
+                                (SqlTransaction)transaccion.UnderlyingTransaction,
+                                guardado.Value.sec,
+                                guardado.Key.IdServicio,
+                                guardado.Key.DesgloseServicio,
+                                idUsuario,
+                                guardado.Key.CotizacionId > 0 ? (int?)guardado.Key.CotizacionId : null);
+                        }
                     }
 
                     foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
@@ -1178,6 +1208,20 @@ namespace AspxMvc
                     "Venta registrada por Comercial", "COMERCIAL");
                 if (guardado.Value.estado == "COORDINADORC" && estadoInicial != guardado.Value.estado)
                     VentasFlujoService.RegistrarHistorialSinAnticipo(idRegistro, idUsuario, estadoInicial);
+
+                if (!esCotizacion && !guardarIncompleta && item.DesgloseServicio != null)
+                {
+                    try
+                    {
+                        GestionTributaria.ServicioDesgloseService.GenerarYGuardarFichaInternaAutomatica(
+                            idRegistro, idUsuario, Server.MapPath("~/imagenes/numeros-logo.png"));
+                    }
+                    catch (Exception exFicha)
+                    {
+                        System.Diagnostics.Trace.TraceError("Error al generar ficha interna automática para venta #{0}: {1}", idRegistro, exFicha);
+                        advertencias.Add("ficha interna de " + item.Servicio + " (pendiente de generación)");
+                    }
+                }
 
                 if (item.CotizacionId == 0
                     && !string.IsNullOrWhiteSpace(item.PayloadPatrimonial) && item.PayloadPatrimonial != "[]")

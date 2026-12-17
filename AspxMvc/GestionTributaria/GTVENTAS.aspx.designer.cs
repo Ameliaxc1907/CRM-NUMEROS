@@ -3497,5 +3497,7 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.UpdateProgress UpdateProgress1;
+
+        protected global::AspxMvc.GestionTributaria.ServicioDesglosePanel ucServicioDesglose;
     }
 }

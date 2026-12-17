@@ -382,11 +382,12 @@ CAST('' AS nvarchar(100)) AS Estado,CAST(NULL AS varchar(64)) AS Hash,CAST(0 AS 
                 consultas.Add(@"SELECT 'GESTION',A.Id," + (conInteraccion ? "COALESCE(I.VentaId,V.sec)" : "V.sec") + @",A.TipoAtencion,A.ArchivoNombre,A.ArchivoRuta,
 A.FechaAtencion,A.UsuarioId,A.Estado,
 CASE WHEN (A.TipoAtencion=N'Formulario 104 original' AND A.Comentario LIKE N'Documento de venta.%SHA256: %')
-       OR ((A.TipoAtencion=N'Propuesta comercial' OR A.TipoAtencion=N'Documento firmado del cliente' OR A.TipoAtencion=N'Contrato de servicios' OR A.TipoAtencion=N'Contrato firmado') AND A.Comentario LIKE N'%SHA256: %')
+       OR ((A.TipoAtencion=N'Propuesta comercial' OR A.TipoAtencion=N'Desglose interno de servicio' OR A.TipoAtencion=N'Documento firmado del cliente' OR A.TipoAtencion=N'Contrato de servicios' OR A.TipoAtencion=N'Contrato firmado') AND A.Comentario LIKE N'%SHA256: %')
  THEN RIGHT(A.Comentario,64) ELSE NULL END,
 CASE WHEN A.TipoAtencion=N'Actividad automática'
        OR ISNULL(A.Comentario,N'') LIKE N'Acción automática:%'
        OR ISNULL(A.Comentario,N'') LIKE N'Propuesta comercial generada automáticamente%'
+       OR ISNULL(A.Comentario,N'') LIKE N'Desglose interno de servicio generado automáticamente%'
        OR ISNULL(A.Comentario,N'') LIKE N'Contrato de servicios%generado%'
        OR (A.TipoAtencion=N'Liquidación al cliente IVA' AND ISNULL(A.ArchivoNombre,N'') LIKE N'Liquidacion_IVA_%')
        OR (A.TipoAtencion LIKE N'Informe de Diagnóstico%' AND ISNULL(A.ArchivoNombre,N'') LIKE N'Informe_Diagnostico_%')
@@ -395,6 +396,7 @@ CASE WHEN A.TipoAtencion=N'Actividad automática'
  AND ((A.TipoAtencion=N'Actividad automática' AND A.Comentario LIKE N'%Autorización firmada - Negociación con Números.%')
    OR (A.TipoAtencion=N'Formulario 104 original' AND A.Comentario LIKE N'Documento de venta.%')
    OR A.TipoAtencion=N'Propuesta comercial'
+   OR A.TipoAtencion=N'Desglose interno de servicio'
    OR A.TipoAtencion=N'Documento firmado del cliente'
    OR A.TipoAtencion=N'Contrato de servicios'
    OR A.TipoAtencion=N'Contrato firmado'

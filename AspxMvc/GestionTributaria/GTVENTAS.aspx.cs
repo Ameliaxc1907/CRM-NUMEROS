@@ -2074,6 +2074,7 @@ namespace AspxMvc
         void LimpiarCamposServicioActual(bool limpiarServicioSeleccionado)
         {
             OcultarObligacionContableIva();
+            OcultarDesgloseServicio();
             lblIdServicio.Text = "0";
             lblIdPeriodo.Text = "0";
             lblMensaje.Text = "";
@@ -2154,6 +2155,19 @@ namespace AspxMvc
                 if (pnlSolicitudTasaDevolucion != null) pnlSolicitudTasaDevolucion.Visible = false;
                 SolicitudTasa9Preparada = false;
                 lblMensaje.Text = ObtenerMensajeSinPrecioIvaEspecial();
+                AplicarRestriccionesPagoServicio();
+                ConfigurarBotonesYPreciosDevolucion();
+                calculoTotal();
+                return;
+            }
+
+            if (GestionTributaria.ServicioDesgloseService.EsServicioConServiciosAsociados(servicio.idServicio))
+            {
+                MostrarCamposPorcentajeCotizacion(false);
+                OcultarParametrosCotizacion();
+                if (pnlSolicitudTasaDevolucion != null) pnlSolicitudTasaDevolucion.Visible = false;
+                SolicitudTasa9Preparada = false;
+                lblMensaje.Text = string.Empty;
                 AplicarRestriccionesPagoServicio();
                 ConfigurarBotonesYPreciosDevolucion();
                 calculoTotal();
@@ -3781,7 +3795,20 @@ namespace AspxMvc
                 }
                 lblPago.Text = c.sec.ToString();
 
-                ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
+                if (GestionTributaria.ServicioDesgloseService.EsServicioConServiciosAsociados(servicio.idServicio))
+            {
+                MostrarCamposPorcentajeCotizacion(false);
+                OcultarParametrosCotizacion();
+                if (pnlSolicitudTasaDevolucion != null) pnlSolicitudTasaDevolucion.Visible = false;
+                SolicitudTasa9Preparada = false;
+                lblMensaje.Text = string.Empty;
+                AplicarRestriccionesPagoServicio();
+                ConfigurarBotonesYPreciosDevolucion();
+                calculoTotal();
+                return;
+            }
+
+            ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
                 OcultarParametrosCotizacion();
                 if (!EsModoCotizacion() && GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(servicio.idServicio))
                 {
@@ -3791,7 +3818,7 @@ namespace AspxMvc
                     SolicitudTasa9Preparada = false;
                     lblMensaje.Text = ObtenerMensajeSinPrecioIvaEspecial();
                 }
-                else if (EsLineaLegalSeleccionada())
+                else if (EsLineaLegalSeleccionada() || GestionTributaria.ServicioDesgloseService.EsServicioConServiciosAsociados(servicio.idServicio))
                 {
                     MostrarCamposPorcentajeCotizacion(false);
                     OcultarParametrosCotizacion();
@@ -3870,6 +3897,7 @@ namespace AspxMvc
                 ViewState["DetallePeriodoManual"] = !string.IsNullOrWhiteSpace(c.Detalle) && c.Detalle != periodoGuardado;
                 ConfigurarBotonesYPreciosDevolucion();
                 ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
+                ConfigurarDesgloseServicio(idVenta);
             }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
@@ -4000,6 +4028,8 @@ namespace AspxMvc
             }
             calcularValorTarifa();
             calculoTotal();
+            if (ucServicioDesglose != null && ucServicioDesglose.EstaActivo)
+                ConfigurarDesgloseServicio(IdLineaCotizada > 0 ? IdLineaCotizada : v.validaNumInt(lblIdVenta.Text));
         }
         void calcularValorTarifa()
         {
@@ -4906,6 +4936,7 @@ namespace AspxMvc
             actualizarVisibilidadPanelPeriodos();
             AplicarRestriccionesPagoServicio();
             ConfigurarPanelLegal();
+            ConfigurarDesgloseServicio(IdLineaCotizada > 0 ? IdLineaCotizada : v.validaNumInt(lblIdVenta.Text));
             calculoTotal();
             ConfigurarBotonesYPreciosDevolucion();
             txtDetalle.Text = string.Empty;
@@ -6281,6 +6312,33 @@ namespace AspxMvc
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
                 db.SaveChanges();
                 GuardarDetalleLegalFueraDeLote(c.sec);
+                if (ucServicioDesglose != null && ucServicioDesglose.EstaActivo)
+                {
+                    var desgloseAct = ucServicioDesglose.ObtenerDesgloseValidado(c.idServicio.GetValueOrDefault());
+                    if (desgloseAct != null)
+                    {
+                        txtValorSolicitar.Text = desgloseAct.TotalServicio.ToString("0.00", CultureInfo.InvariantCulture);
+                        calculoTotal();
+                        c.valor = v.validaNum(txtValorSolicitar.Text);
+                        c.iva = v.validaNum(lblValorIva.Text);
+                        c.total = v.validaNum(lblTotal.Text);
+                        c.anticipo = v.validaNum(txtAnticipo.Text);
+                    }
+                    int usuIdDesglose = v.validaNumInt(Convert.ToString(Session["userId"]));
+                    GestionTributaria.ServicioDesgloseService.Guardar(c.sec, c.idServicio.GetValueOrDefault(), desgloseAct, usuIdDesglose);
+                    if (!string.Equals((c.estado ?? string.Empty).Trim(), "COTIZACION", StringComparison.OrdinalIgnoreCase))
+                    {
+                        try
+                        {
+                            GestionTributaria.ServicioDesgloseService.GenerarYGuardarFichaInternaAutomatica(
+                                c.sec, usuIdDesglose, Server.MapPath("~/imagenes/numeros-logo.png"));
+                        }
+                        catch (Exception exFicha)
+                        {
+                            System.Diagnostics.Trace.TraceError("Error al generar ficha interna automática en edición venta #{0}: {1}", c.sec, exFicha);
+                        }
+                    }
+                }
                 GuardarCantidadVenta(c.sec, ObtenerCantidadVenta());
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);

@@ -195,6 +195,8 @@ namespace AspxMvc
         {
             ConfigurarPanelLegal();
             calculoTotal();
+            if (ucServicioDesglose != null && ucServicioDesglose.EstaActivo)
+                ConfigurarDesgloseServicio(IdLineaCotizada > 0 ? IdLineaCotizada : v.validaNumInt(lblIdVenta.Text));
         }
 
         protected void ddlLegalResponsable_SelectedIndexChanged(object sender, EventArgs e)

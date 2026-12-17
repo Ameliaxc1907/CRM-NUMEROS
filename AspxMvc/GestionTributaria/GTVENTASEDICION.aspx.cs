@@ -267,6 +267,22 @@ namespace AspxMvc.GestionTributaria
 
         private bool ValidarVentaAntesDeGuardar()
         {
+            if (ucServicioDesglose != null && ucServicioDesglose.EstaActivo)
+            {
+                int idServDesg = v.validaNumInt(ddlServicios.SelectedValue);
+                var desgloseVal = ucServicioDesglose.ObtenerDesgloseValidado(idServDesg);
+                string errAsoc = ServicioDesgloseService.ValidarServiciosAsociados(desgloseVal);
+                if (!string.IsNullOrEmpty(errAsoc))
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgboxAsoc", "Swal.fire('Precio requerido', " + new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(errAsoc) + ", 'warning');", true);
+                    return false;
+                }
+                if (desgloseVal != null)
+                {
+                    txtValorSolicitar.Text = desgloseVal.TotalServicio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+                    calculaTarifa();
+                }
+            }
             if (!ValidarPeriodicidadComercial()) return false;
             try { LeerFacturasRevision(); LeerVencimientoRevision(); }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
@@ -975,7 +991,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     Boolean? tipo = servicioSeleccionado.devolucion;
                     bool permiteEditarTasa = GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicioSeleccionado.descripcion);
-                    if (tipo == true || permiteEditarTasa)
+                    if ((tipo == true || permiteEditarTasa) && !ServicioDesgloseService.EsServicioConServiciosAsociados(idServicio))
                     {
                         txtTasa.Text = c.TasaDevolucion != null ? c.TasaDevolucion.ToString() : "";
                         bool esRenta = EsServicioRentaSeleccionadoEdicion();
@@ -1005,6 +1021,7 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
 
+                ConfigurarDesgloseServicioEdicion(idVenta);
             }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
@@ -1099,6 +1116,8 @@ namespace AspxMvc.GestionTributaria
             }
             calcularValorTarifa();
             calcula50Porc();
+            if (ucServicioDesglose != null && ucServicioDesglose.EstaActivo)
+                ConfigurarDesgloseServicioEdicion();
         }
         void calcularValorTarifa()
         {
@@ -1348,6 +1367,7 @@ namespace AspxMvc.GestionTributaria
                     transaccion.Commit();
                 }
                 GuardarConfiguracionServicio(db, c.sec);
+                GuardarDesgloseServicioEdicion(c.sec, c.idServicio.GetValueOrDefault(), esCotizacion);
                 if (pnlRentaMultiPeriodosEdicion != null && pnlRentaMultiPeriodosEdicion.Visible && GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(c.idServicio.GetValueOrDefault()))
                     GestionTributaria.ReclamoRentaPeriodosService.GuardarPeriodosVenta(c.sec, LeerPeriodosRentaEdicion(), v.validaNumInt(Convert.ToString(Session["userId"])));
                 GuardarDatosRevisionVenta(c.sec);
@@ -1389,7 +1409,7 @@ namespace AspxMvc.GestionTributaria
                 Datos.GTSERVICIOS servicioSeleccionado = db.GTSERVICIOS.Single(a => a.idServicio == idServicio);
                 Boolean? tipo = servicioSeleccionado.devolucion;
                 bool permiteEditarTasa = GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicioSeleccionado.descripcion);
-                if (tipo == true || permiteEditarTasa)
+                if ((tipo == true || permiteEditarTasa) && !ServicioDesgloseService.EsServicioConServiciosAsociados(idServicio))
                 {
                     lblTasa.Visible = true;
                     txtTasa.Visible = true;
@@ -1415,6 +1435,7 @@ namespace AspxMvc.GestionTributaria
             AplicarVisibilidadDatosPagoEdicion();
             txtDetalle.Text = string.Empty;
             txtDetalle.ReadOnly = false;
+            ConfigurarDesgloseServicioEdicion();
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
         {
@@ -1425,6 +1446,8 @@ namespace AspxMvc.GestionTributaria
             txtValorSolicitar.Text = decimal.Round(v.validaNum(txtValorReclamo.Text) * v.validaNum(txtTasa.Text) / 100, 2).ToString();
             calcularValorTarifa();
             calcula50Porc();
+            if (ucServicioDesglose != null && ucServicioDesglose.EstaActivo)
+                ConfigurarDesgloseServicioEdicion();
         }
         void MarcarRequisitosSiPorDefecto()
         {
@@ -1661,6 +1684,7 @@ namespace AspxMvc.GestionTributaria
             {
 
                 lblIdServicio.Text = "0";
+                OcultarDesgloseServicioEdicion();
                 cargaServicios();
                 cargaCamposRequisitos();
 
@@ -1817,6 +1841,7 @@ namespace AspxMvc.GestionTributaria
                     db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
                 GuardarConfiguracionServicio(db, c.sec);
+                GuardarDesgloseServicioEdicion(c.sec, c.idServicio.GetValueOrDefault(), false);
                 if (pnlRentaMultiPeriodosEdicion != null && pnlRentaMultiPeriodosEdicion.Visible && GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(c.idServicio.GetValueOrDefault()))
                     GestionTributaria.ReclamoRentaPeriodosService.GuardarPeriodosVenta(c.sec, LeerPeriodosRentaEdicion(), v.validaNumInt(Convert.ToString(Session["userId"])));
                 GuardarDatosRevisionVenta(c.sec);
@@ -2206,6 +2231,7 @@ namespace AspxMvc.GestionTributaria
                 }
                 db.SaveChanges();
                 GuardarConfiguracionServicio(db, c.sec);
+                GuardarDesgloseServicioEdicion(c.sec, c.idServicio.GetValueOrDefault(), esCotizacion);
                 if (pnlRentaMultiPeriodosEdicion != null && pnlRentaMultiPeriodosEdicion.Visible && GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(c.idServicio.GetValueOrDefault()))
                     GestionTributaria.ReclamoRentaPeriodosService.GuardarPeriodosVenta(c.sec, LeerPeriodosRentaEdicion(), v.validaNumInt(Convert.ToString(Session["userId"])));
                 GuardarDatosRevisionVenta(c.sec);

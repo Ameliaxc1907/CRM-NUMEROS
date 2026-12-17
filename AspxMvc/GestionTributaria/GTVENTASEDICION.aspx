@@ -1,5 +1,6 @@
 ﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
+<%@ Register Src="~/GestionTributaria/ServicioDesglosePanel.ascx" TagPrefix="crm" TagName="ServicioDesglosePanel" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -467,8 +468,23 @@
         }
 
         .service-values-panel .price-row {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            grid-template-rows: 22px 40px minmax(26px, auto) !important;
             text-align: center !important;
             align-items: center !important;
+            align-content: start !important;
+            gap: 6px !important;
+            min-height: 118px !important;
+            height: 100% !important;
+        }
+        .service-values-panel .price-row .dsg-precio-composicion {
+            grid-row: 3 !important;
+            align-self: start !important;
+            font-size: 11px !important;
+            color: #64748b !important;
+            line-height: 1.25 !important;
+            white-space: normal !important;
         }
 
         .service-values-panel .price-row label,
@@ -1273,6 +1289,8 @@
                                     </div>
                                 </div>
 
+                                <crm:ServicioDesglosePanel ID="ucServicioDesglose" runat="server" />
+
                                 <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item sales-edit-payment">
                                     <label class="label-modern">Condiciones de Pago:</label>
                                     <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
@@ -1897,6 +1915,7 @@
                                     <div class="price-row">
                                         <label><asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
                                         <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                        <small class="dsg-precio-composicion" style="display:none; font-size:11px; color:#64748b; margin-top:4px; line-height:1.25;"></small>
                                     </div>
                                     <div class="price-row">
                                         <label>Descuento (%):</label>
