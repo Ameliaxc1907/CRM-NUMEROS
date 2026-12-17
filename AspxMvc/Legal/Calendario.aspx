@@ -451,6 +451,8 @@
                             <span role="button" class="cal-btn-sec" onclick="generarEnlaceVideoAutomatico()" style="background:#eff6ff;border-color:#93c5fd;color:#0f4c81;height:36px;padding:0 16px;justify-content:center;gap:6px;white-space:nowrap;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Generar</span>
                         </div>
                     </div>
+                    <input type="hidden" id="agMeetingId" />
+                    <input type="hidden" id="agMeetingPasscode" />
                     <div>
                         <label class="cal-lbl">Correos de Invitados (envío automático de invitación)</label>
                         <div style="display:flex;gap:6px;align-items:center;">
@@ -1510,6 +1512,8 @@
             }).then(function (r) { return r.json(); }).then(function (res) {
                 if (res && res.success && res.url) {
                     document.getElementById('agEnlace').value = res.url;
+                    if (res.meetingId) document.getElementById('agMeetingId').value = res.meetingId;
+                    if (res.passcode) document.getElementById('agMeetingPasscode').value = res.passcode;
                     Swal.fire({ icon: 'success', title: 'Enlace generado', text: 'La sala quedó vinculada a esta reunión.', timer: 1400, showConfirmButton: false });
                 } else if (res && res.needsConfig) {
                     Swal.fire({ icon: 'info', title: 'Integración pendiente', text: res.error + ' Mientras tanto puedes pegar el enlace manualmente.' });
@@ -1773,6 +1777,8 @@
                 document.getElementById('agHoraFin').value = '';
             }
             document.getElementById('agEnlace').value = '';
+            document.getElementById('agMeetingId').value = '';
+            document.getElementById('agMeetingPasscode').value = '';
             listaCorreosInv = [];
             document.getElementById('agCorreoInput').value = '';
             alCambiarExpedienteModal();
@@ -1830,6 +1836,8 @@
             } else {
                 document.getElementById('agModalidad').value = (e.modalidad && e.modalidad !== 'NINGUNA') ? e.modalidad : 'ZOOM';
                 document.getElementById('agEnlace').value = e.enlaceODireccion || '';
+                document.getElementById('agMeetingId').value = e.meetingId || '';
+                document.getElementById('agMeetingPasscode').value = e.meetingPasscode || '';
                 listaCorreosInv = (e.correosInvitados || '').split(/[;,\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
                 document.getElementById('agCorreoInput').value = '';
                 renderChipsCorreosInv();
@@ -2026,6 +2034,8 @@
                 idResponsableSuplente: String(idSup),
                 modalidad: modalTabActual === 'REUNION' ? document.getElementById('agModalidad').value : 'NINGUNA',
                 enlaceODireccion: modalTabActual === 'REUNION' ? document.getElementById('agEnlace').value : '',
+                meetingId: modalTabActual === 'REUNION' ? document.getElementById('agMeetingId').value.trim() : '',
+                meetingPasscode: modalTabActual === 'REUNION' ? document.getElementById('agMeetingPasscode').value.trim() : '',
                 correosInvitados: modalTabActual === 'REUNION' ? listaCorreosInv.join(';') : '',
                 resumenHorasLocales: resumenZonas
             });
@@ -2181,6 +2191,8 @@
                     '<div><span class="cal-lbl">Responsable Suplente</span><strong>' + escC(e.nombreSuplente) + '</strong></div>' +
                     '<div style="grid-column:1/-1;"><span class="cal-lbl">Estado</span>' + estFicha + '</div>' +
                     (e.enlaceODireccion ? '<div style="grid-column:1/-1;"><span class="cal-lbl">Enlace / Ubicación</span><strong>' + escC(e.enlaceODireccion) + '</strong></div>' : '') +
+                    (e.meetingId ? '<div><span class="cal-lbl">Meeting ID</span><strong style="font-family:Consolas,monospace;color:#0f4c81;">' + escC(e.meetingId) + '</strong></div>' : '') +
+                    (e.meetingPasscode ? '<div><span class="cal-lbl">Passcode</span><strong style="font-family:Consolas,monospace;color:#0f4c81;">' + escC(e.meetingPasscode) + '</strong></div>' : '') +
                     (e.resumenHorasLocales ? '<div style="grid-column:1/-1;"><span class="cal-lbl">Zonas Horarias</span><strong style="color:#0f4c81;display:inline-flex;align-items:center;gap:5px;">' + SVG_GLOBE + ' ' + escC(e.resumenHorasLocales) + '</strong></div>' : '') +
                 '</div>' +
                 cumplimientoHtml +

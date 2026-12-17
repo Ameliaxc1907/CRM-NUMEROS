@@ -24,6 +24,21 @@
             GuardarConfigSatje();
             return;
         }
+        if (op == "listar_claves")
+        {
+            ListarClavesPortales();
+            return;
+        }
+        if (op == "guardar_clave")
+        {
+            GuardarClavePortal();
+            return;
+        }
+        if (op == "eliminar_clave")
+        {
+            EliminarClavePortal();
+            return;
+        }
         CargarEstadoAppSettings();
         CargarResponsables();
         CargarIntegracionesVideo();
@@ -176,6 +191,206 @@
                 RegistrarAuditoriaCfg(con, "ACTUALIZAR", "SATJE", "Casillero judicial actualizado");
             }
             Response.Write(js.Serialize(new { success = true, configurado = tieneToken }));
+        }
+        catch (Exception ex)
+        {
+            Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+        Response.End();
+    }
+
+    private static void AsegurarTablaClaves(SqlConnection con)
+    {
+        using (SqlCommand cmd = new SqlCommand(@"
+            IF OBJECT_ID('dbo.Legal_ClavesPortales', 'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.Legal_ClavesPortales (
+                    IdClave INT IDENTITY(1,1) PRIMARY KEY,
+                    NombrePagina NVARCHAR(150) NOT NULL,
+                    UrlPagina NVARCHAR(500) NULL,
+                    Usuario NVARCHAR(180) NOT NULL,
+                    ClaveCifrada NVARCHAR(MAX) NOT NULL,
+                    CreadoPor NVARCHAR(120) NULL,
+                    FechaActualizacion DATETIME NOT NULL DEFAULT GETDATE()
+                );
+            END;", con))
+        {
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static string ProtegerClavePortal(string texto)
+    {
+        if (string.IsNullOrEmpty(texto)) return "";
+        byte[] bytes = Encoding.UTF8.GetBytes(texto);
+        byte[] prot = System.Web.Security.MachineKey.Protect(bytes, "Legal.ClavesPortales");
+        return HttpServerUtility.UrlTokenEncode(prot);
+    }
+
+    private static string DesprotegerClavePortal(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return "";
+        try
+        {
+            byte[] prot = HttpServerUtility.UrlTokenDecode(token);
+            if (prot == null) return "";
+            byte[] bytes = System.Web.Security.MachineKey.Unprotect(prot, "Legal.ClavesPortales");
+            return bytes != null ? Encoding.UTF8.GetString(bytes) : "";
+        }
+        catch { return ""; }
+    }
+
+    private List<object> ObtenerListaClaves(SqlConnection con)
+    {
+        var items = new List<object>();
+        using (SqlCommand cmd = new SqlCommand(@"
+            SELECT IdClave, NombrePagina, ISNULL(UrlPagina,'') AS UrlPagina, Usuario, ClaveCifrada, ISNULL(CreadoPor,'') AS CreadoPor, FechaActualizacion
+            FROM dbo.Legal_ClavesPortales
+            ORDER BY NombrePagina ASC, IdClave DESC;", con))
+        using (SqlDataReader r = cmd.ExecuteReader())
+        {
+            while (r.Read())
+            {
+                items.Add(new
+                {
+                    idClave = Convert.ToInt32(r["IdClave"]),
+                    nombrePagina = Convert.ToString(r["NombrePagina"]),
+                    urlPagina = Convert.ToString(r["UrlPagina"]),
+                    usuario = Convert.ToString(r["Usuario"]),
+                    clave = DesprotegerClavePortal(Convert.ToString(r["ClaveCifrada"])),
+                    creadoPor = Convert.ToString(r["CreadoPor"]),
+                    fechaFmt = Convert.ToDateTime(r["FechaActualizacion"]).ToString("dd/MM/yyyy HH:mm")
+                });
+            }
+        }
+        return items;
+    }
+
+    private void ListarClavesPortales()
+    {
+        var js = new System.Web.Script.Serialization.JavaScriptSerializer();
+        Response.Clear();
+        Response.ContentType = "application/json; charset=utf-8";
+        try
+        {
+            if (!PuedeAdministrarConfiguracion())
+                throw new UnauthorizedAccessException("No autorizado para consultar claves.");
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
+            {
+                con.Open();
+                AsegurarTablaClaves(con);
+                Response.Write(js.Serialize(new { success = true, items = ObtenerListaClaves(con) }));
+            }
+        }
+        catch (Exception ex)
+        {
+            Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+        Response.End();
+    }
+
+    private void GuardarClavePortal()
+    {
+        var js = new System.Web.Script.Serialization.JavaScriptSerializer();
+        Response.Clear();
+        Response.ContentType = "application/json; charset=utf-8";
+        try
+        {
+            if (Request.HttpMethod != "POST" || !PuedeAdministrarConfiguracion())
+                throw new UnauthorizedAccessException("No autorizado para guardar claves.");
+
+            int idClave = 0;
+            int.TryParse(Request.Form["idClave"], out idClave);
+            string nombre = (Request.Form["nombrePagina"] ?? "").Trim();
+            string url = (Request.Form["urlPagina"] ?? "").Trim();
+            string usuario = (Request.Form["usuario"] ?? "").Trim();
+            string clave = (Request.Form["clave"] ?? "");
+
+            if (string.IsNullOrWhiteSpace(nombre)) throw new InvalidOperationException("El nombre de la página es obligatorio.");
+            if (string.IsNullOrWhiteSpace(usuario)) throw new InvalidOperationException("El usuario es obligatorio.");
+            if (string.IsNullOrEmpty(clave)) throw new InvalidOperationException("La clave es obligatoria.");
+
+            if (!string.IsNullOrEmpty(url) && !url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                url = "https://" + url;
+
+            if (nombre.Length > 150) nombre = nombre.Substring(0, 150);
+            if (url.Length > 500) url = url.Substring(0, 500);
+            if (usuario.Length > 180) usuario = usuario.Substring(0, 180);
+
+            string cifrada = ProtegerClavePortal(clave);
+            string usrSes = ObtenerUsuarioSesionCfg();
+
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
+            {
+                con.Open();
+                AsegurarTablaClaves(con);
+                if (idClave > 0)
+                {
+                    using (SqlCommand cmd = new SqlCommand(@"
+                        UPDATE dbo.Legal_ClavesPortales
+                        SET NombrePagina = @Nom, UrlPagina = @Url, Usuario = @Usr, ClaveCifrada = @Clv, FechaActualizacion = GETDATE()
+                        WHERE IdClave = @Id;", con))
+                    {
+                        cmd.Parameters.AddWithValue("@Nom", nombre);
+                        cmd.Parameters.AddWithValue("@Url", string.IsNullOrEmpty(url) ? (object)DBNull.Value : url);
+                        cmd.Parameters.AddWithValue("@Usr", usuario);
+                        cmd.Parameters.AddWithValue("@Clv", cifrada);
+                        cmd.Parameters.AddWithValue("@Id", idClave);
+                        cmd.ExecuteNonQuery();
+                    }
+                    RegistrarAuditoriaCfg(con, "ACTUALIZAR", "CLAVES_PORTALES", "Clave actualizada: " + nombre);
+                }
+                else
+                {
+                    using (SqlCommand cmd = new SqlCommand(@"
+                        INSERT INTO dbo.Legal_ClavesPortales (NombrePagina, UrlPagina, Usuario, ClaveCifrada, CreadoPor)
+                        VALUES (@Nom, @Url, @Usr, @Clv, @Cre);", con))
+                    {
+                        cmd.Parameters.AddWithValue("@Nom", nombre);
+                        cmd.Parameters.AddWithValue("@Url", string.IsNullOrEmpty(url) ? (object)DBNull.Value : url);
+                        cmd.Parameters.AddWithValue("@Usr", usuario);
+                        cmd.Parameters.AddWithValue("@Clv", cifrada);
+                        cmd.Parameters.AddWithValue("@Cre", string.IsNullOrEmpty(usrSes) ? (object)DBNull.Value : usrSes);
+                        cmd.ExecuteNonQuery();
+                    }
+                    RegistrarAuditoriaCfg(con, "CREAR", "CLAVES_PORTALES", "Clave registrada: " + nombre);
+                }
+                Response.Write(js.Serialize(new { success = true, items = ObtenerListaClaves(con) }));
+            }
+        }
+        catch (Exception ex)
+        {
+            Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+        Response.End();
+    }
+
+    private void EliminarClavePortal()
+    {
+        var js = new System.Web.Script.Serialization.JavaScriptSerializer();
+        Response.Clear();
+        Response.ContentType = "application/json; charset=utf-8";
+        try
+        {
+            if (Request.HttpMethod != "POST" || !PuedeAdministrarConfiguracion())
+                throw new UnauthorizedAccessException("No autorizado para eliminar claves.");
+
+            int idClave = 0;
+            int.TryParse(Request.Form["idClave"], out idClave);
+            if (idClave <= 0) throw new InvalidOperationException("Registro inválido.");
+
+            using (SqlConnection con = LegalConexion.ObtenerConexion())
+            {
+                con.Open();
+                AsegurarTablaClaves(con);
+                using (SqlCommand cmd = new SqlCommand("DELETE FROM dbo.Legal_ClavesPortales WHERE IdClave = @Id;", con))
+                {
+                    cmd.Parameters.AddWithValue("@Id", idClave);
+                    cmd.ExecuteNonQuery();
+                }
+                RegistrarAuditoriaCfg(con, "ELIMINAR", "CLAVES_PORTALES", "Clave eliminada #" + idClave);
+                Response.Write(js.Serialize(new { success = true, items = ObtenerListaClaves(con) }));
+            }
         }
         catch (Exception ex)
         {
@@ -782,6 +997,10 @@
                     <span class="cfg-nav-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
                     <div><div class="cfg-nav-title">Seguridad</div><div class="cfg-nav-sub">Privacidad y acceso</div></div>
                 </div>
+                <div class="cfg-nav-item" data-sec="claves" onclick="cambiarSeccionCfg('claves', this)">
+                    <span class="cfg-nav-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>
+                    <div><div class="cfg-nav-title">Claves</div><div class="cfg-nav-sub">Accesos a portales</div></div>
+                </div>
             </aside>
 
             <main>
@@ -1102,6 +1321,73 @@
                         <div id="audPager" class="aud-pager" style="display:none;"></div>
                     </div>
                 </section>
+
+                <!-- SECCION: CLAVES DE PORTALES -->
+                <section id="pane-claves" class="cfg-pane">
+                    <div class="cfg-card">
+                        <div class="cfg-card-head" style="flex-wrap:wrap;gap:10px;">
+                            <div>
+                                <h2>Claves de portales y páginas</h2>
+                                <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Guarda de forma cifrada el usuario y contraseña de tus portales externos.</p>
+                            </div>
+                            <span role="button" tabindex="0" class="cfg-btn-pri" onclick="abrirFormClavePortal(0)">+ Nueva clave</span>
+                        </div>
+
+                        <div id="formClavePortalBox" style="display:none;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:14px;margin-bottom:14px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                <strong id="lblFormClaveTit" style="font-size:13.5px;color:#0F172A;">Nueva clave de portal</strong>
+                                <span role="button" tabindex="0" onclick="cerrarFormClavePortal()" style="cursor:pointer;font-size:13px;color:#64748B;font-weight:700;">✕</span>
+                            </div>
+                            <input type="hidden" id="hdClavePortalId" value="0" />
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+                                <div>
+                                    <label class="aud-lbl" for="txtClaveNombre">Nombre de la página *</label>
+                                    <input type="text" id="txtClaveNombre" class="aud-inp" style="width:100%;" maxlength="150" placeholder="Ej. Portal SRI / Supercias" />
+                                </div>
+                                <div>
+                                    <label class="aud-lbl" for="txtClaveUrl">URL</label>
+                                    <input type="text" id="txtClaveUrl" class="aud-inp" style="width:100%;" maxlength="500" placeholder="https://..." />
+                                </div>
+                                <div>
+                                    <label class="aud-lbl" for="txtClaveUsuario">Usuario *</label>
+                                    <input type="text" id="txtClaveUsuario" class="aud-inp" style="width:100%;" maxlength="180" autocomplete="off" placeholder="Usuario o RUC" />
+                                </div>
+                                <div>
+                                    <label class="aud-lbl" for="txtClavePass">Clave *</label>
+                                    <div style="display:flex;gap:6px;">
+                                        <input type="password" id="txtClavePass" class="aud-inp" style="flex:1;min-width:0;" autocomplete="new-password" placeholder="Contraseña" />
+                                        <span role="button" tabindex="0" class="cfg-btn-outline" style="min-width:auto;height:36px;padding:0 12px;" onclick="toggleInputClaveForm()" title="Mostrar / ocultar clave">👁</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+                                <span role="button" tabindex="0" class="cfg-btn-outline" onclick="cerrarFormClavePortal()">Cancelar</span>
+                                <span role="button" tabindex="0" id="btnGuardarClavePortal" class="cfg-btn-pri" onclick="guardarClavePortal()">Guardar clave</span>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:10px;">
+                            <input type="search" id="txtBuscarClavePortal" class="aud-inp" style="width:100%;max-width:340px;" placeholder="Buscar por página, URL o usuario..." oninput="renderTablaClavesPortales()" />
+                        </div>
+
+                        <div style="overflow-x:auto;">
+                            <table class="resp-table">
+                                <thead>
+                                    <tr>
+                                        <th>Página</th>
+                                        <th>URL</th>
+                                        <th>Usuario</th>
+                                        <th>Clave</th>
+                                        <th style="text-align:right;">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyClavesPortales">
+                                    <tr><td colspan="5" style="text-align:center;color:#64748B;padding:18px;">Cargando claves...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
             </main>
         </div>
     </div>
@@ -1290,6 +1576,9 @@
                 p.style.display = '';
                 p.classList.toggle('active', p.id === ('pane-' + sec));
             });
+            if (sec === 'claves' && !_clavesPortalesCargadas) {
+                cargarClavesPortales();
+            }
         }
 
         function normTxtCfg(s) {
@@ -2134,6 +2423,195 @@
                         Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo reasignar.' });
                     }
                 }).catch(function () { Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo completar la reasignación.' }); });
+            });
+        }
+
+        var _clavesPortalesCargadas = false;
+        var _clavesPortalesLista = [];
+        var _clavesVisibles = {};
+
+        function escClaveHtml(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function cargarClavesPortales() {
+            fetch('Configuracion?op=listar_claves', { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    _clavesPortalesCargadas = true;
+                    if (res && res.success) {
+                        _clavesPortalesLista = res.items || [];
+                        renderTablaClavesPortales();
+                    } else {
+                        document.getElementById('tbodyClavesPortales').innerHTML =
+                            '<tr><td colspan="5" style="text-align:center;color:#DC2626;padding:16px;">' + escClaveHtml((res && res.error) || 'No se pudieron cargar las claves.') + '</td></tr>';
+                    }
+                })
+                .catch(function () {
+                    document.getElementById('tbodyClavesPortales').innerHTML =
+                        '<tr><td colspan="5" style="text-align:center;color:#DC2626;padding:16px;">Error de conexión al cargar claves.</td></tr>';
+                });
+        }
+
+        function renderTablaClavesPortales() {
+            var tbody = document.getElementById('tbodyClavesPortales');
+            if (!tbody) return;
+            var q = normTxtCfg((document.getElementById('txtBuscarClavePortal') || {}).value || '');
+            var filtrados = _clavesPortalesLista.filter(function (it) {
+                if (!q) return true;
+                return normTxtCfg(it.nombrePagina + ' ' + it.urlPagina + ' ' + it.usuario).indexOf(q) !== -1;
+            });
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748B;padding:18px;">' +
+                    (_clavesPortalesLista.length === 0 ? 'Aún no hay claves registradas. Haz clic en "+ Nueva clave".' : 'No se encontraron coincidencias.') +
+                    '</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(function (it) {
+                var vis = !!_clavesVisibles[it.idClave];
+                var urlHtml = it.urlPagina
+                    ? '<a href="' + escClaveHtml(it.urlPagina) + '" target="_blank" rel="noopener" style="color:#0F4C81;text-decoration:underline;word-break:break-all;">' + escClaveHtml(it.urlPagina) + '</a>'
+                    : '<span style="color:#94A3B8;">—</span>';
+                var passTxt = vis ? escClaveHtml(it.clave) : '••••••••••';
+                return '<tr>' +
+                    '<td><strong style="color:#0F172A;">' + escClaveHtml(it.nombrePagina) + '</strong></td>' +
+                    '<td style="max-width:220px;">' + urlHtml + '</td>' +
+                    '<td><span style="font-family:Consolas,monospace;font-size:12.5px;">' + escClaveHtml(it.usuario) + '</span> ' +
+                        '<span role="button" tabindex="0" class="cfg-btn-outline" style="min-width:auto;height:24px;padding:0 10px;font-size:11px;margin-left:4px;" onclick="copiarTextoClave(' + it.idClave + ',\'usuario\')">Copiar</span></td>' +
+                    '<td><span style="font-family:Consolas,monospace;font-size:12.5px;">' + passTxt + '</span> ' +
+                        '<span role="button" tabindex="0" class="cfg-btn-outline" style="min-width:auto;height:24px;padding:0 10px;font-size:11px;margin-left:4px;" onclick="toggleVerClaveFila(' + it.idClave + ')" title="Mostrar / ocultar">' + (vis ? 'Ocultar' : 'Ver') + '</span> ' +
+                        '<span role="button" tabindex="0" class="cfg-btn-outline" style="min-width:auto;height:24px;padding:0 10px;font-size:11px;" onclick="copiarTextoClave(' + it.idClave + ',\'clave\')">Copiar</span></td>' +
+                    '<td style="text-align:right;white-space:nowrap;">' +
+                        '<span role="button" tabindex="0" class="cfg-btn-outline" style="min-width:auto;height:28px;padding:0 12px;font-size:11.5px;margin-right:4px;" onclick="abrirFormClavePortal(' + it.idClave + ')">Editar</span>' +
+                        '<span role="button" tabindex="0" class="cfg-btn-outline" style="min-width:auto;height:28px;padding:0 12px;font-size:11.5px;color:#DC2626;border-color:#FECACA;" onclick="eliminarClavePortal(' + it.idClave + ')">Eliminar</span>' +
+                    '</td>' +
+                '</tr>';
+            }).join('');
+        }
+
+        function toggleVerClaveFila(idClave) {
+            _clavesVisibles[idClave] = !_clavesVisibles[idClave];
+            renderTablaClavesPortales();
+        }
+
+        function copiarTextoClave(idClave, campo) {
+            var it = _clavesPortalesLista.find(function (x) { return x.idClave === idClave; });
+            if (!it) return;
+            var val = campo === 'usuario' ? it.usuario : it.clave;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(val).then(function () {
+                    Swal.fire({ icon: 'success', title: (campo === 'usuario' ? 'Usuario copiado' : 'Clave copiada'), timer: 1000, showConfirmButton: false });
+                });
+            }
+        }
+
+        function toggleInputClaveForm() {
+            var inp = document.getElementById('txtClavePass');
+            inp.type = (inp.type === 'password') ? 'text' : 'password';
+        }
+
+        function abrirFormClavePortal(idClave) {
+            var box = document.getElementById('formClavePortalBox');
+            var inpPass = document.getElementById('txtClavePass');
+            inpPass.type = 'password';
+            if (idClave > 0) {
+                var it = _clavesPortalesLista.find(function (x) { return x.idClave === idClave; });
+                if (!it) return;
+                document.getElementById('lblFormClaveTit').textContent = 'Editar clave de portal';
+                document.getElementById('hdClavePortalId').value = String(it.idClave);
+                document.getElementById('txtClaveNombre').value = it.nombrePagina || '';
+                document.getElementById('txtClaveUrl').value = it.urlPagina || '';
+                document.getElementById('txtClaveUsuario').value = it.usuario || '';
+                inpPass.value = it.clave || '';
+            } else {
+                document.getElementById('lblFormClaveTit').textContent = 'Nueva clave de portal';
+                document.getElementById('hdClavePortalId').value = '0';
+                document.getElementById('txtClaveNombre').value = '';
+                document.getElementById('txtClaveUrl').value = '';
+                document.getElementById('txtClaveUsuario').value = '';
+                inpPass.value = '';
+            }
+            box.style.display = 'block';
+            document.getElementById('txtClaveNombre').focus();
+        }
+
+        function cerrarFormClavePortal() {
+            document.getElementById('formClavePortalBox').style.display = 'none';
+        }
+
+        function guardarClavePortal() {
+            var idClave = document.getElementById('hdClavePortalId').value || '0';
+            var nombre = (document.getElementById('txtClaveNombre').value || '').trim();
+            var url = (document.getElementById('txtClaveUrl').value || '').trim();
+            var usuario = (document.getElementById('txtClaveUsuario').value || '').trim();
+            var clave = document.getElementById('txtClavePass').value || '';
+
+            if (!nombre || !usuario || !clave) {
+                Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Completa el nombre de la página, usuario y clave.' });
+                return;
+            }
+
+            var btn = document.getElementById('btnGuardarClavePortal');
+            btn.style.opacity = '0.55';
+            btn.style.pointerEvents = 'none';
+            fetch('Configuracion?op=guardar_clave', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: new URLSearchParams({
+                    idClave: idClave,
+                    nombrePagina: nombre,
+                    urlPagina: url,
+                    usuario: usuario,
+                    clave: clave
+                }).toString()
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = '';
+                if (res && res.success) {
+                    _clavesPortalesLista = res.items || [];
+                    cerrarFormClavePortal();
+                    renderTablaClavesPortales();
+                    Swal.fire({ icon: 'success', title: 'Clave guardada', timer: 1200, showConfirmButton: false });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: (res && res.error) ? res.error : 'Error inesperado.' });
+                }
+            }).catch(function () {
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = '';
+                Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo guardar la clave.' });
+            });
+        }
+
+        function eliminarClavePortal(idClave) {
+            var it = _clavesPortalesLista.find(function (x) { return x.idClave === idClave; });
+            var nom = it ? it.nombrePagina : 'este acceso';
+            Swal.fire({
+                icon: 'warning',
+                title: 'Eliminar clave',
+                text: '¿Deseas eliminar el acceso guardado para "' + nom + '"?',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#DC2626'
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+                fetch('Configuracion?op=eliminar_clave', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: new URLSearchParams({ idClave: String(idClave) }).toString()
+                }).then(function (resp) { return resp.json(); }).then(function (res) {
+                    if (res && res.success) {
+                        _clavesPortalesLista = res.items || [];
+                        renderTablaClavesPortales();
+                        Swal.fire({ icon: 'success', title: 'Clave eliminada', timer: 1100, showConfirmButton: false });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo eliminar.' });
+                    }
+                }).catch(function () {
+                    Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo eliminar la clave.' });
+                });
             });
         }
 
