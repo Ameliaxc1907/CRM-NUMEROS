@@ -1783,6 +1783,14 @@
                 consultarEstadoAsistencia();
             }
         </script>
+        <script type="text/javascript">
+            (function () {
+                var keepAliveUrl = '<%= ResolveUrl("~/SessionKeepAlive.ashx") %>';
+                setInterval(function () {
+                    fetch(keepAliveUrl, { method: 'GET', credentials: 'same-origin', cache: 'no-store' }).catch(function () { });
+                }, 240000);
+            })();
+        </script>
     </form>
 </body>
 </html>

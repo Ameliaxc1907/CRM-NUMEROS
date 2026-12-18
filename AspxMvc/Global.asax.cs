@@ -22,6 +22,12 @@ namespace AspxMvc
             BundleTable.EnableOptimizations = true;
         }
 
+        void Session_Start(object sender, EventArgs e)
+        {
+            if (Session != null)
+                Session.Timeout = 480;
+        }
+
         void Application_PreRequestHandlerExecute(object sender, EventArgs e)
         {
             AppLoaderResponseFilter.Attach(Context);
