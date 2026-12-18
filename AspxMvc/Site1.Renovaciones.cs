@@ -17,12 +17,25 @@ namespace AspxMvc
             try
             {
                 int usuario = Convert.ToInt32(Session["userId"]);
+                string cacheKey = "RenovPendientesHtml_" + usuario + "_" + DateTime.Today.ToString("yyyyMMdd");
+                string tsKey = cacheKey + "_ts";
+                if (!Page.IsPostBack && Session[cacheKey] is string cachedHtml && Session[tsKey] is DateTime ts && (DateTime.UtcNow - ts).TotalSeconds < 120)
+                {
+                    litRenovaciones.Text = cachedHtml;
+                    return;
+                }
                 if (!RenovacionesService.Disponible()) return;
                 RenovacionesService.Sincronizar(usuario, DateTime.Today);
                 int cantidad = RenovacionesService.ContarPendientesMes(usuario, DateTime.Today);
-                if (cantidad == 0) return;
-                string ruta = ResolveUrl("~/GestionTributaria/Renovaciones.aspx?vista=GESTIONAR&mes=" + DateTime.Today.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture));
-                litRenovaciones.Text = HtmlAlertaRenovaciones(cantidad, ruta, usuario + "|" + DateTime.Today.ToString("yyyyMM") + "|" + cantidad);
+                string html = string.Empty;
+                if (cantidad > 0)
+                {
+                    string ruta = ResolveUrl("~/GestionTributaria/Renovaciones.aspx?vista=GESTIONAR&mes=" + DateTime.Today.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture));
+                    html = HtmlAlertaRenovaciones(cantidad, ruta, usuario + "|" + DateTime.Today.ToString("yyyyMM") + "|" + cantidad);
+                }
+                Session[cacheKey] = html;
+                Session[tsKey] = DateTime.UtcNow;
+                litRenovaciones.Text = html;
             }
             catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Alerta de renovaciones: {0}", ex); }
         }

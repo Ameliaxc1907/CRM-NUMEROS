@@ -214,7 +214,20 @@ namespace AspxMvc
         {
             litTramitesDevueltos.Text = string.Empty;
             if (Session["userName"] == null) return;
-            try { litTramitesDevueltos.Text = GestionTributaria.AvisosRevisionService.Consultar(Context).Html; }
+            try
+            {
+                string cacheKey = "AvisosDevueltos_" + Session["userId"] + "_" + Session["tipouser"] + "_" + ObtenerModuloActual();
+                string tsKey = cacheKey + "_ts";
+                if (!Page.IsPostBack && Session[cacheKey] is string cachedHtml && Session[tsKey] is DateTime ts && (DateTime.UtcNow - ts).TotalSeconds < 20)
+                {
+                    litTramitesDevueltos.Text = cachedHtml;
+                    return;
+                }
+                string html = GestionTributaria.AvisosRevisionService.Consultar(Context).Html ?? string.Empty;
+                Session[cacheKey] = html;
+                Session[tsKey] = DateTime.UtcNow;
+                litTramitesDevueltos.Text = html;
+            }
             catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Avisos de devolución: " + ex.Message); }
         }
 
@@ -419,6 +432,14 @@ namespace AspxMvc
         {
             try
             {
+                string cacheKey = "AlertasCRM_" + Session["userId"] + "_" + Session["tipouser"];
+                string tsKey = cacheKey + "_ts";
+                if (Session[cacheKey] is string cachedCrm && Session[tsKey] is DateTime ts && (DateTime.UtcNow - ts).TotalSeconds < 120)
+                {
+                    litAlertasCRM.Text += cachedCrm;
+                    return;
+                }
+                string htmlGenerado = string.Empty;
                 int pendingCalls = 0;
                 int usuarioId;
                 int resultadosPreanalisis = 0;
@@ -443,7 +464,7 @@ namespace AspxMvc
                     string url = ResolveUrl("~/GestionTributaria/PreanalisisIvaProspectos.aspx");
                     string aviso = resultadosPreanalisis == 1 ? "Tienes 1 resultado de preanálisis nuevo."
                         : $"Tienes {resultadosPreanalisis} resultados de preanálisis nuevos.";
-                    litAlertasCRM.Text += $@"
+                    htmlGenerado += $@"
                         <div class='crm-return-alert crm-return-alert--preanalisis' role='status'>
                             <div class='crm-return-alert__content'><span>{aviso}</span></div>
                             <a class='crm-return-alert__action' href='{HttpUtility.HtmlAttributeEncode(url)}'>Ver resultados &rarr;</a>
@@ -453,7 +474,7 @@ namespace AspxMvc
                 if (pendingCalls > 0)
                 {
                     string llamadasUrl = ResolveUrl("~/GestionTributaria/CrmProspectos.aspx?filtro=reagendadas");
-                    litAlertasCRM.Text += $@"
+                    htmlGenerado += $@"
                         <div class='crm-return-alert' role='alert'>
                             <div class='crm-return-alert__content'>
                                 <span class='crm-return-beacon' aria-hidden='true'></span>
@@ -463,6 +484,9 @@ namespace AspxMvc
                             <a class='crm-return-alert__action' href='{HttpUtility.HtmlAttributeEncode(llamadasUrl)}'>Ver Llamadas &rarr;</a>
                         </div>";
                 }
+                Session[cacheKey] = htmlGenerado;
+                Session[tsKey] = DateTime.UtcNow;
+                litAlertasCRM.Text += htmlGenerado;
             }
             catch { }
         }
@@ -558,6 +582,11 @@ namespace AspxMvc
 
         private DataTable ObtenerMenuUsuario()
         {
+            string cacheKey = ObtenerClaveMenu() + "|USR";
+            string tsKey = cacheKey + "_ts";
+            if (Session[cacheKey] is DataTable cachedMenu && Session[tsKey] is DateTime ts && (DateTime.UtcNow - ts).TotalSeconds < 60)
+                return cachedMenu.Copy();
+
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             string userId = Convert.ToString(Session["userId"] ?? "0");
             string tipoUser = Convert.ToString(Session["tipouser"] ?? "0");
@@ -585,7 +614,10 @@ namespace AspxMvc
             )
             SELECT DISTINCT id, padre, descripcion, url FROM MenuPermitido
             OPTION (MAXRECURSION 100)";
-            return sql.EjecutarConsulta(consulta, null).Tables[0];
+            DataTable dtMenuUsr = sql.EjecutarConsulta(consulta, null).Tables[0];
+            Session[cacheKey] = dtMenuUsr.Copy();
+            Session[tsKey] = DateTime.UtcNow;
+            return dtMenuUsr;
         }
 
         private DataTable ObtenerMenuAdministrador()
