@@ -109,6 +109,9 @@ namespace AspxMvc.GestionTributaria
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            if (Session["userName"] == null)
+                AspxMvc.Clases.SesionPersistenteHelper.IntentarRestaurarSesion(Context);
+
             if (Request.QueryString["accion"] == "keepalive")
             {
                 Response.ContentType = "application/json";

@@ -103,6 +103,13 @@ namespace AspxMvc
                 return ResolveUrl("~/GestionTributaria/Renovaciones.aspx?vista=CONSULTAR");
             }
 
+            if (ruta.EndsWith("/ANALISISARRASTRE", StringComparison.Ordinal)
+                || ruta.EndsWith("/ANALISISRENTAEMPRESASFLUJO", StringComparison.Ordinal)
+                || ruta.EndsWith("/ANALISISRENTANATURALESFLUJO", StringComparison.Ordinal))
+            {
+                return ResolveUrl("~/GestionTributaria/ordenesdevoluciones.aspx");
+            }
+
             return string.Empty;
         }
 
