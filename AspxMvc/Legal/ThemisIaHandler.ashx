@@ -930,17 +930,8 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     string tituloContexto = "Consulta Themis IA";
                     var sbCtx = new StringBuilder();
 
-                    bool pideNotion = Regex.IsMatch(instruccion, @"\bnotion\b", RegexOptions.IgnoreCase) &&
-                        Regex.IsMatch(instruccion, @"\b(sincroniz\w*|consulta\w*|muestra|revisa\w*|estado|columnas|qu[eé] hay)\b", RegexOptions.IgnoreCase);
-                    if (pideNotion && !comparar)
-                    {
-                        try
-                        {
-                            var tNot = NotionSyncService.ObtenerResumenNotionParaIaAsync();
-                            if (tNot.Wait(3500)) sbCtx.AppendLine(tNot.Result);
-                        }
-                        catch { }
-                    }
+                    bool pideNotion = Regex.IsMatch(instruccion, @"\bnotion\b", RegexOptions.IgnoreCase);
+                    bool soloNotion = pideNotion && !Regex.IsMatch(instruccion, @"\b(crm|sistema|local|comparar|sincroniz\w*)\b", RegexOptions.IgnoreCase);
 
                     bool ocultarPii = (context.Request["ocultarPii"] ?? "1") == "1" || string.Equals(context.Request["ocultarPii"], "true", StringComparison.OrdinalIgnoreCase);
                     var historialParaCtx = LeerHistorialPropio(con, js, chatId, usuario, expId, ctrId, true, ocultarPii);
@@ -965,14 +956,27 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                                 && !Regex.IsMatch(instruccion, @"\b(?:TR|EV|EXP|CTR)-(?:\d{4}-)?\d+\b", RegexOptions.IgnoreCase);
                             if (!esCreacionNueva)
                             {
-                                string ctxAutonomo = ThemisConsultasService.ConstruirContextoAutonomo(con, usuario, instruccion, historialParaCtx, ref tituloContexto);
-                                if (!string.IsNullOrEmpty(ctxAutonomo)) sbCtx.AppendLine(ctxAutonomo);
-                                if (Regex.IsMatch(instruccion, @"\bnotion\b", RegexOptions.IgnoreCase))
+                                if (!soloNotion)
+                                {
+                                    string ctxAutonomo = ThemisConsultasService.ConstruirContextoAutonomo(con, usuario, instruccion, historialParaCtx, ref tituloContexto);
+                                    if (!string.IsNullOrEmpty(ctxAutonomo)) sbCtx.AppendLine(ctxAutonomo);
+                                }
+                                if (pideNotion)
                                 {
                                     string ctxNotion = NotionSyncService.ConsultarContextoNotionUsuario(con, usuario);
                                     if (!string.IsNullOrEmpty(ctxNotion)) sbCtx.AppendLine(ctxNotion);
+                                    if (ctxNotion.Contains("no ha conectado aún su cuenta personal"))
+                                    {
+                                        try
+                                        {
+                                            var tNot = NotionSyncService.ObtenerResumenNotionParaIaAsync();
+                                            if (tNot.Wait(3500)) sbCtx.AppendLine(tNot.Result);
+                                        }
+                                        catch { }
+                                    }
+                                    sbCtx.AppendLine("INSTRUCCIÓN DE FUENTE NOTION: Responde únicamente con los registros reales listados en la sección de Notion. Si la cuenta no está conectada o no tiene registros, indícalo claramente y NO muestres tareas o reuniones locales del CRM como si fueran de Notion.");
                                 }
-                                if (Regex.IsMatch(instruccion, @"\b(google|calendar|calendario|agenda|outlook|reuni[oó]n|reuniones|eventos?|pendientes?|meetings?|events?|schedule)\b", RegexOptions.IgnoreCase))
+                                if (!soloNotion && Regex.IsMatch(instruccion, @"\b(google|calendar|calendario|agenda|outlook|reuni[oó]n|reuniones|eventos?|pendientes?|meetings?|events?|schedule)\b", RegexOptions.IgnoreCase))
                                 {
                                     string ctxCalExt = NotionSyncService.ConsultarContextoCalendarioExternoUsuario(con, usuario);
                                     if (!string.IsNullOrEmpty(ctxCalExt)) sbCtx.AppendLine(ctxCalExt);

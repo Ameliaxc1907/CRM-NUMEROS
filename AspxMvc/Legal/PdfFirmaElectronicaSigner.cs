@@ -60,7 +60,7 @@ namespace AspxMvc.Legal
             if (string.IsNullOrEmpty(p12Password))
                 throw new InvalidOperationException("Ingresa la contraseña (PIN) del certificado .p12.");
 
-            // 1. Leer .p12 en memoria (nunca se persiste)
+            // 1. Leer .p12 en memoria 
             Pkcs12Store store;
             try
             {

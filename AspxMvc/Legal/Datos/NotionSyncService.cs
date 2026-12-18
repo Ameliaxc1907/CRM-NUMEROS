@@ -895,7 +895,7 @@ namespace AspxMvc.Legal.Datos
             if (schema.StatusOptions != null && schema.StatusOptions.Count > 0)
                 sb.AppendLine("  Opciones válidas de Estado: " + string.Join(", ", schema.StatusOptions));
 
-            sb.AppendLine("  Themis dispone de la estructura de esta base. Las fichas se consultan desde Notion.");
+            ConsultarRegistrosDbNotion(token, dbId, nombreDb, 25, sb);
         }
 
         public static string ConsultarContextoNotionUsuario(SqlConnection con, string usuario)

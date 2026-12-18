@@ -505,6 +505,7 @@ html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .c-drw :is(input, select, textarea).c-inp:not([aria-invalid="true"]),
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(.soc-modal, .soc-ficha-drawer) :is(input, select, textarea).soc-inp:not([aria-invalid="true"]),
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .p-drw :is(input, select, textarea).p-inp:not([aria-invalid="true"]),
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .legal-profile-modal input:not([type="file"]),
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaasunto .fmodal-inp:not([aria-invalid="true"]) {
     background: var(--legal-wash) !important;
     background-image: none !important;
@@ -513,9 +514,28 @@ html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-fichaas
     box-shadow: none !important;
 }
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([aria-invalid="true"]),
+    select:not([aria-invalid="true"]),
+    textarea:not([aria-invalid="true"])
+) {
+    border-left-width: 1px !important;
+    box-shadow: none !important;
+    -webkit-box-shadow: none !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([aria-invalid="true"]),
+    select:not([aria-invalid="true"]),
+    textarea:not([aria-invalid="true"])
+):focus {
+    border-color: var(--legal-accent) !important;
+    box-shadow: none !important;
+    -webkit-box-shadow: none !important;
+    outline: none !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
     .cli-asuntos-pill, .cfg-btn-outline, .btn-secondary-action, .btn-card-action,
     .p-btn-sec, .bj-btn-sec, .bj-btn-secondary, .c-btn-sec, .cal-btn-sec, .ctr-btn-sec,
-    .soc-btn-sec, .no-btn-secondary, .legal-theme-secondary, .crm-pilot-secondary
+    .soc-btn-sec, .no-btn-secondary, .legal-theme-secondary, .crm-pilot-secondary, .legal-pm-btn--cancel
 ) {
     background: var(--legal-soft) !important;
     border-color: var(--legal-border) !important;
@@ -524,9 +544,24 @@ html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
     .cli-asuntos-pill, .cfg-btn-outline, .btn-secondary-action, .btn-card-action,
     .p-btn-sec, .bj-btn-sec, .bj-btn-secondary, .c-btn-sec, .cal-btn-sec, .ctr-btn-sec,
-    .soc-btn-sec, .no-btn-secondary, .legal-theme-secondary, .crm-pilot-secondary
+    .soc-btn-sec, .no-btn-secondary, .legal-theme-secondary, .crm-pilot-secondary, .legal-pm-btn--cancel
 ):hover {
     border-color: var(--legal-accent) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .legal-pm-btn--save {
+    background: var(--legal-accent) !important;
+    border-color: var(--legal-accent) !important;
+    color: var(--legal-on) !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .lss-wrap.lss-wrap--pill .lss-inp {
+    border-radius: 9999px !important;
+    border: 1px solid var(--legal-border) !important;
+    background: var(--legal-wash) !important;
+    box-shadow: none !important;
+}
+html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .pag-btn {
+    border-radius: 9999px !important;
+    box-shadow: none !important;
 }
 html[data-legal-palette]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content :is(
     .c-inp, .cli-search, .cfg-search-inp, .bj-search, .soc-search, .sol-search, .tar-search, .search-input-field

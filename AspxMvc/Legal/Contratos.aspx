@@ -257,14 +257,7 @@
             { k: 'VIGENTE', n: '9. Archivo / Vigente' }
         ];
 
-        var PAIS_PARAMS = {
-            'Ecuador': { ley: 'Código Civil / Ley de Compañías (Ecuador)', jur: 'Jueces de Quito / Arbitraje CCQ', idi: 'Español', mon: 'USD ($)', imp: 'IVA 15% · Ret. Fuente según tabla SRI', req: 'FirmaEC o firma física ante Notario' },
-            'Perú': { ley: 'Código Civil del Perú', jur: 'CCL Lima / Tribunales de Lima', idi: 'Español', mon: 'PEN (S/) / USD', imp: 'IGV 18% · Ret. No Domiciliados 30%', req: 'Firma digital INDECOPI o legalización notarial + Apostilla' },
-            'Colombia': { ley: 'Código de Comercio de Colombia', jur: 'CCB Bogotá / Jueces de Bogotá', idi: 'Español', mon: 'COP ($) / USD', imp: 'IVA 19% · Retefuente servicios exterior', req: 'Firma electrónica Ley 527 o Apostilla' },
-            'Costa Rica': { ley: 'Código Civil y Comercio de Costa Rica', jur: 'CICA / Tribunales de San José', idi: 'Español', mon: 'CRC / USD', imp: 'IVA 13% · Remesas al exterior', req: 'Firma Digital BCCR o protocolización + Apostilla' },
-            'Chile': { ley: 'Código Civil de Chile', jur: 'CAM Santiago / Tribunales de Santiago', idi: 'Español', mon: 'CLP / UF / USD', imp: 'IVA 19% · Impuesto Adicional', req: 'Firma Electrónica Avanzada (FEA) o Notario' },
-            'México': { ley: 'Código Civil Federal (México)', jur: 'CANACO / Tribunales CDMX', idi: 'Español', mon: 'MXN / USD', imp: 'IVA 16% · Retención ISR residentes extranjero', req: 'e.firma / FIEL o ratificación ante Fedatario' }
-        };
+        var PAIS_PARAMS = {};
 
         function escC(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
@@ -502,7 +495,9 @@
 
             var cliOpts = '<option value="">-- Seleccionar cliente --</option>' + (CTR_CAT.clientes || []).map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('');
             var respOpts = '<option value="">-- Seleccionar responsable --</option>' + (CTR_CAT.responsables || []).map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('');
-            var paisOpts = (CTR_CAT.paises && CTR_CAT.paises.length ? CTR_CAT.paises : ['Ecuador', 'Perú', 'Colombia', 'Costa Rica', 'Chile', 'México']).map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('');
+            var paisOpts = (CTR_CAT.paises && CTR_CAT.paises.length)
+                ? CTR_CAT.paises.map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('')
+                : '<option value="">-- Sin países registrados --</option>';
 
             var bannerHtml = (esAdenda && padre)
                 ? '<div style="background:#EFF6FF;border:1px solid #BFDBFE;border-left:4px solid #2563EB;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#1E3A8A;display:flex;align-items:center;gap:8px;">' +

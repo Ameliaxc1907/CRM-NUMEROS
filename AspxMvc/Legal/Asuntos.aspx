@@ -81,7 +81,7 @@
                         string campanaHtml = (respCorreos.ContainsKey(expId) && respCorreos[expId] > 0)
                             ? "<a href=\"FichaAsunto.aspx?id=EXP-" + expId + "&tab=correos\" onclick=\"event.stopPropagation();\" title=\"Ver correos recibidos del expediente\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#0A54A9;border:1px solid #BFDBFE;border-radius:9999px;padding:1px 7px;font-size:11px;font-weight:800;text-decoration:none;\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><polyline points=\"22 6 12 13 2 6\"/></svg> " + respCorreos[expId] + "</a>"
                             : "";
-                        string agendarBtnHtml = " <a href=\"Calendario.aspx?asunto=" + HttpUtility.UrlEncode(codigo) + "&abrir=MEETING\" onclick=\"event.stopPropagation();\" title=\"Agendar Reunión / Plazo\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#0f4c81;border:1px solid #BFDBFE;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg> Agendar</a>";
+                        string agendarBtnHtml = " <a href=\"Calendario.aspx?asunto=" + HttpUtility.UrlEncode(codigo) + "&abrir=MEETING\" class=\"crm-pilot-secondary\" onclick=\"event.stopPropagation();\" title=\"Agendar Reunión / Plazo\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--legal-border,#CBD5E1);border-radius:9999px;padding:2px 9px;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg> Agendar</a>";
                         sb.AppendFormat(
                             "<tr data-id=\"{0}\" data-scope=\"{1}\" data-pais=\"{2}\" data-cliente=\"{3}\" data-tipo=\"{4}\" data-estado=\"{5}\" data-responsable=\"{12}\" data-vence=\"{13}\">" +
                             "<td><span class=\"dot-circle {6}\"></span><strong>{7}</strong>" + campanaHtml + "</td>" +
@@ -578,12 +578,6 @@
 
             <select id="fltCliente" class="filter-select">
                 <option value="">Cliente: Todos</option>
-                <option value="Nipponflex">Nipponflex</option>
-                <option value="Mendoza">Mendoza</option>
-                <option value="Cliente Local">Cliente Local</option>
-                <option value="Grupo Andino">Grupo Andino</option>
-                <option value="Proveedor Global">Proveedor Global</option>
-                <option value="Pérez & Asociados">Pérez &amp; Asociados</option>
             </select>
         </div>
 
@@ -796,7 +790,7 @@
             if (urlFiltroEspecial) {
                 var tagTxt = urlFiltroEspecial === 'vencidas' ? 'Vencidas' : 'Pendientes';
                 lblContador.innerHTML = 'Mostrando ' + (visibles > 0 ? '1 - ' + visibles : '0') + ' de ' + rows.length +
-                    ' <button type="button" onclick="limpiarFiltroUrlAsuntos()" style="margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid #bfdbfe;background:#eff6ff;color:#0a54a9;font-size:11px;font-weight:700;cursor:pointer;">Filtro: ' + tagTxt + ' ✕</button>';
+                    ' <span role="button" tabindex="0" class="crm-pilot-secondary" onclick="limpiarFiltroUrlAsuntos()" style="margin-left:8px;padding:2px 10px;border-radius:9999px;border:1px solid var(--legal-border,#CBD5E1);font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;">Filtro: ' + tagTxt + ' ✕</span>';
             } else {
                 lblContador.textContent = 'Mostrando ' + (visibles > 0 ? '1 - ' + visibles : '0') + ' de ' + rows.length;
             }

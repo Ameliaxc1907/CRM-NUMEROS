@@ -46,9 +46,9 @@ namespace AspxMvc.Legal
         protected string JsonPaisesLabels = "['Sin datos']";
         protected string JsonPaisesData = "[0]";
         protected string JsonPaisesColors = "['#e2e8f0']";
-        protected string PerfilNombre = "Abg";
-        protected string PerfilCargo = "Asistente Legal";
-        protected string PerfilIniciales = "BJ";
+        protected string PerfilNombre = "Mi perfil";
+        protected string PerfilCargo = "Configurar cargo";
+        protected string PerfilIniciales = "MP";
         protected string PerfilFoto = "";
         protected int KpiSolicitudesNuevas = 0;
         protected string HtmlNotifSolicitudes = "";
@@ -413,10 +413,14 @@ namespace AspxMvc.Legal
                         {
                             if (rp.Read())
                             {
-                                PerfilNombre = Convert.ToString(rp["NombreVisible"]);
-                                PerfilCargo = Convert.ToString(rp["Cargo"]);
-                                PerfilIniciales = Convert.ToString(rp["Iniciales"]);
-                                PerfilFoto = Convert.ToString(rp["FotoBase64"]);
+                                string nomBd = Convert.ToString(rp["NombreVisible"] ?? "").Trim();
+                                if (!string.IsNullOrEmpty(nomBd) && !nomBd.Equals("Abg", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    PerfilNombre = nomBd;
+                                    PerfilCargo = Convert.ToString(rp["Cargo"]);
+                                    PerfilIniciales = Convert.ToString(rp["Iniciales"]);
+                                    PerfilFoto = Convert.ToString(rp["FotoBase64"]);
+                                }
                             }
                         }
                     }

@@ -1545,16 +1545,7 @@
             }
         }
 
-        var PAISES_PLAZO_CAT = [
-            { c: 'EC', n: 'Ecuador' }, { c: 'AR', n: 'Argentina' }, { c: 'BO', n: 'Bolivia' }, { c: 'BR', n: 'Brasil' },
-            { c: 'CL', n: 'Chile' }, { c: 'CO', n: 'Colombia' }, { c: 'CR', n: 'Costa Rica' }, { c: 'CU', n: 'Cuba' },
-            { c: 'DO', n: 'República Dominicana' }, { c: 'SV', n: 'El Salvador' }, { c: 'GT', n: 'Guatemala' },
-            { c: 'HN', n: 'Honduras' }, { c: 'MX', n: 'México' }, { c: 'NI', n: 'Nicaragua' }, { c: 'PA', n: 'Panamá' },
-            { c: 'PY', n: 'Paraguay' }, { c: 'PE', n: 'Perú' }, { c: 'PR', n: 'Puerto Rico' }, { c: 'UY', n: 'Uruguay' },
-            { c: 'VE', n: 'Venezuela' }, { c: 'US', n: 'Estados Unidos' }, { c: 'CA', n: 'Canadá' }, { c: 'ES', n: 'España' },
-            { c: 'PT', n: 'Portugal' }, { c: 'FR', n: 'Francia' }, { c: 'DE', n: 'Alemania' }, { c: 'IT', n: 'Italia' },
-            { c: 'GB', n: 'Reino Unido' }, { c: 'CH', n: 'Suiza' }, { c: 'CN', n: 'China' }, { c: 'JP', n: 'Japón' }
-        ];
+        var PAISES_PLAZO_CAT = [];
 
         function normPaisTxt(s) {
             return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
