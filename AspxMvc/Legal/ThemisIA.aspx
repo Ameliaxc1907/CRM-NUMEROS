@@ -2244,8 +2244,7 @@
                             fdEv.append('fecha', ans.value.fecha);
                             fdEv.append('expedienteId', ans.value.expedienteId);
                             fdEv.append('tipoActuacion', ans.value.tipoActuacion);
-                            fetch(HANDLER, { method: 'POST', body: fdEv })
-                                .then(function (resp) { return resp.json(); })
+                            enviarCambio(fdEv)
                                 .then(function (d) {
                                     if (d && d.success) {
                                         btnRCal.textContent = '✓ Agendado';

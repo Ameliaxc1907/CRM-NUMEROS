@@ -932,6 +932,22 @@
             background: #FFFFFF !important; color: #0B315B !important; box-shadow: none !important; margin: 0 !important;
         }
         .resp-input:focus { border-color: #1769C2 !important; outline: none !important; }
+        .app-content #formClavePortalBox input[type="text"].resp-input,
+        .app-content #formClavePortalBox input[type="password"].resp-input,
+        #formClavePortalBox input.resp-input {
+            background: #FFFFFF !important;
+            border: 1px solid #CBD5E1 !important;
+            border-left-width: 1px !important;
+            border-radius: 9px !important;
+            box-shadow: none !important;
+            -webkit-box-shadow: none !important;
+            height: 38px !important;
+            padding: 0 12px !important;
+        }
+        .app-content #formClavePortalBox input.resp-input:focus {
+            border-color: var(--legal-accent, #1769C2) !important;
+            box-shadow: none !important;
+        }
         .resp-toggle-row {
             display: flex; align-items: center; gap: 10px; margin-top: 10px; cursor: pointer; user-select: none;
             font-size: 13px; font-weight: 600; color: #334155;
@@ -1333,7 +1349,7 @@
                             <span role="button" tabindex="0" class="cfg-btn-pri" onclick="abrirFormClavePortal(0)">+ Nueva clave</span>
                         </div>
 
-                        <div id="formClavePortalBox" style="display:none;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:14px;margin-bottom:14px;">
+                        <div id="formClavePortalBox" style="display:none;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:14px 16px;margin:12px 20px;">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                                 <strong id="lblFormClaveTit" style="font-size:13.5px;color:#0F172A;">Nueva clave de portal</strong>
                                 <span role="button" tabindex="0" onclick="cerrarFormClavePortal()" style="cursor:pointer;font-size:13px;color:#64748B;font-weight:700;">✕</span>
@@ -1342,21 +1358,21 @@
                             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
                                 <div>
                                     <label class="aud-lbl" for="txtClaveNombre">Nombre de la página *</label>
-                                    <input type="text" id="txtClaveNombre" class="aud-inp" style="width:100%;" maxlength="150" placeholder="Ej. Portal SRI / Supercias" />
+                                    <input type="text" id="txtClaveNombre" class="resp-input" maxlength="150" placeholder="Ej. Portal SRI / Supercias" />
                                 </div>
                                 <div>
                                     <label class="aud-lbl" for="txtClaveUrl">URL</label>
-                                    <input type="text" id="txtClaveUrl" class="aud-inp" style="width:100%;" maxlength="500" placeholder="https://..." />
+                                    <input type="text" id="txtClaveUrl" class="resp-input" maxlength="500" placeholder="https://..." />
                                 </div>
                                 <div>
                                     <label class="aud-lbl" for="txtClaveUsuario">Usuario *</label>
-                                    <input type="text" id="txtClaveUsuario" class="aud-inp" style="width:100%;" maxlength="180" autocomplete="off" placeholder="Usuario o RUC" />
+                                    <input type="text" id="txtClaveUsuario" class="resp-input" maxlength="180" autocomplete="off" placeholder="Usuario o RUC" />
                                 </div>
                                 <div>
                                     <label class="aud-lbl" for="txtClavePass">Clave *</label>
-                                    <div style="display:flex;gap:6px;">
-                                        <input type="password" id="txtClavePass" class="aud-inp" style="flex:1;min-width:0;" autocomplete="new-password" placeholder="Contraseña" />
-                                        <span role="button" tabindex="0" class="cfg-btn-outline" style="min-width:auto;height:36px;padding:0 12px;" onclick="toggleInputClaveForm()" title="Mostrar / ocultar clave">👁</span>
+                                    <div style="display:flex;gap:6px;align-items:center;">
+                                        <input type="password" id="txtClavePass" class="resp-input" style="flex:1;min-width:0;width:auto !important;" autocomplete="new-password" placeholder="Contraseña" />
+                                        <span role="button" tabindex="0" class="cfg-btn-outline" style="min-width:auto;height:38px;padding:0 12px;" onclick="toggleInputClaveForm()" title="Mostrar / ocultar clave">👁</span>
                                     </div>
                                 </div>
                             </div>
@@ -1366,8 +1382,13 @@
                             </div>
                         </div>
 
-                        <div style="margin-bottom:10px;">
-                            <input type="search" id="txtBuscarClavePortal" class="aud-inp" style="width:100%;max-width:340px;" placeholder="Buscar por página, URL o usuario..." oninput="renderTablaClavesPortales()" />
+                        <div style="padding:12px 20px;">
+                            <div class="cfg-search-wrap" style="width:100%;max-width:340px;">
+                                <span class="cfg-search-ico">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                </span>
+                                <input type="search" id="txtBuscarClavePortal" class="cfg-search-inp" placeholder="Buscar por página, URL o usuario..." oninput="renderTablaClavesPortales()" />
+                            </div>
                         </div>
 
                         <div style="overflow-x:auto;">
@@ -2273,7 +2294,15 @@
                             '<td>' + escAudHtml(x.entidad) + (x.registroId ? (' #' + x.registroId) : '') + '</td>' +
                             '<td>' + escAudHtml(x.detalle) + '</td><td>' + escAudHtml(x.ip) + '</td></tr>';
                     }).join('');
-                    paginarAuditoriaLegal(1);
+                    (function initSecUrlCfg() {
+            try {
+                var sec = new URLSearchParams(window.location.search).get('sec');
+                if (sec && document.getElementById('pane-' + sec)) {
+                    cambiarSeccionCfg(sec);
+                }
+            } catch (e) { }
+        })();
+        paginarAuditoriaLegal(1);
                 })
                 .catch(function () { tb.innerHTML = '<tr><td colspan="6" style="color:#dc2626;text-align:center;padding:12px;">Error de conexión al consultar la auditoría.</td></tr>'; });
         }
@@ -2382,7 +2411,10 @@
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ accion: id > 0 ? 'editar' : 'crear', responsableId: id, nombre: nombre, cargo: cargo, activo: respActivoState, fotoBase64: respFotoBase64 })
             }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.success) window.location.reload();
+                if (res && res.success) {
+                    Swal.fire({ icon: 'success', title: 'Responsable guardado', timer: 1200, showConfirmButton: false })
+                        .then(function () { window.location.href = window.location.pathname + '?sec=usuarios'; });
+                }
                 else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo guardar.' });
             }).catch(function () { Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'Error de conexión al guardar.' }); });
         }
@@ -2397,7 +2429,10 @@
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ accion: 'eliminar', responsableId: id })
                 }).then(function (r) { return r.json(); }).then(function (res) {
-                    if (res && res.success) window.location.reload();
+                    if (res && res.success) {
+                        Swal.fire({ icon: 'success', title: 'Responsable eliminado', text: 'Se eliminó a "' + nombre + '" correctamente.', timer: 1400, showConfirmButton: false })
+                            .then(function () { window.location.href = window.location.pathname + '?sec=usuarios'; });
+                    }
                     else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo eliminar.' });
                 }).catch(function () { Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'Error de conexión al eliminar.' }); });
             });
@@ -2615,6 +2650,14 @@
             });
         }
 
+        (function initSecUrlCfg() {
+            try {
+                var sec = new URLSearchParams(window.location.search).get('sec');
+                if (sec && document.getElementById('pane-' + sec)) {
+                    cambiarSeccionCfg(sec);
+                }
+            } catch (e) { }
+        })();
         paginarAuditoriaLegal(1);
         cargarEstadoIntegraciones();
         cargarEstadoSatje();

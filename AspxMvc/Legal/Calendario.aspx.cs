@@ -41,7 +41,6 @@ namespace AspxMvc.Legal
 
             try
             {
-                AspxMvc.Legal.Datos.NotionSyncService.ImportarDesdeNotionSiCorresponde(15, 4000);
                 using (SqlConnection con = LegalConexion.ObtenerConexion())
                 {
                     con.Open();
@@ -1747,59 +1746,6 @@ namespace AspxMvc.Legal
                     ('MX', N'México', '2026-12-25', N'Navidad', N'Nacional', 1);";
                 using (SqlCommand cmdSF = new SqlCommand(seedFer, con))
                     cmdSF.ExecuteNonQuery();
-            }
-
-            int cEv = Convert.ToInt32(new SqlCommand("SELECT COUNT(*) FROM dbo.Legal_CalendarioEventos", con).ExecuteScalar());
-            if (cEv == 0)
-            {
-                int idTit = 1, idSup = 2;
-                using (SqlCommand cmdR = new SqlCommand("SELECT TOP 2 ResponsableId FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY ResponsableId ASC", con))
-                using (SqlDataReader rr = cmdR.ExecuteReader())
-                {
-                    if (rr.Read()) idTit = Convert.ToInt32(rr[0]);
-                    if (rr.Read()) idSup = Convert.ToInt32(rr[0]);
-                }
-                if (idSup == idTit) idSup = idTit + 1;
-
-                string cod1 = "", cod2 = "";
-                using (SqlCommand cmdE = new SqlCommand("SELECT TOP 2 CodigoIdentificador FROM dbo.LegalExpedientes ORDER BY ExpedienteId ASC", con))
-                using (SqlDataReader re = cmdE.ExecuteReader())
-                {
-                    if (re.Read()) cod1 = Convert.ToString(re[0]);
-                    if (re.Read()) cod2 = Convert.ToString(re[0]);
-                }
-
-                DateTime lunes = DateTime.Today.AddDays(-((7 + (int)DateTime.Today.DayOfWeek - (int)DayOfWeek.Monday) % 7));
-                string seedEv = @"
-                    INSERT INTO dbo.Legal_CalendarioEventos
-                        (CodigoExpediente, Titulo, TipoActuacion, CodigoPais, ZonaHoraria, FechaEvento, HoraInicio, HoraFin, TipoComputo, FechaNotificacion, DiasPlazo, ConfirmadoPorAbogada, IdResponsableTitular, IdResponsableSuplente, Modalidad, EnlaceODireccion, CorreosInvitados, ResumenHorasLocales)
-                    VALUES
-                        (@C1, N'Contestación de demanda laboral (Término judicial)', 'PLAZO', 'EC', 'America/Guayaquil', @D1, 10, 12, 'HABILES', DATEADD(day, -10, @D1), 10, 1, @T, @S, 'NINGUNA', NULL, NULL, N'Ecuador 10:00'),
-                        (@C2, N'Revisión de contrato regional Nipponflex', 'REUNION', 'BR', 'America/Guayaquil', @D2, 11, 12, NULL, NULL, NULL, 1, @T, @S, 'ZOOM', N'https://zoom.us/j/9482710394', N'legal@nipponflex.com; gerencia@numerosasesores.com', N'EC/CO/PE 11:00 · BR 13:00 · MX 10:00'),
-                        (@C2, N'Vencimiento Nombramiento Gerente General', 'PODER', 'EC', 'America/Guayaquil', @D3, 15, 16, 'CALENDARIO', DATEADD(day, -30, @D3), 30, 1, @T, @S, 'NINGUNA', NULL, NULL, N'Ecuador 15:00'),
-                        (@C1, N'Protocolización de Acta y Firma en Notaría 18', 'NOTARIAL', 'EC', 'America/Guayaquil', @D4, 9, 11, 'HABILES', DATEADD(day, -5, @D4), 5, 1, @T, @S, 'PRESENCIAL', N'Notaría 18 del Cantón Quito, Av. Amazonas', N'notaria18@uio.ec', N'Ecuador 09:00');";
-
-                using (SqlCommand cmdSE = new SqlCommand(seedEv, con))
-                {
-                    cmdSE.Parameters.AddWithValue("@C1", string.IsNullOrEmpty(cod1) ? (object)DBNull.Value : cod1);
-                    cmdSE.Parameters.AddWithValue("@C2", string.IsNullOrEmpty(cod2) ? (object)DBNull.Value : cod2);
-                    cmdSE.Parameters.AddWithValue("@D1", lunes.AddDays(1));
-                    cmdSE.Parameters.AddWithValue("@D2", lunes.AddDays(2));
-                    cmdSE.Parameters.AddWithValue("@D3", lunes.AddDays(3));
-                    cmdSE.Parameters.AddWithValue("@D4", lunes.AddDays(4));
-                    cmdSE.Parameters.AddWithValue("@T", idTit);
-                    cmdSE.Parameters.AddWithValue("@S", idSup);
-                    cmdSE.ExecuteNonQuery();
-                }
-
-                var evIds = new List<Tuple<int, string, DateTime>>();
-                using (SqlCommand cmdL = new SqlCommand("SELECT IdEvento, TipoActuacion, FechaEvento FROM dbo.Legal_CalendarioEventos", con))
-                using (SqlDataReader rl = cmdL.ExecuteReader())
-                {
-                    while (rl.Read())
-                        evIds.Add(Tuple.Create(Convert.ToInt32(rl[0]), Convert.ToString(rl[1]), Convert.ToDateTime(rl[2])));
-                }
-                foreach (var item in evIds) RegenerarAlertasEvento(con, item.Item1, item.Item2, item.Item3);
             }
 
             _esquemaInicializado = true;

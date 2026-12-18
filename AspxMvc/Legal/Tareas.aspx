@@ -25,7 +25,6 @@
 
     protected void Page_Load(object sender, EventArgs e)
     {
-        AspxMvc.Legal.Datos.NotionSyncService.ImportarDesdeNotionSiCorresponde(15, 4000);
         CargarTareas();
     }
 

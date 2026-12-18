@@ -3196,7 +3196,7 @@
                     <h2>Normativa y Jurisprudencia Vinculada</h2>
                     <p style="font-size:0.78rem;color:#64748b;margin:3px 0 0;">Normas, sentencias, tratados o matrices de la Biblioteca Jurídica asociadas a este asunto</p>
                 </div>
-                <a href="BibliotecaJuridica.aspx" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9999px;background:#0f4c81;color:#fff;font-size:12px;font-weight:700;text-decoration:none;">Ir a Biblioteca Jurídica ↗</a>
+                <a href="BibliotecaJuridica.aspx" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9999px;background:var(--legal-accent,#0f4c81);color:var(--legal-on,#fff);font-size:12px;font-weight:700;text-decoration:none;">Ir a Biblioteca Jurídica →</a>
             </div>
             <div class="panel-card-body" id="contenedorBibliotecaAsunto">
                 <div style="color:#64748b;font-size:13px;">Cargando normativa vinculada...</div>

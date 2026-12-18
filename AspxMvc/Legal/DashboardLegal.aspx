@@ -984,11 +984,12 @@
         .legal-profile-modal h3 { margin: 0 0 14px; font-size: 16px; font-weight: 800; color: #0b3352; }
         .legal-profile-modal label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin: 10px 0 4px; }
         .legal-profile-modal input {
-            width: 100% !important; box-sizing: border-box !important; padding: 9px 11px !important;
-            border: 1px solid #cbd5e1 !important; border-radius: 9px !important; font-size: 13px !important;
+            width: 100% !important; box-sizing: border-box !important; padding: 9px 12px !important;
+            border: 1px solid #cbd5e1 !important; border-left-width: 1px !important; border-radius: 9px !important; font-size: 13px !important;
             background: #fff !important; color: #0f172a !important; box-shadow: none !important;
             font-family: inherit !important;
         }
+        .legal-profile-modal input:focus { border-color: var(--legal-accent, #1769C2) !important; outline: none !important; box-shadow: none !important; }
         .legal-cselect { position: relative; width: 100%; user-select: none; }
         .legal-cselect-btn {
             display: flex; align-items: center; justify-content: space-between;
@@ -1012,10 +1013,11 @@
         .legal-pm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
         .legal-pm-btn {
             display: inline-flex; align-items: center; justify-content: center;
-            padding: 8px 15px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none;
+            padding: 8px 16px; border-radius: 9999px; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none;
+            transition: all .15s;
         }
-        .legal-pm-btn--cancel { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
-        .legal-pm-btn--save { background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; }
+        .legal-pm-btn--cancel { background: var(--legal-soft, #f1f5f9); color: var(--legal-control-ink, #475569); border: 1px solid var(--legal-border, #e2e8f0); }
+        .legal-pm-btn--save { background: var(--legal-accent, #1769C2); color: var(--legal-on, #fff); border: 1px solid var(--legal-accent, #1769C2); }
 
         /* ===== TARJETAS KPI ===== */
         .kpi-row {
@@ -2073,8 +2075,10 @@
 
     function abrirModalPerfilLegal() {
         cerrarPopoversLegal();
-        document.getElementById('txtPerfilNombre').value = (legalPerfilActual && legalPerfilActual.nombre) || 'Abg';
-        document.getElementById('txtPerfilRol').value = (legalPerfilActual && legalPerfilActual.rol) || 'Asistente Legal';
+        var nomActual = (legalPerfilActual && legalPerfilActual.nombre) ? legalPerfilActual.nombre.trim() : '';
+        var rolActual = (legalPerfilActual && legalPerfilActual.rol) ? legalPerfilActual.rol.trim() : '';
+        document.getElementById('txtPerfilNombre').value = (nomActual === 'Abg' || nomActual === 'Mi perfil') ? '' : nomActual;
+        document.getElementById('txtPerfilRol').value = (rolActual === 'Asistente Legal' || rolActual === 'Configurar cargo') ? '' : rolActual;
         tempPerfilFoto = (legalPerfilActual && legalPerfilActual.foto) || '';
         actualizarPreviewFotoPerfil();
         document.getElementById('modalPerfilLegal').classList.add('open');
@@ -2085,8 +2089,12 @@
     }
 
     function guardarPerfilLegal() {
-        var nombre = (document.getElementById('txtPerfilNombre').value || '').trim() || 'Abg';
-        var rol = (document.getElementById('txtPerfilRol').value || '').trim() || 'Asistente Legal';
+        var nombre = (document.getElementById('txtPerfilNombre').value || '').trim();
+        var rol = (document.getElementById('txtPerfilRol').value || '').trim();
+        if (!nombre) {
+            if (window.Swal) Swal.fire({ icon: 'warning', title: 'Nombre requerido', text: 'Ingresa tu nombre visible.' });
+            return;
+        }
         var ini = calcularInicialesNombre(nombre);
 
         fetch('GuardarPerfilUsuario.ashx', {
@@ -2125,7 +2133,7 @@
     }
 </script>
 
-<div id="modalPerfilLegal" class="legal-profile-modal-bg" onclick="if(event.target===this){cerrarModalPerfilLegal();}else{var cs=document.getElementById('cselectPerfilRol');if(cs&&!cs.contains(event.target))cs.classList.remove('open');}">
+<div id="modalPerfilLegal" class="legal-profile-modal-bg" onclick="var cs=document.getElementById('cselectPerfilRol');if(cs&&!cs.contains(event.target))cs.classList.remove('open');">
     <div class="legal-profile-modal">
         <h3>Configurar perfil del tablero</h3>
         <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
@@ -2137,9 +2145,9 @@
             </div>
         </div>
         <label for="txtPerfilNombre">Nombre visible</label>
-        <input type="text" id="txtPerfilNombre" placeholder="Ej. Dra. Ana Lucía" oninput="actualizarPreviewFotoPerfil()" />
+        <input type="text" id="txtPerfilNombre" placeholder="Ingresa tu nombre" oninput="actualizarPreviewFotoPerfil()" />
         <label for="txtPerfilRol">Cargo / Rol</label>
-        <input type="text" id="txtPerfilRol" autocomplete="off" placeholder="Ej. Asistente Legal" />
+        <input type="text" id="txtPerfilRol" autocomplete="off" placeholder="Ingresa tu cargo o rol" />
         <div class="legal-pm-actions">
             <span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--cancel" onclick="cerrarModalPerfilLegal()">Cancelar</span>
             <span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--save" onclick="guardarPerfilLegal()">Guardar</span>
@@ -2308,25 +2316,25 @@
         if (_connProvSel === 'CORPORATIVO_IMAP' && !conectadoSel) {
             corpFormHtml =
                 '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:11px;padding:12px 13px;margin-top:8px;display:flex;flex-direction:column;gap:8px;">' +
-                    '<input id="connCorpEmail" name="corp_mail_personal_nc" type="email" autocomplete="off" readonly onfocus="this.removeAttribute(\'readonly\');" placeholder="tu.nombre@numerosasesores.com" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;background:#fff;" />' +
-                    '<input id="connCorpPass" name="corp_key_personal_nc" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\');" placeholder="Contraseña de tu correo" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;background:#fff;" />' +
+                    '<input id="connCorpEmail" name="corp_mail_personal_nc" type="email" autocomplete="off" placeholder="tu.nombre@numerosasesores.com" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #CBD5E1;border-radius:9px;font-size:13px;background:#fff;cursor:text;" />' +
+                    '<input id="connCorpPass" name="corp_key_personal_nc" type="password" autocomplete="new-password" placeholder="Contraseña de tu correo" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #CBD5E1;border-radius:9px;font-size:13px;background:#fff;cursor:text;" />' +
                 '</div>';
         }
 
         var accHtml = '';
         if (_connProvSel === 'CORPORATIVO_IMAP') {
             accHtml = conectadoSel
-                ? '<button type="button" onclick="desvincularOAuthLegal(\'CORPORATIVO_IMAP\')" style="width:100%;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;border-radius:10px;padding:11px 14px;font-size:13.5px;font-weight:700;cursor:pointer;">Desconectar correo corporativo</button>'
-                : '<button type="button" onclick="vincularCorreoCorpPersonal()" style="width:100%;background:#0B2545;color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer;">Vincular correo corporativo</button>';
+                ? '<span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--cancel" onclick="desvincularOAuthLegal(\'CORPORATIVO_IMAP\')" style="width:100%;box-sizing:border-box;color:#B91C1C !important;border-color:#FECACA !important;">Desconectar correo corporativo</span>'
+                : '<span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--save" onclick="vincularCorreoCorpPersonal()" style="width:100%;box-sizing:border-box;">Vincular correo corporativo</span>';
         } else if (conectadoSel) {
             accHtml =
                 '<div style="display:flex;gap:8px;">' +
-                    '<button type="button" onclick="iniciarOAuthLegal(\'' + _connProvSel + '\')" style="flex:1;background:#0B2545;color:#fff;border:none;border-radius:10px;padding:11px 14px;font-size:13.5px;font-weight:700;cursor:pointer;">Cambiar cuenta de ' + (_connProvSel === 'GOOGLE' ? 'Google' : 'Microsoft') + '</button>' +
-                    '<button type="button" onclick="desvincularOAuthLegal(\'' + _connProvSel + '\')" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;border-radius:10px;padding:11px 14px;font-size:13px;font-weight:700;cursor:pointer;">Desconectar</button>' +
+                    '<span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--save" onclick="iniciarOAuthLegal(\'' + _connProvSel + '\')" style="flex:1;">Cambiar cuenta de ' + (_connProvSel === 'GOOGLE' ? 'Google' : 'Microsoft') + '</span>' +
+                    '<span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--cancel" onclick="desvincularOAuthLegal(\'' + _connProvSel + '\')" style="color:#B91C1C !important;border-color:#FECACA !important;">Desconectar</span>' +
                 '</div>';
         } else {
             accHtml =
-                '<button type="button" onclick="iniciarOAuthLegal(\'' + _connProvSel + '\')" style="width:100%;background:#0B2545;color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer;">Vincular cuenta de ' + (_connProvSel === 'GOOGLE' ? 'Google' : 'Microsoft') + '</button>';
+                '<span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--save" onclick="iniciarOAuthLegal(\'' + _connProvSel + '\')" style="width:100%;box-sizing:border-box;">Vincular cuenta de ' + (_connProvSel === 'GOOGLE' ? 'Google' : 'Microsoft') + '</span>';
         }
 
         box.innerHTML =
@@ -2416,7 +2424,12 @@
         fd.append('correo', cor);
         fd.append('clave', clv);
         fetch('VincularCuentaOAuth.ashx', { method: 'POST', body: fd, credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+                return r.text().then(function (txt) {
+                    try { return JSON.parse(txt); }
+                    catch (e) { return { success: false, error: 'Respuesta inesperada del servidor (HTTP ' + r.status + ').' }; }
+                });
+            })
             .then(function (res) {
                 if (res && res.success) {
                     cargarEstadoConexionesLegal();

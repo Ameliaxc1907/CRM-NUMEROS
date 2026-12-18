@@ -296,8 +296,9 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                 EscribirHtmlPopup(context, false, "", "", "", ex.Message);
                 return;
             }
+            context.Response.TrySkipIisCustomErrors = true;
             context.Response.ContentType = "application/json; charset=utf-8";
-            context.Response.StatusCode = 500;
+            context.Response.StatusCode = 200;
             context.Response.Write(js.Serialize(new { success = false, error = ex.Message }));
         }
     }
