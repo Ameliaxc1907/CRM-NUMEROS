@@ -35,8 +35,21 @@ namespace AspxMvc
 
         void Application_PostAcquireRequestState(object sender, EventArgs e)
         {
-            if (Context.Session == null || Context.Session["userName"] == null
-                || CambioPasswordService.EsRutaPermitida(Request.AppRelativeCurrentExecutionFilePath)
+            if (Context.Session == null)
+                return;
+
+            string rutaActual = Request.AppRelativeCurrentExecutionFilePath;
+            if (!SesionPersistenteHelper.EsRutaExcluida(rutaActual))
+            {
+                if (Context.Session["userName"] == null)
+                    SesionPersistenteHelper.IntentarRestaurarSesion(Context);
+
+                if (Context.Session["userName"] != null)
+                    SesionPersistenteHelper.SincronizarCookieSiNecesario(Context);
+            }
+
+            if (Context.Session["userName"] == null
+                || CambioPasswordService.EsRutaPermitida(rutaActual)
                 || !CambioPasswordService.Activo)
                 return;
 
@@ -79,6 +92,7 @@ namespace AspxMvc
 
             Server.ClearError();
             FormsAuthentication.SignOut();
+            SesionPersistenteHelper.LimpiarCookie(Context);
 
             if (Context.Session != null)
             {

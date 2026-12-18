@@ -13,6 +13,7 @@ namespace AspxMvc.Controllers
         public ActionResult Salir()
         {
             FormsAuthentication.SignOut();
+            AspxMvc.Clases.SesionPersistenteHelper.LimpiarCookie(System.Web.HttpContext.Current);
             HttpContext.Session.Clear();
             HttpContext.Session.Abandon();
             return Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
@@ -24,6 +25,7 @@ namespace AspxMvc.Controllers
         {
             // 1. Cerrar la Autenticación (FormsAuthentication)
             FormsAuthentication.SignOut();
+            AspxMvc.Clases.SesionPersistenteHelper.LimpiarCookie(System.Web.HttpContext.Current);
 
             // 2. Limpiar y abandonar la Sesión (aunque SignOut ya maneja la cookie)
             // Esto asegura que cualquier variable Session[] también se borre.
