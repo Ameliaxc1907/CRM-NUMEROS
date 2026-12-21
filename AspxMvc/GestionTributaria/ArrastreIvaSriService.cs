@@ -1191,14 +1191,24 @@ namespace AspxMvc.GestionTributaria
 
                     if (!respuesta.Exitoso)
                     {
+                        string detalleApiSanitizado = SriComprobantesApiClient.SanitizarMensajeDiagnostico(respuesta.Mensaje);
+                        bool tieneDetalleUtil = !string.IsNullOrWhiteSpace(detalleApiSanitizado)
+                            && !detalleApiSanitizado.StartsWith("La API del SRI devolvio ", StringComparison.OrdinalIgnoreCase);
+
                         if (respuesta.CodigoEstadoHttp == (int)HttpStatusCode.InternalServerError)
                         {
                             resumen.TipoResultado = TipoResultadoConsultaSriIva.ErrorInternoSri500;
                             resumen.TituloMensaje = "No se pudo completar la consulta en el SRI.";
-                            mensajesPorAnio.Add(string.Format(
-                                CultureInfo.InvariantCulture,
-                                "El servicio del SRI presentó un inconveniente interno al consultar el ejercicio {0}. Se recuperaron {1} comprobante(s) de IVA; intente nuevamente en unos momentos.",
-                                anio, lote.Nuevos));
+                            string textoError = tieneDetalleUtil
+                                ? string.Format(
+                                    CultureInfo.InvariantCulture,
+                                    "El servicio del SRI presentó un inconveniente interno al consultar el ejercicio {0}. Detalle API: {2}. Se recuperaron {1} comprobante(s) de IVA; intente nuevamente en unos momentos.",
+                                    anio, lote.Nuevos, detalleApiSanitizado)
+                                : string.Format(
+                                    CultureInfo.InvariantCulture,
+                                    "El servicio del SRI presentó un inconveniente interno al consultar el ejercicio {0}. Se recuperaron {1} comprobante(s) de IVA; intente nuevamente en unos momentos.",
+                                    anio, lote.Nuevos);
+                            mensajesPorAnio.Add(textoError);
                         }
                         else if (respuesta.CodigoEstadoHttp == (int)HttpStatusCode.BadGateway
                             || respuesta.CodigoEstadoHttp == (int)HttpStatusCode.ServiceUnavailable
@@ -1220,7 +1230,10 @@ namespace AspxMvc.GestionTributaria
                                 "La consulta del ejercicio {0} finalizó de forma incompleta. Se recuperaron {1} comprobante(s) de IVA; puede volver a intentar la consulta.",
                                 anio, lote.Nuevos));
                         }
-                        diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Estado=No exitoso", etapaActual, respuesta.CodigoEstadoHttp));
+                        diagnosticos.Add(string.Format(
+                            CultureInfo.InvariantCulture,
+                            "Etapa={0} | HTTP={1} | Estado=No exitoso | Detalle={2}",
+                            etapaActual, respuesta.CodigoEstadoHttp, tieneDetalleUtil ? detalleApiSanitizado : "(sin detalle)"));
                         errorCriticoODescargaIncompleta = true;
                         break;
                     }

@@ -192,6 +192,7 @@ namespace AspxMvc.Clases
 
             var json = JObject.Parse(body);
             string estado = (string)json.GetValue("mensaje", StringComparison.OrdinalIgnoreCase);
+            string detalle = (string)json.GetValue("detalle", StringComparison.OrdinalIgnoreCase);
             string textoClasificacion = ExtraerMensajeRespuestaDetallado(body, statusCode);
             JToken lista = json.GetValue("listaComprobantes", StringComparison.OrdinalIgnoreCase);
             JToken numCompToken = json.GetValue("numeroComprobantes", StringComparison.OrdinalIgnoreCase);
@@ -204,7 +205,7 @@ namespace AspxMvc.Clases
                     resultado.TotalReportadoSri = totalReportado;
             }
 
-            resultado.Mensaje = estado;
+            resultado.Mensaje = CombinarMensajeYDetalle(estado, detalle);
             resultado.EsErrorCredenciales = EsErrorCredenciales(textoClasificacion, statusCode);
             resultado.EsSesionExpirada = EsSesionExpirada(textoClasificacion);
             resultado.EsBloqueoTemporal = EsBloqueoTemporal(textoClasificacion);
@@ -1016,6 +1017,48 @@ namespace AspxMvc.Clases
             }
 
             return string.Empty;
+        }
+
+        private static string CombinarMensajeYDetalle(string mensaje, string detalle)
+        {
+            string m = (mensaje ?? string.Empty).Trim();
+            string d = (detalle ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(m)) return d;
+            if (string.IsNullOrEmpty(d)) return m;
+            if (string.Equals(m, d, StringComparison.OrdinalIgnoreCase)) return m;
+            if (m.IndexOf(d, StringComparison.OrdinalIgnoreCase) >= 0) return m;
+            if (d.IndexOf(m, StringComparison.OrdinalIgnoreCase) >= 0) return d;
+            return m + " | " + d;
+        }
+
+        internal static string SanitizarMensajeDiagnostico(string mensaje)
+        {
+            if (string.IsNullOrWhiteSpace(mensaje))
+                return string.Empty;
+
+            string s = mensaje.Trim();
+            // Cortar stack traces si existen
+            int idxStack = s.IndexOf(" at ", StringComparison.Ordinal);
+            if (idxStack < 0) idxStack = s.IndexOf(" en ", StringComparison.Ordinal);
+            if (idxStack > 20 && (s.IndexOf(".cs:line", StringComparison.OrdinalIgnoreCase) >= 0 || s.IndexOf(".cs:línea", StringComparison.OrdinalIgnoreCase) >= 0 || s.IndexOf("System.", idxStack, StringComparison.Ordinal) >= 0))
+                s = s.Substring(0, idxStack).Trim();
+
+            // Ocultar secretos, tokens, cookies, claves y cabeceras
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"(?i)(password|passwd|pwd|clave|token|cookie|set-cookie|xapikey|api[-_]?key|authorization)\s*[:=]\s*[^\s;,&""']+", "$1=***");
+            // Ocultar rutas físicas Windows y Unix
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"[A-Za-z]:\\[^\s;,""'<>|]+", "[RUTA_REDACTADA]");
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"/(?:var|home|app|etc|usr|tmp|inetpub|opt)/[^\s;,""'<>|]+", "[RUTA_REDACTADA]");
+            // Ocultar claves de acceso (49 dígitos) antes que RUC/cédula (10-13 dígitos)
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"\b\d{49}\b", "[CLAVE_REDACTADA]");
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"\b\d{10,13}\b", "[ID_REDACTADO]");
+            // Evitar cualquier fragmento XML o etiqueta
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"<[^>]{1,200}>", "[XML_OMITIDO]");
+            // Normalizar espacios
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();
+
+            if (s.Length > 280)
+                s = s.Substring(0, 279).TrimEnd() + "…";
+            return s;
         }
 
         static string ExtraerMensajeRespuesta(string body, HttpStatusCode statusCode)
