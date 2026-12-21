@@ -77,7 +77,7 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 // Parsear XML
-                XDocument doc = XDocument.Parse(xmlContent);
+                XDocument doc = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(xmlContent);
                 XElement root = doc.Root;
                 if (root == null)
                 {
@@ -108,7 +108,7 @@ namespace AspxMvc.GestionTributaria
                                 if (innerXml.StartsWith("&lt;"))
                                     innerXml = System.Web.HttpUtility.HtmlDecode(innerXml);
 
-                                XDocument innerDoc = XDocument.Parse(innerXml);
+                                XDocument innerDoc = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(innerXml);
                                 if (innerDoc.Root != null)
                                 {
                                     if (string.Equals(innerDoc.Root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
@@ -1788,7 +1788,7 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
-                XDocument doc = XDocument.Parse(xmlContent);
+                XDocument doc = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(xmlContent);
                 var root = doc.Root;
                 if (root == null) return lista;
 
@@ -4041,7 +4041,7 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
-                var doc = XDocument.Parse(xml);
+                var doc = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(xml);
                 XNamespace ss = "urn:schemas-microsoft-com:office:spreadsheet";
 
                 var worksheets = doc.Descendants(ss + "Worksheet").ToList();

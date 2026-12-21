@@ -536,6 +536,32 @@
                         </div>
                     </div>
 
+                    <div class="h4-card" style="border-top:3px solid #0284c7;margin-bottom:14px;">
+                        <div class="h4-card-head" style="padding:10px 14px;">
+                            <h4 class="h4-card-title" style="margin:0;font-size:13.5px;">IMPORTAR RETENCIONES DESDE ARCHIVOS</h4>
+                            <span class="h4-card-sub">Incorpore comprobantes de Impuesto a la Renta (código 1) sin reemplazar la consulta al SRI.</span>
+                        </div>
+                        <div class="h4-card-body" style="padding:12px 14px;">
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
+                                <div style="border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;background:#f8fafc;">
+                                    <div style="font-size:11px;font-weight:700;color:#0c4a6e;margin-bottom:6px;text-transform:uppercase;">Archivos XML / ZIP masivos</div>
+                                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                                        <asp:FileUpload ID="fuRetXmlZip21" runat="server" AllowMultiple="true" accept=".xml,.zip" CssClass="ref-input" style="flex:1;min-width:170px;" />
+                                        <asp:Button ID="btnImportarRetXmlZip21" runat="server" Text="Importar XML / ZIP" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnImportarRetXmlZip21_Click" />
+                                    </div>
+                                </div>
+                                <div style="border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;background:#f8fafc;">
+                                    <div style="font-size:11px;font-weight:700;color:#0c4a6e;margin-bottom:6px;text-transform:uppercase;">Listado (Excel / CSV / TXT)</div>
+                                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                                        <asp:FileUpload ID="fuRetListado21" runat="server" accept=".xlsx,.xls,.csv,.txt" CssClass="ref-input" style="flex:1;min-width:170px;" />
+                                        <asp:Button ID="btnImportarRetListado21" runat="server" Text="Importar listado" CssClass="ref-btn" CausesValidation="false" OnClick="btnImportarRetListado21_Click" />
+                                    </div>
+                                </div>
+                            </div>
+                            <asp:Literal ID="litResumenImportacionRet21" runat="server" />
+                        </div>
+                    </div>
+
                     <asp:Repeater ID="rptRetencionesTab21" runat="server" OnItemCommand="rptRetencionesTab21_ItemCommand">
                         <ItemTemplate>
                             <div class="h4-card" style="border-top:3px solid #0c4a6e;margin-bottom:16px;">

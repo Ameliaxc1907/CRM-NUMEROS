@@ -993,6 +993,7 @@
     <Compile Include="Clases\SriComprobantesApiClient.cs" />
     <Compile Include="Clases\SriComprobantesClient.cs" />
     <Compile Include="Clases\SriComprobantesXmlCache.cs" />
+    <Compile Include="Clases\XmlLecturaSegura.cs" />
     <Compile Include="Clases\DatosPersonaSri.cs" />
     <Compile Include="Clases\DatosPonderados.cs" />
     <Compile Include="Clases\DetalleCompras.cs" />
@@ -2342,6 +2343,7 @@
     <Compile Include="GestionTributaria\DocumentoLecturaUniversalService.cs" />
     <Compile Include="GestionTributaria\RentaDocumentosInteligenciaService.cs" />
     <Compile Include="GestionTributaria\RentaExpedienteDefinitivoService.cs" />
+    <Compile Include="GestionTributaria\RentaRetencionesImportacionService.cs" />
     <Compile Include="GestionTributaria\RentaRetencionesRevisionService.cs" />
     <Compile Include="GestionTributaria\AnalisisDocumentalRenta.aspx.cs">
       <DependentUpon>AnalisisDocumentalRenta.aspx</DependentUpon>

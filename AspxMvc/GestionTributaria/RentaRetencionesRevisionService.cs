@@ -31,6 +31,8 @@ namespace AspxMvc.GestionTributaria
         public decimal ValorRetenido { get; set; }
         public string ObservacionValidacion { get; set; }
         public bool TieneInconsistencia { get; set; }
+        public string Origen { get; set; }
+        public string RazonSocialAgente { get; set; }
     }
 
     public sealed class ConfirmacionRetencionesEjercicioDto
@@ -226,6 +228,16 @@ namespace AspxMvc.GestionTributaria
                         resultados.Add(anio + ": el portal del SRI requiere completar una verificación manual. La búsqueda se detuvo.");
                         break;
                     }
+                    if (respuesta.EsSesionExpirada)
+                    {
+                        resultados.Add(anio + ": la sesión en el portal del SRI expiró. Vuelva a intentar la consulta.");
+                        break;
+                    }
+                    if (respuesta.EsBloqueoTemporal)
+                    {
+                        resultados.Add(anio + ": el portal del SRI indicó un bloqueo temporal de la cuenta. Intente nuevamente más tarde.");
+                        break;
+                    }
                     if (!string.IsNullOrWhiteSpace(respuesta.RUC) && !IdentificacionesEquivalentes(respuesta.RUC, rucConsulta))
                     {
                         resultados.Add(anio + ": el RUC devuelto por el SRI no coincide con el cliente de la orden.");
@@ -305,11 +317,7 @@ namespace AspxMvc.GestionTributaria
                         continue;
 
                     string copia = Path.Combine(destino, autorizacion + ".xml");
-                    if (!File.Exists(copia))
-                    {
-                        try { File.Copy(archivo, copia); }
-                        catch (IOException) when (File.Exists(copia)) { }
-                    }
+                    SriComprobantesApiClient.CopiarXmlCacheConAutocuracion(archivo, copia);
                     autorizaciones.Add(autorizacion);
                     cantidad++;
                 }
@@ -328,10 +336,36 @@ namespace AspxMvc.GestionTributaria
             string ruc,
             int anioFiscal,
             List<DocContableRentaDto> docsExistentes = null,
-            string raizAplicacion = null)
+            string raizAplicacion = null,
+            int servicioId = 0)
         {
             string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
             var extraidos = RentaDocumentosGeneracionService.ObtenerRetencionesRentaPorEjercicio(clienteId, ruc, anioFiscal, raiz)
+                .ToList();
+
+            if (servicioId > 0 && ordenId > 0)
+            {
+                var importadas = RentaRetencionesImportacionService.LeerImportadasComoDto(ordenId, servicioId, anioFiscal, raiz);
+                if (importadas.Count > 0)
+                {
+                    var vistos = new HashSet<string>(
+                        extraidos.Select(x => (string.IsNullOrWhiteSpace(x.NumeroAutorizacion)
+                            ? (x.RucAgente + "|" + x.NumeroComprobante)
+                            : x.NumeroAutorizacion) + "|" + x.ValorRetenido.ToString("0.00", CultureInfo.InvariantCulture)),
+                        StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var imp in importadas)
+                    {
+                        string k = (string.IsNullOrWhiteSpace(imp.NumeroAutorizacion)
+                            ? (imp.RucAgente + "|" + imp.NumeroComprobante)
+                            : imp.NumeroAutorizacion) + "|" + imp.ValorRetenido.ToString("0.00", CultureInfo.InvariantCulture);
+                        if (vistos.Add(k))
+                            extraidos.Add(imp);
+                    }
+                }
+            }
+
+            extraidos = extraidos
                 .OrderBy(r => r.FechaEmision)
                 .ThenBy(r => r.NumeroComprobante)
                 .ToList();
@@ -365,7 +399,9 @@ namespace AspxMvc.GestionTributaria
                     PorcentajeRetencion = r.PorcentajeRetencion,
                     ValorRetenido = r.ValorRetenido,
                     ObservacionValidacion = inc ? string.Join("; ", obs) : "OK",
-                    TieneInconsistencia = inc
+                    TieneInconsistencia = inc,
+                    Origen = string.IsNullOrWhiteSpace(r.Origen) ? "XML_SRI" : r.Origen,
+                    RazonSocialAgente = r.RazonSocialAgente ?? string.Empty
                 });
             }
 
@@ -452,7 +488,7 @@ namespace AspxMvc.GestionTributaria
         {
             if (ctx == null) throw new InvalidOperationException("Contexto de orden no válido.");
             string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
-            var estado = ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anioFiscal, null, raiz);
+            var estado = ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anioFiscal, null, raiz, ctx.ServicioId);
             if (!estado.PuedeConfirmar)
                 throw new InvalidOperationException("No existen comprobantes de retención IR extraídos para confirmar en el ejercicio " + anioFiscal + ".");
 
@@ -492,7 +528,7 @@ namespace AspxMvc.GestionTributaria
         {
             if (ctx == null) throw new InvalidOperationException("Contexto de orden no válido.");
             string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
-            var estado = ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anioFiscal, null, raiz);
+            var estado = ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anioFiscal, null, raiz, ctx.ServicioId);
             if (estado.RequiereActualizacion)
                 throw new InvalidOperationException("Los comprobantes del ejercicio " + anioFiscal + " cambiaron después de la confirmación. Confirme nuevamente antes de generar el Excel.");
             if (!estado.ConfirmacionVigente)

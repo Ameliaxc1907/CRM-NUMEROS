@@ -44,6 +44,8 @@ namespace AspxMvc.GestionTributaria
         public decimal PorcentajeRetencion { get; set; }
         public decimal ValorRetenido { get; set; }
         public string Origen { get; set; }
+        public string RazonSocialAgente { get; set; }
+        public string CodigoRetencion { get; set; }
     }
 
     /// <summary>
@@ -289,7 +291,7 @@ namespace AspxMvc.GestionTributaria
             var res = new List<ComprobanteRetencionRentaDto>();
             if (string.IsNullOrWhiteSpace(xmlContenido)) return res;
 
-            XDocument doc = XDocument.Parse(xmlContenido);
+            XDocument doc = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(xmlContenido);
             XElement root = doc.Root;
             if (root == null) return res;
 
@@ -306,7 +308,7 @@ namespace AspxMvc.GestionTributaria
                 string inner = Texto(root, "comprobante");
                 if (!string.IsNullOrWhiteSpace(inner) && inner.TrimStart().StartsWith("<", StringComparison.Ordinal))
                 {
-                    compRoot = XDocument.Parse(inner).Root;
+                    compRoot = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(inner).Root;
                 }
                 else
                 {
@@ -371,7 +373,8 @@ namespace AspxMvc.GestionTributaria
                     BaseImponible = decimal.Round(baseImp, 2),
                     PorcentajeRetencion = decimal.Round(pct, 2),
                     ValorRetenido = decimal.Round(valRet, 2),
-                    Origen = "XML_SRI"
+                    Origen = "XML_SRI",
+                    CodigoRetencion = Texto(imp, "codigoRetencion")
                 });
             }
             return res;

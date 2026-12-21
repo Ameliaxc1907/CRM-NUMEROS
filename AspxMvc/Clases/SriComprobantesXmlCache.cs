@@ -35,7 +35,7 @@ namespace AspxMvc.Clases
 
             try
             {
-                XDocument doc = XDocument.Load(xmlPath);
+                XDocument doc = XmlLecturaSegura.CargarXDocumentDesdeArchivoSeguro(xmlPath);
                 XElement raiz = doc.Root;
                 if (raiz == null)
                     return null;

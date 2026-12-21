@@ -107,28 +107,9 @@ namespace AspxMvc.Clases
                         return resultado;
                     }
 
-                    var json = JObject.Parse(body);
-                    string estado = (string)json.GetValue("mensaje", StringComparison.OrdinalIgnoreCase);
-                    string textoClasificacion = ExtraerMensajeRespuestaDetallado(body, response.StatusCode);
-                    JToken lista = json.GetValue("listaComprobantes", StringComparison.OrdinalIgnoreCase);
-                    resultado.EsErrorCredenciales = EsErrorCredenciales(textoClasificacion, response.StatusCode);
-                    resultado.EsSesionExpirada = EsSesionExpirada(textoClasificacion);
-                    resultado.EsBloqueoTemporal = EsBloqueoTemporal(textoClasificacion);
-                    resultado.RequiereVerificacionManual = EsCaptchaRequerido(textoClasificacion);
-                    resultado.Exitoso = string.IsNullOrWhiteSpace(estado)
-                        || estado.StartsWith("Proceso completo", StringComparison.OrdinalIgnoreCase)
-                        || EsRespuestaSinDatos(estado, response.StatusCode);
-                    resultado.Exitoso = resultado.Exitoso && (lista is JArray || EsRespuestaSinDatos(estado, response.StatusCode));
-                    resultado.RUC = (string)json.GetValue("ruc", StringComparison.OrdinalIgnoreCase);
-
-                    if (lista is JArray)
-                    {
-                        var items = lista.ToObject<List<SriApiComprobanteDto>>(JsonSerializer.Create(JsonSettings));
-                        resultado.Comprobantes.AddRange(items.Select(MapearComprobante).Where(item => item != null));
-                    }
+                    return ParsearRespuestaExitosaJson(body, response.StatusCode);
                 }
             }
-            return resultado;
         }
 
         internal static async Task<SriApiConsultaDiaResultado> ConsultarRetencionesPorMesesAsync(
@@ -196,50 +177,159 @@ namespace AspxMvc.Clases
                         return resultado;
                     }
 
-                    var json = JObject.Parse(body);
-                    string estado = (string)json.GetValue("mensaje", StringComparison.OrdinalIgnoreCase);
-                    string textoClasificacion = ExtraerMensajeRespuestaDetallado(body, response.StatusCode);
-                    JToken lista = json.GetValue("listaComprobantes", StringComparison.OrdinalIgnoreCase);
-                    JToken numCompToken = json.GetValue("numeroComprobantes", StringComparison.OrdinalIgnoreCase);
-                    if (numCompToken != null)
-                    {
-                        string textoNum = Convert.ToString(numCompToken, CultureInfo.InvariantCulture) ?? string.Empty;
-                        var matchNum = System.Text.RegularExpressions.Regex.Match(textoNum, @"\d+");
-                        int totalReportado;
-                        if (matchNum.Success && int.TryParse(matchNum.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out totalReportado) && totalReportado >= 0)
-                            resultado.TotalReportadoSri = totalReportado;
-                    }
-
-                    resultado.Mensaje = estado;
-                    resultado.EsErrorCredenciales = EsErrorCredenciales(textoClasificacion, response.StatusCode);
-                    resultado.EsSesionExpirada = EsSesionExpirada(textoClasificacion);
-                    resultado.EsBloqueoTemporal = EsBloqueoTemporal(textoClasificacion);
-                    resultado.RequiereVerificacionManual = EsCaptchaRequerido(textoClasificacion);
-                    resultado.SinDatos = EsRespuestaSinDatos(estado, response.StatusCode);
-
-                    string estadoLower = (estado ?? string.Empty).Trim().ToLowerInvariant();
-                    bool indicaFalloParcial = estadoLower.Contains("incomplet")
-                        || estadoLower.Contains("parcial")
-                        || estadoLower.Contains("timeout")
-                        || estadoLower.Contains("error");
-
-                    resultado.Exitoso = !indicaFalloParcial && (
-                        string.IsNullOrWhiteSpace(estado)
-                        || estado.StartsWith("Proceso completo", StringComparison.OrdinalIgnoreCase)
-                        || resultado.SinDatos);
-                    resultado.Exitoso = resultado.Exitoso && (lista is JArray || resultado.SinDatos);
-                    resultado.RUC = (string)json.GetValue("ruc", StringComparison.OrdinalIgnoreCase);
-
-                    if (lista is JArray)
-                    {
-                        var items = lista.ToObject<List<SriApiComprobanteDto>>(JsonSerializer.Create(JsonSettings));
-                        resultado.TotalRecibidosLista = items != null ? items.Count : 0;
-                        if (items != null)
-                            resultado.Comprobantes.AddRange(items.Select(MapearComprobante).Where(item => item != null));
-                    }
+                    return ParsearRespuestaExitosaJson(body, response.StatusCode);
                 }
             }
+        }
+
+        internal static SriApiConsultaDiaResultado ParsearRespuestaExitosaJson(string body, HttpStatusCode statusCode)
+        {
+            var resultado = new SriApiConsultaDiaResultado
+            {
+                CodigoEstadoHttp = (int)statusCode,
+                Comprobantes = new List<SriComprobante>()
+            };
+
+            var json = JObject.Parse(body);
+            string estado = (string)json.GetValue("mensaje", StringComparison.OrdinalIgnoreCase);
+            string textoClasificacion = ExtraerMensajeRespuestaDetallado(body, statusCode);
+            JToken lista = json.GetValue("listaComprobantes", StringComparison.OrdinalIgnoreCase);
+            JToken numCompToken = json.GetValue("numeroComprobantes", StringComparison.OrdinalIgnoreCase);
+            if (numCompToken != null)
+            {
+                string textoNum = Convert.ToString(numCompToken, CultureInfo.InvariantCulture) ?? string.Empty;
+                var matchNum = System.Text.RegularExpressions.Regex.Match(textoNum, @"\d+");
+                int totalReportado;
+                if (matchNum.Success && int.TryParse(matchNum.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out totalReportado) && totalReportado >= 0)
+                    resultado.TotalReportadoSri = totalReportado;
+            }
+
+            resultado.Mensaje = estado;
+            resultado.EsErrorCredenciales = EsErrorCredenciales(textoClasificacion, statusCode);
+            resultado.EsSesionExpirada = EsSesionExpirada(textoClasificacion);
+            resultado.EsBloqueoTemporal = EsBloqueoTemporal(textoClasificacion);
+            resultado.RequiereVerificacionManual = EsCaptchaRequerido(textoClasificacion);
+            resultado.SinDatos = EsRespuestaSinDatos(estado, statusCode);
+
+            string estadoLower = (estado ?? string.Empty).Trim().ToLowerInvariant();
+            bool indicaFalloParcial = estadoLower.Contains("incomplet")
+                || estadoLower.Contains("parcial")
+                || estadoLower.Contains("timeout")
+                || estadoLower.Contains("error");
+
+            resultado.Exitoso = !indicaFalloParcial
+                && !resultado.EsErrorCredenciales
+                && !resultado.RequiereVerificacionManual
+                && !resultado.EsSesionExpirada
+                && !resultado.EsBloqueoTemporal
+                && (string.IsNullOrWhiteSpace(estado)
+                    || estado.StartsWith("Proceso completo", StringComparison.OrdinalIgnoreCase)
+                    || resultado.SinDatos);
+            resultado.Exitoso = resultado.Exitoso && (lista is JArray || resultado.SinDatos);
+            resultado.RUC = (string)json.GetValue("ruc", StringComparison.OrdinalIgnoreCase);
+
+            if (lista is JArray)
+            {
+                var items = lista.ToObject<List<SriApiComprobanteDto>>(JsonSerializer.Create(JsonSettings));
+                resultado.TotalRecibidosLista = items != null ? items.Count : 0;
+                if (items != null)
+                    resultado.Comprobantes.AddRange(items.Select(MapearComprobante).Where(item => item != null));
+            }
+
             return resultado;
+        }
+
+        internal static bool EsArchivoXmlRetencionValido(string rutaArchivo)
+        {
+            if (string.IsNullOrWhiteSpace(rutaArchivo) || !System.IO.File.Exists(rutaArchivo))
+                return false;
+            try
+            {
+                var info = new System.IO.FileInfo(rutaArchivo);
+                if (info.Length <= 0)
+                    return false;
+
+                System.Xml.Linq.XDocument doc = XmlLecturaSegura.CargarXDocumentDesdeArchivoSeguro(rutaArchivo);
+                if (doc == null || doc.Root == null)
+                    return false;
+
+                string rootName = doc.Root.Name.LocalName;
+                if (string.Equals(rootName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                if (string.Equals(rootName, "autorizacion", StringComparison.OrdinalIgnoreCase))
+                {
+                    var compNode = doc.Root.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "comprobante", StringComparison.OrdinalIgnoreCase));
+                    if (compNode == null || string.IsNullOrWhiteSpace(compNode.Value))
+                        return false;
+
+                    var innerDoc = XmlLecturaSegura.CargarXDocumentSeguro(compNode.Value.Trim());
+                    return innerDoc != null && innerDoc.Root != null
+                        && string.Equals(innerDoc.Root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase);
+                }
+
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        internal static bool CopiarXmlCacheConAutocuracion(string archivoOrigen, string archivoDestino)
+        {
+            if (string.IsNullOrWhiteSpace(archivoOrigen) || string.IsNullOrWhiteSpace(archivoDestino))
+                return false;
+            if (!EsArchivoXmlRetencionValido(archivoOrigen))
+                return false;
+
+            if (System.IO.File.Exists(archivoDestino) && EsArchivoXmlRetencionValido(archivoDestino))
+                return false;
+
+            string dir = System.IO.Path.GetDirectoryName(archivoDestino);
+            if (!string.IsNullOrEmpty(dir))
+                System.IO.Directory.CreateDirectory(dir);
+
+            string tempPath = System.IO.Path.Combine(
+                dir ?? string.Empty,
+                "." + System.IO.Path.GetFileName(archivoDestino) + "." + Guid.NewGuid().ToString("N") + ".tmp");
+
+            try
+            {
+                System.IO.File.Copy(archivoOrigen, tempPath, true);
+                if (!EsArchivoXmlRetencionValido(tempPath))
+                    return false;
+
+                if (!System.IO.File.Exists(archivoDestino))
+                {
+                    try
+                    {
+                        System.IO.File.Move(tempPath, archivoDestino);
+                        return true;
+                    }
+                    catch (System.IO.IOException)
+                    {
+                        if (System.IO.File.Exists(archivoDestino) && EsArchivoXmlRetencionValido(archivoDestino))
+                            return false;
+                    }
+                }
+
+                System.IO.File.Copy(tempPath, archivoDestino, true);
+                return true;
+            }
+            catch (System.IO.IOException)
+            {
+                return false;
+            }
+            finally
+            {
+                try
+                {
+                    if (System.IO.File.Exists(tempPath))
+                        System.IO.File.Delete(tempPath);
+                }
+                catch { }
+            }
         }
 
         static List<Uri> ObtenerBaseUris(string baseUrlConfigurada)

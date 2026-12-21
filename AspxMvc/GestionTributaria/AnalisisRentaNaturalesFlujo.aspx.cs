@@ -524,6 +524,72 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex) { MostrarMensaje(ex.Message, true); }
         }
 
+        protected void btnImportarRetXmlZip21_Click(object sender, EventArgs e)
+        {
+            ProcesarImportacionRetenciones21(fuRetXmlZip21, "Seleccione uno o más archivos .xml o .zip.");
+        }
+
+        protected void btnImportarRetListado21_Click(object sender, EventArgs e)
+        {
+            ProcesarImportacionRetenciones21(fuRetListado21, "Seleccione un archivo Excel (.xlsx/.xls), CSV o TXT.");
+        }
+
+        private void ProcesarImportacionRetenciones21(FileUpload fu, string msgSinArchivo)
+        {
+            hfTabActiva.Value = "21";
+            try
+            {
+                if (fu == null || !fu.HasFiles)
+                    throw new InvalidOperationException(msgSinArchivo);
+
+                var ctx = ObtenerContextoActual();
+                var inputs = new List<ArchivoImportacionRetencionInput>();
+                foreach (var posted in fu.PostedFiles)
+                {
+                    if (posted == null || posted.ContentLength <= 0) continue;
+                    using (var ms = new MemoryStream())
+                    {
+                        posted.InputStream.CopyTo(ms);
+                        inputs.Add(new ArchivoImportacionRetencionInput { NombreArchivo = posted.FileName, Contenido = ms.ToArray() });
+                    }
+                }
+
+                var r = RentaRetencionesImportacionService.ImportarParaNaturales(ctx, inputs, UsuarioId, UsuarioNombre, Server.MapPath("~/"));
+                if (litResumenImportacionRet21 != null)
+                {
+                    string bg = r.Rechazados > 0 && r.Incorporados == 0 ? "#fef2f2;border-color:#fecaca;color:#991b1b;" : "#f0f9ff;border-color:#bae6fd;color:#0c4a6e;";
+                    var sb = new StringBuilder();
+                    sb.Append("<div style='margin-top:10px;padding:10px 12px;border:1px solid;border-radius:8px;font-size:12px;background:").Append(bg).Append("'>");
+                    sb.AppendFormat(CultureInfo.InvariantCulture,
+                        "<strong>Resumen de importación:</strong> Incorporados: <strong>{0}</strong> · Duplicados omitidos: <strong>{1}</strong> · IVA omitido: <strong>{2}</strong> · ISD omitido: <strong>{3}</strong> · Ambiguos (revisión): <strong>{4}</strong> · Rechazados: <strong>{5}</strong> · Pendientes de revisión: <strong>{6}</strong>",
+                        r.Incorporados, r.DuplicadosOmitidos, r.DetallesIvaOmitidos, r.DetallesIsdOmitidos, r.DetallesAmbiguosOmitidos, r.Rechazados, r.PendientesRevision);
+                    if (r.Detalles.Count > 0)
+                    {
+                        sb.Append("<ul style='margin:6px 0 0 18px;color:#0369a1;'>");
+                        foreach (var det in r.Detalles.Take(10))
+                            sb.Append("<li>").Append(Server.HtmlEncode(det)).Append("</li>");
+                        sb.Append("</ul>");
+                    }
+                    if (r.MensajesError.Count > 0)
+                    {
+                        sb.Append("<ul style='margin:6px 0 0 18px;'>");
+                        foreach (var err in r.MensajesError.Take(10))
+                            sb.Append("<li>").Append(Server.HtmlEncode(err)).Append("</li>");
+                        sb.Append("</ul>");
+                    }
+                    sb.Append("</div>");
+                    litResumenImportacionRet21.Text = sb.ToString();
+                }
+
+                MostrarMensaje(string.Format(CultureInfo.InvariantCulture,
+                    "Importación finalizada: {0} incorporado(s), {1} duplicado(s) omitido(s), {2} rechazado(s), {3} pendiente(s) de revisión.",
+                    r.Incorporados, r.DuplicadosOmitidos, r.Rechazados, r.PendientesRevision),
+                    r.Incorporados == 0 && r.Rechazados > 0);
+                RefrescarVista(ctx);
+            }
+            catch (Exception ex) { MostrarMensaje(ex.Message, true); }
+        }
+
         private bool MostrarEstadoConsultaRetenciones(int ordenId, int clienteId)
         {
             bool enCurso = RentaRetencionesRevisionService.ConsultaEnCurso(clienteId);
@@ -562,7 +628,7 @@ namespace AspxMvc.GestionTributaria
             var estados = ctx.Periodos.Select(anio =>
             {
                 var st = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(
-                    ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, docs, raiz);
+                    ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, docs, raiz, ctx.ServicioId);
 
                 string alertasHtml = string.Empty;
                 if (st.RequiereActualizacion)
@@ -587,12 +653,13 @@ namespace AspxMvc.GestionTributaria
                     + "<th class='ref-num' style='width:125px;'>Base imponible</th>"
                     + "<th class='ref-num' style='width:100px;'>% de retención</th>"
                     + "<th class='ref-num' style='width:120px;'>Valor retenido</th>"
+                    + "<th style='width:115px;'>Procedencia</th>"
                     + "<th style='width:125px;'>Revisión</th>"
                     + "</tr></thead><tbody>");
 
                 if (st.Comprobantes.Count == 0)
                 {
-                    sbTbl.Append("<tr><td colspan='8' style='text-align:center;color:#64748b;padding:12px;'>No hay comprobantes de retención de Renta disponibles para el ejercicio " + anio + ".</td></tr>");
+                    sbTbl.Append("<tr><td colspan='9' style='text-align:center;color:#64748b;padding:12px;'>No hay comprobantes de retención de Renta disponibles para el ejercicio " + anio + ".</td></tr>");
                 }
                 else
                 {
@@ -602,8 +669,11 @@ namespace AspxMvc.GestionTributaria
                         string badge = f.TieneInconsistencia
                             ? "<span class='ref-badge ref-badge-err'>" + Server.HtmlEncode(f.ObservacionValidacion) + "</span>"
                             : "<span class='ref-badge ref-badge-ok'>OK</span>";
+                        string procLabel = RentaRetencionesImportacionService.EtiquetaProcedencia(f.Origen);
+                        bool esImp = (f.Origen ?? string.Empty).IndexOf("IMPORTADO", StringComparison.OrdinalIgnoreCase) >= 0;
+                        string procBadge = "<span class='ref-badge " + (esImp ? "h4-badge-load" : "ref-badge-ok") + "'>" + Server.HtmlEncode(procLabel) + "</span>";
                         sbTbl.AppendFormat(inv,
-                            "<tr{0}><td>{1}</td><td style='font-family:monospace;font-size:11px;'>{2}</td><td>{3}</td><td>{4}</td><td class='ref-num'>{5:N2}</td><td class='ref-num'>{6:N2}%</td><td class='ref-num'><strong>{7:N2}</strong></td><td>{8}</td></tr>",
+                            "<tr{0}><td>{1}</td><td style='font-family:monospace;font-size:11px;'>{2}</td><td>{3}</td><td>{4}</td><td class='ref-num'>{5:N2}</td><td class='ref-num'>{6:N2}%</td><td class='ref-num'><strong>{7:N2}</strong></td><td>{8}</td><td>{9}</td></tr>",
                             rowCls,
                             Server.HtmlEncode(string.IsNullOrWhiteSpace(f.NumeroComprobante) ? "—" : f.NumeroComprobante),
                             Server.HtmlEncode(string.IsNullOrWhiteSpace(f.NumeroAutorizacion) ? "—" : f.NumeroAutorizacion),
@@ -612,10 +682,11 @@ namespace AspxMvc.GestionTributaria
                             f.BaseImponible,
                             f.PorcentajeRetencion,
                             f.ValorRetenido,
+                            procBadge,
                             badge);
                     }
                     sbTbl.AppendFormat(inv,
-                        "<tr style='background:#f1f5f9;font-weight:700;border-top:2px solid #94a3b8;'><td colspan='4'>TOTAL GENERAL EJERCICIO {0} ({1} comprobantes)</td><td class='ref-num'>{2:N2}</td><td class='ref-num'>—</td><td class='ref-num'>{3:N2}</td><td></td></tr>",
+                        "<tr style='background:#f1f5f9;font-weight:700;border-top:2px solid #94a3b8;'><td colspan='4'>TOTAL GENERAL EJERCICIO {0} ({1} comprobantes)</td><td class='ref-num'>{2:N2}</td><td class='ref-num'>—</td><td class='ref-num'>{3:N2}</td><td colspan='2'></td></tr>",
                         anio, st.CantidadComprobantes, st.TotalBaseImponible, st.TotalRetenciones);
                 }
                 sbTbl.Append("</tbody></table>");

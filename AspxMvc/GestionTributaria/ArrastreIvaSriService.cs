@@ -340,7 +340,7 @@ namespace AspxMvc.GestionTributaria
                             .ConsultarRetencionesPorMesesAsync(api, peticion, anio, mesesSolicitados, cancelacion)
                             .ConfigureAwait(false);
 
-                        if (respuesta.EsErrorCredenciales || respuesta.RequiereVerificacionManual)
+                        if (respuesta.EsErrorCredenciales || respuesta.RequiereVerificacionManual || respuesta.EsSesionExpirada || respuesta.EsBloqueoTemporal)
                             return respuesta;
 
                         bool descargaTruncada = respuesta.TotalReportadoSri.HasValue
@@ -363,7 +363,7 @@ namespace AspxMvc.GestionTributaria
                                 .ConsultarRetencionesPorEjercicioAsync(api, peticion, anio, maxMesFallbackEjercicio, cancelacion)
                                 .ConfigureAwait(false);
 
-                            if (rescate.EsErrorCredenciales || rescate.RequiereVerificacionManual)
+                            if (rescate.EsErrorCredenciales || rescate.RequiereVerificacionManual || rescate.EsSesionExpirada || rescate.EsBloqueoTemporal)
                                 return rescate;
 
                             // Combinar sin duplicar comprobantes de ambas respuestas
@@ -543,7 +543,7 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
-                XDocument doc = XDocument.Parse(xmlContent);
+                XDocument doc = XmlLecturaSegura.CargarXDocumentSeguro(xmlContent);
                 XElement root = doc.Root;
                 if (root == null) return false;
 
@@ -561,7 +561,7 @@ namespace AspxMvc.GestionTributaria
                             inner = HttpUtility.HtmlDecode(inner);
                         if (inner.StartsWith("<", StringComparison.Ordinal))
                         {
-                            XDocument innerDoc = XDocument.Parse(inner);
+                            XDocument innerDoc = XmlLecturaSegura.CargarXDocumentSeguro(inner);
                             if (innerDoc.Root != null && string.Equals(innerDoc.Root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
                                 compNodo = innerDoc.Root;
                         }
@@ -984,8 +984,7 @@ namespace AspxMvc.GestionTributaria
                 string copia = Path.GetFullPath(Path.Combine(directorioCache, autorizacion + ".xml"));
                 if (string.Equals(fullOrigen, copia, StringComparison.OrdinalIgnoreCase))
                     return;
-                if (!File.Exists(copia))
-                    File.Copy(fullOrigen, copia);
+                SriComprobantesApiClient.CopiarXmlCacheConAutocuracion(fullOrigen, copia);
             }
             catch (IOException)
             {
