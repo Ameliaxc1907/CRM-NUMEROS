@@ -96,6 +96,7 @@ namespace AspxMvc.GestionTributaria
     public static class ArrastreIvaSriService
     {
         private static readonly ConcurrentDictionary<int, byte> OrdenesActivas = new ConcurrentDictionary<int, byte>();
+        private static readonly ConcurrentDictionary<int, byte> OrdenesEnRecuperacion = new ConcurrentDictionary<int, byte>();
         private const string CachePrefix = "ArrastreIvaSri:";
 
         public static bool ConsultaOrdenEnCurso(int ordenId)
@@ -167,13 +168,21 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        public static bool EsModoAgenteHabilitado()
+        {
+            string modo = (ConfigurationManager.AppSettings["SriModoEjecucion"] ?? string.Empty).Trim();
+            return string.Equals(modo, "Agente", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(modo, "AgenteLocal", StringComparison.OrdinalIgnoreCase);
+        }
+
         public static void IniciarConsultaSri(
             int ordenId,
             int ventaId,
             int clienteId,
             string ruc,
             int usuarioId,
-            List<Tuple<int, int>> periodosOrden)
+            List<Tuple<int, int>> periodosOrden,
+            int servicioId = 0)
         {
             if (ordenId <= 0)
                 throw new InvalidOperationException("El trámite no cuenta con una Orden de Devolución asociada.");
@@ -212,8 +221,17 @@ namespace AspxMvc.GestionTributaria
                     .Distinct()
                     .ToList();
 
-                HostingEnvironment.QueueBackgroundWorkItem(token =>
-                    ConsultarPeriodosSriAsync(ordenId, ventaId, clienteId, ruc.Trim(), usuarioId, periodosCopia, endpoints, peticion, claveEstado, token));
+                if (EsModoAgenteHabilitado() && (servicioId == 66 || servicioId == 67))
+                {
+                    string raizSitio = HostingEnvironment.MapPath("~/");
+                    HostingEnvironment.QueueBackgroundWorkItem(token =>
+                        EjecutarConsultaModoAgenteAsync(servicioId, ordenId, clienteId, ruc.Trim(), usuarioId, periodosCopia, peticion, raizSitio, claveEstado, token));
+                }
+                else
+                {
+                    HostingEnvironment.QueueBackgroundWorkItem(token =>
+                        ConsultarPeriodosSriAsync(ordenId, ventaId, clienteId, ruc.Trim(), usuarioId, periodosCopia, endpoints, peticion, claveEstado, token));
+                }
                 encolada = true;
             }
             finally
@@ -224,6 +242,424 @@ namespace AspxMvc.GestionTributaria
                     OrdenesActivas.TryRemove(ordenId, out _);
                 }
             }
+        }
+
+        public sealed class ReferenciaTrabajoAgenteOrdenDto
+        {
+            public string JobId { get; set; }
+            public int ServicioId { get; set; }
+            public int OrdenId { get; set; }
+            public int ClienteId { get; set; }
+            public string Ruc { get; set; }
+            public string IdempotencyKey { get; set; }
+            public DateTime FechaEncoladoUtc { get; set; }
+            public bool Sincronizado { get; set; }
+        }
+
+        public static string ConstruirIdempotencyKeyAgente(int servicioId, int ordenId, int clienteId, IEnumerable<Tuple<int, int>> periodos)
+        {
+            var ordenados = (periodos ?? Enumerable.Empty<Tuple<int, int>>())
+                .Where(p => p != null && p.Item1 >= 2015 && p.Item2 >= 1 && p.Item2 <= 12)
+                .Distinct()
+                .OrderBy(p => p.Item1).ThenBy(p => p.Item2)
+                .Select(p => string.Format(CultureInfo.InvariantCulture, "{0}{1:00}", p.Item1, p.Item2));
+            return string.Format(CultureInfo.InvariantCulture, "crm-s{0}-ord{1}-c{2}-{3}", servicioId, ordenId, clienteId, string.Join("_", ordenados));
+        }
+
+        public static string ObtenerRutaReferenciaTrabajoAgente(string raizSitio, int ordenId)
+        {
+            return Path.Combine(raizSitio, "Documentos", "OrdenesDevoluciones", ordenId.ToString(CultureInfo.InvariantCulture), "RETENCIONES", "agente_sri_job.json");
+        }
+
+        public static void GuardarReferenciaTrabajoAgente(string raizSitio, ReferenciaTrabajoAgenteOrdenDto referencia)
+        {
+            if (string.IsNullOrWhiteSpace(raizSitio) || referencia == null || referencia.OrdenId <= 0) return;
+            string ruta = ObtenerRutaReferenciaTrabajoAgente(raizSitio, referencia.OrdenId);
+            string dir = Path.GetDirectoryName(ruta);
+            if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+            string tmp = ruta + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(tmp, Newtonsoft.Json.JsonConvert.SerializeObject(referencia, Newtonsoft.Json.Formatting.Indented), System.Text.Encoding.UTF8);
+                if (File.Exists(ruta)) File.Delete(ruta);
+                File.Move(tmp, ruta);
+            }
+            finally
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            }
+        }
+
+        public static ReferenciaTrabajoAgenteOrdenDto LeerReferenciaTrabajoAgente(string raizSitio, int ordenId, int servicioId, int clienteId)
+        {
+            if (string.IsNullOrWhiteSpace(raizSitio) || ordenId <= 0) return null;
+            string ruta = ObtenerRutaReferenciaTrabajoAgente(raizSitio, ordenId);
+            if (!File.Exists(ruta)) return null;
+            try
+            {
+                var dto = Newtonsoft.Json.JsonConvert.DeserializeObject<ReferenciaTrabajoAgenteOrdenDto>(File.ReadAllText(ruta, System.Text.Encoding.UTF8));
+                if (dto == null || dto.OrdenId != ordenId || dto.ClienteId != clienteId || (servicioId > 0 && dto.ServicioId != servicioId))
+                    return null;
+                return dto;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// Intenta recuperar en segundo plano (sin bloquear la carga de UI y sin iniciar consultas nuevas al SRI)
+        /// un trabajo de agente 66/67 previamente encolado tras un reciclaje de IIS.
+        /// </summary>
+        public static bool IntentarRecuperarTrabajoAgenteEnSegundoPlano(
+            int ordenId,
+            int servicioId,
+            int clienteId,
+            string ruc,
+            IEnumerable<Tuple<int, int>> periodosOrden)
+        {
+            if (!EsModoAgenteHabilitado() || ordenId <= 0 || clienteId <= 0 || (servicioId != 66 && servicioId != 67))
+                return false;
+            if (string.IsNullOrWhiteSpace(ruc))
+                return false;
+            if (OrdenesActivas.ContainsKey(ordenId) || ObtenerEstadoConsulta(ordenId) != null)
+                return false;
+
+            string raizSitio = HostingEnvironment.MapPath("~/");
+            if (string.IsNullOrWhiteSpace(raizSitio))
+                return false;
+
+            var refLocal = LeerReferenciaTrabajoAgente(raizSitio, ordenId, servicioId, clienteId);
+            if (refLocal != null && refLocal.Sincronizado)
+                return false;
+
+            var ventana = ConstruirVentanaConsultaSri(periodosOrden, DateTime.Today);
+            string idempotencyFallback = ventana.Count > 0
+                ? ConstruirIdempotencyKeyAgente(servicioId, ordenId, clienteId, ventana)
+                : null;
+
+            if (refLocal == null && string.IsNullOrWhiteSpace(idempotencyFallback))
+                return false;
+
+            if (!OrdenesEnRecuperacion.TryAdd(ordenId, 0))
+                return false;
+
+            string claveEstado = CachePrefix + ordenId;
+            string rucTrim = ruc.Trim();
+            HostingEnvironment.QueueBackgroundWorkItem(async ct =>
+            {
+                try
+                {
+                    using (var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(25)))
+                    using (var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token))
+                    {
+                        await RecuperarYSincronizarTrabajoAgenteInternoAsync(
+                            ordenId, servicioId, clienteId, rucTrim, raizSitio, linked.Token,
+                            idempotencyFallback, apiBaseUrlOverride: null, apiKeyOverride: null,
+                            actualizarEstadoCache: true, claveEstadoCache: claveEstado).ConfigureAwait(false);
+                    }
+                }
+                catch
+                {
+                    // Fallo silencioso y seguro: la pantalla sigue operando normalmente sin lanzar excepciones.
+                }
+                finally
+                {
+                    OrdenesEnRecuperacion.TryRemove(ordenId, out _);
+                }
+            });
+
+            return true;
+        }
+
+        /// <summary>
+        /// Recupera un trabajo encolado tras un reciclaje del App Pool de IIS (usando referencia local o IdempotencyKey en API)
+        /// y sincroniza de forma idempotente los XML confirmados hacia App_Data/SriRecibidos/{RUC}/.
+        /// Nunca crea un trabajo nuevo ni dispara una consulta al SRI.
+        /// </summary>
+        public static async Task<bool> RecuperarYSincronizarTrabajoAgenteAsync(
+            int ordenId,
+            int servicioId,
+            int clienteId,
+            string ruc,
+            string raizSitio,
+            CancellationToken cancelacion,
+            string idempotencyKeyFallback = null,
+            string apiBaseUrlOverride = null,
+            string apiKeyOverride = null)
+        {
+            if (ordenId <= 0 || clienteId <= 0 || (servicioId != 66 && servicioId != 67) || string.IsNullOrWhiteSpace(raizSitio))
+                return false;
+            if (!OrdenesEnRecuperacion.TryAdd(ordenId, 0))
+                return false;
+            try
+            {
+                return await RecuperarYSincronizarTrabajoAgenteInternoAsync(
+                    ordenId, servicioId, clienteId, ruc, raizSitio, cancelacion,
+                    idempotencyKeyFallback, apiBaseUrlOverride, apiKeyOverride,
+                    actualizarEstadoCache: false, claveEstadoCache: null).ConfigureAwait(false);
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                OrdenesEnRecuperacion.TryRemove(ordenId, out _);
+            }
+        }
+
+        private static async Task<bool> RecuperarYSincronizarTrabajoAgenteInternoAsync(
+            int ordenId,
+            int servicioId,
+            int clienteId,
+            string ruc,
+            string raizSitio,
+            CancellationToken cancelacion,
+            string idempotencyKeyFallback,
+            string apiBaseUrlOverride,
+            string apiKeyOverride,
+            bool actualizarEstadoCache,
+            string claveEstadoCache)
+        {
+            if (ordenId <= 0 || clienteId <= 0 || (servicioId != 66 && servicioId != 67) || string.IsNullOrWhiteSpace(raizSitio))
+                return false;
+
+            string rucLimpio = new string((ruc ?? string.Empty).Where(char.IsDigit).ToArray());
+            if (rucLimpio.Length < 10)
+                return false;
+
+            var refLocal = LeerReferenciaTrabajoAgente(raizSitio, ordenId, servicioId, clienteId);
+            if (refLocal != null && !string.IsNullOrWhiteSpace(refLocal.Ruc))
+            {
+                string rucRef = new string(refLocal.Ruc.Where(char.IsDigit).ToArray());
+                if (rucRef.Length >= 10 && !string.Equals(rucRef.Substring(0, 10), rucLimpio.Substring(0, 10), StringComparison.Ordinal))
+                    refLocal = null; // Referencia no corresponde al contribuyente actual
+            }
+
+            if (refLocal != null && refLocal.Sincronizado)
+                return true;
+
+            SriAgentCrmJobStatusResultado estado = null;
+            if (refLocal != null && !string.IsNullOrWhiteSpace(refLocal.JobId))
+            {
+                estado = await SriComprobantesApiClient.ConsultarEstadoTrabajoAgenteAsync(
+                    refLocal.JobId, cancelacion, apiBaseUrlOverride, apiKeyOverride).ConfigureAwait(false);
+            }
+            else if (!string.IsNullOrWhiteSpace(idempotencyKeyFallback))
+            {
+                estado = await SriComprobantesApiClient.ConsultarEstadoTrabajoPorIdempotencyAsync(
+                    idempotencyKeyFallback, cancelacion, apiBaseUrlOverride, apiKeyOverride).ConfigureAwait(false);
+                if (estado != null && estado.Ok && !string.IsNullOrWhiteSpace(estado.JobId))
+                {
+                    refLocal = new ReferenciaTrabajoAgenteOrdenDto
+                    {
+                        JobId = estado.JobId,
+                        ServicioId = servicioId,
+                        OrdenId = ordenId,
+                        ClienteId = clienteId,
+                        Ruc = (ruc ?? string.Empty).Trim(),
+                        IdempotencyKey = idempotencyKeyFallback,
+                        FechaEncoladoUtc = DateTime.UtcNow,
+                        Sincronizado = false
+                    };
+                    GuardarReferenciaTrabajoAgente(raizSitio, refLocal);
+                }
+            }
+
+            if (estado == null || !estado.Ok)
+                return false;
+
+            if (string.Equals(estado.Estado, "PENDIENTE", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(estado.Estado, "ASIGNADO", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(estado.Estado, "EN_PROCESO", StringComparison.OrdinalIgnoreCase))
+            {
+                if (actualizarEstadoCache && !string.IsNullOrWhiteSpace(claveEstadoCache))
+                {
+                    HttpRuntime.Cache.Insert(
+                        claveEstadoCache,
+                        new EstadoConsultaSriIvaDto
+                        {
+                            EnCurso = true,
+                            Exitoso = false,
+                            RequiereRecarga = false,
+                            TipoResultado = TipoResultadoConsultaSriIva.EnCurso,
+                            TituloMensaje = "Consulta en progreso en agente Windows SRI…",
+                            Mensaje = "Trabajo recuperado (" + estado.JobId + ", estado: " + estado.Estado + ")."
+                        },
+                        null,
+                        DateTime.UtcNow.AddMinutes(30),
+                        System.Web.Caching.Cache.NoSlidingExpiration);
+                }
+                return false;
+            }
+
+            if (!string.Equals(estado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            string carpetaAppData = Path.Combine(raizSitio, "App_Data", "SriRecibidos");
+            var sync = await SriComprobantesApiClient.SincronizarDocumentosTrabajoAgenteAsync(
+                estado.JobId, ruc, estado.DocumentReferences, carpetaAppData, cancelacion, apiBaseUrlOverride, apiKeyOverride).ConfigureAwait(false);
+
+            if (sync.ErroresDescarga == 0 && refLocal != null)
+            {
+                refLocal.Sincronizado = true;
+                GuardarReferenciaTrabajoAgente(raizSitio, refLocal);
+            }
+
+            if (actualizarEstadoCache && !string.IsNullOrWhiteSpace(claveEstadoCache) && sync.ErroresDescarga == 0)
+            {
+                HttpRuntime.Cache.Insert(
+                    claveEstadoCache,
+                    new EstadoConsultaSriIvaDto
+                    {
+                        EnCurso = false,
+                        Exitoso = true,
+                        RequiereRecarga = sync.Sincronizados > 0,
+                        TipoResultado = TipoResultadoConsultaSriIva.Exito,
+                        TituloMensaje = "Retenciones sincronizadas desde el agente SRI.",
+                        Mensaje = string.Format(CultureInfo.InvariantCulture,
+                            "Trabajo {0} recuperado. XML sincronizados: {1}, ya existentes: {2}.",
+                            estado.JobId, sync.Sincronizados, sync.DuplicadosOmitidos)
+                    },
+                    null,
+                    DateTime.UtcNow.AddHours(2),
+                    System.Web.Caching.Cache.NoSlidingExpiration);
+            }
+
+            return sync.ErroresDescarga == 0;
+        }
+
+        private static async Task EjecutarConsultaModoAgenteAsync(
+            int servicioId,
+            int ordenId,
+            int clienteId,
+            string ruc,
+            int usuarioId,
+            List<Tuple<int, int>> periodosOrden,
+            SriConsultaPeticion peticion,
+            string raizSitio,
+            string claveEstado,
+            CancellationToken cancelacion)
+        {
+            try
+            {
+                var ventana = ConstruirVentanaConsultaSri(periodosOrden, DateTime.Today);
+                string idempotencyKey = ConstruirIdempotencyKeyAgente(servicioId, ordenId, clienteId, ventana);
+                var enq = await SriComprobantesApiClient.EncolarTrabajoAgente66O67Async(
+                    servicioId, ordenId, clienteId, usuarioId, peticion, ventana, cancelacion, idempotencyKey).ConfigureAwait(false);
+
+                if (!enq.Aceptado || string.IsNullOrWhiteSpace(enq.JobId))
+                {
+                    GuardarEstadoFinalAgente(claveEstado, false, TipoResultadoConsultaSriIva.ErrorInesperado,
+                        "No se pudo encolar la consulta en el agente SRI.", enq.Mensaje);
+                    return;
+                }
+
+                // Persistir referencia liviana durable (sin contraseñas) para sobrevivir a reciclajes de IIS
+                var refTrabajo = new ReferenciaTrabajoAgenteOrdenDto
+                {
+                    JobId = enq.JobId,
+                    ServicioId = servicioId,
+                    OrdenId = ordenId,
+                    ClienteId = clienteId,
+                    Ruc = ruc,
+                    IdempotencyKey = idempotencyKey,
+                    FechaEncoladoUtc = DateTime.UtcNow,
+                    Sincronizado = false
+                };
+                GuardarReferenciaTrabajoAgente(raizSitio, refTrabajo);
+
+                HttpRuntime.Cache.Insert(
+                    claveEstado,
+                    new EstadoConsultaSriIvaDto
+                    {
+                        EnCurso = true,
+                        Exitoso = false,
+                        RequiereRecarga = false,
+                        TipoResultado = TipoResultadoConsultaSriIva.EnCurso,
+                        TituloMensaje = "Consulta encolada para el agente Windows SRI…",
+                        Mensaje = "Esperando ejecución del agente autorizado (Job " + enq.JobId + ")."
+                    },
+                    null,
+                    DateTime.UtcNow.AddHours(2),
+                    System.Web.Caching.Cache.NoSlidingExpiration);
+
+                DateTime limite = DateTime.UtcNow.AddMinutes(15);
+                SriAgentCrmJobStatusResultado ultimoEstado = null;
+                while (DateTime.UtcNow < limite && !cancelacion.IsCancellationRequested)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(4), cancelacion).ConfigureAwait(false);
+                    ultimoEstado = await SriComprobantesApiClient.ConsultarEstadoTrabajoAgenteAsync(enq.JobId, cancelacion).ConfigureAwait(false);
+                    if (!ultimoEstado.Ok) continue;
+
+                    if (string.Equals(ultimoEstado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(ultimoEstado.Estado, "FALLIDO", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(ultimoEstado.Estado, "EXPIRADO", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(ultimoEstado.Estado, "CANCELADO", StringComparison.OrdinalIgnoreCase))
+                    {
+                        break;
+                    }
+                }
+
+                if (ultimoEstado == null || !string.Equals(ultimoEstado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase))
+                {
+                    string detalle = ultimoEstado != null && !string.IsNullOrWhiteSpace(ultimoEstado.ErrorMessage)
+                        ? ultimoEstado.ErrorMessage
+                        : "El agente no completó la consulta dentro del tiempo esperado.";
+                    GuardarEstadoFinalAgente(claveEstado, false, TipoResultadoConsultaSriIva.ErrorInesperado,
+                        "La consulta en modo agente no se completó.", detalle);
+                    return;
+                }
+
+                string carpetaAppData = Path.Combine(raizSitio, "App_Data", "SriRecibidos");
+                var sync = await SriComprobantesApiClient.SincronizarDocumentosTrabajoAgenteAsync(
+                    enq.JobId, ruc, ultimoEstado.DocumentReferences, carpetaAppData, cancelacion).ConfigureAwait(false);
+
+                if (sync.ErroresDescarga == 0)
+                {
+                    refTrabajo.Sincronizado = true;
+                    GuardarReferenciaTrabajoAgente(raizSitio, refTrabajo);
+                }
+
+                string resumen = string.Format(CultureInfo.InvariantCulture,
+                    "Consulta completada por agente SRI ({0} nuevo(s), {1} ya existente(s), {2} rechazado(s)).",
+                    sync.Sincronizados, sync.DuplicadosOmitidos, sync.Rechazados);
+
+                GuardarEstadoFinalAgente(claveEstado, sync.ErroresDescarga == 0, TipoResultadoConsultaSriIva.Exito,
+                    "Retenciones sincronizadas correctamente.", resumen, requiereRecarga: true);
+            }
+            catch (Exception ex)
+            {
+                GuardarEstadoFinalAgente(claveEstado, false, TipoResultadoConsultaSriIva.ErrorInesperado,
+                    "Error en consulta modo agente.", ex.Message);
+            }
+            finally
+            {
+                OrdenesActivas.TryRemove(ordenId, out _);
+            }
+        }
+
+        private static void GuardarEstadoFinalAgente(
+            string claveEstado,
+            bool exitoso,
+            TipoResultadoConsultaSriIva tipo,
+            string titulo,
+            string mensaje,
+            bool requiereRecarga = false)
+        {
+            HttpRuntime.Cache.Insert(
+                claveEstado,
+                new EstadoConsultaSriIvaDto
+                {
+                    EnCurso = false,
+                    Exitoso = exitoso,
+                    RequiereRecarga = requiereRecarga,
+                    TipoResultado = tipo,
+                    TituloMensaje = titulo,
+                    Mensaje = mensaje
+                },
+                null,
+                DateTime.UtcNow.AddHours(2),
+                System.Web.Caching.Cache.NoSlidingExpiration);
         }
 
         private static List<Uri> ObtenerEndpointsCandidatos()

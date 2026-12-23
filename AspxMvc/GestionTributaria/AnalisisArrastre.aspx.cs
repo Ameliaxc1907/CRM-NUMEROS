@@ -176,6 +176,7 @@ namespace AspxMvc.GestionTributaria
 
                 CargarDatosTramite(VentaId);
                 ActivarPestana("INGRESO");
+                IntentarRecuperarConsultaAgenteSiAplica();
                 SincronizarEstadoConsultaSriIva();
             }
             else if (EsIvaNaturales && ViewState["ObligacionContableVenta"] == null)
@@ -1641,7 +1642,8 @@ namespace AspxMvc.GestionTributaria
                     clienteId,
                     ruc,
                     ObtenerUsuarioActualId(),
-                    periodos);
+                    periodos,
+                    servicioId: esPersonaNatural ? 67 : 66);
 
                 SincronizarEstadoConsultaSriIva();
             }
@@ -1666,6 +1668,57 @@ namespace AspxMvc.GestionTributaria
                         StringComparer.OrdinalIgnoreCase);
                     CargarComprobantes();
                 }
+            }
+        }
+
+        private void IntentarRecuperarConsultaAgenteSiAplica()
+        {
+            try
+            {
+                if (!ArrastreIvaSriService.EsModoAgenteHabilitado())
+                    return;
+
+                int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                    return;
+
+                int ventaId = VentaId > 0 ? VentaId : ArrastreIvaRepository.ObtenerVentaIdDeOrden(targetId);
+                if (ventaId <= 0)
+                    return;
+
+                int clienteId = 0;
+                string ruc = string.Empty;
+                bool esPersonaNatural = EsIvaNaturales;
+
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(v => v.sec == ventaId
+                        && (v.estadoEliminado == null || v.estadoEliminado != "SI"));
+                    if (venta != null && venta.idCliente.HasValue)
+                    {
+                        clienteId = venta.idCliente.Value;
+                        var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == clienteId);
+                        if (cliente != null)
+                        {
+                            string identificacionOriginal = (cliente.numeroIdentificacion ?? string.Empty).Trim();
+                            if (!string.IsNullOrWhiteSpace(cliente.personaNatural))
+                                esPersonaNatural = !string.Equals(cliente.personaNatural.Trim(), "NO", StringComparison.OrdinalIgnoreCase);
+                            ruc = ArrastreIvaSriService.NormalizarIdentificacionParaConsultaSri(identificacionOriginal, esPersonaNatural);
+                        }
+                    }
+                }
+
+                if (clienteId <= 0 || string.IsNullOrWhiteSpace(ruc))
+                    return;
+
+                int servicioId = esPersonaNatural ? 67 : 66;
+                var periodos = ObtenerPeriodosVigentesParaSri(targetId);
+                ArrastreIvaSriService.IntentarRecuperarTrabajoAgenteEnSegundoPlano(
+                    targetId, servicioId, clienteId, ruc, periodos);
+            }
+            catch
+            {
+                // No interrumpir la carga de la pantalla ante fallos de red/recuperación.
             }
         }
 

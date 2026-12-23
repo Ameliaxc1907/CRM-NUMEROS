@@ -23,6 +23,7 @@ namespace AspxMvc.Clases
         const string RetencionesBaseUrlLocal = "http://127.0.0.1:8081/";
         const string RutaConsulta = "api/ConsultaComprobantes2/consultar";
         const string ConfigApiKey = "SriApiKey";
+        const string ConfigAgentCrmApiKey = "SriAgentCrmApiKey";
         const string ConfigTimeoutMinutes = "SriApiTimeoutMinutes";
 
         readonly List<Uri> _baseUris;
@@ -180,6 +181,289 @@ namespace AspxMvc.Clases
                     return ParsearRespuestaExitosaJson(body, response.StatusCode);
                 }
             }
+        }
+
+        /// <summary>
+        /// Encola un trabajo autorizado para servicios 66 o 67 en POST /SriAgent/jobs/enqueue,
+        /// enviando las credenciales obtenidas desde dbo.CLIENTEPASSWORD únicamente por HTTPS y en memoria.
+        /// No altera el flujo síncrono/asíncrono existente de ArrastreIvaSriService.
+        /// </summary>
+        internal static string ObtenerCrmApiKeyAgente(string apiKeyOverride = null)
+        {
+            if (!string.IsNullOrWhiteSpace(apiKeyOverride))
+                return apiKeyOverride.Trim();
+            // Clave dedicada exclusiva para endpoints /SriAgent/* (no mezcla SriApiKey tradicional).
+            return (ConfigurationManager.AppSettings[ConfigAgentCrmApiKey] ?? string.Empty).Trim();
+        }
+
+        internal static async Task<SriAgentEnqueueResultado> EncolarTrabajoAgente66O67Async(
+            int servicioId,
+            int ordenId,
+            int clienteId,
+            int usuarioSolicitanteId,
+            SriConsultaPeticion peticion,
+            IEnumerable<Tuple<int, int>> periodos,
+            CancellationToken cancelacion,
+            string idempotencyKey = null,
+            string apiBaseUrlOverride = null,
+            string apiKeyOverride = null)
+        {
+            if (servicioId != 66 && servicioId != 67)
+                throw new InvalidOperationException("Solo se autoriza encolar servicios 66 y 67.");
+            if (ordenId <= 0 || clienteId <= 0 || usuarioSolicitanteId <= 0)
+                throw new InvalidOperationException("OrdenId, ClienteId y UsuarioSolicitanteId son obligatorios.");
+            if (peticion == null || string.IsNullOrWhiteSpace(peticion.Usuario) || string.IsNullOrWhiteSpace(peticion.Password))
+                throw new InvalidOperationException("Credenciales SRI incompletas.");
+
+            var listaPeriodos = (periodos ?? Enumerable.Empty<Tuple<int, int>>())
+                .Where(p => p != null && p.Item1 >= 2015 && p.Item2 >= 1 && p.Item2 <= 12)
+                .Distinct()
+                .OrderBy(p => p.Item1).ThenBy(p => p.Item2)
+                .ToList();
+            if (listaPeriodos.Count == 0)
+                throw new InvalidOperationException("Se requiere al menos un período fiscal válido.");
+
+            var endpoint = ConstruirEndpointAgente("SriAgent/jobs/enqueue", apiBaseUrlOverride);
+            string cuerpo = JsonConvert.SerializeObject(new
+            {
+                ServicioId = servicioId,
+                OrdenId = ordenId,
+                ClienteId = clienteId,
+                UsuarioSolicitanteId = usuarioSolicitanteId,
+                TipoComprobante = 6,
+                Dia = 0,
+                Anio = listaPeriodos[0].Item1.ToString(CultureInfo.InvariantCulture),
+                Mes = listaPeriodos[0].Item2,
+                Periodos = listaPeriodos.Select(p => new { anio = p.Item1.ToString(CultureInfo.InvariantCulture), mes = p.Item2 }),
+                DescargarXml = true,
+                IdempotencyKey = idempotencyKey,
+                Credenciales = new
+                {
+                    Usuario = peticion.Usuario.Trim(),
+                    Password = peticion.Password,
+                    UsuarioAdicional = peticion.UsuarioAdicional
+                }
+            });
+
+            using (var handler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = !endpoint.IsLoopback })
+            using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) })
+            using (var request = new HttpRequestMessage(HttpMethod.Post, endpoint))
+            {
+                request.Content = new StringContent(cuerpo, Encoding.UTF8, "application/json");
+                AplicarApiKey(request, ObtenerCrmApiKeyAgente(apiKeyOverride));
+                using (var response = await client.SendAsync(request, cancelacion).ConfigureAwait(false))
+                {
+                    string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    var res = new SriAgentEnqueueResultado { CodigoEstadoHttp = (int)response.StatusCode };
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        res.Aceptado = false;
+                        res.Mensaje = ExtraerMensajeRespuesta(body, response.StatusCode);
+                        return res;
+                    }
+
+                    var json = JObject.Parse(body);
+                    res.Aceptado = (bool?)json.GetValue("accepted", StringComparison.OrdinalIgnoreCase) ?? false;
+                    res.JobId = (string)json.GetValue("jobId", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+                    res.Estado = (string)json.GetValue("estado", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+                    res.Mensaje = (string)json.GetValue("message", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+                    return res;
+                }
+            }
+        }
+
+        internal static async Task<SriAgentCrmJobStatusResultado> ConsultarEstadoTrabajoAgenteAsync(
+            string jobId,
+            CancellationToken cancelacion,
+            string apiBaseUrlOverride = null,
+            string apiKeyOverride = null)
+        {
+            Uri endpoint = ConstruirEndpointAgente("SriAgent/jobs/" + Uri.EscapeDataString(jobId) + "/crm-status", apiBaseUrlOverride);
+            return await ConsultarEstadoEndpointAgenteAsync(endpoint, jobId, cancelacion, apiKeyOverride).ConfigureAwait(false);
+        }
+
+        internal static async Task<SriAgentCrmJobStatusResultado> ConsultarEstadoTrabajoPorIdempotencyAsync(
+            string idempotencyKey,
+            CancellationToken cancelacion,
+            string apiBaseUrlOverride = null,
+            string apiKeyOverride = null)
+        {
+            Uri endpoint = ConstruirEndpointAgente("SriAgent/jobs/by-idempotency/" + Uri.EscapeDataString(idempotencyKey), apiBaseUrlOverride);
+            return await ConsultarEstadoEndpointAgenteAsync(endpoint, string.Empty, cancelacion, apiKeyOverride).ConfigureAwait(false);
+        }
+
+        private static async Task<SriAgentCrmJobStatusResultado> ConsultarEstadoEndpointAgenteAsync(
+            Uri endpoint,
+            string jobIdFallback,
+            CancellationToken cancelacion,
+            string apiKeyOverride)
+        {
+            string apiKey = ObtenerCrmApiKeyAgente(apiKeyOverride);
+
+            using (var handler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = !endpoint.IsLoopback })
+            using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) })
+            using (var request = new HttpRequestMessage(HttpMethod.Get, endpoint))
+            {
+                AplicarApiKey(request, apiKey);
+                using (var response = await client.SendAsync(request, cancelacion).ConfigureAwait(false))
+                {
+                    string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    var res = new SriAgentCrmJobStatusResultado
+                    {
+                        CodigoEstadoHttp = (int)response.StatusCode,
+                        DocumentReferences = new List<string>()
+                    };
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        res.Ok = false;
+                        res.ErrorMessage = ExtraerMensajeRespuesta(body, response.StatusCode);
+                        return res;
+                    }
+
+                    var json = JObject.Parse(body);
+                    res.Ok = true;
+                    res.JobId = (string)json.GetValue("jobId", StringComparison.OrdinalIgnoreCase) ?? jobIdFallback;
+                    res.Estado = (string)json.GetValue("estado", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+                    res.ResultSummary = (string)json.GetValue("resultSummary", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+                    res.ErrorCode = (string)json.GetValue("errorCode", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+                    res.ErrorMessage = (string)json.GetValue("errorMessageSanitized", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+                    var refs = json.GetValue("documentReferences", StringComparison.OrdinalIgnoreCase) as JArray;
+                    if (refs != null)
+                    {
+                        foreach (var r in refs)
+                        {
+                            string s = Convert.ToString(r, CultureInfo.InvariantCulture);
+                            if (!string.IsNullOrWhiteSpace(s))
+                                res.DocumentReferences.Add(s.Trim());
+                        }
+                    }
+                    return res;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Sincroniza documentos XML confirmados desde la API ({ContentRootPath}/recibidos/{RUC}/{Clave49}.xml)
+        /// hacia App_Data/SriRecibidos/{RUC}/{Clave49}.xml con verificación SHA-256, deduplicación y escritura atómica.
+        /// </summary>
+        internal static async Task<SriAgentSyncDocumentosResultado> SincronizarDocumentosTrabajoAgenteAsync(
+            string jobId,
+            string rucEsperado,
+            IEnumerable<string> referencias,
+            string carpetaAppDataSriRecibidos,
+            CancellationToken cancelacion,
+            string apiBaseUrlOverride = null,
+            string apiKeyOverride = null)
+        {
+            var res = new SriAgentSyncDocumentosResultado();
+            string rucLimpio = new string((rucEsperado ?? string.Empty).Where(char.IsDigit).ToArray());
+            if (rucLimpio.Length < 10 || string.IsNullOrWhiteSpace(carpetaAppDataSriRecibidos))
+                return res;
+
+            string base10Esperado = rucLimpio.Substring(0, 10);
+            string destinoCliente = System.IO.Path.Combine(carpetaAppDataSriRecibidos, rucLimpio);
+            System.IO.Directory.CreateDirectory(destinoCliente);
+
+            string apiKey = ObtenerCrmApiKeyAgente(apiKeyOverride);
+
+            foreach (string rawRef in (referencias ?? Enumerable.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                cancelacion.ThrowIfCancellationRequested();
+                string norm = (rawRef ?? string.Empty).Replace('\\', '/').Trim();
+                string fileName = System.IO.Path.GetFileName(norm);
+                string clave = System.IO.Path.GetFileNameWithoutExtension(fileName ?? string.Empty);
+                if (string.IsNullOrWhiteSpace(clave) || clave.Length != 49 || !clave.All(char.IsDigit))
+                {
+                    res.Rechazados++;
+                    continue;
+                }
+
+                string archivoDestino = System.IO.Path.Combine(destinoCliente, clave + ".xml");
+                if (System.IO.File.Exists(archivoDestino) && EsArchivoXmlRetencionValido(archivoDestino))
+                {
+                    res.DuplicadosOmitidos++;
+                    continue;
+                }
+
+                Uri endpoint = ConstruirEndpointAgente(
+                    "SriAgent/jobs/" + Uri.EscapeDataString(jobId) + "/documents/" + Uri.EscapeDataString(clave),
+                    apiBaseUrlOverride);
+
+                using (var handler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = !endpoint.IsLoopback })
+                using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) })
+                using (var request = new HttpRequestMessage(HttpMethod.Get, endpoint))
+                {
+                    AplicarApiKey(request, apiKey);
+                    using (var response = await client.SendAsync(request, cancelacion).ConfigureAwait(false))
+                    {
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            res.ErroresDescarga++;
+                            continue;
+                        }
+
+                        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        var json = JObject.Parse(body);
+                        string rucDoc = new string((((string)json.GetValue("rucCliente", StringComparison.OrdinalIgnoreCase)) ?? string.Empty).Where(char.IsDigit).ToArray());
+                        string shaRemoto = (((string)json.GetValue("sha256Hex", StringComparison.OrdinalIgnoreCase)) ?? string.Empty).Trim().ToLowerInvariant();
+                        string xmlContent = ((string)json.GetValue("xmlContent", StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+
+                        if (rucDoc.Length < 10 || !string.Equals(rucDoc.Substring(0, 10), base10Esperado, StringComparison.Ordinal))
+                        {
+                            res.Rechazados++;
+                            continue;
+                        }
+
+                        byte[] xmlBytes = Encoding.UTF8.GetBytes(xmlContent);
+                        string shaLocal;
+                        using (var sha = System.Security.Cryptography.SHA256.Create())
+                        {
+                            shaLocal = BitConverter.ToString(sha.ComputeHash(xmlBytes)).Replace("-", string.Empty).ToLowerInvariant();
+                        }
+                        if (string.IsNullOrWhiteSpace(shaRemoto) || !string.Equals(shaLocal, shaRemoto, StringComparison.Ordinal))
+                        {
+                            res.Rechazados++;
+                            continue;
+                        }
+
+                        string tempPath = System.IO.Path.Combine(destinoCliente, clave + "." + Guid.NewGuid().ToString("N") + ".tmp");
+                        try
+                        {
+                            System.IO.File.WriteAllBytes(tempPath, xmlBytes);
+                            if (!EsArchivoXmlRetencionValido(tempPath))
+                            {
+                                res.Rechazados++;
+                                continue;
+                            }
+                            if (System.IO.File.Exists(archivoDestino))
+                            {
+                                res.DuplicadosOmitidos++;
+                                continue;
+                            }
+                            System.IO.File.Move(tempPath, archivoDestino);
+                            res.Sincronizados++;
+                        }
+                        finally
+                        {
+                            try { if (System.IO.File.Exists(tempPath)) System.IO.File.Delete(tempPath); } catch { }
+                        }
+                    }
+                }
+            }
+
+            return res;
+        }
+
+        private static Uri ConstruirEndpointAgente(string relativePath, string apiBaseUrlOverride)
+        {
+            string baseUrl = (apiBaseUrlOverride ?? ConfigurationManager.AppSettings[ConfigBaseUrl] ?? string.Empty).Trim();
+            if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out Uri uriBase)
+                || !string.IsNullOrEmpty(uriBase.UserInfo)
+                || (uriBase.Scheme != Uri.UriSchemeHttps && !(uriBase.IsLoopback && uriBase.Scheme == Uri.UriSchemeHttp)))
+            {
+                throw new InvalidOperationException("Configure SriApiBaseUrl con una URL HTTPS válida.");
+            }
+            return new Uri(uriBase.AbsoluteUri.EndsWith("/") ? uriBase : new Uri(uriBase.AbsoluteUri + "/"), relativePath);
         }
 
         internal static SriApiConsultaDiaResultado ParsearRespuestaExitosaJson(string body, HttpStatusCode statusCode)
@@ -1383,5 +1667,34 @@ namespace AspxMvc.Clases
 
         [JsonExtensionData]
         public IDictionary<string, JToken> ExtraData { get; set; }
+    }
+
+    internal sealed class SriAgentEnqueueResultado
+    {
+        public bool Aceptado { get; set; }
+        public int CodigoEstadoHttp { get; set; }
+        public string JobId { get; set; }
+        public string Estado { get; set; }
+        public string Mensaje { get; set; }
+    }
+
+    internal sealed class SriAgentCrmJobStatusResultado
+    {
+        public bool Ok { get; set; }
+        public int CodigoEstadoHttp { get; set; }
+        public string JobId { get; set; }
+        public string Estado { get; set; }
+        public string ResultSummary { get; set; }
+        public string ErrorCode { get; set; }
+        public string ErrorMessage { get; set; }
+        public List<string> DocumentReferences { get; set; }
+    }
+
+    internal sealed class SriAgentSyncDocumentosResultado
+    {
+        public int Sincronizados { get; set; }
+        public int DuplicadosOmitidos { get; set; }
+        public int Rechazados { get; set; }
+        public int ErroresDescarga { get; set; }
     }
 }
