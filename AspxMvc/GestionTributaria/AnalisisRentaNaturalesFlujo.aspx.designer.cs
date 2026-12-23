@@ -60,6 +60,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Literal litTablaDocsLegal;
         protected global::System.Web.UI.WebControls.Panel pnlHoja21;
         protected global::System.Web.UI.WebControls.Button btnConsultarSriRet;
+        protected global::System.Web.UI.WebControls.Button btnLimpiarRetenciones21;
         protected global::System.Web.UI.WebControls.FileUpload fuRetXmlZip21;
         protected global::System.Web.UI.WebControls.Button btnImportarRetXmlZip21;
         protected global::System.Web.UI.WebControls.FileUpload fuRetListado21;

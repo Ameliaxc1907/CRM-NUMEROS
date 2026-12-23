@@ -146,6 +146,30 @@ try {
         [AspxMvc.GestionTributaria.RentaRetencionesRevisionService]::IniciarConsultaSri($ctxInv, $tempRoot)
     } catch { $errInv = $true }
     Assert-True $errInv "IniciarConsultaSri rechaza identificacion invalida con excepcion controlada"
+
+    # 7. LimpiarRetencionesOrden limpia la orden (0 comprobantes en vista, incluyendo mixtos IVA) sin borrar cache SriRecibidos ni afectar IVA
+    $autMix = '0101202507179001122300110010010000009991234567819'
+    $xmlMixtoIva = New-RetencionXml $ced '13/04/2025' $autMix '000000304' '1' '400.00' '2.00' '8.00'
+    [System.IO.File]::WriteAllText((Join-Path $dirCed "$autMix.xml"), $xmlMixtoIva)
+    $impJsonDir = Join-Path $tempRoot "Documentos\OrdenesDevoluciones\99169\RETENCIONES"
+    New-Item -ItemType Directory -Path $impJsonDir -Force | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $impJsonDir "importadas_s69_2025.json"), "[]")
+
+    $ctxLimp = New-Object AspxMvc.GestionTributaria.ContextoOrdenRentaFlujoDto
+    $ctxLimp.OrdenId = 99169; $ctxLimp.VentaId = 99169; $ctxLimp.ClienteId = 0; $ctxLimp.ServicioId = 69; $ctxLimp.Ruc = $ced
+    $ctxLimp.Periodos.Add(2025) | Out-Null
+    $ctxLimp.Periodos.Add(2026) | Out-Null
+
+    $resLimp = [AspxMvc.GestionTributaria.RentaRetencionesRevisionService]::LimpiarRetencionesOrden($ctxLimp, $tempRoot)
+    $est25Limp = [AspxMvc.GestionTributaria.RentaRetencionesRevisionService]::ObtenerEstadoEjercicio(99169, 99169, 0, $ced, 2025, (New-Object 'System.Collections.Generic.List[AspxMvc.GestionTributaria.DocContableRentaDto]'), $tempRoot, 69)
+    $est26Limp = [AspxMvc.GestionTributaria.RentaRetencionesRevisionService]::ObtenerEstadoEjercicio(99169, 99169, 0, $ced, 2026, (New-Object 'System.Collections.Generic.List[AspxMvc.GestionTributaria.DocContableRentaDto]'), $tempRoot, 69)
+    $existeMixto = Test-Path (Join-Path $dirCed "$autMix.xml")
+    $existeImp = Test-Path (Join-Path $impJsonDir "importadas_s69_2025.json")
+    Assert-True ($est25Limp.CantidadComprobantes -eq 0 -and $est26Limp.CantidadComprobantes -eq 0 -and $resLimp.ArchivosImportadosEliminados -eq 1 -and $resLimp.ConfirmacionesEliminadas -eq 1 -and $existeMixto -and (-not $existeImp)) "LimpiarRetencionesOrden deja 0 comprobantes en la orden (incluidos mixtos IVA) sin borrar XMLs compartidos"
+
+    [AspxMvc.GestionTributaria.RentaRetencionesRevisionService]::RegistrarConsultaExtraccion(99169, 2025, $tempRoot)
+    $est25Re = [AspxMvc.GestionTributaria.RentaRetencionesRevisionService]::ObtenerEstadoEjercicio(99169, 99169, 0, $ced, 2025, (New-Object 'System.Collections.Generic.List[AspxMvc.GestionTributaria.DocContableRentaDto]'), $tempRoot, 69)
+    Assert-True ($est25Re.CantidadComprobantes -eq 2) "Nueva consulta SRI (RegistrarConsultaExtraccion) reactiva carga de comprobantes tras limpieza"
 }
 finally {
     if (Test-Path $tempRoot) { Remove-Item -Path $tempRoot -Recurse -Force -ErrorAction SilentlyContinue }

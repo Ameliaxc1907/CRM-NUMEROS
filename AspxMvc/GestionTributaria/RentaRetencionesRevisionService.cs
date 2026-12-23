@@ -19,6 +19,15 @@ using Newtonsoft.Json;
 
 namespace AspxMvc.GestionTributaria
 {
+    public sealed class ResultadoLimpiezaRetencionesDto
+    {
+        public int ArchivosImportadosEliminados { get; set; }
+        public int XmlSriEliminados { get; set; }
+        public int ConfirmacionesEliminadas { get; set; }
+        public int FlagsEliminados { get; set; }
+        public int XmlMixtosConservados { get; set; }
+    }
+
     public sealed class RetencionFilaRevisionDto
     {
         public int Indice { get; set; }
@@ -223,11 +232,6 @@ namespace AspxMvc.GestionTributaria
                         resultados.Add(anio + ": el SRI rechazó las credenciales. Se detuvo la consulta.");
                         break;
                     }
-                    if (respuesta.RequiereVerificacionManual)
-                    {
-                        resultados.Add(anio + ": el portal del SRI requiere completar una verificación manual. La búsqueda se detuvo.");
-                        break;
-                    }
                     if (respuesta.EsSesionExpirada)
                     {
                         resultados.Add(anio + ": la sesión en el portal del SRI expiró. Vuelva a intentar la consulta.");
@@ -248,11 +252,19 @@ namespace AspxMvc.GestionTributaria
                         ? respuesta.RUC.Trim()
                         : rucConsulta;
                     int documentos = ConsolidarXmlRetenciones(respuesta.Comprobantes, rucAlmacenamiento, anio, out int sinXml);
+
+                    if (respuesta.RequiereVerificacionManual)
+                    {
+                        resultados.Add(anio + ": el portal del SRI requiere verificación manual (CAPTCHA). Los períodos no completados quedan pendientes."
+                            + (documentos > 0 ? " Se conservaron " + documentos + " comprobante(s) de Renta de períodos completados." : string.Empty));
+                        break;
+                    }
+
                     if (!respuesta.Exitoso)
                     {
                         resultados.Add(anio + (respuesta.CodigoEstadoHttp == (int)HttpStatusCode.GatewayTimeout
                             ? ": el portal del SRI no respondió a tiempo."
-                            : ": la automatización de IVA no completó la consulta.")
+                            : ": el servicio de consulta del SRI no completó el ejercicio.")
                             + (documentos > 0 ? " Se guardaron " + documentos + " comprobante(s) de Renta." : string.Empty));
                         break;
                     }
@@ -270,11 +282,11 @@ namespace AspxMvc.GestionTributaria
             }
             catch (OperationCanceledException)
             {
-                resultados.Add("La automatización de IVA agotó el tiempo de espera. Los archivos ya descargados quedan disponibles.");
+                resultados.Add("El servicio de consulta del SRI agotó el tiempo de espera. Los archivos ya descargados quedan disponibles.");
             }
             catch (HttpRequestException)
             {
-                resultados.Add("No se pudo conectar con la automatización de IVA configurada en el servidor.");
+                resultados.Add("No se pudo conectar con el servicio de consulta del SRI configurado en el servidor.");
             }
             catch (Exception ex)
             {
@@ -340,26 +352,37 @@ namespace AspxMvc.GestionTributaria
             int servicioId = 0)
         {
             string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
-            var extraidos = RentaDocumentosGeneracionService.ObtenerRetencionesRentaPorEjercicio(clienteId, ruc, anioFiscal, raiz)
-                .ToList();
+            bool limpiado = ordenId > 0 && ExisteMarcaLimpieza(ordenId, anioFiscal, raiz);
+            var extraidos = limpiado
+                ? new List<ComprobanteRetencionRentaDto>()
+                : RentaDocumentosGeneracionService.ObtenerRetencionesRentaPorEjercicio(clienteId, ruc, anioFiscal, raiz).ToList();
 
             if (servicioId > 0 && ordenId > 0)
             {
                 var importadas = RentaRetencionesImportacionService.LeerImportadasComoDto(ordenId, servicioId, anioFiscal, raiz);
                 if (importadas.Count > 0)
                 {
-                    var vistos = new HashSet<string>(
-                        extraidos.Select(x => (string.IsNullOrWhiteSpace(x.NumeroAutorizacion)
-                            ? (x.RucAgente + "|" + x.NumeroComprobante)
-                            : x.NumeroAutorizacion) + "|" + x.ValorRetenido.ToString("0.00", CultureInfo.InvariantCulture)),
-                        StringComparer.OrdinalIgnoreCase);
+                    var conteoExistentes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var x in extraidos)
+                    {
+                        string k = ClaveLineaDeduplicacion(x);
+                        int cur;
+                        conteoExistentes.TryGetValue(k, out cur);
+                        conteoExistentes[k] = cur + 1;
+                    }
 
+                    var conteoImportadas = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                     foreach (var imp in importadas)
                     {
-                        string k = (string.IsNullOrWhiteSpace(imp.NumeroAutorizacion)
-                            ? (imp.RucAgente + "|" + imp.NumeroComprobante)
-                            : imp.NumeroAutorizacion) + "|" + imp.ValorRetenido.ToString("0.00", CultureInfo.InvariantCulture);
-                        if (vistos.Add(k))
+                        string k = ClaveLineaDeduplicacion(imp);
+                        int curImp;
+                        conteoImportadas.TryGetValue(k, out curImp);
+                        curImp++;
+                        conteoImportadas[k] = curImp;
+
+                        int curExt;
+                        conteoExistentes.TryGetValue(k, out curExt);
+                        if (curImp > curExt)
                             extraidos.Add(imp);
                     }
                 }
@@ -379,14 +402,31 @@ namespace AspxMvc.GestionTributaria
                 var obs = new List<string>();
                 if (string.IsNullOrWhiteSpace(r.NumeroComprobante)) obs.Add("Sin N.° comprobante");
                 if (string.IsNullOrWhiteSpace(r.NumeroAutorizacion)) obs.Add("Sin N.° autorización");
-                if (r.FechaEmision == DateTime.MinValue || r.FechaEmision.Year != anioFiscal) obs.Add("Fecha fuera de ejercicio");
+                bool fechaValidaEjercicio = r.FechaEmision != DateTime.MinValue
+                    && (r.FechaEmision.Year == anioFiscal
+                        || (r.FechaEmision.Year == anioFiscal + 1 && r.FechaEmision.Month == 1));
+                if (!fechaValidaEjercicio) obs.Add("Fecha fuera de ejercicio");
                 if (string.IsNullOrWhiteSpace(r.RucAgente)) obs.Add("Sin RUC agente");
-                if (r.ValorRetenido <= 0m) obs.Add("Valor retenido <= 0");
                 if (r.BaseImponible < 0m) obs.Add("Base imponible negativa");
+                if (r.PorcentajeRetencion < 0m) obs.Add("Porcentaje negativo");
+                if (r.ValorRetenido < 0m)
+                {
+                    obs.Add("Valor retenido negativo");
+                }
+                else if (r.ValorRetenido == 0m)
+                {
+                    decimal esperado = decimal.Round(r.BaseImponible * r.PorcentajeRetencion / 100m, 2);
+                    if (r.PorcentajeRetencion > 0m && esperado > 0.01m)
+                        obs.Add("Valor retenido = 0 inconsistente con base y porcentaje");
+                }
 
                 bool inc = obs.Count > 0;
                 if (inc)
                     inconsistencias.Add(string.Format(CultureInfo.InvariantCulture, "Reg. #{0} ({1}): {2}", i + 1, r.NumeroComprobante ?? "S/N", string.Join("; ", obs)));
+
+                string obsFinal = inc
+                    ? string.Join("; ", obs)
+                    : (r.ValorRetenido == 0m ? "Informativa (retención 0%)" : "OK");
 
                 filas.Add(new RetencionFilaRevisionDto
                 {
@@ -398,7 +438,7 @@ namespace AspxMvc.GestionTributaria
                     BaseImponible = r.BaseImponible,
                     PorcentajeRetencion = r.PorcentajeRetencion,
                     ValorRetenido = r.ValorRetenido,
-                    ObservacionValidacion = inc ? string.Join("; ", obs) : "OK",
+                    ObservacionValidacion = obsFinal,
                     TieneInconsistencia = inc,
                     Origen = string.IsNullOrWhiteSpace(r.Origen) ? "XML_SRI" : r.Origen,
                     RazonSocialAgente = r.RazonSocialAgente ?? string.Empty
@@ -419,6 +459,11 @@ namespace AspxMvc.GestionTributaria
             {
                 estVisual = EstadoRequiereActualizacion;
                 badgeCss = "ref-badge-err";
+            }
+            else if (filas.Count == 0 && limpiado)
+            {
+                estVisual = EstadoPendienteExtraccion;
+                badgeCss = "ref-badge-warn";
             }
             else if (docExcel != null && docExcel.EstadoRevision == RentaEmpresasFlujoService.EstadoValidado)
             {
@@ -474,6 +519,9 @@ namespace AspxMvc.GestionTributaria
         public static void RegistrarConsultaExtraccion(int ordenId, int anioFiscal, string raizAplicacion = null)
         {
             string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
+            string pLimpieza = RutaLimpieza(ordenId, anioFiscal, raiz);
+            if (File.Exists(pLimpieza))
+                File.Delete(pLimpieza);
             string p = Path.Combine(CarpetaRetenciones(ordenId, raiz), "extraccion_" + anioFiscal.ToString(CultureInfo.InvariantCulture) + ".flag");
             Directory.CreateDirectory(Path.GetDirectoryName(p));
             File.WriteAllText(p, DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture), Encoding.UTF8);
@@ -536,6 +584,77 @@ namespace AspxMvc.GestionTributaria
 
             return RentaDocumentosGeneracionService.GenerarYGuardarDetalleRetencionesExcel(
                 ctx, anioFiscal, estado.LineasExcel, valorDeclarado857, usuarioId, usuarioNombre, raiz);
+        }
+
+        public static ResultadoLimpiezaRetencionesDto LimpiarRetencionesOrden(
+            ContextoOrdenRentaFlujoDto ctx,
+            string raizAplicacion = null)
+        {
+            if (ctx == null || ctx.OrdenId <= 0)
+                throw new InvalidOperationException("Contexto de orden no válido.");
+            if (ctx.ClienteId > 0 && ConsultaEnCurso(ctx.ClienteId))
+                throw new InvalidOperationException("Espere a que termine la consulta al SRI antes de limpiar las retenciones.");
+
+            string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
+            var res = new ResultadoLimpiezaRetencionesDto();
+            var periodos = (ctx.Periodos ?? new List<int>()).Where(a => a > 0).Distinct().ToList();
+
+            foreach (int anio in periodos)
+            {
+                var estadoActual = ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, null, raiz, ctx.ServicioId);
+                res.XmlSriEliminados += estadoActual.Comprobantes.Count(c =>
+                    string.IsNullOrWhiteSpace(c.Origen)
+                    || string.Equals(c.Origen, "XML_SRI", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(c.Origen, "GTINGRESORETE", StringComparison.OrdinalIgnoreCase));
+
+                if (ctx.ServicioId > 0 && RentaRetencionesImportacionService.LimpiarImportadasEjercicio(ctx.OrdenId, ctx.ServicioId, anio, raiz))
+                    res.ArchivosImportadosEliminados++;
+
+                string pConf = RutaConfirmacion(ctx.OrdenId, anio, raiz);
+                if (File.Exists(pConf))
+                {
+                    File.Delete(pConf);
+                    res.ConfirmacionesEliminadas++;
+                }
+
+                string pFlag = Path.Combine(CarpetaRetenciones(ctx.OrdenId, raiz), "extraccion_" + anio.ToString(CultureInfo.InvariantCulture) + ".flag");
+                if (File.Exists(pFlag))
+                {
+                    File.Delete(pFlag);
+                    res.FlagsEliminados++;
+                }
+
+                string pLimp = RutaLimpieza(ctx.OrdenId, anio, raiz);
+                Directory.CreateDirectory(Path.GetDirectoryName(pLimp));
+                File.WriteAllText(pLimp, DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture), Encoding.UTF8);
+            }
+
+            return res;
+        }
+
+        private static string RutaLimpieza(int ordenId, int anioFiscal, string raiz)
+        {
+            return Path.Combine(CarpetaRetenciones(ordenId, raiz), "limpieza_" + anioFiscal.ToString(CultureInfo.InvariantCulture) + ".flag");
+        }
+
+        private static bool ExisteMarcaLimpieza(int ordenId, int anioFiscal, string raiz)
+        {
+            return File.Exists(RutaLimpieza(ordenId, anioFiscal, raiz));
+        }
+
+        private static string ClaveLineaDeduplicacion(ComprobanteRetencionRentaDto item)
+        {
+            string idComp = string.IsNullOrWhiteSpace(item.NumeroAutorizacion)
+                ? ((item.RucAgente ?? string.Empty).Trim() + "|" + (item.NumeroComprobante ?? string.Empty).Trim())
+                : item.NumeroAutorizacion.Trim();
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "{0}|{1}|{2:0.00}|{3:0.00}|{4:0.00}",
+                idComp,
+                (item.CodigoRetencion ?? string.Empty).Trim(),
+                item.BaseImponible,
+                item.PorcentajeRetencion,
+                item.ValorRetenido);
         }
 
         private static string IdentidadComprobante(RetencionFilaRevisionDto fila)

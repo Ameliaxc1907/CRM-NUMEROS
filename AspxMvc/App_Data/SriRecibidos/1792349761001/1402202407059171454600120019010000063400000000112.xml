@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<comprobanteRetencion id="comprobante" version="1.0.0">
+    <infoTributaria>
+        <ambiente>2</ambiente>
+        <tipoEmision>1</tipoEmision>
+        <razonSocial>SANBELFLOWERS CIA. LTDA.</razonSocial>
+        <nombreComercial>SANBEL FLOWERS</nombreComercial>
+        <ruc>0591714546001</ruc>
+        <claveAcceso>1402202407059171454600120019010000063400000000112</claveAcceso>
+        <codDoc>07</codDoc>
+        <estab>001</estab>
+        <ptoEmi>901</ptoEmi>
+        <secuencial>000006340</secuencial>
+        <dirMatriz>SECTOR LAIGUA DE MALDONADO  CALLE PRINCIPAL S N</dirMatriz>
+    </infoTributaria>
+    <infoCompRetencion>
+        <fechaEmision>14/02/2024</fechaEmision>
+        <dirEstablecimiento>LAIGUA</dirEstablecimiento>
+        <obligadoContabilidad>SI</obligadoContabilidad>
+        <tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+        <razonSocialSujetoRetenido>TERRAPRODUCTOS Y SERVICIOS DE AGRICULTURA CIA LTDA</razonSocialSujetoRetenido>
+        <identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+<periodoFiscal>02/2024</periodoFiscal>
+</infoCompRetencion>
+<impuestos>
+<impuesto>
+<codigo>2</codigo>
+<codigoRetencion>3</codigoRetencion>
+<baseImponible>18.00</baseImponible>
+<porcentajeRetener>100</porcentajeRetener>
+<valorRetenido>18.00</valorRetenido>
+<codDocSustento>01</codDocSustento>
+<numDocSustento>001002000006036</numDocSustento>
+<fechaEmisionDocSustento>14/02/2024</fechaEmisionDocSustento>
+</impuesto>
+<impuesto>
+<codigo>1</codigo>
+<codigoRetencion>343</codigoRetencion>
+<baseImponible>150.00</baseImponible>
+<porcentajeRetener>1.00</porcentajeRetener>
+<valorRetenido>1.50</valorRetenido>
+<codDocSustento>01</codDocSustento>
+<numDocSustento>001002000006036</numDocSustento>
+<fechaEmisionDocSustento>14/02/2024</fechaEmisionDocSustento>
+</impuesto>
+ 
+</impuestos>
+    <infoAdicional>
+        <campoAdicional nombre="eMail">contabilidadsangrand@hotmail.com</campoAdicional>
+        <campoAdicional nombre="Sistema">FenixPRO</campoAdicional>
+        <campoAdicional nombre="Telefono">032262003</campoAdicional>
+        <campoAdicional nombre="Correo">mcsanbelflowers@hotmail.com</campoAdicional>
+        <campoAdicional nombre="Agente de Retencion">Resolucion No 1</campoAdicional>
+        <campoAdicional nombre="Contribuyente">Exportador habitual de Bienes Resolucion No. 284</campoAdicional>
+    </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="Signature819190"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315" /><ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1" /><ds:Reference Id="Reference-ID-971460" URI="#comprobante"><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" /><ds:DigestValue>iqRt3wVkoNoJQFJUzN/0yO6cPpw=</ds:DigestValue></ds:Reference><ds:Reference URI="#Certificate230180"><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" /><ds:DigestValue>dmBQvTxzybGjfz/+0zCJs72RRzE=</ds:DigestValue></ds:Reference><ds:Reference Id="SignedPropertiesID830009" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature819190-SignedProperties748666"><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" /><ds:DigestValue>hIOcwPT/LEoHVwl4tnkQCpdWQI4=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue Id="SignatureValue455722">2rwBjrx/9L1nGYzdYGxiygDgbdt5mgIJX5kaSIvij86RLPsMqG4dyh+bYPj1ulMV1zLN/ihsjfaaVnE3jhpvgGpLOV+sxlYjxZeuLPg+5qtOw2Ppc5MpNNj6yNBYdAsYJUFAzHhHpT2/jtGtf5sy+N8COp5sD+39gSPkFcstR4+GfSfLmEWsnOJtSyggvlWL7Mq6bevHqG0TbTtJN24bIqPKLAQGNP/OtgjHwNafQMWqFaM5DnorB2UJbF8B1+6pozOWl/BNfm35AsxM0Kab/BwCo0rGXH+VqUOe2aUs/eOBZJzqmo9z0gafTbOifku4fzuvBEvx29VHnWrRFKmb2g==</ds:SignatureValue><ds:KeyInfo Id="Certificate230180"><ds:X509Data><ds:X509Certificate>MIIJ8zCCB9ugAwIBAgIIZO/ynChzRRcwDQYJKoZIhvcNAQELBQAwgbgxCzAJBgNVBAYTAkVTMUQwQgYDVQQHDDtCYXJjZWxvbmEgKHNlZSBjdXJyZW50IGFkZHJlc3MgYXQgd3d3LnVhbmF0YWNhLmNvbS9hZGRyZXNzKTEWMBQGA1UECgwNVUFOQVRBQ0EgUy5BLjEVMBMGA1UECwwMVFNQLVVBTkFUQUNBMRowGAYDVQQDDBFVQU5BVEFDQSBDQTIgMjAxNjEYMBYGA1UEYQwPVkFURVMtQTY2NzIxNDk5MB4XDTI0MDEwMjE0NDUwMFoXDTI1MDEwMTE0NDUwMFowgd8xCzAJBgNVBAYTAkVDMSEwHwYDVQQKDBhTQU5CRUxGTE9XRVJTIENJQS4gTFREQS4xGDAWBgNVBAwMD0dFUkVOVEUgR0VORVJBTDEWMBQGA1UEBAwNU0FOQ0hFWiBZQU5FWjEZMBcGA1UEKgwQUEFUUklDSU8gQk9MSVZBUjEZMBcGA1UEBRMQSURDRUMtMDUwMDc3OTIwMjEnMCUGA1UEAwweUEFUUklDSU8gQk9MSVZBUiBTQU5DSEVaIFlBTkVaMRwwGgYDVQRhDBNWQVRFQy0wNTkxNzE0NTQ2MDAxMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA27g5Kukw0oq4DICGH77NRAYM4ThNqJ1ml7a+/Yzm/SbMFVYA1cDGzaQqo05Gl/lwnZ1MaEnmt0+Dq9qNzV/nRdrL1RXVC5iHMtGlkNqLEEf5W71SvTCA4170mhyzrP/GDaPvUHDq3ztbey/RBZtTVPgToDVFmpHpop0mGgP+E8cFrr/gGGXiom3enRQSDbkCLqPK1XB+xJHRQeVcsMftNSuuvQVP6QEPFYMqzD3eNHswGy509UwLtW9KUGOYpvKdnVt2rbnUheHA03t6fpowC1clo6zQ4bRxODPoIhZyexascsN8al5qeMNN+BDN/Y/4ovXXxcFiJuJ1OuYkEyfQhQIDAQABo4IE1jCCBNIwGwYLKwYBBAGC8TZmAwEEDAwKMDUwMDc3OTIwMjAeBgsrBgEEAYLxNmYDCwQPDA0wNTkxNzE0NTQ2MDAxMIHXBggrBgEFBQcBAQSByjCBxzBVBggrBgEFBQcwAoZJaHR0cDovL3d3dy51YW5hdGFjYS5jb20vcHVibGljL2Rvd25sb2FkL3RzcF9jZXJ0aWZpY2F0ZXMvc3Vib3JkaW5hdGUxLmNydDA2BggrBgEFBQcwAYYqaHR0cDovL29jc3AxLnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL29jc3AvMDYGCCsGAQUFBzABhipodHRwOi8vb2NzcDIudWFuYXRhY2EuY29tL3B1YmxpYy9wa2kvb2NzcC8wHQYDVR0OBBYEFOTwxmeth4y9DQr667TDTbFl3sR1MAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUfVfnYHPOB0ap4qNo8OERsnSSc/0wgY4GA1UdIASBhjCBgzCBgAYMKwYBBAGC8TZmAgMBMHAwNwYIKwYBBQUHAgEWK2h0dHBzOi8vd3d3LnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL2RwYy1lYy8wNQYIKwYBBQUHAgIwKQwnQ0VSVElGSUNBRE8gREUgUkVQUkVTRU5UQU5URSBFTiBBUkNISVZPMIGPBgNVHR8EgYcwgYQwQKA+oDyGOmh0dHA6Ly9jcmwxLnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL2NybC9DQTJzdWJvcmRpbmFkYS5jcmwwQKA+oDyGOmh0dHA6Ly9jcmwyLnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL2NybC9DQTJzdWJvcmRpbmFkYS5jcmwwDgYDVR0PAQH/BAQDAgXgMB0GA1UdJQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDCCAhcGA1UdEQSCAg4wggIKgSBjb250YWJpbGlkYWRzYW5ncmFuZEBob3RtYWlsLmNvbaAbBgsrBgEEAYLxNmYDAaAMDAowNTAwNzc5MjAyoCEGCysGAQQBgvE2ZgMCoBIMEFBBVFJJQ0lPIEJPTElWQVKgGAYLKwYBBAGC8TZmAwOgCQwHU0FOQ0hFWqAWBgsrBgEEAYLxNmYDBKAHDAVZQU5FWqAgBgsrBgEEAYLxNmYDBaARDA9HRVJFTlRFIEdFTkVSQUygdQYLKwYBBAGC8TZmAwegZgxkQUxBUVVFU1wsIEJBUlJJTzogTEFJR1VBIERFIE1BTERPTkFET1MgQ0FMTEU6IFBSSU5DSVBBTCBOTUVSTzogUyBOIFJFRkVSRU5DSUE6IEZSRU5URSBBTCBDT0xFR0lPIEFHUqAfBgsrBgEEAYLxNmYDCKAQDA4wMDU5Mzk5NTI3MDM3NaAaBgsrBgEEAYLxNmYDCaALDAlMQVRBQ1VOR0GgKQYLKwYBBAGC8TZmAwqgGgwYU0FOQkVMRkxPV0VSUyBDSUEuIExUREEuoB4GCysGAQQBgvE2ZgMLoA8MDTA1OTE3MTQ1NDYwMDGgEwYLKwYBBAGC8TZmAwygBAwCRUOgJAYLKwYBBAGC8TZmAzKgFQwTUkVQUkVTRU5UQU5URSBMRUdBTKAYBgsrBgEEAYLxNmYDM6AJDAdBUkNISVZPMA0GCSqGSIb3DQEBCwUAA4ICAQCBsWfs9fHvYTyC3euy8vLDUVDAqwn9RYp87co1UPrNhdgSRFGt4dZRiAcOdv8xjGnSkTL/3P5w8/Kv0pZvPgkCtURlq6rYeza9QUerhbmEOpbSCPusiQKAukIsA8CiM7XkUqfor0uAtrhj0P8Q1ELe/G++13n/yHKPp1UlbAyatgb2yfQ1Fwwfcdr/T9CXp68WmH27HjSlD2rXR7yEelzpY7VtPxcicIkVescooLkIRwpv9AxwT/ZMJWG1eEnf2MxdklzfpBaFjV40qfkc0KF3XhYA1LQZ7//QQnN4/JCxxTbrpkjdTVU85wblumV9vjF8ScgwPJjHAOBiiwbgqv17gmRTW404lfeZ9LhZ5lOxQxPXzP///T/p/2Tu54ffS1O469i5R7tBsPt1gHxbV5t7fdnS+anRNLsxhiQ/M1+KZ1gCYzsQsDHo0ODfpFX1ISazAYFCZ9DJx2O4oL8oHhAwu3dexNqytYrdCdI4J/Kp3lW5cFZRW4+xmVjKFlnhlvtIzIxp1ELD6RRlvIpvh7yCqeOJRYk2Z4xpGGZE6gaURF66yYJ0L1MAfw9LV7CVUwnQCna4yxXqhJm13HrjMDqvvfxAP0iyPSDjdVxzWuQ7eYbV2BupVVoKHRL78nnryKKK9xZUgGbZnNgySfg+W2Ekn2hTQvQTm3Q+mMxEUDOTWA==</ds:X509Certificate></ds:X509Data><ds:KeyValue><ds:RSAKeyValue><ds:Modulus>27g5Kukw0oq4DICGH77NRAYM4ThNqJ1ml7a+/Yzm/SbMFVYA1cDGzaQqo05Gl/lwnZ1MaEnmt0+Dq9qNzV/nRdrL1RXVC5iHMtGlkNqLEEf5W71SvTCA4170mhyzrP/GDaPvUHDq3ztbey/RBZtTVPgToDVFmpHpop0mGgP+E8cFrr/gGGXiom3enRQSDbkCLqPK1XB+xJHRQeVcsMftNSuuvQVP6QEPFYMqzD3eNHswGy509UwLtW9KUGOYpvKdnVt2rbnUheHA03t6fpowC1clo6zQ4bRxODPoIhZyexascsN8al5qeMNN+BDN/Y/4ovXXxcFiJuJ1OuYkEyfQhQ==</ds:Modulus><ds:Exponent>AQAB</ds:Exponent></ds:RSAKeyValue></ds:KeyValue></ds:KeyInfo><ds:Object Id="Signature819190-Object252647"><etsi:QualifyingProperties xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Target="#Signature819190"><etsi:SignedProperties Id="Signature819190-SignedProperties748666"><etsi:SignedSignatureProperties><etsi:SigningTime>2024-02-20T08:39:59-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" /><ds:DigestValue>j7wPDRIZ2Lkf+bt/w3xu8rjglz4=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>OID.2.5.4.97=VATES-A66721499, CN=UANATACA CA2 2016, OU=TSP-UANATACA, O=UANATACA S.A., L=Barcelona (see current address at www.uanataca.com/address), C=ES</ds:X509IssuerName><ds:X509SerialNumber>7273298675734103319</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-971460"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

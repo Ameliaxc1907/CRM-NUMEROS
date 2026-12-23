@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<comprobanteRetencion id="comprobante" version="1.0.0">
+<infoTributaria>
+<ambiente>2</ambiente>
+<tipoEmision>1</tipoEmision>
+<razonSocial>CERESFARMS CIA. LTDA.</razonSocial>
+<nombreComercial>CERESFARMS CIA. LTDA.</nombreComercial>
+<ruc>1791972112001</ruc>
+<claveAcceso>0606202307179197211200120010010000879629147620516</claveAcceso>
+<codDoc>07</codDoc>
+<estab>001</estab>
+<ptoEmi>001</ptoEmi>
+<secuencial>000087962</secuencial>
+<dirMatriz>Tabacundo, Panamericana Norte Km 6, Cananvalle</dirMatriz>
+</infoTributaria><infoCompRetencion>
+<fechaEmision>06/06/2023</fechaEmision>
+<contribuyenteEspecial>0012</contribuyenteEspecial>
+<obligadoContabilidad>SI</obligadoContabilidad>
+<tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+<razonSocialSujetoRetenido>Terraproductos y Servicios de Agricultura Cia. Ltda.</razonSocialSujetoRetenido>
+<identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+<periodoFiscal>06/2023</periodoFiscal>
+</infoCompRetencion>
+<impuestos>
+<impuesto>
+<codigo>1</codigo>
+<codigoRetencion>343</codigoRetencion>
+<baseImponible>25.98</baseImponible>
+<porcentajeRetener>1.00</porcentajeRetener>
+<valorRetenido>0.26</valorRetenido>
+<codDocSustento>01</codDocSustento>
+<numDocSustento>001002000005429</numDocSustento>
+<fechaEmisionDocSustento>06/06/2023</fechaEmisionDocSustento>
+</impuesto>
+<impuesto>
+<codigo>2</codigo>
+<codigoRetencion>3</codigoRetencion>
+<baseImponible>3.12</baseImponible>
+<porcentajeRetener>100.00</porcentajeRetener>
+<valorRetenido>3.12</valorRetenido>
+<codDocSustento>01</codDocSustento>
+<numDocSustento>001002000005429</numDocSustento>
+<fechaEmisionDocSustento>06/06/2023</fechaEmisionDocSustento>
+</impuesto>
+</impuestos>
+<infoAdicional>
+<campoAdicional nombre="Direccion">Ayora, Orellana 270 y Cotopaxi</campoAdicional>
+<campoAdicional nombre="Email">asistencia@terraproductos.com</campoAdicional>
+<campoAdicional nombre="LEYENDA EXPORTADOR">EXPORTADOR HABITUAL DE BIENES</campoAdicional>
+</infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature333320">
+<ds:SignedInfo Id="Signature-SignedInfo185612">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID966794" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature333320-SignedProperties470111">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>eCJgVFFUEW7TtXXjfz3zba9d71o=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1483984">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>v4TLxEU9DyjqFKPYmNoSx6e8CDM=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-276015" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>FFBtFYGT4X25vBNk0SSPepu1NJI=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue323669">
+CGBSh66LqQqwk8+Sx3JFytnOlgBWgx+l6hBS6N8AziSLnQT/YVwfiuXS/6w9IEtMlR3Dg3wtH31w
+Jy92N+gNXhRw4nLoO12TxkUVI+0yHdcyaS/55leAG401IR6NtE2661b93A3SnE7Hq8YZD+jY/XUV
+98l+e+PwYh23L5FQni3k98XOqVPlj5oFb7vAU3O2ngkAcD8+1uc98XmcEXYSjQ0Wo4lUvmmNWyE2
+hIO7122lU5sncuraGRSH9gelyXqP/T2aAf/O9pwA/9DCe7p7nRB7qYmonfrMDaxPslHyO37vLp0r
+NU+j2zFIsOX148C9piv7zVn+PeMWQcd+zQvNXA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1483984">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIJPDCCBySgAwIBAgIEW2r8kTANBgkqhkiG9w0BAQsFADCBoTELMAkGA1UEBhMCRUMxIjAgBgNV
+BAoTGUJBTkNPIENFTlRSQUwgREVMIEVDVUFET1IxNzA1BgNVBAsTLkVOVElEQUQgREUgQ0VSVElG
+SUNBQ0lPTiBERSBJTkZPUk1BQ0lPTi1FQ0lCQ0UxDjAMBgNVBAcTBVFVSVRPMSUwIwYDVQQDExxB
+QyBCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMB4XDTIxMTAyNTEzMDg1N1oXDTIzMTAyNTEzMzg1
+N1owgbMxCzAJBgNVBAYTAkVDMSIwIAYDVQQKExlCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMTcw
+NQYDVQQLEy5FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04tRUNJQkNFMQ4w
+DAYDVQQHEwVRVUlUTzE3MBEGA1UEBRMKMDAwMDY3MjY5NzAiBgNVBAMTG0xVSVMgT0xNRURPIE1P
+UkFMRVMgQUdVSVJSRTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAJh/yf/+cD9jGAh3
+zNRPA66+3FOcYTjWCfqxteCNFpSHuE5ZvdtSt5a8xImJ6tPVvEUOS5lpCcIC4N1jrgOZDRquvt+e
+FgpuMIY/uF4hThR2OfBI2iisvIdgKfp91aLL5UIjP27Nc7xM8A/TRdJuY3B6MJ1I6vZeKke22F5X
+J3bK6ENn8C5pifydMa1HAUcsYg7mrcfIoZPT+37BlxmKNVm1C6vKI7OIEiJ96HSCq+fxpoUo8t76
+K0gyLY/5fXY+C7zPOIvumZ3eCV7RxgPgAIihKRcmgkmO+0sqLkFpQSXSGBs29eaUfRquPyVDKHhQ
+V7xWx84ZgFXs5v10GF2jgDUCAwEAAaOCBGYwggRiMAsGA1UdDwQEAwIFIDCBkQYIKwYBBQUHAQEE
+gYQwgYEwPgYIKwYBBQUHMAGGMmh0dHA6Ly9vY3NwLmVjaS5iY2UuZWMvZWpiY2EvcHVibGljd2Vi
+L3N0YXR1cy9vY3NwMD8GCCsGAQUFBzABhjNodHRwOi8vb2NzcDEuZWNpLmJjZS5lYy9lamJjYS9w
+dWJsaWN3ZWIvc3RhdHVzL29jc3AwIwYKKwYBBAGCqDsDCgQVExNDRVJFU0ZBUk1TIENJQSBMVERB
+MB0GCisGAQQBgqg7AwsEDxMNMTc5MTk3MjExMjAwMTAaBgorBgEEAYKoOwMBBAwTCjEwMDExMDg1
+OTQwGwYKKwYBBAGCqDsDAgQNEwtMVUlTIE9MTUVETzAXBgorBgEEAYKoOwMDBAkTB01PUkFMRVMw
+FwYKKwYBBAGCqDsDBAQJEwdBR1VJUlJFMBcGCisGAQQBgqg7AwUECRMHR0VSRU5URTAVBgorBgEE
+AYKoOwMHBAcTBUFZT1JBMBkGCisGAQQBgqg7AwgECxMJMDIyMzYzMTQ3MBcGCisGAQQBgqg7AwkE
+CRMHQ2F5YW1iZTAXBgorBgEEAYKoOwMMBAkTB0VDVUFET1IwIAYKKwYBBAGCqDsDMwQSExBTT0ZU
+V0FSRS1BUkNISVZPMCYGA1UdEQQfMB2BG2NvbnRhYmlsaWRhZEBjZXJlc2Zhcm1zLmNvbTCCAeEG
+A1UdHwSCAdgwggHUMIIB0KCCAcygggHIhoHWbGRhcDovL2JjZXFsZGFwc3VicDEuYmNlLmVjL2Nu
+PUNSTDEzNzEsY249QUMlMjBCQU5DTyUyMENFTlRSQUwlMjBERUwlMjBFQ1VBRE9SLGw9UVVJVE8s
+b3U9RU5USURBRCUyMERFJTIwQ0VSVElGSUNBQ0lPTiUyMERFJTIwSU5GT1JNQUNJT04tRUNJQkNF
+LG89QkFOQ08lMjBDRU5UUkFMJTIwREVMJTIwRUNVQURPUixjPUVDP2NlcnRpZmljYXRlUmV2b2Nh
+dGlvbkxpc3Q/YmFzZYY0aHR0cDovL3d3dy5lY2kuYmNlLmVjL0NSTC9lY2lfYmNlX2VjX2NybGZp
+bGVjb21iLmNybKSBtjCBszELMAkGA1UEBhMCRUMxIjAgBgNVBAoTGUJBTkNPIENFTlRSQUwgREVM
+IEVDVUFET1IxNzA1BgNVBAsTLkVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lP
+Ti1FQ0lCQ0UxDjAMBgNVBAcTBVFVSVRPMSUwIwYDVQQDExxBQyBCQU5DTyBDRU5UUkFMIERFTCBF
+Q1VBRE9SMRAwDgYDVQQDEwdDUkwxMzcxMB8GA1UdIwQYMBaAFEii3yMfHfgsUXqMA81JMqUJwZSr
+MB0GA1UdDgQWBBRKvFo1gEeDPOL2C8prDVk4hp446zAJBgNVHRMEAjAAMBkGCSqGSIb2fQdBAAQM
+MAobBFY4LjEDAgSwMA0GCSqGSIb3DQEBCwUAA4ICAQAzuHDAItDvkmfkOHN3bSmUt+FOU3HhM3MC
+fSBYAKolpePQzSb1JpZu6/nfup9Py+O/tt19iwrg66BVssJ7jy2uwYHSTmaH8q1qgaRiQvBfqIc0
+XbbzXS2NufgEUKUdOTsyc0WH67s3GdWhkU5OE11EnCXA99NWehHCS2bqw7R4ai5Tl0Gxix2Y+04w
+duHcZjhKPsgrEewPBfLatUHb9YKezQgZEw2rps34UCqwmEj6XTP/x2pom7HCEDn4HHZmZRoQbrwW
+N5cDTKvtFL9xCClxszHd5udvNXOBTHaAfet3ORx3CdudM7xjqzWdp/vAC+3FwOv0EE5jKMghFxX6
+fICKjIMrV1soWeJN7I4ceraDR7ivW6UULgmiKGnhZybKpPBgFMP4ZpDX1/elh/dcjoSN2euLxu2x
+uRqmaeqs/AkPvjiI8Rkm5RDX1W01BOmKwYlrPZiu3aDmy0+XSP9aJJXFfQbjIYszaez5JUEeX1xp
+RJRu/nBYMdR3B76Bmv23y3iHTr020eJu9aHEbXt1v+gqtqraWWFJO265Yy6C2XqUnEFRvBitKjgl
+5c2EbsHJ4WPAYUnwxna2WtF7DZfYzr5A4xiLJn48f6igcZBUmD/aUoyC0brqphRXdhEbYav+KUBC
+J4eO+iwkB+f7X1PHrQJYdl7w4rVtt6FPIQs54nDQOA==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+mH/J//5wP2MYCHfM1E8Drr7cU5xhONYJ+rG14I0WlIe4Tlm921K3lrzEiYnq09W8RQ5LmWkJwgLg
+3WOuA5kNGq6+354WCm4whj+4XiFOFHY58EjaKKy8h2Ap+n3VosvlQiM/bs1zvEzwD9NF0m5jcHow
+nUjq9l4qR7bYXlcndsroQ2fwLmmJ/J0xrUcBRyxiDuatx8ihk9P7fsGXGYo1WbULq8ojs4gSIn3o
+dIKr5/GmhSjy3vorSDItj/l9dj4LvM84i+6Znd4JXtHGA+AAiKEpFyaCSY77SyouQWlBJdIYGzb1
+5pR9Gq4/JUMoeFBXvFbHzhmAVezm/XQYXaOANQ==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature333320-Object555095"><etsi:QualifyingProperties Target="#Signature333320"><etsi:SignedProperties Id="Signature333320-SignedProperties470111"><etsi:SignedSignatureProperties><etsi:SigningTime>2023-06-07T14:21:48-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>8lKD4oqR7Cr6XJpIGf/N61V67QE=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AC BANCO CENTRAL DEL ECUADOR,L=QUITO,OU=ENTIDAD DE CERTIFICACION DE INFORMACION-ECIBCE,O=BANCO CENTRAL DEL ECUADOR,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1533738129</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-276015"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

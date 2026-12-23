@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><comprobanteRetencion id="comprobante" version="1.0.0">
+    <infoTributaria>
+        <ambiente>2</ambiente>
+        <tipoEmision>1</tipoEmision>
+        <razonSocial>DREAMFARMS CIA. LTDA</razonSocial>
+        <ruc>1792271134001</ruc>
+        <claveAcceso>1601202507179227113400120010030000071734704149116</claveAcceso>
+        <codDoc>07</codDoc>
+        <estab>001</estab>
+        <ptoEmi>003</ptoEmi>
+        <secuencial>000007173</secuencial>
+        <dirMatriz>Barrio: ANGUMBA Calle: PANA SUR Numero: SN Interseccion: PANA SUR TABACUNDO </dirMatriz>
+        <agenteRetencion>1</agenteRetencion>
+    </infoTributaria>
+    <infoCompRetencion>
+        <fechaEmision>16/01/2025</fechaEmision>
+        <dirEstablecimiento>Barrio: ANGUMBA Calle: PANA SUR Numero: SN Interseccion: PANA SUR TABACUNDO </dirEstablecimiento>
+        <obligadoContabilidad>SI</obligadoContabilidad>
+        <tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+        <razonSocialSujetoRetenido>TERRAPRODUCTOS Y SERVICIOS DE AGRICULTURA CIA. LTDA.</razonSocialSujetoRetenido>
+        <identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+        <periodoFiscal>01/2025</periodoFiscal>
+    </infoCompRetencion>
+    <impuestos>
+        <impuesto>
+            <codigo>2</codigo>
+            <codigoRetencion>3</codigoRetencion>
+            <baseImponible>4.28</baseImponible>
+            <porcentajeRetener>100.0</porcentajeRetener>
+            <valorRetenido>4.28</valorRetenido>
+            <codDocSustento>01</codDocSustento>
+            <numDocSustento>001002000006854</numDocSustento>
+            <fechaEmisionDocSustento>16/01/2025</fechaEmisionDocSustento>
+        </impuesto>
+        <impuesto>
+            <codigo>1</codigo>
+            <codigoRetencion>312</codigoRetencion>
+            <baseImponible>28.50</baseImponible>
+            <porcentajeRetener>1.75</porcentajeRetener>
+            <valorRetenido>0.50</valorRetenido>
+            <codDocSustento>01</codDocSustento>
+            <numDocSustento>001002000006854</numDocSustento>
+            <fechaEmisionDocSustento>16/01/2025</fechaEmisionDocSustento>
+        </impuesto>
+    </impuestos>
+    <infoAdicional>
+        <campoAdicional nombre="Direccion">CALLE ORELLANA 270 Y COTOPAXI</campoAdicional>
+        <campoAdicional nombre="Email">asistencia@terraproductos.com</campoAdicional>
+    </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="xmldsig-c26f8b7c-dfac-4f0c-ac64-f2222fa004fa"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><ds:Reference Id="xmldsig-c26f8b7c-dfac-4f0c-ac64-f2222fa004fa-ref0" URI="#comprobante"><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>WiiA4ANp8dTvVc4Gg12bbYYn4RJVpjoqlkInSVyXJgU=</ds:DigestValue></ds:Reference><ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#xmldsig-c26f8b7c-dfac-4f0c-ac64-f2222fa004fa-signedprops"><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>/vu6SiQy1ETUAiUIPaIu6sFYU7XY7KOjpdXsrphndkg=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue Id="xmldsig-c26f8b7c-dfac-4f0c-ac64-f2222fa004fa-sigvalue">HrWsTlalYZG0V8e/JHoV8z8iNj7e+HjlkJgF6KoIs9SXlnwGZvWw8R+28o8fLimxe2yNqPNWD1SptuPWgZ0wvcYsUDU7zcUloMHth+pGQc3U2oGelAxPaZZVZNO4LDmbXfw2aP+HU/3tmA4rNe44O58dvBWETkxl5+TChxE7KQbVOUu2Q2ff0WCFww7tgaHp7mJ9o9rlCZeWendRy8YZ32mGU28hf/uC7o0OQclwOciyJh/c1IZJNk9UEGxV9pO5N2zMzgWYLawQ6AxkHn0LVmtbTPE65UlwUtA03LuxqZdCDq4pGYoKm9NjoLKYJ2ITV412+eNv4+bTn6XTdznebQ==</ds:SignatureValue><ds:KeyInfo><ds:X509Data><ds:X509Certificate>MIIMIDCCCgigAwIBAgIEErBbPTANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNDAxMzExNjQyMjVaFw0yNjAxMzAxNjQyMjVaMIGkMSIwIAYDVQQDDBlKVUFOIENBUkxPUyBQT05DRSBEQVJRVUVBMSAwHgYDVQQFExcxNzA3MzcyMjk2LTMxMDEyNDExNTIwNTEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMR0wGwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQChIkHX5+39hzDJ0m2VSonfh+8BdPZ4PI0vKlBsqksCJ57ru0bmjCDzbYuYTAHWRwV9P+1ZGY1WwU8nvwWmPlf/yx4Wz2LnGOJQQQOPA2ex3Fr55KhrWHyKU+N1JYZlGAnRrbaZEjEImgWalM9sqo45z6qwAWRIZos5agTbnlSITcZe1htfXSdoTb8uRIHtqHuWkqjuHtVhYSam1u7IjrhQcOLdi0Ih+OqfizDGO3NoFMoKV17l8OcS+DbrlpvVU2AMiSw5vnTbtOYbg6FYvTJT2Fzx320C4mx72ntU9l2eBQ9GVOVv4KpVQi14z/IT8d0DoVHy5voVMK+cQAjGFoc9AgMBAAGjggdhMIIHXTAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFIy6yhFXeCWAHWsKS1W/ja5i3b2PMFkGCCsGAQUFBwEBBE0wSzBJBggrBgEFBQcwAYY9aHR0cDovL29jc3Bndy5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1YmxpY3dlYi9zdGF0dXMvb2NzcDCBzwYDVR0uBIHHMIHEMIHBoIG+oIG7hoG4bGRhcDovL2xkYXBzZGNhMi5zZWN1cml0eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDP2RlbHRhUmV2b2NhdGlvbkxpc3Q/YmFzZTAoBgNVHREEITAfgR1jb250YWJpbGlkYWRAdmVuZGluZy1jb3JwLmNvbTCCARUGA1UdIASCAQwwggEIMGIGCisGAQQBgqZyAgkwVDBSBggrBgEFBQcCAjBGHkQAQwBlAHIAdABpAGYAaQBjAGEAZABvACAAZABlACAAUgBlAHAAcgBlAHMAZQBuAHQAYQBuAHQAZQAgAEwAZQBnAGEAbDCBoQYKKwYBBAGCpnICAzCBkjCBjwYIKwYBBQUHAgEWgYJodHRwczovL3d3dy5zZWN1cml0eWRhdGEubmV0LmVjL3dwLWNvbnRlbnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0aWZpY2Fkb3MvUG9saXRpY2FzIGRlIENlcnRpZmljYWRvIFJlcHJlc2VudGFudGUgTGVnYWwucGRmMIICogYDVR0fBIICmTCCApUwgeWgQaA/hj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIHHoIHEoIHBhoG+bGRhcDovL2xkYXBzZGNhMi5zZWN1cml0eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDP2NlcnRpZmljYXRlUmV2b2NhdGlvbkxpc3Q/YmFzZTCB4KCB3aCB2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwmaXNzdWVyPUNOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1UdDgQWBBRyYxVyGiwmZ1lTB98zeHbZpF2pFjArBgNVHRAEJDAigA8yMDI0MDEzMTE2NDIyNVqBDzIwMjYwMTMwMTY0MjI1WjALBgNVHQ8EBAMCBeAwHwYKKwYBBAGCpnIDBQQRDA9HRVJFTlRFIEdFTkVSQUwwGgYKKwYBBAGCpnIDAQQMDAoxNzA3MzcyMjk2MCsGCisGAQQBgqZyAwkEHQwbVEFCQUNVTkRPIENBQkVDRVJBIENBTlRPTkFMMBEGCisGAQQBgqZyAyIEAwwBLjAwBgorBgEEAYKmcgMHBCIMIFBBTkEgU1VSIFNOIFkgUEFOQSBTVVIgVEFCQUNVTkRPMBsGCisGAQQBgqZyAwIEDQwLSlVBTiBDQVJMT1MwHwYKKwYBBAGCpnIDIAQRDA8wMDIwMDEwMDA3NjIxNTgwEwYKKwYBBAGCpnIDIQQFDANQRlgwFwYKKwYBBAGCpnIDDAQJDAdFQ1VBRE9SMBUGCisGAQQBgqZyAwMEBwwFUE9OQ0UwIwYKKwYBBAGCpnIDCgQVDBNEUkVBTUZBUk1TIENJQSBMVERBMB0GCisGAQQBgqZyAwsEDwwNMTc5MjI3MTEzNDAwMTARBgorBgEEAYKmcgMdBAMMAS4wFwYKKwYBBAGCpnIDBAQJDAdEQVJRVUVBMBsGCisGAQQBgqZyAwgEDQwLNTkzMjI4MDcxMjAwDQYJKoZIhvcNAQELBQADggIBAJBSa+72Nlhpai213vCSX6ZB9DcECJW/xt/WL946N5wFjlKsB0Z1D9SLxgwFQGPGjfwDscT83T2A/lYuwIu6TVedkO+ok+jT7yEAeYU9S1USd8UV7561dd2jMW7KvuhTipqcQc4YiI10GHIGp2HNT5tPlcyR1wGnVEnEWhR7RzOJX2C/xJopSxXohvoA1FexBq2h0XMrzI/VM9RIEoK0vcjiijBLAbqbzDBdQYaNGu//ucwnyJe3tZqlczwwEEcUyRuL7N5qcl2693gUnpX001SaLMHDCH0xnvWLRIBoSFq+akseYx5zrZEOksATp1WYPUInMlM/UalbZGw0fzdNxQSASkhyBbQmbYwjK3qecnGW1bHKhWyGR/T0ZARt6H3myAzVxE/Rf6tvb15I9bJsnwJIwgiDVc7CsduugTyLn+RQdiilMzBU3OebGZYWAx58viNP9SBITsCUa/ykQ5yvIpn+mZA8HCnF14rmGuBb4BEAXmaJkYROzawxMr18gcyBLP/pbCXaIoPuxNHeBkinsFDmPtnFv/e+K4m2rsAmwVeVv6QleS+PjgVrIy9dKpQOfgbOFNqawK26ui6yT63KXJT9UnSV0Z3VNaan5Dcl1oA4XXD9ypjkA93UTJYWnr27ETgscPzy2SdHCImaj8lu8ZU0y9WAPDspPjQBZbM/Nz2p</ds:X509Certificate></ds:X509Data></ds:KeyInfo><ds:Object><xades:QualifyingProperties xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" xmlns:xades141="http://uri.etsi.org/01903/v1.4.1#" Target="#xmldsig-c26f8b7c-dfac-4f0c-ac64-f2222fa004fa"><xades:SignedProperties Id="xmldsig-c26f8b7c-dfac-4f0c-ac64-f2222fa004fa-signedprops"><xades:SignedSignatureProperties><xades:SigningTime>2025-01-21T19:00:41.031-05:00</xades:SigningTime><xades:SigningCertificate><xades:Cert><xades:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>eP4g7oUpX2zIqbsG94aDTQ66+Zof+Wy7vOK8yStsNqs=</ds:DigestValue></xades:CertDigest><xades:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>313547581</ds:X509SerialNumber></xades:IssuerSerial></xades:Cert></xades:SigningCertificate></xades:SignedSignatureProperties><xades:SignedDataObjectProperties><xades:DataObjectFormat ObjectReference="#xmldsig-c26f8b7c-dfac-4f0c-ac64-f2222fa004fa-ref0"><xades:Description>FIRMA DIGITAL SRI</xades:Description><xades:MimeType>text/xml</xades:MimeType><xades:Encoding>UTF-8</xades:Encoding></xades:DataObjectFormat></xades:SignedDataObjectProperties></xades:SignedProperties></xades:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<comprobanteRetencion id="comprobante" version="2.0.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>SOCIEDAD AGRICOLA GANADERA TAPIA PUENTE AGRIGATAPIA CIA.LTDA.</razonSocial><nombreComercial>AGRIGATAPIA</nombreComercial><ruc>1792688302001</ruc><claveAcceso>2410202507179268830200120010030000004347654321914</claveAcceso><codDoc>07</codDoc><estab>001</estab><ptoEmi>003</ptoEmi><secuencial>000000434</secuencial><dirMatriz>COTOPAXI / LATACUNGA / POALO / PRINCIPAL S/N</dirMatriz><agenteRetencion>00000001</agenteRetencion></infoTributaria><infoCompRetencion><fechaEmision>24/10/2025</fechaEmision><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido><parteRel>NO</parteRel><razonSocialSujetoRetenido>TERRAPRODUCTOS Y SERVICIOS DE AGRICULTURA CIA. LTDA.</razonSocialSujetoRetenido><identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido><periodoFiscal>10/2025</periodoFiscal></infoCompRetencion><docsSustento><docSustento><codSustento>01</codSustento><codDocSustento>01</codDocSustento><numDocSustento>001002000007507</numDocSustento><fechaEmisionDocSustento>20/10/2025</fechaEmisionDocSustento><fechaRegistroContable>20/10/2025</fechaRegistroContable><numAutDocSustento>2010202501179234976100120010020000075071234567817</numAutDocSustento><pagoLocExt>01</pagoLocExt><totalSinImpuestos>414.93</totalSinImpuestos><importeTotal>477.17</importeTotal><impuestosDocSustento><impuestoDocSustento><codImpuestoDocSustento>2</codImpuestoDocSustento><codigoPorcentaje>4</codigoPorcentaje><baseImponible>414.93</baseImponible><tarifa>15.00</tarifa><valorImpuesto>62.24</valorImpuesto></impuestoDocSustento></impuestosDocSustento><retenciones><retencion><codigo>1</codigo><codigoRetencion>312</codigoRetencion><baseImponible>414.93</baseImponible><porcentajeRetener>1.75</porcentajeRetener><valorRetenido>7.26</valorRetenido></retencion><retencion><codigo>2</codigo><codigoRetencion>1</codigoRetencion><baseImponible>62.24</baseImponible><porcentajeRetener>30.00</porcentajeRetener><valorRetenido>18.67</valorRetenido></retencion></retenciones><pagos><pago><formaPago>20</formaPago><total>477.17</total></pago></pagos></docSustento></docsSustento><infoAdicional><campoAdicional nombre="Direccion">ORELLANA 270 COTOPAXI</campoAdicional><campoAdicional nombre="Telefono">02</campoAdicional><campoAdicional nombre="Email">na@gmail.com</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature366468">
+<ds:SignedInfo Id="Signature-SignedInfo17242">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID229692" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature366468-SignedProperties241822">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>F/WKkfkuM0qd2JvNb7kRAI4iofY=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate182226">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>ee3rsUg0bxZr1E3fzDtC5HVwPsk=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-1026921" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>7RQSCMsteAZpG8gC5qRXnMwUIlY=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue769971">
+RTLgtDJdySK8YzHJpatF6whCHgagxBW457QjnzQyvb1SvlSh5dvOi3zCbB7uhJ4+h2NoTOJVLzNO
+Fm1pppBNmFAFM1QytpUo2na6p8jah3OO8iJs9cov/XEzV3J4cVFfawTHWjWZs+Cg4dzZb7nJcc83
+MoH+nMFMjlMP6VCCdCbTX1SK7lOPqVRume5q/ZQ1CTLqxLuZx3S2v3KOfg3OgjK8QvVbR/dXyroZ
+QHePm7cLfpZoHUh+WDCXKJ0z8hwvR5DQguAJRRpUA933LVUAriko8ECMr0TMhty2+jtrXHyDbLG7
+g+wJ0bsin6DGNDvwF9H5e905Vmlct38esgtCbg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate182226">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIILjCCBhagAwIBAgIQSDQhT748klGFJWcRXcRsfjANBgkqhkiG9w0BAQsFADCBwjELMAkGA1UE
+BhMCRUMxGzAZBgNVBAoMEkZJUk1BU0VHVVJBIFMuQS5TLjEwMC4GA1UECwwnRU5USURBRCBERSBD
+RVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMRMwEQYDVQQIDApUVU5HVVJBSFVBMT4wPAYDVQQD
+DDVBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0xIEZJUk1BU0VHVVJBIFMuQS5TLjEP
+MA0GA1UEBwwGQU1CQVRPMB4XDTI1MDgyNzE1NDMwOVoXDTI3MDgyNzE2NDMwOVowgdYxLTArBgNV
+BAUTJDc3ZTEwNjQ5LWFkYzEtNDIzNy1iZTM5LWUxZjEzNmVmMjExZDEjMCEGCSqGSIb3DQEJARYU
+Z3RoYWNpZW5kYUBnbWFpbC5jb20xJDAiBgNVBAMTG0dFUk1BTiBST0RSSUdPIFRBUElBIEZJRVJS
+TzEwMC4GA1UECxMnRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMRswGQYD
+VQQKExJGSVJNQVNFR1VSQSBTLkEuUy4xCzAJBgNVBAYTAkVDMIIBIjANBgkqhkiG9w0BAQEFAAOC
+AQ8AMIIBCgKCAQEAuF1wLtjcF/xKXFsnbcEIBwKp3cc4vlNc5DELYOCRA6qMty+Kni9rj9grqyOi
+W7wWNmxg1uaVgIyKpKfsg75L58AFssmz9JVqxVFjJfdFIcMvqtVb2abmMHonoILluVOlPrhW+2WJ
+98s0S38ctID5oV1+Cv6/Ji8Ltd701tyFaMfw67nRZX0Wr4IdpPF7shh0/9FOTZ3PtbmphT9cKctM
+uhq1wFYMurBjvZCa22jvmpNFU+9e3ft2aRfZRd7NfMFj0hlw5+7bQOlvY55KvYZj1XiS6Ne8eS+w
+vzhGgn4GHjh9LVCsK11BosUZfASJv2xKZwCVp1ThBgx1H9gmuFpO5QIDAQABo4IDCDCCAwQwCQYD
+VR0TBAIwADAfBgNVHSMEGDAWgBQTRpNoCa7XJIczRWMmd9+sXl6KUTAdBgNVHQ4EFgQUwIEBHexv
+xXarf10mwMaAZ7brfgYwWgYDVR0fBFMwUTBPoE2gS4ZJaHR0cDovL2NybC5maXJtYXNlZ3VyYWVj
+LmNvbS9jcmwvY2NjZTVhNGYtNmI2OC00NmZjLWE2MjAtNGFiY2M0YzRhNjkwLmNybDA5BggrBgEF
+BQcBAQQtMCswKQYIKwYBBQUHMAGGHWh0dHA6Ly9vY3NwLmZpcm1hc2VndXJhZWMuY29tMBoGCisG
+AQQBg955AwEEDBYKMTcxNTQ4NTkyNDAeBgorBgEEAYPeeQMCBBAWDkdFUk1BTiBST0RSSUdPMBUG
+CisGAQQBg955AwMEBxYFVEFQSUEwFgYKKwYBBAGD3nkDBAQIFgZGSUVSUk8wFwYKKwYBBAGD3nkD
+BQQJFgdHRVJFTlRFMCoGCisGAQQBg955AwcEHBYaSEFDSUVOREEgU0FOIEFOVE9OSU8gUE9BTE8w
+HAYKKwYBBAGD3nkDCAQOFgw1OTM5OTI3MzYyODgwGQYKKwYBBAGD3nkDCQQLFglMQVRBQ1VOR0Ew
+TAYKKwYBBAGD3nkDCgQ+FjxTT0NJRURBRCBBR1JJQ09MQSBHQU5BREVSQSBUQVBJQSBQVUVOVEUg
+QUdSSUdBVEFQSUEgQ0lBIExUREEwHQYKKwYBBAGD3nkDCwQPFg0xNzkyNjg4MzAyMDAxMBMGCisG
+AQQBg955AwwEBRYDRUNVMIGkBgNVHSAEgZwwgZkwVAYLKwYBBAGD3nkCAQEwRTBDBggrBgEFBQcC
+ARY3aHR0cHM6Ly9maXJtYXNlZ3VyYWVjLmNvbS9wb2xpdGljYXNfcmVwcmVzZW50YW50ZV9sZWdh
+bDBBBgsrBgEEAYPeeQICAjAyMDAGCCsGAQUFBwICMCQMIkNlcnRpZmljYWRvIGRlIFJlcHJlc2Vu
+dGFudGUgTGVnYWwwDgYDVR0PAQH/BAQDAgXgMA0GCSqGSIb3DQEBCwUAA4ICAQCsy84qJTGmro2k
+bda08cDP5Azu2R8XIT437Vt7Z6H7ThHCXiA4PRN19HzdiMZVDfkNBXEmEUFIxGqeJP77ig1EKsGW
+vE5hjTe+TqnlnTFoiaG0urifl9CkcnvckhdnD1XqtD9K+l1RxXm2ArHj4fdJEH8OF2j3xHk86Mxv
+GZOqzFaLGE+6QGqXYCBKiB7wYadSirAyJ/Fg32YVk0/bih+421MugcIniBBkoJoocGoLdJQJWNRO
+jl+Un0GGwLLQcRiz2mnIJ4l2+vMlv80VGRbQngMaL8l127nAYXVhtKyAcmyd+oxgHaW2zhiu9lCV
+XXezaIipp9K/SkV4qjCG7drttm7BJukwivdrx3QTgXKjCLZYdGkAmU11LBls4UjHtFT/v7Oskhgd
+SNhAT6S94He8URorx8vdw6Wq6QMRYtR4rH5E7dO2iGAIAaFs6QkyUryG5JyFvm0HIWjOVtmAHiVM
+WE1ggt7uurmPvPnBecoiOq6cq0sU++EKVic/APG2Y5dkxhDLUPMAf9ARL5mXY9emGk/gWiOm4Y18
+0c0ykqsmeGa5/9Q9EqEW5vjA6yP84HuIA7PsmeKjTO/LOL12qdT9znHoKc1S2TMfzu2teAn85qUC
+1d1ErZs2OlC7o2UH+HaSlMsjpVwx11qsJwzg1sfHEeWh2UGGiI1uAmbWIMmeyg==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+uF1wLtjcF/xKXFsnbcEIBwKp3cc4vlNc5DELYOCRA6qMty+Kni9rj9grqyOiW7wWNmxg1uaVgIyK
+pKfsg75L58AFssmz9JVqxVFjJfdFIcMvqtVb2abmMHonoILluVOlPrhW+2WJ98s0S38ctID5oV1+
+Cv6/Ji8Ltd701tyFaMfw67nRZX0Wr4IdpPF7shh0/9FOTZ3PtbmphT9cKctMuhq1wFYMurBjvZCa
+22jvmpNFU+9e3ft2aRfZRd7NfMFj0hlw5+7bQOlvY55KvYZj1XiS6Ne8eS+wvzhGgn4GHjh9LVCs
+K11BosUZfASJv2xKZwCVp1ThBgx1H9gmuFpO5Q==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature366468-Object605144"><etsi:QualifyingProperties Target="#Signature366468"><etsi:SignedProperties Id="Signature366468-SignedProperties241822"><etsi:SignedSignatureProperties><etsi:SigningTime>2025-10-24T11:32:31-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>Tuo3iNyxAVW4Z6Hcdiu8mq+eS2I=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>L=AMBATO,CN=AUTORIDAD DE CERTIFICACION SUBCA-1 FIRMASEGURA S.A.S.,ST=TUNGURAHUA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=FIRMASEGURA S.A.S.,C=EC</ds:X509IssuerName><ds:X509SerialNumber>95975090770574891402283751950902389886</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-1026921"><etsi:Description>comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

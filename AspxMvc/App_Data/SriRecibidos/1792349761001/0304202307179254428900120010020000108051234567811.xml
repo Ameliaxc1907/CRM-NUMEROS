@@ -1,0 +1,141 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<comprobanteRetencion id="comprobante" version="1.0.0"><infoTributaria><ambiente>2</ambiente>
+                                    <tipoEmision>1</tipoEmision>
+                                    <razonSocial>ROSESLAND FARM SA</razonSocial>
+                                    <nombreComercial>ROSESLAND FARM SA</nombreComercial>
+                                    <ruc>1792544289001</ruc>
+                                    <claveAcceso>0304202307179254428900120010020000108051234567811</claveAcceso>
+                                    <codDoc>07</codDoc>
+                                    <estab>001</estab>
+                                    <ptoEmi>002</ptoEmi>
+                                    <secuencial>000010805</secuencial>
+                                    <dirMatriz>PICHINCHA / MEJIA / SAN JAVIER SN Y RIELES DEL TREN</dirMatriz></infoTributaria><infoCompRetencion><fechaEmision>03/04/2023</fechaEmision>
+						<dirEstablecimiento>PICHINCHA / MEJIA / SAN JAVIER SN Y RIELES DEL TREN</dirEstablecimiento><obligadoContabilidad>SI</obligadoContabilidad>
+                                    <tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+                                    <razonSocialSujetoRetenido>TERRAPRODUCTOS Y SERVICIOS DE AGRICULTURA CIA. LTD</razonSocialSujetoRetenido>
+                                    <identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+                                    <periodoFiscal>04/2023</periodoFiscal></infoCompRetencion><impuestos><impuesto><codigo>1</codigo>
+                                                        <codigoRetencion>343</codigoRetencion>
+                                                        <baseImponible>266</baseImponible>
+                                                        <porcentajeRetener>1.0</porcentajeRetener>
+                                                        <valorRetenido>2.66</valorRetenido>
+                                                        <codDocSustento>01</codDocSustento>
+                                                        <numDocSustento>001002000005263</numDocSustento>
+                                                        <fechaEmisionDocSustento>03/04/2023</fechaEmisionDocSustento></impuesto><impuesto><codigo>2</codigo>
+                                                        <codigoRetencion>3</codigoRetencion>
+                                                        <baseImponible>31.92</baseImponible>
+                                                        <porcentajeRetener>100.0</porcentajeRetener>
+                                                        <valorRetenido>31.92</valorRetenido>
+                                                        <codDocSustento>01</codDocSustento>
+                                                        <numDocSustento>001002000005263</numDocSustento>
+                                                        <fechaEmisionDocSustento>03/04/2023</fechaEmisionDocSustento></impuesto></impuestos><infoAdicional><campoAdicional nombre="Direccion">ORELLANA 270 Y COTOPAXI</campoAdicional><campoAdicional nombre="Telefono">022138597</campoAdicional><campoAdicional nombre="Email">asistencia@terraproductos.com</campoAdicional><campoAdicional nombre="AGENTE RETENCION">NAC-DNCRASC20-00000001</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="Signature75204155">
+<ds:SignedInfo>
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="Reference-ID-66379186" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>9owMGudfWv76rFh5s6jjFn+15NI=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate99859560">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>EpvYGYNSh8Lxx7YLdyGTsNl06LI=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="SignedPropertiesID39383020" URI="#Signature75204155-SignedProperties32673275" Type="http://uri.etsi.org/01903#SignedProperties">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>NYBAtOjm36HxvaYQ+geIU1cnWSk=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue>CN3IKuUctO5y7q7sfK0AY/a2ycNXIk6ZPG4dvQiTp3jaCujNC0GdZN50QIBGDWqS
+zajBAdmPgZQYLEzInjY8EzLHU5GHm7NXM8a+0/K63uQW8KxI09YDchkfTSvOEBLF
+rwJz1vRO2h91Lw4sujmd+djcds/yaa3SgV6na/G1m5nsiEbLd6YojiuyDYLo2n3/
+p1Qii6RfR9jkh7FLrNhdWv+FJhnvACB7v2LsQNHg97qy80cV+HWIGSoeElITEEmH
+2OSQuazlAyuZBqdZKHbEcMwrJgWXY1opj9M8P9bUs6FNocsCk1BjhufXkynecXny
+cQ3YC/2h2hmTi42cwQGS0g==</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate99859560">
+<ds:X509Data>
+<ds:X509Certificate>MIIMBzCCCe+gAwIBAgIEPUeTEjANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMC
+RUMxHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJ
+REFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFV
+VE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQTAe
+Fw0yMTA4MjcxMzM5NTVaFw0yMzA4MjcxMzM5NTVaMIGeMScwJQYDVQQDDB5TSUxW
+SUEgTE9SRU5BIENBSVpBIFlBTkNIQVBBWEkxFTATBgNVBAUTDDI3MDgyMTA4NDk1
+MDEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFD
+SU9OMR0wGwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMw
+ggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDPH323UEN/uYwMkdQnPAx3
+k0OLEqgFqlcVm/zNjned69JysXRMMQHYrR9LWjfy1MxYgLNmU1F3jGCQPTN3wCEe
+SqBTEyWzGB3LpfhiQalH0ZC0c4PpOC96b54iGPZXLQXuv9dnZXS4brPAKPst/CN6
+baTiGTmagH5c2IV1mY1uc4eSzVifg2iNNkD95ePkl1NNI0XGvaX3xARUh+hJg7Tt
+wTpAVp5sdJycbaC7v1Ci1vdguCXRMXz2qOWktI5zuTsQ4wOEV5/rjoUc9DmfRztX
+Qr85yX5jHUPkWcp9QENlIIfVG06cUWS4hEKjEu47OMdFhviFZvLKgyrg2Eocrhs/
+AgMBAAGjggdOMIIHSjAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFIy6yhFXeCWA
+HWsKS1W/ja5i3b2PMFkGCCsGAQUFBwEBBE0wSzBJBggrBgEFBQcwAYY9aHR0cDov
+L29jc3Bndy5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1YmxpY3dlYi9zdGF0
+dXMvb2NzcDCBzwYDVR0uBIHHMIHEMIHBoIG+oIG7hoG4bGRhcDovL2xkYXBzZGNh
+Mi5zZWN1cml0eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FD
+SU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklD
+QUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVD
+P2RlbHRhUmV2b2NhdGlvbkxpc3Q/YmFzZTAlBgNVHREEHjAcgRpnZXJlbmNpYUBy
+b3Nlc2xhbmRmYXJtLmNvbTCCARUGA1UdIASCAQwwggEIMGIGCisGAQQBgqZyAgkw
+VDBSBggrBgEFBQcCAjBGHkQAQwBlAHIAdABpAGYAaQBjAGEAZABvACAAZABlACAA
+UgBlAHAAcgBlAHMAZQBuAHQAYQBuAHQAZQAgAEwAZQBnAGEAbDCBoQYKKwYBBAGC
+pnICAzCBkjCBjwYIKwYBBQUHAgEWgYJodHRwczovL3d3dy5zZWN1cml0eWRhdGEu
+bmV0LmVjL3dwLWNvbnRlbnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0
+aWZpY2Fkb3MvUG9saXRpY2FzIGRlIENlcnRpZmljYWRvIFJlcHJlc2VudGFudGUg
+TGVnYWwucGRmMIICogYDVR0fBIICmTCCApUwgeWgQaA/hj1odHRwOi8vb2NzcGd3
+LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3Nw
+ooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBT
+VUJDQS0yIFNFQ1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElG
+SUNBQ0lPTiBERSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBT
+LkEuIDIxCzAJBgNVBAYTAkVDMIHHoIHEoIHBhoG+bGRhcDovL2xkYXBzZGNhMi5z
+ZWN1cml0eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9O
+IFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDP2Nl
+cnRpZmljYXRlUmV2b2NhdGlvbkxpc3Q/YmFzZTCB4KCB3aCB2oaB12h0dHBzOi8v
+cG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1Ymxp
+Y3dlYi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwmaXNzdWVyPUNOPUFVVE9SSURB
+RCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJ
+REFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBE
+QVRBIFMuQS4gMixDPUVDMB0GA1UdDgQWBBT3LCq9BmUjo73ouENVaApb4omqbDAr
+BgNVHRAEJDAigA8yMDIxMDgyNzEzMzk1NVqBDzIwMjMwODI3MTMzOTU1WjALBgNV
+HQ8EBAMCBeAwHwYKKwYBBAGCpnIDBQQRDA9HRVJFTlRFIEdFTkVSQUwwGgYKKwYB
+BAGCpnIDAQQMDAoxNzE2Mjc2OTU5MBUGCisGAQQBgqZyAwkEBwwFTUVKSUEwEQYK
+KwYBBAGCpnIDIgQDDAEuMC8GCisGAQQBgqZyAwcEIQwfU0FOIEpBVklFUiBTTiBZ
+IFJJRUxFUyBERUwgVFJFTjAdBgorBgEEAYKmcgMCBA8MDVNJTFZJQSBMT1JFTkEw
+HwYKKwYBBAGCpnIDIAQRDA8wMDIwMDEwMDAyMzUzODMwEwYKKwYBBAGCpnIDIQQF
+DANQRlgwFwYKKwYBBAGCpnIDDAQJDAdFQ1VBRE9SMBUGCisGAQQBgqZyAwMEBwwF
+Q0FJWkEwIwYKKwYBBAGCpnIDCgQVDBNST1NFU0xBTkQgRkFSTSBTLkEuMB0GCisG
+AQQBgqZyAwsEDwwNMTc5MjU0NDI4OTAwMTASBgorBgEEAYKmcgMdBAQMAk5vMBoG
+CisGAQQBgqZyAwQEDAwKWUFOQ0hBUEFYSTAcBgorBgEEAYKmcgMIBA4MDDU5Mzk5
+ODc5NTUyMzANBgkqhkiG9w0BAQsFAAOCAgEAORXgpRe0aRdOrr7yrUH96xbkkjJS
+QfrKWW9UmUW29o7qTnFxRRP/qXfrDFTJWnX6BRc34imnSIYRqQPVLge4gW5/3iA9
+twWxOGLM2TYrEyAbandZu+C2hwnWrOxp6yK1KuQAJuHKLsvdO8CXFpEZ/8ob4tTq
+NzpK/GHiSdl/6FUovRyGBcGUifZlyMU1K2xGkKM6weO+kUFMeBO4JeA/aLitsIBI
+2wBGuHTc7zTQEHECuntDygW7SQmUNV8DkxNpYKuG18ZrvE8baCjL70q107Gftem1
+fEYe+RuY0T3CBneuR1N/4xmWoL64wubnocldURroPql7LR/bjkJJPfcZuDTmL/Hc
+HKGzJBDe9Em0w++Shi7SKJl7a+ho93KeC5pC8uq0dAqeAS6XQMdqwO/bCiZ2Cw/Y
+R/PV2NFqr7ATfrJMTT/7xb82r0gKXUKDq1mGiLQu+1imNHK+eGJnHlXAvKHU6Hn+
+KvLwDhW9SH5RCENn6pTEnMDiYX0xuLAS1Zh5U8Fyfm708eJkCxTU3QPu90blWBOb
+MvOyOgWDE600SQ4wXAawgGasX7dN/lIlxBDWitkDD7GPSkpm4VFxZTKv5tzjfWgV
+A5+hUvESvTMqG3dVn0nP0Kv+dGXvE6wsC4LL42bWJPBmT2V4+3BGarl5PgAYL9+2
+MH+1WyTOEG6exn8=</ds:X509Certificate>
+<ds:X509IssuerSerial>
+<ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA, OU=ENTIDAD DE CERTIFICACION DE INFORMACION, O=SECURITY DATA S.A. 2, C=EC</ds:X509IssuerName>
+<ds:X509SerialNumber>1028100882</ds:X509SerialNumber>
+</ds:X509IssuerSerial>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>zx99t1BDf7mMDJHUJzwMd5NDixKoBapXFZv8zY53nevScrF0TDEB2K0fS1o38tTM
+WICzZlNRd4xgkD0zd8AhHkqgUxMlsxgdy6X4YkGpR9GQtHOD6Tgvem+eIhj2Vy0F
+7r/XZ2V0uG6zwCj7Lfwjem2k4hk5moB+XNiFdZmNbnOHks1Yn4NojTZA/eXj5JdT
+TSNFxr2l98QEVIfoSYO07cE6QFaebHScnG2gu79Qotb3YLgl0TF89qjlpLSOc7k7
+EOMDhFef646FHPQ5n0c7V0K/Ocl+Yx1D5FnKfUBDZSCH1RtOnFFkuIRCoxLuOzjH
+RYb4hWbyyoMq4NhKHK4bPw==</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object><etsi:QualifyingProperties xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Target="#Signature75204155"><etsi:SignedProperties Id="Signature75204155-SignedProperties32673275"><etsi:SignedSignatureProperties><etsi:SigningTime>2023-04-13T16:39:28+00:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>8/rlNtCAAsAcpqWjkD9gk/8Dcbs=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA, OU=ENTIDAD DE CERTIFICACION DE INFORMACION, O=SECURITY DATA S.A. 2, C=EC</ds:X509IssuerName><ds:X509SerialNumber>1028100882</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate><etsi:SignaturePolicyIdentifier><etsi:SignaturePolicyImplied/></etsi:SignaturePolicyIdentifier></etsi:SignedSignatureProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

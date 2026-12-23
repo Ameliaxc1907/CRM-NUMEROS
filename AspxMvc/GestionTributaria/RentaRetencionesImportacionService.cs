@@ -169,6 +169,19 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        public static bool LimpiarImportadasEjercicio(int ordenId, int servicioId, int anioFiscal, string raizAplicacion)
+        {
+            if (ordenId <= 0 || servicioId <= 0 || anioFiscal <= 0 || string.IsNullOrWhiteSpace(raizAplicacion))
+                return false;
+
+            string ruta = RutaArchivoImportadas(ordenId, servicioId, anioFiscal, raizAplicacion);
+            if (!File.Exists(ruta))
+                return false;
+
+            File.Delete(ruta);
+            return true;
+        }
+
         public static string EtiquetaProcedencia(string origen)
         {
             string o = (origen ?? string.Empty).Trim().ToUpperInvariant();
@@ -302,11 +315,23 @@ namespace AspxMvc.GestionTributaria
                         res.MensajesError.Add(nombre + ": comprobante " + c.NumeroComprobante + " pertenece a otro contribuyente (" + c.IdentificacionContribuyente + ").");
                         continue;
                     }
-                    if (c.ValorRetenido <= 0m)
+                    if (c.ValorRetenido < 0m || c.BaseImponible < 0m || c.PorcentajeRetencion < 0m)
                     {
                         res.Rechazados++;
-                        res.MensajesError.Add(nombre + ": comprobante " + c.NumeroComprobante + " tiene valor retenido <= 0.");
+                        res.MensajesError.Add(nombre + ": comprobante " + c.NumeroComprobante + " contiene valores negativos inválidos.");
                         continue;
+                    }
+                    bool esLineaInformativaCero = false;
+                    if (c.ValorRetenido == 0m)
+                    {
+                        decimal esperado = decimal.Round(c.BaseImponible * c.PorcentajeRetencion / 100m, 2);
+                        if (c.PorcentajeRetencion > 0m && esperado > 0.01m)
+                        {
+                            res.Rechazados++;
+                            res.MensajesError.Add(nombre + ": comprobante " + c.NumeroComprobante + " tiene valor retenido 0 inconsistente con base y porcentaje.");
+                            continue;
+                        }
+                        esLineaInformativaCero = true;
                     }
 
                     // Deduplicación a nivel de detalle tributario (una autorización puede tener varios detalles de Renta distintos)
@@ -339,7 +364,7 @@ namespace AspxMvc.GestionTributaria
                     c.UsuarioId = usuarioId;
                     c.UsuarioNombre = usuarioNombre ?? string.Empty;
                     c.FechaImportacionUtc = DateTime.UtcNow;
-                    c.EstadoValidacion = "PENDIENTE DE REVISIÓN";
+                    c.EstadoValidacion = esLineaInformativaCero ? "INFORMATIVA (0%)" : "PENDIENTE DE REVISIÓN";
 
                     clavesDetalleExistentes.Add(kDetalle);
                     clavesSinSustentoExistentes.Add(kSinSust);
@@ -523,10 +548,13 @@ namespace AspxMvc.GestionTributaria
                     continue;
                 }
 
-                if (periodosOrden != null && periodosOrden.Count > 0 && !periodosOrden.Contains(fechaEmi.Year))
+                int anioPeriodo = RentaDocumentosGeneracionService.ExtraerAnioDesdePeriodoFiscal(ObtenerValor(infoComp, "periodoFiscal"));
+                int anioFiscalResuelto = anioPeriodo > 0 ? anioPeriodo : fechaEmi.Year;
+
+                if (periodosOrden != null && periodosOrden.Count > 0 && !periodosOrden.Contains(anioFiscalResuelto))
                 {
                     res.Rechazados++;
-                    res.MensajesError.Add(nombreArchivo + ": el ejercicio fiscal " + fechaEmi.Year + " no pertenece a los períodos de la orden.");
+                    res.MensajesError.Add(nombreArchivo + ": el ejercicio fiscal " + anioFiscalResuelto + " no pertenece a los períodos de la orden.");
                     continue;
                 }
 
@@ -540,6 +568,7 @@ namespace AspxMvc.GestionTributaria
                 numAut = NormalizarDigitos(numAut);
 
                 int countRenta = 0;
+                int countRentaCeroVacio = 0;
                 int countIva = 0;
                 int countIsd = 0;
                 int countAmbiguo = 0;
@@ -554,9 +583,9 @@ namespace AspxMvc.GestionTributaria
                             imp,
                             ObtenerValor(imp, "codDocSustento"),
                             ObtenerValor(imp, "numDocSustento"),
-                            numComp, numAut, fechaEmi, rucAgente, razonAgente, idSujeto,
+                            numComp, numAut, fechaEmi, anioFiscalResuelto, rucAgente, razonAgente, idSujeto,
                             procedencia, nombreArchivo, hashContenido,
-                            lista, ref countRenta, ref countIva, ref countIsd, ref countAmbiguo);
+                            lista, ref countRenta, ref countRentaCeroVacio, ref countIva, ref countIsd, ref countAmbiguo);
                     }
                 }
 
@@ -574,9 +603,9 @@ namespace AspxMvc.GestionTributaria
                         {
                             ProcesarDetalleXml(
                                 ret, codDocSus, numDocSus,
-                                numComp, numAut, fechaEmi, rucAgente, razonAgente, idSujeto,
+                                numComp, numAut, fechaEmi, anioFiscalResuelto, rucAgente, razonAgente, idSujeto,
                                 procedencia, nombreArchivo, hashContenido,
-                                lista, ref countRenta, ref countIva, ref countIsd, ref countAmbiguo);
+                                lista, ref countRenta, ref countRentaCeroVacio, ref countIva, ref countIsd, ref countAmbiguo);
                         }
                     }
                 }
@@ -595,15 +624,22 @@ namespace AspxMvc.GestionTributaria
                 }
                 else if (countRenta == 0)
                 {
-                    res.Rechazados++;
-                    if (countIva > 0 && countIsd == 0 && countAmbiguo == 0)
-                        res.MensajesError.Add(nombreArchivo + ": contiene únicamente " + countIva + " retención(es) de IVA (código 2); no contiene retenciones de Renta (código 1).");
-                    else if (countIsd > 0 && countIva == 0 && countAmbiguo == 0)
-                        res.MensajesError.Add(nombreArchivo + ": contiene únicamente " + countIsd + " retención(es) de ISD (código 6); no contiene retenciones de Renta (código 1).");
-                    else if (countAmbiguo > 0)
-                        res.MensajesError.Add(nombreArchivo + ": " + countAmbiguo + " detalle(s) sin código de impuesto válido (requiere revisión manual; no se infirió Renta).");
+                    if (countRentaCeroVacio > 0)
+                    {
+                        res.Detalles.Add(nombreArchivo + ": contiene únicamente " + countRentaCeroVacio + " línea(s) informativa(s) de Renta con base y valor $0,00 (sin retención efectiva).");
+                    }
                     else
-                        res.MensajesError.Add(nombreArchivo + ": no se encontraron detalles de retención de Impuesto a la Renta (código 1).");
+                    {
+                        res.Rechazados++;
+                        if (countIva > 0 && countIsd == 0 && countAmbiguo == 0)
+                            res.MensajesError.Add(nombreArchivo + ": contiene únicamente " + countIva + " retención(es) de IVA (código 2); no contiene retenciones de Renta (código 1).");
+                        else if (countIsd > 0 && countIva == 0 && countAmbiguo == 0)
+                            res.MensajesError.Add(nombreArchivo + ": contiene únicamente " + countIsd + " retención(es) de ISD (código 6); no contiene retenciones de Renta (código 1).");
+                        else if (countAmbiguo > 0)
+                            res.MensajesError.Add(nombreArchivo + ": " + countAmbiguo + " detalle(s) sin código de impuesto válido (requiere revisión manual; no se infirió Renta).");
+                        else
+                            res.MensajesError.Add(nombreArchivo + ": no se encontraron detalles de retención de Impuesto a la Renta (código 1).");
+                    }
                 }
             }
 
@@ -617,6 +653,7 @@ namespace AspxMvc.GestionTributaria
             string numComp,
             string numAut,
             DateTime fechaEmi,
+            int anioFiscalResuelto,
             string rucAgente,
             string razonAgente,
             string idSujeto,
@@ -625,6 +662,7 @@ namespace AspxMvc.GestionTributaria
             string hashContenido,
             List<ComprobanteRetencionImportadoDto> salida,
             ref int countRenta,
+            ref int countRentaCeroVacio,
             ref int countIva,
             ref int countIsd,
             ref int countAmbiguo)
@@ -638,12 +676,12 @@ namespace AspxMvc.GestionTributaria
             decimal pct = ParseDecimal(ObtenerValor(nodo, "porcentajeRetener"));
             decimal valRet = ParseDecimal(ObtenerValor(nodo, "valorRetenido"));
             string codRet = ObtenerValor(nodo, "codigoRetencion").Trim();
-            if (valRet <= 0m && baseImp <= 0m) return;
+            if (valRet == 0m && baseImp == 0m) { countRentaCeroVacio++; return; }
 
             countRenta++;
             salida.Add(new ComprobanteRetencionImportadoDto
             {
-                AnioFiscal = fechaEmi.Year,
+                AnioFiscal = anioFiscalResuelto,
                 NumeroComprobante = numComp,
                 NumeroAutorizacion = numAut,
                 FechaEmision = fechaEmi,

@@ -385,6 +385,18 @@ namespace AspxMvc.GestionTributaria
                     }
                     if (retencionTotal <= 0)
                     {
+                        bool soloIvaCeroInformativo = listaItemsIva.Count > 0 && listaItemsIva.All(i =>
+                            i.ValorRetenido == 0m
+                            && i.PorcentajeRetener == 0m
+                            && (string.Equals((i.CodigoRetencion ?? string.Empty).Trim(), "7", StringComparison.Ordinal)
+                                || string.Equals((i.CodigoRetencion ?? string.Empty).Trim(), "8", StringComparison.Ordinal)
+                                || string.Equals((i.CodigoRetencion ?? string.Empty).Trim(), "11", StringComparison.Ordinal)));
+                        if (soloIvaCeroInformativo)
+                        {
+                            mensajeExtraccion = "Comprobante con retención informativa de IVA 0% (código 7/8/11, valor retenido $0.00). No aplica devolución de IVA.";
+                            continue;
+                        }
+
                         esIncompleto = true;
                         mensajeExtraccion = "Valor retenido de IVA es cero o no válido.";
                         continue;

@@ -155,6 +155,11 @@
             border-color: #f59e0b !important;
             color: #92400e !important;
         }
+        .rnf-scope .rnf-btn-danger {
+            background: #fef2f2 !important;
+            border-color: #fecaca !important;
+            color: #b91c1c !important;
+        }
         .rnf-scope .rnf-table-wrap,
         .rnf-scope .h4-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; margin-top: 8px; }
         .rnf-scope table.rnf-tbl,
@@ -549,6 +554,7 @@
                             </div>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                                 <asp:Button ID="btnConsultarSriRet" runat="server" Text="Consultar retenciones del SRI" CssClass="rnf-btn rnf-btn-sec rfdIgnore" OnClick="btnConsultarSriRet_Click" CausesValidation="false" />
+                                <asp:Button ID="btnLimpiarRetenciones21" runat="server" Text="Limpiar retenciones" CssClass="rnf-btn rnf-btn-danger rfdIgnore" OnClick="btnLimpiarRetenciones21_Click" CausesValidation="false" />
                                 <asp:HyperLink ID="hlDescargarExcelRetOrden" runat="server" CssClass="rnf-btn rfdIgnore" Target="_blank" Text="Generar Excel consolidado" Visible="false" />
                             </div>
                         </div>
@@ -1142,17 +1148,23 @@
                             ev.preventDefault();
                             return false;
                         }
-                        if ((btn.id === '<%= btnCerrarYAvanzar.ClientID %>' || btn.id === '<%= btnDevolverComercial.ClientID %>')
+                        if ((btn.id === '<%= btnCerrarYAvanzar.ClientID %>' || btn.id === '<%= btnDevolverComercial.ClientID %>' || btn.id === '<%= btnLimpiarRetenciones21.ClientID %>')
                             && btn.getAttribute('data-swal-ok') !== '1' && window.Swal) {
                             ev.preventDefault();
                             var esCierre = btn.id === '<%= btnCerrarYAvanzar.ClientID %>';
+                            var esLimpiar = btn.id === '<%= btnLimpiarRetenciones21.ClientID %>';
                             Swal.fire({
-                                icon: 'question',
-                                title: esCierre ? '¿Finalizar análisis y continuar?' : '¿Devolver expediente a Comercial?',
-                                text: esCierre ? 'Se validará el expediente y avanzará a Trámite SRI.' : 'El expediente retornará a Comercial con la observación ingresada.',
+                                icon: esLimpiar ? 'warning' : 'question',
+                                title: esLimpiar
+                                    ? '¿Limpiar retenciones cargadas?'
+                                    : (esCierre ? '¿Finalizar análisis y continuar?' : '¿Devolver expediente a Comercial?'),
+                                text: esLimpiar
+                                    ? 'Se eliminarán las retenciones cargadas (SRI XML e importadas) y las confirmaciones de esta orden para volver a cargarlas.'
+                                    : (esCierre ? 'Se validará el expediente y avanzará a Trámite SRI.' : 'El expediente retornará a Comercial con la observación ingresada.'),
                                 showCancelButton: true,
-                                confirmButtonText: esCierre ? 'Sí, finalizar' : 'Sí, devolver',
-                                cancelButtonText: 'Cancelar'
+                                confirmButtonText: esLimpiar ? 'Sí, limpiar' : (esCierre ? 'Sí, finalizar' : 'Sí, devolver'),
+                                cancelButtonText: 'Cancelar',
+                                confirmButtonColor: esLimpiar ? '#b91c1c' : undefined
                             }).then(function (r) {
                                 if (r.isConfirmed) {
                                     btn.setAttribute('data-swal-ok', '1');
@@ -1162,9 +1174,15 @@
                             return false;
                         }
                         btn.setAttribute('data-rnf-busy', '1');
+                        var esConsultaSri = (btn.id === '<%= btnConsultarSriRet.ClientID %>');
                         setTimeout(function () {
                             btn.classList.add('is-busy');
-                            btn.value = 'Procesando...';
+                            if (esConsultaSri) {
+                                btn.disabled = true;
+                                btn.value = 'Consultando SRI...';
+                            } else {
+                                btn.value = 'Procesando...';
+                            }
                         }, 10);
                     });
                 });

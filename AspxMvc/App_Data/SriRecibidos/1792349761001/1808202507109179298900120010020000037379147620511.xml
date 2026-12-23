@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<comprobanteRetencion id="comprobante" version="1.0.0">
+<infoTributaria>
+<ambiente>2</ambiente>
+<tipoEmision>1</tipoEmision>
+<razonSocial>KAMYLAS FLOWERS C.L.</razonSocial>
+<nombreComercial>KAMYLAS FLOWERS C.L.</nombreComercial>
+<ruc>1091792989001</ruc>
+<claveAcceso>1808202507109179298900120010020000037379147620511</claveAcceso>
+<codDoc>07</codDoc>
+<estab>001</estab>
+<ptoEmi>002</ptoEmi>
+<secuencial>000003737</secuencial>
+<dirMatriz>CARCHI / ESPEJO / SAN ISIDRO / PRINCIPAL</dirMatriz>
+</infoTributaria><infoCompRetencion>
+<fechaEmision>18/08/2025</fechaEmision>
+<obligadoContabilidad>SI</obligadoContabilidad>
+<tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+<razonSocialSujetoRetenido>TERRAPRODUCTOS Y SERVICIOS DE AGRICULTURA CIA. LTDA.</razonSocialSujetoRetenido>
+<identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+<periodoFiscal>08/2025</periodoFiscal>
+</infoCompRetencion>
+<impuestos>
+<impuesto>
+<codigo>1</codigo>
+<codigoRetencion>303A</codigoRetencion>
+<baseImponible>564.00</baseImponible>
+<porcentajeRetener>3.00</porcentajeRetener>
+<valorRetenido>16.92</valorRetenido>
+<codDocSustento>01</codDocSustento>
+<numDocSustento>001002000007324</numDocSustento>
+<fechaEmisionDocSustento>18/08/2025</fechaEmisionDocSustento>
+</impuesto>
+<impuesto>
+<codigo>2</codigo>
+<codigoRetencion>3</codigoRetencion>
+<baseImponible>84.60</baseImponible>
+<porcentajeRetener>100.00</porcentajeRetener>
+<valorRetenido>84.60</valorRetenido>
+<codDocSustento>01</codDocSustento>
+<numDocSustento>001002000007324</numDocSustento>
+<fechaEmisionDocSustento>18/08/2025</fechaEmisionDocSustento>
+</impuesto>
+</impuestos>
+<infoAdicional>
+<campoAdicional nombre="Direccion">PICHINCHA , CAYAMBE , SAN JOSÉ DE AYORA , ORELLANA 270 Y COTOPAXI</campoAdicional>
+<campoAdicional nombre="Email">asistencia@terraproductos.com; kamylasflowersfacturacion@outlook.com</campoAdicional>
+<campoAdicional nombre="LEYENDA EXPORTADOR">EXPORTADOR HABITUAL DE BIENES</campoAdicional>
+</infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature455423">
+<ds:SignedInfo Id="Signature-SignedInfo462082">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID638168" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature455423-SignedProperties325175">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>oynILQmHZs4yBl3vPJNL2VYRhdc=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1190506">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>SbHx5p+hnqqElMR9u9dFd3JziS0=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-633155" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>Y7aeFb7rlqTMONp7Nh9a+GCspgY=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue758964">
+a4phqpw+xCquD++29TAp0PsjO8aW+4VwQtIDm0Y7Ih8Uq0Y3n/ejkoKIZ4wXF6K9u4hkvNjDI/W9
+IPuuDmOS99eMo+mOZJJyRVgaO7eynj0e0Fln704JOuPQmPXwWMx8zeYks2didWytEWtTFz+5uvVh
+TMOWBcZVg9qeUVt3F3Mrf+l1PaPTg4oQjAMxP7JKqli5s/Q2Yo4xeZb7Mj78ucgTWX3qyVr733J/
+fvYWlkWr/Pt1bC37gzEvA+F31atXPMhDoPoTCn0IJpMhgwQSkC/FoPT/4pvGgizCO5uOZ5oU4Fo1
+n2KxgAZw/tcSDkpdnRmqs31u1/VtXY6lH+l3GA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1190506">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIK1jCCCL6gAwIBAgIIdQLa0aFJ9nMwDQYJKoZIhvcNAQELBQAwgZkxCzAJBgNVBAYTAkVDMR0w
+GwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIERFIElORk9STUFDSU9OMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lP
+TiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEwHhcNMjUwNjI4MTczMjMxWhcNMjgwNjI3MTczMjMxWjCB
+sTEvMC0GA1UEAwwmUk9CSU5TT04gR1VJTExFUk1PIEVOUklRVUVaIE1PTlRFTkVHUk8xIDAeBgNV
+BAUTFzA0MDA5NjA4NzgtMjgwNjI1MTI0MjIyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklD
+QUNJT04gREUgSU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYD
+VQQGEwJFQzCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMCUk3toAU4ubo1IsRJ8BO3T
+3NRj31bcBw9RP00aFpTyeMvSxNXT8Yei0IHCHUfOlfjHgltCwmKsaJEzYPxdGB4KPryDdk/Xaz0L
+k8c6H0EOpArRPh6k7PK0AsT+UB2ri1SzCBydTp7kSHiQL0eQUP9FqOqA2p5wzxrcerBizzVPEm1f
+rnVQtEGei1Qo6Hxjd5pAOScSrU3nqxVlsG/pMls+/HLAtNU0O05J+Hnaj+JvRk9PUjK76CG/OtaV
+ZCPSM9IW+xFSbdz4H65a7bMgk4DihC/sCx15amrW1p6phYsKt3+lVZtSPXgiMb6IzRQZ1KS07R1U
+IR4PYUKSKQo06eMCAwEAAaOCBgYwggYCMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4
+JYAdawpLVb+NrmLdvY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3
+LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMC8GA1UdEQQo
+MCaBJGthbXlsYWZsb3dlcnN0YWxlbnRvaHVtYW5vQGdtYWlsLmNvbTCCARUGA1UdIASCAQwwggEI
+MGIGCisGAQQBgqZyAgkwVDBSBggrBgEFBQcCAjBGHkQAQwBlAHIAdABpAGYAaQBjAGEAZABvACAA
+ZABlACAAUgBlAHAAcgBlAHMAZQBuAHQAYQBuAHQAZQAgAEwAZQBnAGEAbDCBoQYKKwYBBAGCpnIC
+AzCBkjCBjwYIKwYBBQUHAgEWgYJodHRwczovL3d3dy5zZWN1cml0eWRhdGEubmV0LmVjL3dwLWNv
+bnRlbnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0aWZpY2Fkb3MvUG9saXRpY2FzIGRl
+IENlcnRpZmljYWRvIFJlcHJlc2VudGFudGUgTGVnYWwucGRmMB0GA1UdJQQWMBQGCCsGAQUFBwMC
+BggrBgEFBQcDBDCCAg8GA1UdHwSCAgYwggICMIHeoDqgOIY2aHR0cDovL2NybDEuc2VjdXJpdHlk
+YXRhLm5ldC5lYy9zdWJjYTJjcmwxL2NybGZpbGUuY3JsooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRP
+UklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEExMDAuBgNVBAsMJ0VO
+VElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkg
+REFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMDygOqA4hjZodHRwOi8vY3JsMi5zZWN1cml0eWRhdGEu
+bmV0LmVjL3N1YmNhMmNybDIvY3JsZmlsZS5jcmwwgeCggd2ggdqGgddodHRwczovL3BvcnRhbC1v
+cGVyYWRvcjIuc2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIvd2ViZGlzdC9jZXJ0
+ZGlzdD9jbWQ9Y3JsJmlzc3Vlcj1DTj1BVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0y
+IFNFQ1VSSVRZIERBVEEsT1U9RU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9O
+LE89U0VDVVJJVFkgREFUQSBTLkEuIDIsQz1FQzAdBgNVHQ4EFgQUFaUE911aa9IO3Eyg23TSZIUs
+RXIwKwYDVR0QBCQwIoAPMjAyNTA2MjgxNzMyMzFagQ8yMDI4MDYyNzE3MzIzMVowCwYDVR0PBAQD
+AgXgMB8GCisGAQQBgqZyAwUEEQwPR0VSRU5URSBHRU5FUkFMMBoGCisGAQQBgqZyAwEEDAwKMDQw
+MDk2MDg3ODAaBgorBgEEAYKmcgMJBAwMClNBTiBJU0lEUk8wEQYKKwYBBAGCpnIDIgQDDAEuMBkG
+CisGAQQBgqZyAwcECwwJUFJJTkNJUEFMMCIGCisGAQQBgqZyAwIEFAwSUk9CSU5TT04gR1VJTExF
+Uk1PMB8GCisGAQQBgqZyAyAEEQwPMDAyMDAxMDAxMDI4MzI4MBMGCisGAQQBgqZyAyEEBQwDUEZY
+MBcGCisGAQQBgqZyAwwECQwHRUNVQURPUjAYBgorBgEEAYKmcgMDBAoMCEVOUklRVUVaMCMGCisG
+AQQBgqZyAwoEFQwTS0FNWUxBUyBGTE9XRVJTIEMgTDAdBgorBgEEAYKmcgMLBA8MDTEwOTE3OTI5
+ODkwMDEwEQYKKwYBBAGCpnIDHQQDDAEuMBoGCisGAQQBgqZyAwQEDAwKTU9OVEVORUdSTzAaBgor
+BgEEAYKmcgMIBAwMCjA5ODI1OTUzNzkwDQYJKoZIhvcNAQELBQADggIBAME4mALytP+fuGvQaGVU
+8UwFsHF/ySbIBAZyQAuTsH4WHanQRN5kA0L1i37BHlPqme0eMA6ZnWaWqtxyEa2nKJaskq7ysmQj
+ZCD/fa+zYn7xwiEWnpt9TeawvKvokGzUiahKBvUP7+oc/ey2JL7xme8Mp8PNeTXMw2P4ELTu5LDB
+voZFK1pWs1kO5AU2Gyd7+DU1ufxQHFjz9cwkC2U+CGxGyzkbbHEXc3YcT4ukqewQwmO+VoGHnzNL
+idloyeuTf8EgsFi+vwkknecYCzIW34mU2ZMfYMMM/sPVviEuLuYeJH7CBWCUkcwOznMof1Os47Sn
+Xyxk3mYjiZoXcYkcwCE1TPPPxaBMsHoWx2+AeoIocwaMiCEOXZs6AjEUpTv1N2vPIJEc0o21Hle0
+o/FSlUDEvQKZy7Jrr6aaHiGskw9Bfa/I6yz5n42sYILd8cKOj1FCN0yk+ltHmKAUO9/pf300bleD
+yvpOrLz/NZkNXGVBiBJ/ozczTMlsLMQQqP9Acc9dxp2YBnFKkoxKpNcQMo4Rld6VvHDCWY6MLQI9
+IYat+rH4PlMU5QND2hdst8wxxhwVULaTQwd8rEjlKdXEIDZKzDPJUPaQHx0r+n1JY0xiZWHz9pqE
+XJIX8T57Jp8GSraubaGZ6WbQHrZyqRIgSwUu+Pb+JySkwKZmNWaSC0ht
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+wJSTe2gBTi5ujUixEnwE7dPc1GPfVtwHD1E/TRoWlPJ4y9LE1dPxh6LQgcIdR86V+MeCW0LCYqxo
+kTNg/F0YHgo+vIN2T9drPQuTxzofQQ6kCtE+HqTs8rQCxP5QHauLVLMIHJ1OnuRIeJAvR5BQ/0Wo
+6oDannDPGtx6sGLPNU8SbV+udVC0QZ6LVCjofGN3mkA5JxKtTeerFWWwb+kyWz78csC01TQ7Tkn4
+edqP4m9GT09SMrvoIb861pVkI9Iz0hb7EVJt3PgfrlrtsyCTgOKEL+wLHXlqatbWnqmFiwq3f6VV
+m1I9eCIxvojNFBnUpLTtHVQhHg9hQpIpCjTp4w==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature455423-Object972208"><etsi:QualifyingProperties Target="#Signature455423"><etsi:SignedProperties Id="Signature455423-SignedProperties325175"><etsi:SignedSignatureProperties><etsi:SigningTime>2025-08-19T10:08:34-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>jpY2WPU852O9oDZS2cabxhrGuiI=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>8431542046279988851</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-633155"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

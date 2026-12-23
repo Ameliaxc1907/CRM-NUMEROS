@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?><comprobanteRetencion id="comprobante" version="2.0.0">
+	<infoTributaria>
+		<ambiente>2</ambiente>
+		<tipoEmision>1</tipoEmision>
+		<razonSocial>Royalflowers SA</razonSocial>
+		<nombreComercial>.</nombreComercial>
+		<ruc>1791221761001</ruc>
+		<claveAcceso>0304202307179122176100120040050000173901234567815</claveAcceso>
+		<codDoc>07</codDoc>
+		<estab>004</estab>
+		<ptoEmi>005</ptoEmi>
+		<secuencial>000017390</secuencial>
+		<dirMatriz>QUITO Pedro Ponce Carrasco OE8-24 y Av Diego de Almagro, Edificio Almagro Plaza Ofi 204</dirMatriz>
+	</infoTributaria>
+	<infoCompRetencion>
+		<fechaEmision>03/04/2023</fechaEmision>
+		<dirEstablecimiento>VIA MULALO BARRIO JOSE GUANGO  SN</dirEstablecimiento>
+        <contribuyenteEspecial>155</contribuyenteEspecial>
+		<obligadoContabilidad>SI</obligadoContabilidad>
+		<tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+      <parteRel>NO</parteRel>
+		<razonSocialSujetoRetenido>TERRAPRODUCTOS</razonSocialSujetoRetenido>
+		<identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+		<periodoFiscal>04/2023</periodoFiscal>
+	</infoCompRetencion>
+		<docsSustento>
+			<docSustento>
+				<codSustento>01</codSustento>
+					<codDocSustento>01</codDocSustento>
+					<numDocSustento>001002000005257</numDocSustento>
+					<fechaEmisionDocSustento>03/04/2023</fechaEmisionDocSustento>
+					<fechaRegistroContable>03/04/2023</fechaRegistroContable>
+					<numAutDocSustento>0304202301179234976100120010020000052571234567811</numAutDocSustento>
+					<pagoLocExt>01</pagoLocExt>
+					<totalSinImpuestos>1421.94</totalSinImpuestos>
+					<importeTotal>1592.57</importeTotal>
+			    	<impuestosDocSustento>
+						<impuestoDocSustento>
+							<codImpuestoDocSustento>2</codImpuestoDocSustento>
+							<codigoPorcentaje>2</codigoPorcentaje>
+							<baseImponible>1421.94</baseImponible>
+							<tarifa>12</tarifa>
+							<valorImpuesto>170.63</valorImpuesto>
+						</impuestoDocSustento>
+					</impuestosDocSustento>
+					<retenciones>
+						<retencion>
+							<codigo>2</codigo>
+							<codigoRetencion>3</codigoRetencion>
+							<baseImponible>170.63</baseImponible>
+							<porcentajeRetener>100.00</porcentajeRetener>
+							<valorRetenido>170.63</valorRetenido>
+						</retencion>
+						<retencion>
+							<codigo>1</codigo>
+							<codigoRetencion>343</codigoRetencion>
+							<baseImponible>1421.94</baseImponible>
+							<porcentajeRetener>1.00</porcentajeRetener>
+							<valorRetenido>14.22</valorRetenido>
+						</retencion>
+					</retenciones>
+					<pagos>
+			     	<pago>
+				 		<formaPago>20</formaPago>
+						<total>1421.94</total>
+			    		</pago>
+					</pagos>
+			</docSustento>
+		</docsSustento>
+	<infoAdicional>
+   <campoAdicional nombre="Dirección">ORELLANA 270 Y COTOPAXI</campoAdicional>
+   <campoAdicional nombre="Teléfono">022363577</campoAdicional>
+   <campoAdicional nombre="Email">asistencia@terraproductos.com</campoAdicional>
+   <campoAdicional nombre="Leyenda">EXPORTADOR HABITUAL DE BIENES</campoAdicional>
+	</infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature400682">
+<ds:SignedInfo Id="Signature-SignedInfo929613">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID1015351" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature400682-SignedProperties143148">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>QAcU7RaBtAXXY6nHipoYT0u1OgA=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1402372">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>xLK0bBZjYhtuGTOfpMZBuFwXm4s=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-715031" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>8JztdOM5wuaX7dSD3u1CIvFiCY4=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue401505">
+XANOGZltGeUQlMeybjjKP9fJHd4+OLYeDgNxYOBLF2HBdwFU//Oznd+OAG+t20IfbiShKhlQmcj1
+wh/D6imOht8gKaKSEeuH1fBHcFUKe4XIcq5l9hbh7xqFyLUshsvNegpvCg94cgnBKxetKSjXOUg0
+61HWVe1dvqNKIUHJs45kGHeGR2xOR3gcnoXo9GRzNWEOEJFmyyIdgVHMejW1wSdUg3pjBpK1zzVP
+fQDObBx+CDyuyRyb88NJPm3MfnNgix+uE1V2vTrWkJgfJPmWdrqUml6QZ2qqOsMWpmtDgq8HxfWX
+lRlmv8BIJpfofgX2TRc0C/llkFvI2lMCzACzTg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1402372">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIJ/zCCB+egAwIBAgIEW2sgCTANBgkqhkiG9w0BAQsFADCBoTELMAkGA1UEBhMCRUMxIjAgBgNV
+BAoTGUJBTkNPIENFTlRSQUwgREVMIEVDVUFET1IxNzA1BgNVBAsTLkVOVElEQUQgREUgQ0VSVElG
+SUNBQ0lPTiBERSBJTkZPUk1BQ0lPTi1FQ0lCQ0UxDjAMBgNVBAcTBVFVSVRPMSUwIwYDVQQDExxB
+QyBCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMB4XDTIxMTExMTE3MDYyOFoXDTIzMTExMTE3MzYy
+OFowgbwxCzAJBgNVBAYTAkVDMSIwIAYDVQQKExlCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMTcw
+NQYDVQQLEy5FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04tRUNJQkNFMQ4w
+DAYDVQQHEwVRVUlUTzFAMBEGA1UEBRMKMDAwMDY5MTgzMDArBgNVBAMTJEtBVFRZIEVMSVpBQkVU
+SCBZQU5BQ0FMTE8gQ0FTQUxJR0xJQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANkV
+F8W3G3DMMRlNXFLWm2nqkYO4LG4dfOR6KYpAt9GOw/t3trMsHu4eq472DVis4drCRhJtiFVRLQ6p
+PUnooeH06ZN63cB3XHvBMGsu+JASmQEjaNq1+hjUeM3kpPOdOtDN+hgFPTAkdtRmZlpxtEeUwg8R
+C4pwjxO58oeZxZUmXM3mGfS3osgCp8jz+i/W0YE5QkVDblisk5z9//Xvul0y+cXr5/SNktluJnD9
+Q5eciZ9vx1Kx9Vz3q7aJG2/fAwWs3AU2cSYfiH58Ukymy6GAkUO0koxC+mUfDfEaW6LuW0a7Vig9
+qD4KxJiroQLyLEYtbQQPEzWIgmXh1IwM5d0CAwEAAaOCBSAwggUcMAsGA1UdDwQEAwIHgDBnBgNV
+HSAEYDBeMFwGCysGAQQBgqg7AgIBME0wSwYIKwYBBQUHAgEWP2h0dHA6Ly93d3cuZWNpLmJjZS5l
+Yy9wb2xpdGljYS1jZXJ0aWZpY2Fkby9wZXJzb25hLWp1cmlkaWNhLnBkZjCBkQYIKwYBBQUHAQEE
+gYQwgYEwPgYIKwYBBQUHMAGGMmh0dHA6Ly9vY3NwLmVjaS5iY2UuZWMvZWpiY2EvcHVibGljd2Vi
+L3N0YXR1cy9vY3NwMD8GCCsGAQUFBzABhjNodHRwOi8vb2NzcDEuZWNpLmJjZS5lYy9lamJjYS9w
+dWJsaWN3ZWIvc3RhdHVzL29jc3AwHwYKKwYBBAGCqDsDCgQREw9ST1lBTEZMT1dFUlMgU0EwHQYK
+KwYBBAGCqDsDCwQPEw0xNzkxMjIxNzYxMDAxMBoGCisGAQQBgqg7AwEEDBMKMTcxNTA0MDQ3MTAf
+BgorBgEEAYKoOwMCBBETD0tBVFRZIEVMSVpBQkVUSDAZBgorBgEEAYKoOwMDBAsTCVlBTkFDQUxM
+TzAaBgorBgEEAYKoOwMEBAwTCkNBU0FMSUdMSUEwIQYKKwYBBAGCqDsDBQQTExFBTkFMSVNUQSBD
+T05UQUJMRTAhBgorBgEEAYKoOwMHBBMTEUxBIFkgREUgVEFCQUNVTkRPMBkGCisGAQQBgqg7AwgE
+CxMJMDIzOTYyNjAwMB0GCisGAQQBgqg7AwkEDxMNUGVkcm8gTW9uY2F5bzAXBgorBgEEAYKoOwMM
+BAkTB0VDVUFET1IwIAYKKwYBBAGCqDsDMwQSExBTT0ZUV0FSRS1BUkNISVZPMCkGA1UdEQQiMCCB
+HmthdGh5eUByb3lhbGZsb3dlcnNlY3VhZG9yLmNvbTCCAeEGA1UdHwSCAdgwggHUMIIB0KCCAcyg
+ggHIhoHWbGRhcDovL2JjZXFsZGFwc3VicDEuYmNlLmVjL2NuPUNSTDEzNzgsY249QUMlMjBCQU5D
+TyUyMENFTlRSQUwlMjBERUwlMjBFQ1VBRE9SLGw9UVVJVE8sb3U9RU5USURBRCUyMERFJTIwQ0VS
+VElGSUNBQ0lPTiUyMERFJTIwSU5GT1JNQUNJT04tRUNJQkNFLG89QkFOQ08lMjBDRU5UUkFMJTIw
+REVMJTIwRUNVQURPUixjPUVDP2NlcnRpZmljYXRlUmV2b2NhdGlvbkxpc3Q/YmFzZYY0aHR0cDov
+L3d3dy5lY2kuYmNlLmVjL0NSTC9lY2lfYmNlX2VjX2NybGZpbGVjb21iLmNybKSBtjCBszELMAkG
+A1UEBhMCRUMxIjAgBgNVBAoTGUJBTkNPIENFTlRSQUwgREVMIEVDVUFET1IxNzA1BgNVBAsTLkVO
+VElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTi1FQ0lCQ0UxDjAMBgNVBAcTBVFV
+SVRPMSUwIwYDVQQDExxBQyBCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMRAwDgYDVQQDEwdDUkwx
+Mzc4MCsGA1UdEAQkMCKADzIwMjExMTExMTcwNjI4WoEPMjAyMzExMTExNzM2MjhaMB8GA1UdIwQY
+MBaAFEii3yMfHfgsUXqMA81JMqUJwZSrMB0GA1UdDgQWBBTLgJtE/F+Qi/48pJzGVcB+e59T7zAJ
+BgNVHRMEAjAAMBkGCSqGSIb2fQdBAAQMMAobBFY4LjEDAgSwMA0GCSqGSIb3DQEBCwUAA4ICAQAP
+0HI+GRpqc0VjWz6uSZMzY+6F/6pFkUMH29T33yfqqwRJB4gGP5MDCcOaFLDZZEBUCNqgMQ1b8Ado
+zws2gNvVZaha/fjZCIhB1uxgtDizzezw4A6dSa4ILKe6vPE1B769IFJx+Ttay2F0Vxvn0dMruqgy
+HZpKUzjrspzxLBgzd3pwLnq1U09vVucetpEOzm6jn+Z7Brqdb+icEI/OH1AtwbMZtX57AJmJB+jV
+v6wraJbOrrkOUpGH2BbExG7mVh6R2djYo7itSOygFPNLCL/mdLiqUzy3mbQqlLQ7zIr8J92/xqpb
+EQzuh+HYtnbeBO33VuMTyOeiVgebNSo8FAc9+qeTjiCeHzrAf/9auoL/iVuq3NOJzBzWckCYDReU
+U2LzqiI+LTKpmGrdA+oBNjq/WksgJyL5TFtPJNrcuwAXjW+mA7lxaiCK6JS5khqh19iI9AfdvVNE
+qqZ+iPt0f6jEHgXA7RJao4jaOoaNsJ/YYrSaLpJ3B2ppwyYOTLI2dRH5w96k6Xftbnn56LcW3z6w
+tT3d0gMUXgYsTZiOUliF/qLlWlrOZ6JMfY25xcoA12UhWsiclT8n+e7c73zrYlMFte8LHorljZoJ
+g/2ynxfwRfHCJxgVrwcge3NxVQR2Sovo9uKg5XKdmf2NQ8/xiKHjHz5PJFFounpkX5hnnTdR0w==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+2RUXxbcbcMwxGU1cUtabaeqRg7gsbh185HopikC30Y7D+3e2sywe7h6rjvYNWKzh2sJGEm2IVVEt
+Dqk9Seih4fTpk3rdwHdce8Eway74kBKZASNo2rX6GNR4zeSk85060M36GAU9MCR21GZmWnG0R5TC
+DxELinCPE7nyh5nFlSZczeYZ9LeiyAKnyPP6L9bRgTlCRUNuWKyTnP3/9e+6XTL5xevn9I2S2W4m
+cP1Dl5yJn2/HUrH1XPertokbb98DBazcBTZxJh+IfnxSTKbLoYCRQ7SSjEL6ZR8N8Rpbou5bRrtW
+KD2oPgrEmKuhAvIsRi1tBA8TNYiCZeHUjAzl3Q==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature400682-Object969127"><etsi:QualifyingProperties Target="#Signature400682"><etsi:SignedProperties Id="Signature400682-SignedProperties143148"><etsi:SignedSignatureProperties><etsi:SigningTime>2023-04-18T11:55:56-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>9+4DBpB3uIuQkhM+DBaHEpRHPi0=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AC BANCO CENTRAL DEL ECUADOR,L=QUITO,OU=ENTIDAD DE CERTIFICACION DE INFORMACION-ECIBCE,O=BANCO CENTRAL DEL ECUADOR,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1533747209</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-715031"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

@@ -291,7 +291,7 @@ namespace AspxMvc.GestionTributaria
             var res = new List<ComprobanteRetencionRentaDto>();
             if (string.IsNullOrWhiteSpace(xmlContenido)) return res;
 
-            XDocument doc = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(xmlContenido);
+            XDocument doc = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(xmlContenido.TrimStart('\uFEFF', ' ', '\t', '\r', '\n'));
             XElement root = doc.Root;
             if (root == null) return res;
 
@@ -306,9 +306,15 @@ namespace AspxMvc.GestionTributaria
             if (!string.Equals(root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
             {
                 string inner = Texto(root, "comprobante");
-                if (!string.IsNullOrWhiteSpace(inner) && inner.TrimStart().StartsWith("<", StringComparison.Ordinal))
+                if (!string.IsNullOrWhiteSpace(inner))
                 {
-                    compRoot = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(inner).Root;
+                    string decoded = inner.Trim();
+                    if (decoded.StartsWith("&lt;", StringComparison.Ordinal))
+                        decoded = System.Web.HttpUtility.HtmlDecode(decoded);
+                    if (decoded.TrimStart().StartsWith("<", StringComparison.Ordinal))
+                        compRoot = AspxMvc.Clases.XmlLecturaSegura.CargarXDocumentSeguro(decoded).Root;
+                    else
+                        compRoot = root.Descendants().FirstOrDefault(e => string.Equals(e.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase));
                 }
                 else
                 {
@@ -322,6 +328,10 @@ namespace AspxMvc.GestionTributaria
             XElement infoComp = compRoot.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "infoCompRetencion", StringComparison.OrdinalIgnoreCase));
             if (infoTrib == null || infoComp == null) return res;
 
+            string codDoc = Texto(infoTrib, "codDoc");
+            if (!string.IsNullOrEmpty(codDoc) && codDoc != "07")
+                return res;
+
             string rucSujeto = NormalizarDigitos(Texto(infoComp, "identificacionSujetoRetenido"));
             string rucEsperado = NormalizarDigitos(rucContribuyente);
             bool coincideIdent = string.IsNullOrEmpty(rucEsperado)
@@ -333,9 +343,12 @@ namespace AspxMvc.GestionTributaria
 
             string fechaStr = Texto(infoComp, "fechaEmision");
             DateTime fechaEmi;
-            if (!DateTime.TryParseExact(fechaStr, new[] { "dd/MM/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out fechaEmi))
+            if (!DateTime.TryParseExact(fechaStr, new[] { "dd/MM/yyyy", "yyyy-MM-dd", "dd-MM-yyyy", "d/M/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out fechaEmi))
                 return res;
-            if (fechaEmi.Year != anioFiscal)
+
+            int anioPeriodo = ExtraerAnioDesdePeriodoFiscal(Texto(infoComp, "periodoFiscal"));
+            int anioResuelto = anioPeriodo > 0 ? anioPeriodo : fechaEmi.Year;
+            if (anioResuelto != anioFiscal)
                 return res;
 
             string estab = Texto(infoTrib, "estab").PadLeft(3, '0');
@@ -343,16 +356,28 @@ namespace AspxMvc.GestionTributaria
             string sec = Texto(infoTrib, "secuencial").PadLeft(9, '0');
             string numComp = estab + "-" + pto + "-" + sec;
             string rucAgente = Texto(infoTrib, "ruc");
+            string razonAgente = Texto(infoTrib, "razonSocial");
             if (string.IsNullOrEmpty(numAut))
                 numAut = Texto(infoTrib, "claveAcceso");
             if (string.IsNullOrEmpty(numAut))
                 numAut = autorizacionFallback ?? string.Empty;
 
-            // Soportar esquema v1 (<impuestos><impuesto>) y v2 (<docsSustento><docSustento><retenciones><retencion>)
-            var nodosImp = compRoot.Descendants()
-                .Where(e => string.Equals(e.Name.LocalName, "impuesto", StringComparison.OrdinalIgnoreCase)
-                         || string.Equals(e.Name.LocalName, "retencion", StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            // Soportar explícitamente esquema v1.0.0 (<impuestos><impuesto>) y v2.0.0 (<docsSustento><docSustento><retenciones><retencion>)
+            var nodosImp = new List<XElement>();
+            var nodoImpuestos = compRoot.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "impuestos", StringComparison.OrdinalIgnoreCase));
+            if (nodoImpuestos != null)
+                nodosImp.AddRange(nodoImpuestos.Elements().Where(e => string.Equals(e.Name.LocalName, "impuesto", StringComparison.OrdinalIgnoreCase)));
+
+            var nodoDocs = compRoot.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "docsSustento", StringComparison.OrdinalIgnoreCase));
+            if (nodoDocs != null)
+            {
+                foreach (var docSus in nodoDocs.Elements().Where(e => string.Equals(e.Name.LocalName, "docSustento", StringComparison.OrdinalIgnoreCase)))
+                {
+                    var nodoRets = docSus.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "retenciones", StringComparison.OrdinalIgnoreCase));
+                    if (nodoRets != null)
+                        nodosImp.AddRange(nodoRets.Elements().Where(e => string.Equals(e.Name.LocalName, "retencion", StringComparison.OrdinalIgnoreCase)));
+                }
+            }
 
             foreach (var imp in nodosImp)
             {
@@ -362,7 +387,7 @@ namespace AspxMvc.GestionTributaria
                 decimal baseImp = ParseDecimal(Texto(imp, "baseImponible"));
                 decimal pct = ParseDecimal(Texto(imp, "porcentajeRetener"));
                 decimal valRet = ParseDecimal(Texto(imp, "valorRetenido"));
-                if (valRet <= 0m && baseImp <= 0m) continue;
+                if (valRet == 0m && baseImp == 0m) continue;
 
                 res.Add(new ComprobanteRetencionRentaDto
                 {
@@ -370,6 +395,7 @@ namespace AspxMvc.GestionTributaria
                     NumeroAutorizacion = numAut,
                     FechaEmision = fechaEmi,
                     RucAgente = rucAgente,
+                    RazonSocialAgente = razonAgente,
                     BaseImponible = decimal.Round(baseImp, 2),
                     PorcentajeRetencion = decimal.Round(pct, 2),
                     ValorRetenido = decimal.Round(valRet, 2),
@@ -378,6 +404,20 @@ namespace AspxMvc.GestionTributaria
                 });
             }
             return res;
+        }
+
+        internal static int ExtraerAnioDesdePeriodoFiscal(string periodoFiscal)
+        {
+            if (string.IsNullOrWhiteSpace(periodoFiscal)) return 0;
+            var partes = periodoFiscal.Trim().Split('/', '-');
+            if (partes.Length != 2) return 0;
+            int a, b;
+            if (!int.TryParse(partes[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out a)
+                || !int.TryParse(partes[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out b))
+                return 0;
+            if (b >= 1900 && b <= 2100 && a >= 1 && a <= 12) return b;
+            if (a >= 1900 && a <= 2100 && b >= 1 && b <= 12) return a;
+            return 0;
         }
 
         public static byte[] GenerarCertificadoWordBytes(

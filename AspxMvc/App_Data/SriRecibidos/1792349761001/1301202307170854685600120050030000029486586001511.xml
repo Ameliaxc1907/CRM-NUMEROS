@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<comprobanteRetencion id="comprobante" version="1.0.0">
+
+<infoTributaria>
+
+<ambiente>2</ambiente>
+
+<tipoEmision>1</tipoEmision>
+
+<razonSocial>PUGA CASTRO MILTON</razonSocial>
+
+<ruc>1708546856001</ruc>
+
+<claveAcceso>1301202307170854685600120050030000029486586001511</claveAcceso>
+
+<codDoc>07</codDoc>
+
+<estab>005</estab>
+
+<ptoEmi>003</ptoEmi>
+
+<secuencial>000002948</secuencial>
+
+<dirMatriz>PICHINCHA-QUITO EL QUINCHE RICARDO ORTIZ TERAN 856 Y LINEA FERREA</dirMatriz>
+
+<agenteRetencion>00000001</agenteRetencion>
+
+</infoTributaria>
+
+<infoCompRetencion>
+
+<fechaEmision>13/01/2023</fechaEmision>
+
+<dirEstablecimiento>PICHINCHA-QUITO EL QUINCHE RICARDO ORTIZ TERAN 856 Y LINEA FERREA</dirEstablecimiento>
+
+<obligadoContabilidad>SI</obligadoContabilidad>
+
+<tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+
+<razonSocialSujetoRetenido>TERRAPRODUCTOS Y SERVICIOS DE AGRICULTURA CIA LTDA</razonSocialSujetoRetenido>
+
+<identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+
+<periodoFiscal>01/2023</periodoFiscal>
+
+</infoCompRetencion>
+
+<impuestos>
+
+<impuesto>
+
+<codigo>1</codigo>
+
+<codigoRetencion>346</codigoRetencion>
+
+<baseImponible>263.00</baseImponible>
+
+<porcentajeRetener>1.75</porcentajeRetener>
+
+<valorRetenido>4.60</valorRetenido>
+
+<codDocSustento>01</codDocSustento>
+
+<numDocSustento>001002000005100</numDocSustento>
+
+<fechaEmisionDocSustento>13/01/2023</fechaEmisionDocSustento>
+
+</impuesto>
+
+<impuesto>
+
+<codigo>2</codigo>
+
+<codigoRetencion>3</codigoRetencion>
+
+<baseImponible>31.56</baseImponible>
+
+<porcentajeRetener>100.00</porcentajeRetener>
+
+<valorRetenido>31.56</valorRetenido>
+
+<codDocSustento>01</codDocSustento>
+
+<numDocSustento>001002000005100</numDocSustento>
+
+<fechaEmisionDocSustento>13/01/2023</fechaEmisionDocSustento>
+
+</impuesto>
+
+</impuestos>
+
+<infoAdicional>
+
+<campoAdicional nombre="direccionCliente">orellana 270 y cotopaxi</campoAdicional>
+
+<campoAdicional nombre="telefonoCliente">*</campoAdicional>
+
+<campoAdicional nombre="correoCliente">*</campoAdicional>
+
+<campoAdicional nombre="Agente de Retención"> No. Resolución: NAC-DNCRASC20-00000001</campoAdicional>
+
+<campoAdicional nombre="generadoPor">FINANTIME</campoAdicional>
+
+</infoAdicional>
+
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature901493">
+<ds:SignedInfo Id="Signature-SignedInfo816957">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID823013" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature901493-SignedProperties15549">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>CnDJwdLoyKnL6Vkw6LSXWqKpo/E=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1617932">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>COyK+rBCaIQH9pIi7pbZBGZLsN0=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-533413" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>7E0QLE/7zu9bpiqhl2KnWaz/SgU=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue859167">
+Lt+BlcNlrZnCnZ081lmKTES7uiUx4svrOVZfjLg156il4tmGKa+UF12fr5tF7ROk3/9mIUcCtKPd
+WdOjbkRhJtjTDlyZqNx2JME7p2KdB1lzchknPNlaroqkUJJDnfp4VKzVbpPpQmwVTJ2pQScwN2K8
+U2sgBrrtNFVx+ddZdOAxl5ynlpmd9NkfBNGxgRlh0bl6vBIakk2sfvmmnz5feSwLx5W6kxVmXmKa
+GoXdib9fLnfC2DSGp68SKnyuKjZy3oAhCy9WHcRNlGdnq181ByZMhBHiMYhGlgGpIpcYd/BO0khp
++cK0P4iPk5II5u9TI7CBu1yE35IMtPWoM23AWQ==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1617932">
+<ds:X509Data>
+<ds:X509Certificate>
+MIILyDCCCbCgAwIBAgIELFuofDANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yMTA3MDgxNjUzMjFaFw0yMzA3MDgxNjUzMjFaMIGSMRsw
+GQYDVQQDDBJNSUxUT04gUFVHQSBDQVNUUk8xFTATBgNVBAUTDDA4MDcyMTEyMDMxNzEwMC4GA1UE
+CwwnRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMR0wGwYDVQQKDBRTRUNV
+UklUWSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEK
+AoIBAQCtbfk8+9+Alc7oISr+/eHMF6U8DO30LlixjpX8ABWGC4Wshp9BCrqit40r6VxZlD0mLHS2
+b+s7JfPiKY/8gAelEfAA8LHFqn4YnB1l/wH9jkH4ZCFEHqWmxX/rwreNfT6Y9tWpky5C656GOBBU
+Pb8cxu0z94KILneMuHVvaTgSTFl64EJvzZPU52gn+YKoAMBjK9vsvcICmtev4yoCG5Z0nDW0pKIA
+zYtvKfIkl20NpjDkHaOn77ysaw0z5sVXuoafnrVUQBl3o34c9Gj/dN/5ctR2wAlVyDlO9y2YYQY0
+BRttKEhL+RkleT+lq4d81hhHuzZkKpXJFcqQJ2fRUOL/AgMBAAGjggcbMIIHFzAMBgNVHRMBAf8E
+AjAAMB8GA1UdIwQYMBaAFIy6yhFXeCWAHWsKS1W/ja5i3b2PMFkGCCsGAQUFBwEBBE0wSzBJBggr
+BgEFBQcwAYY9aHR0cDovL29jc3Bndy5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1YmxpY3dl
+Yi9zdGF0dXMvb2NzcDCBzwYDVR0uBIHHMIHEMIHBoIG+oIG7hoG4bGRhcDovL2xkYXBzZGNhMi5z
+ZWN1cml0eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIg
+U0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04s
+Tz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDP2RlbHRhUmV2b2NhdGlvbkxpc3Q/YmFzZTAnBgNV
+HREEIDAegRxkeWFucy5jb250YWJpbGlkYWRAZ21haWwuY29tMIIBBgYDVR0gBIH+MIH7MFoGCisG
+AQQBgqZyAgcwTDBKBggrBgEFBQcCAjA+HjwAQwBlAHIAdABpAGYAaQBjAGEAZABvACAAZABlACAA
+UABlAHIAcwBvAG4AYQAgAE4AYQB0AHUAcgBhAGwwgZwGCisGAQQBgqZyAgEwgY0wgYoGCCsGAQUF
+BwIBFn5odHRwczovL3d3dy5zZWN1cml0eWRhdGEubmV0LmVjL3dwLWNvbnRlbnQvZG93bmxvYWRz
+L05vcm1hdGl2YXMvUF9kZV9DZXJ0aWZpY2Fkb3MvUG9saXRpY2FzIGRlIENlcnRpZmljYWRvIFBl
+cnNvbmEgTmF0dXJhbC5wZGYwggKiBgNVHR8EggKZMIIClTCB5aBBoD+GPWh0dHA6Ly9vY3NwZ3cu
+c2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3CigZ+kgZwwgZkx
+OTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFU
+QTEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMR0wGwYD
+VQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMwgceggcSggcGGgb5sZGFwOi8v
+bGRhcHNkY2EyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvQ049QVVUT1JJREFEIERFIENFUlRJRklDQUNJ
+T04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJ
+TkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUM/Y2VydGlmaWNhdGVSZXZvY2F0
+aW9uTGlzdD9iYXNlMIHgoIHdoIHahoHXaHR0cHM6Ly9wb3J0YWwtb3BlcmFkb3IyLnNlY3VyaXR5
+ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3dlYmRpc3QvY2VydGRpc3Q/Y21kPWNybCZpc3N1
+ZXI9Q049QVVUT1JJREFEIERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9V
+PUVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEg
+Uy5BLiAyLEM9RUMwHQYDVR0OBBYEFDbi9IM/16bHhXHJwUZAy1IW/vk4MCsGA1UdEAQkMCKADzIw
+MjEwNzA4MTY1MzIxWoEPMjAyMzA3MDgxNjUzMjFaMAsGA1UdDwQEAwIF4DAaBgorBgEEAYKmcgMB
+BAwMCjE3MDg1NDY4NTYwFQYKKwYBBAGCpnIDCQQHDAVRVUlUTzARBgorBgEEAYKmcgMiBAMMAS4w
+NgYKKwYBBAGCpnIDBwQoDCZSSUNBUkRPIE9SVElaIFRFUkFOIDg1NiBZIExJTkVBIEZFUlJFQTAW
+BgorBgEEAYKmcgMCBAgMBk1JTFRPTjAfBgorBgEEAYKmcgMgBBEMDzAwMjAwMTAwMDIxNTAwNjAR
+BgorBgEEAYKmcgMjBAMMAS4wEwYKKwYBBAGCpnIDIQQFDANQRlgwFwYKKwYBBAGCpnIDDAQJDAdF
+Q1VBRE9SMBQGCisGAQQBgqZyAwMEBgwEUFVHQTARBgorBgEEAYKmcgMeBAMMAS4wHQYKKwYBBAGC
+pnIDCwQPDA0xNzA4NTQ2ODU2MDAxMBEGCisGAQQBgqZyAx0EAwwBLjAWBgorBgEEAYKmcgMEBAgM
+BkNBU1RSTzAcBgorBgEEAYKmcgMIBA4MDDU5Mzk5NzY5Nzc1MTANBgkqhkiG9w0BAQsFAAOCAgEA
+VvRgf7rUZXlyzrnh9N4sKO5EBO19whzDN+Fdn2zxqD9vfTsGWHEf9WxnHMthQEglMU6YPVIs4LS0
+yz66Ituj3ixI5kYjEgYubSFlpJYke9u/k7A3IbEGL0673M6snK6voXa/bYMQAw+SAxXfO6K6RDOG
+ZaBnBFF1cPDfZu9uWoZZn1wS05V6Lha2PqAvcSqYBkMMcqEvQ4GIQ/JTn7obNFh301pDjUFDmJRP
+IbCErEnCChszY/4s80nHkdXgqnqX79VD2azSVAHTNo+eYgvJ93Jzy6GjhDnn3UJ+73HNZ2ncbm6p
+1DKzCmM2pTSaTUD94/TOPFtPO+oBb/QLgMLJ9CPn+rx2XUt35ji/Y/3P3f354VP0nRFU3UOvtyL1
+CMDcK4PH/ZpzElrfRgQWOa9Vba/g6odgZw+YSzhytPYBuOpYzD4Gv1eM1KcE1PnMt4RdC566s1Hk
+ffrpYGJdoQ9pSpRfixo22oFBfxRHC/OKO9+KwkK68wOTHTQ/+EPUh1EC+Yium4tf+D+GvBSPeiPn
+biqWui1Z9BTo1erAhlg1k9qVuebWRf+p8jkb2ce9o/yNX93pgnv32WEn1K0J7FF0oPi225PgdL6D
+N/L9/VvMCNQAY+nTFk6yqpv8EQhPixJvoxFRpF3DDBvUkc6017sM5WFj4cts+wCabLVfDheWl6E=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+rW35PPvfgJXO6CEq/v3hzBelPAzt9C5YsY6V/AAVhguFrIafQQq6oreNK+lcWZQ9Jix0tm/rOyXz
+4imP/IAHpRHwAPCxxap+GJwdZf8B/Y5B+GQhRB6lpsV/68K3jX0+mPbVqZMuQuuehjgQVD2/HMbt
+M/eCiC53jLh1b2k4EkxZeuBCb82T1OdoJ/mCqADAYyvb7L3CAprXr+MqAhuWdJw1tKSiAM2Lbyny
+JJdtDaYw5B2jp++8rGsNM+bFV7qGn561VEAZd6N+HPRo/3Tf+XLUdsAJVcg5TvctmGEGNAUbbShI
+S/kZJXk/pauHfNYYR7s2ZCqVyRXKkCdn0VDi/w==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature901493-Object963269"><etsi:QualifyingProperties Target="#Signature901493"><etsi:SignedProperties Id="Signature901493-SignedProperties15549"><etsi:SignedSignatureProperties><etsi:SigningTime>2023-01-16T12:15:18-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>dSOBc9uJmX8j4PiCzDHccTUifjs=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>744204412</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-533413"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

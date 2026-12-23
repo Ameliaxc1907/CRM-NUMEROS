@@ -521,7 +521,15 @@ namespace AspxMvc.GestionTributaria
                 RefrescarVista(ctx);
                 MostrarMensaje("Consulta de retenciones SRI iniciada. Se actualizará automáticamente al finalizar.", false);
             }
-            catch (Exception ex) { MostrarMensaje(ex.Message, true); }
+            catch (Exception ex)
+            {
+                if (btnConsultarSriRet != null)
+                {
+                    btnConsultarSriRet.Enabled = true;
+                    btnConsultarSriRet.Text = "Consultar retenciones del SRI";
+                }
+                MostrarMensaje(ex.Message, true);
+            }
         }
 
         protected void btnImportarRetXmlZip21_Click(object sender, EventArgs e)
@@ -621,6 +629,12 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarTab21Retenciones(ContextoOrdenRentaFlujoDto ctx, List<DocContableRentaDto> docs, string raiz, bool consultaEnCurso)
         {
+            if (btnConsultarSriRet != null)
+            {
+                btnConsultarSriRet.Text = consultaEnCurso ? "Consultando SRI..." : "Consultar retenciones del SRI";
+                btnConsultarSriRet.Enabled = !consultaEnCurso && ctx.Periodos.Count > 0;
+            }
+
             var inv = CultureInfo.InvariantCulture;
             string docLimpio = new string((ctx.Ruc ?? string.Empty).Where(char.IsDigit).ToArray());
             string idLabel = (docLimpio.Length == 10) ? "CÉDULA" : "RUC";
@@ -740,11 +754,31 @@ namespace AspxMvc.GestionTributaria
                 hlDescargarExcelRetOrden.NavigateUrl = ResolveUrl("~/GestionTributaria/AnalisisRentaNaturalesFlujo.aspx?venta="
                     + ctx.VentaId.ToString(inv) + "&tab=21&descargarRetenciones=orden");
             }
+            if (btnLimpiarRetenciones21 != null)
+                btnLimpiarRetenciones21.Enabled = !consultaEnCurso && estados.Any(x => x.CantidadComprobantes > 0);
             if (rptRetencionesTab21 != null)
             {
                 rptRetencionesTab21.DataSource = estados;
                 rptRetencionesTab21.DataBind();
             }
+        }
+
+        protected void btnLimpiarRetenciones21_Click(object sender, EventArgs e)
+        {
+            hfTabActiva.Value = "21";
+            try
+            {
+                var ctx = ObtenerContextoActual();
+                var res = RentaRetencionesRevisionService.LimpiarRetencionesOrden(ctx, Server.MapPath("~/"));
+                if (litResumenImportacionRet21 != null) litResumenImportacionRet21.Text = string.Empty;
+
+                string detalle = string.Format(CultureInfo.InvariantCulture,
+                    "Retenciones limpiadas correctamente ({0} registro(s) SRI/CRM y {1} archivo(s) importado(s) retirado(s) de la orden). Puede volver a consultar el SRI o importar archivos.",
+                    res.XmlSriEliminados, res.ArchivosImportadosEliminados);
+                MostrarMensaje(detalle, false);
+                RefrescarVista(ctx);
+            }
+            catch (Exception ex) { MostrarMensaje(ex.Message, true); }
         }
 
         protected void rptRetencionesTab21_ItemCommand(object source, RepeaterCommandEventArgs e)

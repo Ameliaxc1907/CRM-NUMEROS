@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?><comprobanteRetencion id="comprobante" version="2.0.0">
+	<infoTributaria>
+		<ambiente>2</ambiente>
+	    <tipoEmision>1</tipoEmision>
+	    <razonSocial>OBSIDIAN CIA. LTDA.</razonSocial>
+	    <nombreComercial>OBSIDIAN</nombreComercial>
+	    <ruc>1790697746001</ruc>
+	    <claveAcceso>1803202407179069774600120010020000072605709280112</claveAcceso>
+	    <codDoc>07</codDoc>
+	    <estab>001</estab>
+	    <ptoEmi>002</ptoEmi>
+	    <secuencial>000007260</secuencial>
+	    <dirMatriz>PICHINCHA / QUITO / SAN BARTOLO / AVENIDA TENIENTE HUGO ORTIZ S16-85 Y BALZAR</dirMatriz>
+		
+		
+			<agenteRetencion>1</agenteRetencion>
+		
+		
+  	</infoTributaria>
+	<infoCompRetencion>
+	    <fechaEmision>18/03/2024</fechaEmision>
+		
+	    
+	    
+			<obligadoContabilidad>SI</obligadoContabilidad>
+		
+	    <tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+		
+		<parteRel>NO</parteRel>
+		<razonSocialSujetoRetenido>TERRAPRODUCTOS Y SERVICIOS DE AGRICULTURA CIA. LTDA.</razonSocialSujetoRetenido>
+	    <identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+	    <periodoFiscal>03/2024</periodoFiscal>
+  	</infoCompRetencion>
+  	<docsSustento>
+	  <docSustento>
+	  	<codSustento>02</codSustento>
+		
+        <codDocSustento>01</codDocSustento>
+        <numDocSustento>001002000006125</numDocSustento>
+		<fechaEmisionDocSustento>18/03/2024</fechaEmisionDocSustento>
+		<numAutDocSustento>1803202401179234976100120010020000061251234567814</numAutDocSustento>
+		<pagoLocExt>01</pagoLocExt>
+		
+		<totalSinImpuestos>280.00</totalSinImpuestos>
+		<importeTotal>313.60</importeTotal>
+		<impuestosDocSustento>
+	      <impuestoDocSustento>
+	        <codImpuestoDocSustento>2</codImpuestoDocSustento>
+	        <codigoPorcentaje>2</codigoPorcentaje>
+	        <baseImponible>280.00</baseImponible>
+	        <tarifa>12.00</tarifa>
+			<valorImpuesto>33.60</valorImpuesto>
+	      </impuestoDocSustento>
+	      
+	      
+	    </impuestosDocSustento>
+		<retenciones>
+		  
+		  <retencion>
+		  	<codigo>1</codigo>
+			<codigoRetencion>343</codigoRetencion>
+			<baseImponible>280.00000</baseImponible>
+			<porcentajeRetener>1.00</porcentajeRetener>
+			<valorRetenido>2.80000</valorRetenido>
+			
+			
+		  </retencion>
+		  
+		  <retencion>
+		  	<codigo>2</codigo>
+			<codigoRetencion>2</codigoRetencion>
+			<baseImponible>33.60000</baseImponible>
+			<porcentajeRetener>70.00</porcentajeRetener>
+			<valorRetenido>23.52000</valorRetenido>
+			
+			
+		  </retencion>
+		  
+		</retenciones>
+		
+		
+	    <pagos>
+	    	
+	    	<pago>
+	    		<formaPago>20</formaPago>
+	    		<total>313.60</total>
+	    	</pago>
+	    	
+	    </pagos>
+	    
+      </docSustento>
+	</docsSustento>
+	
+	
+    <infoAdicional>
+	
+		
+			<campoAdicional nombre="Descripción">TERRAPRODUCTOS F. 6125  ANALISS DE BIODEGRADACIÓN OBSIQUAT 5G  CD.0300    RT. 7260</campoAdicional>
+		
+	
+	
+	
+    </infoAdicional>
+	
+	
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature487628">
+<ds:SignedInfo Id="Signature-SignedInfo1044845">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID520738" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature487628-SignedProperties600376">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>Y72S0YxXp1GgU9dLZWmXYdRKceA=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate14840">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>wyNP1P7vWqzLasVr8TNkLEDaufM=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-138114" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>DX1O4YB9Lw8QIzqxx8VGPulbqvc=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue685160">
+bihNK3Qibh7jaSOFcxGGy3JYHz0LQXs2RMoAfP3GpEzxoo5NHEHb+qgK6FY8JkusU6SPnj8LsPMl
+1oKWTTi36SQaCs93o7GH7Hids/2D8yBiJJzkVKCHnYI8BySadf/yAUvN8ogi+t0wN272vdc++F+h
+vTuYApFTSHE9dopoYDYuzO24R3jVjrcicUl6RnjtkheZdLpYAqGz8HpG3SAVisSER/RrF0yrZ4j1
+Plxp8sYLukT2uVg8q1CTUNILjOr/17RPt/4Db3oBOXly1ZeYbAnLK8HPGvWYhtAGGCwYTBIwFfQb
+lz83fOAS8rZMz3Z6y+C/hb5N2S66K6/EUPC1+g==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate14840">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIJkTCCB3mgAwIBAgIIfHWbGrt8zOMwDQYJKoZIhvcNAQELBQAwgbgxCzAJBgNVBAYTAkVTMUQw
+QgYDVQQHDDtCYXJjZWxvbmEgKHNlZSBjdXJyZW50IGFkZHJlc3MgYXQgd3d3LnVhbmF0YWNhLmNv
+bS9hZGRyZXNzKTEWMBQGA1UECgwNVUFOQVRBQ0EgUy5BLjEVMBMGA1UECwwMVFNQLVVBTkFUQUNB
+MRowGAYDVQQDDBFVQU5BVEFDQSBDQTIgMjAxNjEYMBYGA1UEYQwPVkFURVMtQTY2NzIxNDk5MB4X
+DTIzMTAxMzE5MDcwMFoXDTI2MTAxMjE5MDcwMFowgcwxCzAJBgNVBAYTAkVDMRwwGgYDVQQKDBNP
+QlNJRElBTiBDSUEuIExUREEuMRAwDgYDVQQMDAdHRVJFTlRFMRcwFQYDVQQEDA5IT0xHVUlOIEFS
+Uk9ZTzEVMBMGA1UEKgwMQ0VTQVIgQURPTEZPMRkwFwYDVQQFExBJRENFQy0xODAyNTIzOTY3MSQw
+IgYDVQQDDBtDRVNBUiBBRE9MRk8gSE9MR1VJTiBBUlJPWU8xHDAaBgNVBGEME1ZBVEVDLTE3OTA2
+OTc3NDYwMDEwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCpGlbU1CMKemUczapoLUbO
+9u/ucHTJLdKUI9jOzB9EH3zA2ScIYbYzJrojrCgSku8qaiURyH67oStTF5u6/hCmMqv2mhKaoqZq
+HBx6mQJC9gQe4ak1VrPlCSruow1uqmYQ9DGMJksVezTamqXeZzUOL3KReM/np9RlGvLI+E6g7bCB
+pNP+/moWUPOb/Cgefv2AYftKiCsHUT+rWNkDSlB/A+kF5XegB7icT7onbD7wcRU/vbNuO+WLH9EA
+1QwktJTp/qZXSI9QTxtaHUoVimII9ka6dnwjmy/nr/y8R+sPjynR6Q6EZDGjbV2h+tbg7CymgoOJ
+2bXRf1yi8QYu0yEHAgMBAAGjggSHMIIEgzAbBgsrBgEEAYLxNmYDAQQMDAoxODAyNTIzOTY3MB4G
+CysGAQQBgvE2ZgMLBA8MDTE3OTA2OTc3NDYwMDEwgdcGCCsGAQUFBwEBBIHKMIHHMFUGCCsGAQUF
+BzAChklodHRwOi8vd3d3LnVhbmF0YWNhLmNvbS9wdWJsaWMvZG93bmxvYWQvdHNwX2NlcnRpZmlj
+YXRlcy9zdWJvcmRpbmF0ZTEuY3J0MDYGCCsGAQUFBzABhipodHRwOi8vb2NzcDEudWFuYXRhY2Eu
+Y29tL3B1YmxpYy9wa2kvb2NzcC8wNgYIKwYBBQUHMAGGKmh0dHA6Ly9vY3NwMi51YW5hdGFjYS5j
+b20vcHVibGljL3BraS9vY3NwLzAdBgNVHQ4EFgQUiS8IwK4RJnM9ucBW9gum4Dt3rLwwDAYDVR0T
+AQH/BAIwADAfBgNVHSMEGDAWgBR9V+dgc84HRqnio2jw4RGydJJz/TCBjgYDVR0gBIGGMIGDMIGA
+BgwrBgEEAYLxNmYCAwEwcDA3BggrBgEFBQcCARYraHR0cHM6Ly93d3cudWFuYXRhY2EuY29tL3B1
+YmxpYy9wa2kvZHBjLWVjLzA1BggrBgEFBQcCAjApDCdDRVJUSUZJQ0FETyBERSBSRVBSRVNFTlRB
+TlRFIEVOIEFSQ0hJVk8wgY8GA1UdHwSBhzCBhDBAoD6gPIY6aHR0cDovL2NybDEudWFuYXRhY2Eu
+Y29tL3B1YmxpYy9wa2kvY3JsL0NBMnN1Ym9yZGluYWRhLmNybDBAoD6gPIY6aHR0cDovL2NybDIu
+dWFuYXRhY2EuY29tL3B1YmxpYy9wa2kvY3JsL0NBMnN1Ym9yZGluYWRhLmNybDAOBgNVHQ8BAf8E
+BAMCBeAwHQYDVR0lBBYwFAYIKwYBBQUHAwIGCCsGAQUFBwMEMIIByAYDVR0RBIIBvzCCAbuBHm5v
+dGlmaWNhY2lvbmVzZmlybWFzQHNpaWdvLmNvbaAbBgsrBgEEAYLxNmYDAaAMDAoxODAyNTIzOTY3
+oB0GCysGAQQBgvE2ZgMCoA4MDENFU0FSIEFET0xGT6AYBgsrBgEEAYLxNmYDA6AJDAdIT0xHVUlO
+oBcGCysGAQQBgvE2ZgMEoAgMBkFSUk9ZT6AYBgsrBgEEAYLxNmYDBaAJDAdHRVJFTlRFoDwGCysG
+AQQBgvE2ZgMHoC0MK0FWRU5JREEgVEVOSUVOVEUgSFVHTyBPUlRJWiBTMTYtODUgWSBCQUxaQVKg
+HwYLKwYBBAGC8TZmAwigEAwOMDA1OTM5Njc4NTIwMDagFgYLKwYBBAGC8TZmAwmgBwwFUVVJVE+g
+JAYLKwYBBAGC8TZmAwqgFQwTT0JTSURJQU4gQ0lBLiBMVERBLqAeBgsrBgEEAYLxNmYDC6APDA0x
+NzkwNjk3NzQ2MDAxoBMGCysGAQQBgvE2ZgMMoAQMAkVDoCQGCysGAQQBgvE2ZgMyoBUME1JFUFJF
+U0VOVEFOVEUgTEVHQUygGAYLKwYBBAGC8TZmAzOgCQwHQVJDSElWTzANBgkqhkiG9w0BAQsFAAOC
+AgEAzk/g4+AU+tvN0eVtrXZ9fkXw+HMIuXqRPSYlLu0Matt8Vy58/T9NE+hJLzOTGPNeD4CVuXbC
+JmMAgOwGV/+QC9aVNUoxn7OeTNV9BLMEexMAcMXI6vksNiHwsxEg/DFAm6YzF2EyZoMFMxkwGiQK
+ohppfQTt5Na9kc/PAsb0vatw6Nz81VjaOGg0MmJsALfOBvgYnufjd/zph/qN92ncSLp7DZPI4kcM
+MDW23bYD3MF0hHF+rAbXkXoLH+vsAUGJFTFxyMqgeXVgwiQfINTZfFaufcPYAJrR5YIjmCQzPk01
+PcjeH7IqaMdfo8rr10c1cyBFGoErIQDvZ8nWb78uDk0DJRjicNrMR0UUyGvSBd9Oj833RF3wAUEI
+cobP/HqqwhRaZV50upsyHv7oAWTflaCGgO+/TPLRTlrG2G2L9jTOsoArf5UuMNUYcfscrosxThEw
+Y/XMbPuLe82Jsq+57LJVyRxEA76UitHUEzbm5pmGljfkYHxWNMe0HyxqJzwtcKlnR7S4U6FoBepo
+R0fZBsKByXYfR09L+6oLat5N0rwDFsJLOW+yN2BPCG1rgNPSRix85/mX4Jyulnag4e56V+EGjWiQ
+k9l/esLkgtM0YDqa/pMvgN6MhlOtTle3E7I/BgyvY299X6VYoXzejU9M+aQIB+78ENQyWhpiswoq
+N9A=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+qRpW1NQjCnplHM2qaC1Gzvbv7nB0yS3SlCPYzswfRB98wNknCGG2Mya6I6woEpLvKmolEch+u6Er
+Uxebuv4QpjKr9poSmqKmahwcepkCQvYEHuGpNVaz5Qkq7qMNbqpmEPQxjCZLFXs02pql3mc1Di9y
+kXjP56fUZRryyPhOoO2wgaTT/v5qFlDzm/woHn79gGH7SogrB1E/q1jZA0pQfwPpBeV3oAe4nE+6
+J2w+8HEVP72zbjvlix/RANUMJLSU6f6mV0iPUE8bWh1KFYpiCPZGunZ8I5sv56/8vEfrD48p0ekO
+hGQxo21dofrW4OwspoKDidm10X9covEGLtMhBw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature487628-Object728332"><etsi:QualifyingProperties Target="#Signature487628"><etsi:SignedProperties Id="Signature487628-SignedProperties600376"><etsi:SignedSignatureProperties><etsi:SigningTime>2024-03-19T10:34:03-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>h1GmYgpWMTIjLQgcRLEuGSUdEVM=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>2.5.4.97=#0c0f56415445532d413636373231343939,CN=UANATACA CA2 2016,OU=TSP-UANATACA,O=UANATACA S.A.,L=Barcelona (see current address at www.uanataca.com/address),C=ES</ds:X509IssuerName><ds:X509SerialNumber>8968244772095184099</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

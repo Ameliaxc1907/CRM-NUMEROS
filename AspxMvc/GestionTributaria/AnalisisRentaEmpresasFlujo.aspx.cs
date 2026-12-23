@@ -680,6 +680,9 @@ namespace AspxMvc.GestionTributaria
                 hlGenerarExcelRet21.NavigateUrl = ResolveUrl("~/GestionTributaria/AnalisisRentaEmpresasFlujo.aspx?venta="
                     + ctx.VentaId.ToString(inv) + "&tab=21&descargarRetenciones=orden");
             }
+            if (btnLimpiarRetenciones21 != null)
+                btnLimpiarRetenciones21.Enabled = !consultaEnCurso && items.Any(item => item.CantidadComprobantes > 0);
+
             rptRetencionesTab21.DataSource = items;
             rptRetencionesTab21.DataBind();
         }
@@ -762,6 +765,24 @@ namespace AspxMvc.GestionTributaria
                     "Importación finalizada: {0} incorporado(s), {1} duplicado(s) omitido(s), {2} rechazado(s), {3} pendiente(s) de revisión.",
                     r.Incorporados, r.DuplicadosOmitidos, r.Rechazados, r.PendientesRevision),
                     r.Incorporados == 0 && r.Rechazados > 0);
+                RefrescarHojas(ctx);
+            }
+            catch (Exception ex) { MostrarMensaje(ex.Message, true); }
+        }
+
+        protected void btnLimpiarRetenciones21_Click(object sender, EventArgs e)
+        {
+            hfTabActiva.Value = "21";
+            try
+            {
+                var ctx = RentaEmpresasFlujoService.CargarContextoOrden(int.Parse(hfVentaId.Value, CultureInfo.InvariantCulture), UsuarioId);
+                var res = RentaRetencionesRevisionService.LimpiarRetencionesOrden(ctx, Server.MapPath("~/"));
+                if (litResumenImportacionRet21 != null) litResumenImportacionRet21.Text = string.Empty;
+
+                string detalle = string.Format(CultureInfo.InvariantCulture,
+                    "Retenciones limpiadas correctamente ({0} registro(s) SRI/CRM y {1} archivo(s) importado(s) retirado(s) de la orden). Puede volver a consultar el SRI o importar archivos.",
+                    res.XmlSriEliminados, res.ArchivosImportadosEliminados);
+                MostrarMensaje(detalle, false);
                 RefrescarHojas(ctx);
             }
             catch (Exception ex) { MostrarMensaje(ex.Message, true); }
@@ -1439,7 +1460,7 @@ namespace AspxMvc.GestionTributaria
             sb.Append("<div class='ref-sec-head'><span>A. Conciliación de retenciones IR</span></div><div class='ref-table-wrap'><table class='ref-table'><thead><tr><th>Año</th><th class='ref-num'>Ret. Declaradas (857)</th><th class='ref-num'>Ret. Extraídas (2.1)</th><th class='ref-num'>Ret. Mayor IR</th><th class='ref-num'>Ret. Comprobantes</th><th class='ref-num'>Ret. Sustentadas (Val.)</th><th class='ref-num'>Diferencia Mayor vs Comp.</th><th>Estado 2.1 / Alerta</th></tr></thead><tbody>");
             foreach (var v in vals)
             {
-                var st21 = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, v.AnioFiscal, docs, raizTab3);
+                var st21 = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, v.AnioFiscal, docs, raizTab3, ctx.ServicioId);
                 var cRow = concil.FirstOrDefault(c => c.AnioFiscal == v.AnioFiscal && c.Comparacion.Contains("Mayor IR vs. Detalle"));
                 decimal diffMC = Math.Abs(v.RetencionesMayor - v.RetencionesComprobantes);
                 string alerta = cRow != null && !string.IsNullOrEmpty(cRow.ComprobantesAfectados)

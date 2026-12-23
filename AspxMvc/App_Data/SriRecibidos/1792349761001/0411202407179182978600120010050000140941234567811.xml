@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><comprobanteRetencion id="comprobante" version="2.0.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>VIOLETA FLOWERS AND FARMS VIOLEFLOWERS SA</razonSocial>
+    <nombreComercial>VIOLETA FLOWERS SA</nombreComercial>
+    <ruc>1791829786001</ruc>
+    <claveAcceso>0411202407179182978600120010050000140941234567811</claveAcceso>
+    <codDoc>07</codDoc>
+    <estab>001</estab>
+    <ptoEmi>005</ptoEmi>
+    <secuencial>000014094</secuencial>
+    <dirMatriz>KM 5 1/2 VIA ANTIGUA GUAYLLABAMBA, EL QUINCHE</dirMatriz>
+  </infoTributaria>
+  <infoCompRetencion>
+    <fechaEmision>04/11/2024</fechaEmision>
+    <dirEstablecimiento>KM 5 1/2 VIA ANTIGUA GUAYLLABAMBA, ELQUINCHE</dirEstablecimiento>
+    <contribuyenteEspecial>983</contribuyenteEspecial>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+    <parteRel>NO</parteRel>
+    <razonSocialSujetoRetenido>TERRAPRODUCTOS Y SERVICIOS DE AGRICULTURA CIA  LTDA</razonSocialSujetoRetenido>
+    <identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+    <periodoFiscal>11/2024</periodoFiscal>
+  </infoCompRetencion>
+  <docsSustento>
+    <docSustento>
+      <codSustento>01</codSustento>
+      <codDocSustento>01</codDocSustento>
+      <numDocSustento>001002000006707</numDocSustento>
+      <fechaEmisionDocSustento>04/11/2024</fechaEmisionDocSustento>
+      <fechaRegistroContable>04/11/2024</fechaRegistroContable>
+      <numAutDocSustento>0411202401179234976100120010020000067071234567819</numAutDocSustento>
+      <pagoLocExt>01</pagoLocExt>
+      <totalSinImpuestos>819.00</totalSinImpuestos>
+      <importeTotal>941.85</importeTotal>
+      <impuestosDocSustento>
+        <impuestoDocSustento>
+          <codImpuestoDocSustento>2</codImpuestoDocSustento>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <baseImponible>819.00</baseImponible>
+          <tarifa>15.00</tarifa>
+          <valorImpuesto>122.85</valorImpuesto>
+        </impuestoDocSustento>
+      </impuestosDocSustento>
+      <retenciones>
+        <retencion>
+          <codigo>1</codigo>
+          <codigoRetencion>343</codigoRetencion>
+          <baseImponible>819.00</baseImponible>
+          <porcentajeRetener>1.000</porcentajeRetener>
+          <valorRetenido>8.19</valorRetenido>
+        </retencion>
+        <retencion>
+          <codigo>2</codigo>
+          <codigoRetencion>3</codigoRetencion>
+          <baseImponible>122.85</baseImponible>
+          <porcentajeRetener>100.00</porcentajeRetener>
+          <valorRetenido>122.85</valorRetenido>
+        </retencion>
+      </retenciones>
+      <pagos>
+        <pago>
+          <formaPago>20</formaPago>
+          <total>0</total>
+        </pago>
+      </pagos>
+    </docSustento>
+  </docsSustento>
+  <infoAdicional>
+    <campoAdicional nombre="Direccion">ORELLANA270 COTOPAXI ED1 AP</campoAdicional>
+    <campoAdicional nombre="telefono">022138597</campoAdicional>
+    <campoAdicional nombre="email">contabilidad@terra-eurofinsagro.com,violeta8@violetaflowers.net</campoAdicional>
+    <campoAdicional nombre="Leyenda">EXPORTADOR HABITUAL DE BIENES</campoAdicional>
+    <campoAdicional nombre="AGENTE DE RETENCION">Resolucion Nro. NAC DNCRASC20 00000001</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature329213">
+<ds:SignedInfo Id="Signature-SignedInfo254434">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID594978" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature329213-SignedProperties565782">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>L9U6zBen0UzlpU0Y/JEeOnhJyhY=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1604857">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>z126zkgWLjymCMG7+WU6sSKohaU=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-151400" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>1Nj/TILdR+EJGpD8Nz1r0WSsG4o=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue179545">
+bEqx8wy2R0FAd3A/ruwpBOmxkvTnlCbFPm2o/rRbJKTCk9oQBmfSFLjoRjRULozcQEqH8v6+xWGa
+AQcGEP1DUFfWcvAqxJN12T1iG112WSTj9azwCzjytpBq0b0JlQm0lvO1lYYR5pgJlHO4MlSDgQvw
+FlhRUm3sbFnhdO3jUzyjEVUYQwYA5PxTH8ws6oS+0OIOsHXDR5z8ID01tu31r6qGnACChCcekoq+
+7N+hXwcaUP3H+h0r8SpJVbij5etR9csHiNQ1ZBmk9MoiBKxfFTZh8kqwB1UjJMSVcb9/WzTJSUsO
+qeRInYFxouw7cgpQGgm0y6+JxEpEpegi643bHg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1604857">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIJ0TCCB7mgAwIBAgIIOfxq0j6AmNUwDQYJKoZIhvcNAQELBQAwgbgxCzAJBgNVBAYTAkVTMUQw
+QgYDVQQHDDtCYXJjZWxvbmEgKHNlZSBjdXJyZW50IGFkZHJlc3MgYXQgd3d3LnVhbmF0YWNhLmNv
+bS9hZGRyZXNzKTEWMBQGA1UECgwNVUFOQVRBQ0EgUy5BLjEVMBMGA1UECwwMVFNQLVVBTkFUQUNB
+MRowGAYDVQQDDBFVQU5BVEFDQSBDQTIgMjAxNjEYMBYGA1UEYQwPVkFURVMtQTY2NzIxNDk5MB4X
+DTIzMTEyMzE0NTUwMFoXDTI0MTEyMjE0NTUwMFowgesxCzAJBgNVBAYTAkVDMTQwMgYDVQQKDCtW
+SU9MRVRBIEZMT1dFUlMgQU5EIEZBUk1TIFZJT0xFRkxPV0VSUyBTLkEuMRMwEQYDVQQMDApQUkVT
+SURFTlRFMRcwFQYDVQQEDA5HVUVWQVJBIE1JTExBTjEXMBUGA1UEKgwOTFVJUyBBTEVKQU5EUk8x
+GTAXBgNVBAUTEElEQ0VDLTE3MTUxNTE1NjcxJjAkBgNVBAMMHUxVSVMgQUxFSkFORFJPIEdVRVZB
+UkEgTUlMTEFOMRwwGgYDVQRhDBNWQVRFQy0xNzkxODI5Nzg2MDAxMIIBIjANBgkqhkiG9w0BAQEF
+AAOCAQ8AMIIBCgKCAQEApa9VGBRH2QYDMUrLAwwHHJ1426F+GyAnqt8gFcl0eTt+JqQHuO7JrDGS
+WC90It2yvapAeUJ8RPaoW0hyPVXm/+oM9yJbXoelc6n+bDObybA9PWH2PBJqo+0MgXp8kSaGghUN
+oPzjlbnZvP+BWPJUBjpiQulN95KNoezdh0ow7vINE8hVbYWz8Pcmmz43jTZnp7nlYLLyAUYjfnSv
+LoNYMF8uUlOJ6By8X3IfTygP5/1QzLPe2EWbIyDXwWuVwOtgDf9GfD93cc460FLZcLt/hFUGxamk
+HOanWubbWs82rIkrItRp38V/LFtc+99wDLJM1kXVrEJGNrdbdhPhkgMn1wIDAQABo4IEqDCCBKQw
+GwYLKwYBBAGC8TZmAwEEDAwKMTcxNTE1MTU2NzAeBgsrBgEEAYLxNmYDCwQPDA0xNzkxODI5Nzg2
+MDAxMIHXBggrBgEFBQcBAQSByjCBxzBVBggrBgEFBQcwAoZJaHR0cDovL3d3dy51YW5hdGFjYS5j
+b20vcHVibGljL2Rvd25sb2FkL3RzcF9jZXJ0aWZpY2F0ZXMvc3Vib3JkaW5hdGUxLmNydDA2Bggr
+BgEFBQcwAYYqaHR0cDovL29jc3AxLnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL29jc3AvMDYGCCsG
+AQUFBzABhipodHRwOi8vb2NzcDIudWFuYXRhY2EuY29tL3B1YmxpYy9wa2kvb2NzcC8wHQYDVR0O
+BBYEFNdbuygtALd9ySAXoZxutoUiu+R5MAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUfVfnYHPO
+B0ap4qNo8OERsnSSc/0wgY4GA1UdIASBhjCBgzCBgAYMKwYBBAGC8TZmAgMBMHAwNwYIKwYBBQUH
+AgEWK2h0dHBzOi8vd3d3LnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL2RwYy1lYy8wNQYIKwYBBQUH
+AgIwKQwnQ0VSVElGSUNBRE8gREUgUkVQUkVTRU5UQU5URSBFTiBBUkNISVZPMIGPBgNVHR8EgYcw
+gYQwQKA+oDyGOmh0dHA6Ly9jcmwxLnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL2NybC9DQTJzdWJv
+cmRpbmFkYS5jcmwwQKA+oDyGOmh0dHA6Ly9jcmwyLnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL2Ny
+bC9DQTJzdWJvcmRpbmFkYS5jcmwwDgYDVR0PAQH/BAQDAgXgMB0GA1UdJQQWMBQGCCsGAQUFBwMC
+BggrBgEFBQcDBDCCAekGA1UdEQSCAeAwggHcgRt2aW9sZXRhM0B2aW9sZXRhZmxvd2Vycy5uZXSg
+GwYLKwYBBAGC8TZmAwGgDAwKMTcxNTE1MTU2N6AfBgsrBgEEAYLxNmYDAqAQDA5MVUlTIEFMRUpB
+TkRST6AYBgsrBgEEAYLxNmYDA6AJDAdHVUVWQVJBoBcGCysGAQQBgvE2ZgMEoAgMBk1JTExBTqAb
+BgsrBgEEAYLxNmYDBaAMDApQUkVTSURFTlRFoEMGCysGAQQBgvE2ZgMHoDQMMkJFTExPUyBIT1JJ
+Wk9OVEVTICBRVUlUTyAgT0UxMC0yNTggWSBLSUxNRVRSTzUgMSAyoB8GCysGAQQBgvE2ZgMIoBAM
+DjAwNTkzOTkzOTc5MTMzoBYGCysGAQQBgvE2ZgMJoAcMBVFVSVRPoDwGCysGAQQBgvE2ZgMKoC0M
+K1ZJT0xFVEEgRkxPV0VSUyBBTkQgRkFSTVMgVklPTEVGTE9XRVJTIFMuQS6gHgYLKwYBBAGC8TZm
+AwugDwwNMTc5MTgyOTc4NjAwMaATBgsrBgEEAYLxNmYDDKAEDAJFQ6AkBgsrBgEEAYLxNmYDMqAV
+DBNSRVBSRVNFTlRBTlRFIExFR0FMoBgGCysGAQQBgvE2ZgMzoAkMB0FSQ0hJVk8wDQYJKoZIhvcN
+AQELBQADggIBACQjgzPGmYFJ1uhvtJosBeuTVZ+hpWHT/kC5mtSAaDkC2LKojxXNb4zXBceP98FT
+3/SK3jV0zpx5APG4ecIBMxsDBSPG2Lw/tsQigLkyJGRlSIza6IEIbjlpwXiv4aX7SO4rQ73AbwqY
+qjMKEG/ZmCqKY6I8EvcRvLs6Ak2I+7Uup7XT4R9EHllijlzsFi6O+o0j+T3Dg9XppmHWx/6mm6vu
+c7Yd3LRVGauWr1s+N2ItEkRr2YiUeqFsuhtShXVfIryM2O2DqB9AP/mGvzSr7Psr403dpepsqyll
+Hn0ZrqhTbZkgOqkJ5kTYZE52fh3RjN1PfUHQ11SXWpzm3cOxNJ3Zk+naXu6QdN5Z8zpdDfdTj+vi
+i0lbb4hoSWITZWV4awyjPUKnm5iIP7PcbgcIjoMdq+UWNdriXpKBZ2oO8GO87jinW+llpp43SxTP
+hZcsvo+qKNmavX7KlZFQK58myyjI2u9XHrni1aMmPXdtJ6qBg7/NFt/cLysY25zWmi+FNtlqi1Rj
+4dIDbNNJ2yCxq70QfB8YtDpHDn745xfkb3u/cpH2f83t1U9ebkL0fL4Ddl02JY1/8PnXP1zMRzEi
+6SYCPRp4uIPcpwM0beYPFnwMxlpDwwZKl3nM2vBcHYaK7kG26c5VKM3D5bMXjL57nzhX9jzepMpK
+DSwedIuYC9eI
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+pa9VGBRH2QYDMUrLAwwHHJ1426F+GyAnqt8gFcl0eTt+JqQHuO7JrDGSWC90It2yvapAeUJ8RPao
+W0hyPVXm/+oM9yJbXoelc6n+bDObybA9PWH2PBJqo+0MgXp8kSaGghUNoPzjlbnZvP+BWPJUBjpi
+QulN95KNoezdh0ow7vINE8hVbYWz8Pcmmz43jTZnp7nlYLLyAUYjfnSvLoNYMF8uUlOJ6By8X3If
+TygP5/1QzLPe2EWbIyDXwWuVwOtgDf9GfD93cc460FLZcLt/hFUGxamkHOanWubbWs82rIkrItRp
+38V/LFtc+99wDLJM1kXVrEJGNrdbdhPhkgMn1w==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature329213-Object384437"><etsi:QualifyingProperties Target="#Signature329213"><etsi:SignedProperties Id="Signature329213-SignedProperties565782"><etsi:SignedSignatureProperties><etsi:SigningTime>2024-11-18T12:27:06-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>ZehwozCz87kie0ljFuomGaKkHYw=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>2.5.4.97=#0c0f56415445532d413636373231343939,CN=UANATACA CA2 2016,OU=TSP-UANATACA,O=UANATACA S.A.,L=Barcelona (see current address at www.uanataca.com/address),C=ES</ds:X509IssuerName><ds:X509SerialNumber>4178332005517269205</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-151400"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

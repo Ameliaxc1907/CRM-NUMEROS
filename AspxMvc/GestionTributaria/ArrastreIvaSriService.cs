@@ -363,7 +363,7 @@ namespace AspxMvc.GestionTributaria
                                 .ConsultarRetencionesPorEjercicioAsync(api, peticion, anio, maxMesFallbackEjercicio, cancelacion)
                                 .ConfigureAwait(false);
 
-                            if (rescate.EsErrorCredenciales || rescate.RequiereVerificacionManual || rescate.EsSesionExpirada || rescate.EsBloqueoTemporal)
+                            if (rescate.EsErrorCredenciales || rescate.EsSesionExpirada || rescate.EsBloqueoTemporal)
                                 return rescate;
 
                             // Combinar sin duplicar comprobantes de ambas respuestas
@@ -384,6 +384,9 @@ namespace AspxMvc.GestionTributaria
                                     }
                                 }
                             }
+
+                            if (rescate.RequiereVerificacionManual)
+                                return rescate;
 
                             if (rescate.Exitoso || (rescate.Comprobantes != null && rescate.Comprobantes.Count > (respuesta.Comprobantes != null ? respuesta.Comprobantes.Count : 0)))
                                 return rescate;
@@ -1106,15 +1109,6 @@ namespace AspxMvc.GestionTributaria
                         errorCriticoODescargaIncompleta = true;
                         break;
                     }
-                    if (respuesta.RequiereVerificacionManual)
-                    {
-                        resumen.TipoResultado = TipoResultadoConsultaSriIva.CaptchaRequerido;
-                        resumen.TituloMensaje = "El SRI requiere una validación adicional (CAPTCHA).";
-                        mensajesPorAnio.Add("El portal del SRI solicitó verificación manual / CAPTCHA en el ejercicio " + anio + ". Complete la verificación e intente nuevamente.");
-                        diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Error=Captcha/Verificación manual", etapaActual, respuesta.CodigoEstadoHttp));
-                        errorCriticoODescargaIncompleta = true;
-                        break;
-                    }
                     if (!string.IsNullOrWhiteSpace(respuesta.RUC) && !IdentificacionCorrespondeContribuyente(respuesta.RUC, ruc))
                     {
                         resumen.TipoResultado = TipoResultadoConsultaSriIva.ErrorInesperado;
@@ -1189,6 +1183,53 @@ namespace AspxMvc.GestionTributaria
                     if (pendientesAnio > 0)
                         errorCriticoODescargaIncompleta = true;
 
+                    string sufijoOtraOrden = lote.ConflictosOtraOrden > 0
+                        ? string.Format(
+                            CultureInfo.InvariantCulture,
+                            ", {0} ya registrado(s) en otra orden ({1})",
+                            lote.ConflictosOtraOrden,
+                            string.Join(", ", lote.OrdenesEnConflicto.Select(o => "Orden #" + o)))
+                        : string.Empty;
+
+                    if (respuesta.RequiereVerificacionManual)
+                    {
+                        string detalleCaptchaSanitizado = SriComprobantesApiClient.SanitizarMensajeDiagnostico(respuesta.Mensaje);
+                        bool tieneDetalleCaptcha = !string.IsNullOrWhiteSpace(detalleCaptchaSanitizado)
+                            && !detalleCaptchaSanitizado.StartsWith("La API del SRI devolvio ", StringComparison.OrdinalIgnoreCase);
+                        int totalProcesadosCaptcha = lote.Nuevos + lote.Complementados + lote.YaExistentes;
+
+                        resumen.TipoResultado = TipoResultadoConsultaSriIva.CaptchaRequerido;
+                        resumen.TituloMensaje = totalProcesadosCaptcha > 0
+                            ? "Consulta parcial: se procesaron comprobantes completados, pero el SRI requiere CAPTCHA."
+                            : "El SRI requiere una validación adicional (CAPTCHA).";
+
+                        string textoCaptcha = totalProcesadosCaptcha > 0
+                            ? string.Format(
+                                CultureInfo.InvariantCulture,
+                                "{0} [PARCIAL - CAPTCHA]: {1} nuevo(s) IVA, {2} complementado(s), {3} ya existente(s){4}{5}{6}. Los períodos no completados quedan pendientes; complete la verificación e intente nuevamente.{7}",
+                                anio,
+                                lote.Nuevos,
+                                lote.Complementados,
+                                lote.YaExistentes,
+                                sufijoOtraOrden,
+                                lote.FueraDePeriodo > 0 ? ", " + lote.FueraDePeriodo + " fuera de período" : string.Empty,
+                                lote.SinIva > 0 ? ", " + lote.SinIva + " sin IVA (Renta/otros)" : string.Empty,
+                                tieneDetalleCaptcha ? " Detalle API: " + detalleCaptchaSanitizado : string.Empty)
+                            : string.Format(
+                                CultureInfo.InvariantCulture,
+                                "El portal del SRI solicitó verificación manual / CAPTCHA en el ejercicio {0}. Complete la verificación e intente nuevamente.{1}",
+                                anio,
+                                tieneDetalleCaptcha ? " Detalle API: " + detalleCaptchaSanitizado : string.Empty);
+
+                        mensajesPorAnio.Add(textoCaptcha);
+                        diagnosticos.Add(string.Format(
+                            CultureInfo.InvariantCulture,
+                            "Etapa={0} | HTTP={1} | Error=Captcha/Verificación manual | Procesados={2} nuevos, {3} complementados, {4} existentes, {5} sin IVA, {6} fuera de período",
+                            etapaActual, respuesta.CodigoEstadoHttp, lote.Nuevos, lote.Complementados, lote.YaExistentes, lote.SinIva, lote.FueraDePeriodo));
+                        errorCriticoODescargaIncompleta = true;
+                        break;
+                    }
+
                     if (!respuesta.Exitoso)
                     {
                         string detalleApiSanitizado = SriComprobantesApiClient.SanitizarMensajeDiagnostico(respuesta.Mensaje);
@@ -1245,13 +1286,6 @@ namespace AspxMvc.GestionTributaria
                             CultureInfo.InvariantCulture,
                             ", {0} con error de descarga/procesamiento",
                             pendientesAnio)
-                        : string.Empty;
-                    string sufijoOtraOrden = lote.ConflictosOtraOrden > 0
-                        ? string.Format(
-                            CultureInfo.InvariantCulture,
-                            ", {0} ya registrado(s) en otra orden ({1})",
-                            lote.ConflictosOtraOrden,
-                            string.Join(", ", lote.OrdenesEnConflicto.Select(o => "Orden #" + o)))
                         : string.Empty;
 
                     mensajesPorAnio.Add(string.Format(

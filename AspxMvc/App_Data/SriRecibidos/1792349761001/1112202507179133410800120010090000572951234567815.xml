@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?><comprobanteRetencion id="comprobante" version="2.0.0">
+	<infoTributaria>
+		<ambiente>2</ambiente>
+		<tipoEmision>1</tipoEmision>
+		<razonSocial>BellaRo SAS</razonSocial>
+		<nombreComercial>BellaRosa</nombreComercial>
+		<ruc>1791334108001</ruc>
+		<claveAcceso>1112202507179133410800120010090000572951234567815</claveAcceso>
+		<codDoc>07</codDoc>
+		<estab>001</estab>
+		<ptoEmi>009</ptoEmi>
+		<secuencial>000057295</secuencial>
+		<dirMatriz>Via Tabacundo-Cajas Km. 3.2</dirMatriz>
+	</infoTributaria>
+	<infoCompRetencion>
+		<fechaEmision>11/12/2025</fechaEmision>
+		<dirEstablecimiento>Panamericana Norte Km. 3.2 via Cajas</dirEstablecimiento>
+        <contribuyenteEspecial>636</contribuyenteEspecial>
+		<obligadoContabilidad>SI</obligadoContabilidad>
+		<tipoIdentificacionSujetoRetenido>04</tipoIdentificacionSujetoRetenido>
+      <parteRel>NO</parteRel>
+		<razonSocialSujetoRetenido>TERRAPRODUCTOS Y SERVICIOS DE AGRICULTURA CIA LTDA</razonSocialSujetoRetenido>
+		<identificacionSujetoRetenido>1792349761001</identificacionSujetoRetenido>
+		<periodoFiscal>12/2025</periodoFiscal>
+	</infoCompRetencion>
+		<docsSustento>
+			<docSustento>
+				<codSustento>01</codSustento>
+					<codDocSustento>01</codDocSustento>
+					<numDocSustento>001002000007634</numDocSustento>
+					<fechaEmisionDocSustento>09/12/2025</fechaEmisionDocSustento>
+					<fechaRegistroContable>11/12/2025</fechaRegistroContable>
+					<numAutDocSustento>0912202501179234976100120010020000076341234567814</numAutDocSustento>
+					<pagoLocExt>01</pagoLocExt>
+					<totalSinImpuestos>375.00</totalSinImpuestos>
+					<importeTotal>431.25</importeTotal>
+			    	<impuestosDocSustento>
+						<impuestoDocSustento>
+							<codImpuestoDocSustento>2</codImpuestoDocSustento>
+							<codigoPorcentaje>4</codigoPorcentaje>
+							<baseImponible>375.00</baseImponible>
+							<tarifa>15</tarifa>
+							<valorImpuesto>56.25</valorImpuesto>
+						</impuestoDocSustento>
+					</impuestosDocSustento>
+					<retenciones>
+						<retencion>
+							<codigo>2</codigo>
+							<codigoRetencion>3</codigoRetencion>
+							<baseImponible>56.25</baseImponible>
+							<porcentajeRetener>100.00</porcentajeRetener>
+							<valorRetenido>56.25</valorRetenido>
+						</retencion>
+						<retencion>
+							<codigo>1</codigo>
+							<codigoRetencion>303A</codigoRetencion>
+							<baseImponible>375.00</baseImponible>
+							<porcentajeRetener>3.00</porcentajeRetener>
+							<valorRetenido>11.25</valorRetenido>
+						</retencion>
+					</retenciones>
+					<pagos>
+			     	<pago>
+				 		<formaPago>20</formaPago>
+						<total>375.00</total>
+			    		</pago>
+					</pagos>
+			</docSustento>
+		</docsSustento>
+	<infoAdicional>
+   <campoAdicional nombre="Dirección">Orellana 270 y Cotopaxi</campoAdicional>
+   <campoAdicional nombre="Teléfono">022363577</campoAdicional>
+   <campoAdicional nombre="Email">asistencia@terraproductos.com</campoAdicional>
+   <campoAdicional nombre="Leyenda">EXPORTADORES HABITUALES DE BIENES</campoAdicional>
+	</infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature918148">
+<ds:SignedInfo Id="Signature-SignedInfo265940">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID854419" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature918148-SignedProperties952092">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>aCT0Mi9lfEl9+98fsjdSrJAUN3k=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1889504">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>RmBh31zcM4od4FUvJfKG5V4IOyE=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-320500" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>A65/EQlXOobAKEHrS3jQpZU5r0Q=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue726120">
+Z4xQERumIqJyLdYXFW74AQ2ycuIgB6aXrPDKaSaaWjKzQrBKRzwoqmMmoQBUHLwYWeBCpj92WTab
+bdExm3gSBFGZhmm2Zz/akgsX7x+IxgeV0GmBBRsHvcjUFAHRWfWu6yXGzQeWtHdPzQte/l3N9xsf
+PM5X4DSLczP7mNNBehG0NOj3RDcW661glG2HHPOcwe02Po2jH828tnVbZvbMPbekcBDGakBui/wm
++ag38yqaatwxD/6+wIwwqEF1iGzdpZbLaio/02VWwqApwA07lKtUhCwvNwc7F+tjssgLOGKfvCB4
+MUQmPDIdX8c4YGqaBPUg3kxOhYYOjilChJ0KqA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1889504">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIKzjCCCLagAwIBAgIIYPkktlYIoCAwDQYJKoZIhvcNAQELBQAwgZkxCzAJBgNVBAYTAkVDMR0w
+GwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIERFIElORk9STUFDSU9OMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lP
+TiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEwHhcNMjUwOTExMTczODQzWhcNMjcwOTExMTczODQzWjCB
+pzElMCMGA1UEAwwcRUxFTkEgTUFSSUVMQSBQQUdVQVkgQ0VOVEVOTzEgMB4GA1UEBRMXMTcxNjk4
+OTUwMi0xMTA5MjUxMjQ4MzQxMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJ
+TkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIIB
+IjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsjxyHLhDvsT1zv+1Z7AzFnfz48QalkCf+Lei
+29YO68Nfb6ryHZzqrpoDlbZL63u3makMA54z9wTksyzUhp4WL7dL8QCtbCjQxFPv1giGjubXY+aB
+265EAv3E20799QuqBIYGSPwyLGwYcJr8Pn9LE8PbuYPhsbmErwnR/ql9L7rKyg4Mcl+SM+dTz7LI
+aF8KwuucPynm7Ia1Kp9vBxwjpfysQjS8Ln+DwoNjn/gQI3YIkC6yO+TcUq4fTi7hmFqluYma3qxo
+em4qPSWgoaDUUQgFc+pWWtwaWOEDonmmOz7n3uDuGPYScBp1AtuJTFOassrMSB7NeREscVNGTwZ1
+AwIDAQABo4IGCDCCBgQwDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAWgBSMusoRV3glgB1rCktVv42u
+Yt29jzBZBggrBgEFBQcBAQRNMEswSQYIKwYBBQUHMAGGPWh0dHA6Ly9vY3NwZ3cuc2VjdXJpdHlk
+YXRhLm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3AwIQYDVR0RBBowGIEWZWxlbm1h
+cmllX3BjQHlhaG9vLmNvbTCCARIGA1UdIASCAQkwggEFMGAGCisGAQQBgqZyAgowUjBQBggrBgEF
+BQcCAjBEHkIAQwBlAHIAdABpAGYAaQBjAGEAZABvACAAZABlACAATQBpAGUAbQBiAHIAbwAgAGQA
+ZQAgAEUAbQBwAHIAZQBzAGEwgaAGCisGAQQBgqZyAgQwgZEwgY4GCCsGAQUFBwIBFoGBaHR0cHM6
+Ly93d3cuc2VjdXJpdHlkYXRhLm5ldC5lYy93cC1jb250ZW50L2Rvd25sb2Fkcy9Ob3JtYXRpdmFz
+L1BfZGVfQ2VydGlmaWNhZG9zL1BvbGl0aWNhcyBkZSBDZXJ0aWZpY2FkbyBNaWVtYnJvIGRlIEVt
+cHJlc2EucGRmMB0GA1UdJQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDCCAg8GA1UdHwSCAgYwggIC
+MIHeoDqgOIY2aHR0cDovL2NybDEuc2VjdXJpdHlkYXRhLm5ldC5lYy9zdWJjYTJjcmwxL2NybGZp
+bGUuY3JsooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJD
+QS0yIFNFQ1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJ
+TkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMDyg
+OqA4hjZodHRwOi8vY3JsMi5zZWN1cml0eWRhdGEubmV0LmVjL3N1YmNhMmNybDIvY3JsZmlsZS5j
+cmwwgeCggd2ggdqGgddodHRwczovL3BvcnRhbC1vcGVyYWRvcjIuc2VjdXJpdHlkYXRhLm5ldC5l
+Yy9lamJjYS9wdWJsaWN3ZWIvd2ViZGlzdC9jZXJ0ZGlzdD9jbWQ9Y3JsJmlzc3Vlcj1DTj1BVVRP
+UklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9RU5USURBRCBE
+RSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBTLkEuIDIsQz1F
+QzAdBgNVHQ4EFgQUmLReFLjMMhCokBP1afbP1hVrOWgwKwYDVR0QBCQwIoAPMjAyNTA5MTExNzM4
+NDNagQ8yMDI3MDkxMTE3Mzg0M1owCwYDVR0PBAQDAgXgMCQGCisGAQQBgqZyAwUEFgwUSkVGRSBE
+RSBDT05UQUJJTElEQUQwGgYKKwYBBAGCpnIDAQQMDAoxNzE2OTg5NTAyMBkGCisGAQQBgqZyAwkE
+CwwJVFVQSUdBQ0hJMBEGCisGAQQBgqZyAyIEAwwBLjAlBgorBgEEAYKmcgMHBBcMFVBBTkFNRVJJ
+Q0FOQSBOT1JURSBTTjAdBgorBgEEAYKmcgMCBA8MDUVMRU5BIE1BUklFTEEwHwYKKwYBBAGCpnID
+IAQRDA8wMDIwMDEwMDEwNjkyODMwEwYKKwYBBAGCpnIDIQQFDANQRlgwFwYKKwYBBAGCpnIDDAQJ
+DAdFQ1VBRE9SMBYGCisGAQQBgqZyAwMECAwGUEFHVUFZMBEGCisGAQQBgqZyAx4EAwwBLjAdBgor
+BgEEAYKmcgMKBA8MDUJFTExBUk8gUyBBIFMwHQYKKwYBBAGCpnIDCwQPDA0xNzkxMzM0MTA4MDAx
+MBEGCisGAQQBgqZyAx0EAwwBLjAXBgorBgEEAYKmcgMEBAkMB0NFTlRFTk8wGgYKKwYBBAGCpnID
+CAQMDAowOTkyNTAwMjY2MA0GCSqGSIb3DQEBCwUAA4ICAQB+Y4TvvxOSZgnVgXhHANyLfgFw+kRW
+xfdEg4isGMV/SV9d2c6CZl6XaGrYjlpv/DBPnrGa88cEeXV/4F2++1sJCiO04nuJjrXS6HcjFSDk
+H8FGBXUeEr9IAZWdIBTXT5k1vCCZ4vEdae5GBUUZGQu7WBPpNoRlFw5yMI2YccdBX5Uf6NYW6GDy
+/VsBGiHaUUW5YfU3iyNuHzjafpWKD2io1zqrFnqNgqXVUt7ePs7rI1vCyFGE1+5801ZqQkst3EOt
+eBanb5e2BFCxao8phv+oGYBdL5x+IAEFUlP3ODa5h+8VBj5i0zT/dYAff9VqlYD3yM/Tcj1OreDc
+/EI1Atg9h2ABW44gvornAuwTnzPbS9IxobhFRiedJvG16/Xb72g/mcWLChAMsuCgO+R+RCS2z+Yq
+FxtDsAtzukPbPPYDbvUSsNuxzW40SJmDnYsVp/zUM+pRdwp55cssF8Ma38RqjPMnZPJtmzQZbKER
+4hCIupgbEMG6U/Nu1H3gOcBa4K+plFAceWJoO5lUsB9GFQ2Q/JqGFRNWlAx5DMhgGsrtIH+/4Mv+
+uJJlCO2HBPHFP+xbl/GWC93F0Ku1/xnWCOE9MPXxL5dAt6e6ARxXX4MmIDfYG5E0kAmJuPANDjoB
+r7/kJ9UpstHrdnGuJZZWn/yoSxa66MQ2NJqOsqOPALEbCA==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+sjxyHLhDvsT1zv+1Z7AzFnfz48QalkCf+Lei29YO68Nfb6ryHZzqrpoDlbZL63u3makMA54z9wTk
+syzUhp4WL7dL8QCtbCjQxFPv1giGjubXY+aB265EAv3E20799QuqBIYGSPwyLGwYcJr8Pn9LE8Pb
+uYPhsbmErwnR/ql9L7rKyg4Mcl+SM+dTz7LIaF8KwuucPynm7Ia1Kp9vBxwjpfysQjS8Ln+DwoNj
+n/gQI3YIkC6yO+TcUq4fTi7hmFqluYma3qxoem4qPSWgoaDUUQgFc+pWWtwaWOEDonmmOz7n3uDu
+GPYScBp1AtuJTFOassrMSB7NeREscVNGTwZ1Aw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature918148-Object390246"><etsi:QualifyingProperties Target="#Signature918148"><etsi:SignedProperties Id="Signature918148-SignedProperties952092"><etsi:SignedSignatureProperties><etsi:SigningTime>2025-12-11T16:01:47-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>FT9xcYGwpAnUagJXrTmkPVAZrrY=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>6987656662388088864</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-320500"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></comprobanteRetencion>

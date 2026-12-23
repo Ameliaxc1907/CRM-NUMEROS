@@ -1,6 +1,7 @@
 <%@ Page Title="Análisis de Reclamo de Renta Empresas (Servicio 68)" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="AnalisisRentaEmpresasFlujo.aspx.cs" Inherits="AspxMvc.GestionTributaria.AnalisisRentaEmpresasFlujo" MaintainScrollPositionOnPostback="true" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="HeadContent" ContentPlaceHolderID="head" runat="server">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </asp:Content>
 
 <asp:Content ID="MainContent" ContentPlaceHolderID="MainContent" runat="server">
@@ -143,9 +144,11 @@
             border: 1px solid #cbd5e1; background: #ffffff; color: #334155; background-image: none; box-shadow: none; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
             transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease;
         }
+        .swal2-container { z-index: 20000 !important; }
         .ref-scope .ref-btn-pri { background: #0284c7; border-color: #0284c7; color: #ffffff; }
         .ref-scope .ref-btn-ok { background: #15803d; border-color: #15803d; color: #ffffff; }
         .ref-scope .ref-btn-warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+        .ref-scope .ref-btn-danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
         .ref-scope .ref-btn:disabled, .ref-scope .ref-btn[disabled] { opacity: .55; cursor: not-allowed; filter: grayscale(0.2); }
         .ref-scope .ref-input { min-height: 36px; }
         .ref-scope .ref-sec-head { margin: 14px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; font-size: 13.5px; font-weight: 800; color: #0c4a6e; display: flex; justify-content: space-between; align-items: center; }
@@ -531,6 +534,10 @@
                         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                             <asp:Button ID="btnConsultarRetencionesSri" runat="server" Text="Consultar retenciones del SRI"
                                 CssClass="ref-btn" CausesValidation="false" OnClick="btnConsultarRetencionesSri_Click" />
+                            <asp:Button ID="btnLimpiarRetenciones21" runat="server" Text="Limpiar retenciones"
+                                CssClass="ref-btn ref-btn-danger" CausesValidation="false"
+                                OnClientClick="return confirmarLimpiezaRetencionesRef(this);"
+                                OnClick="btnLimpiarRetenciones21_Click" />
                             <asp:HyperLink ID="hlGenerarExcelRet21" runat="server" Text="Generar Excel" Target="_blank"
                                 CssClass="ref-btn ref-btn-pri" />
                         </div>
@@ -956,6 +963,45 @@
                 next.addEventListener('click', function () { if (page < totalPages) { page++; renderPage(); } });
                 renderPage();
             });
+        })();
+    </script>
+    <script type="text/javascript">
+        function confirmarLimpiezaRetencionesRef(btn) {
+            if (!btn) return true;
+            if (btn.getAttribute('data-swal-ok') === '1') return true;
+            if (!window.Swal) return true;
+            Swal.fire({
+                icon: 'warning',
+                title: '¿Limpiar retenciones cargadas?',
+                text: 'Se eliminarán las retenciones cargadas (SRI XML e importadas) y las confirmaciones de esta orden para volver a cargarlas.',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, limpiar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#b91c1c'
+            }).then(function (r) {
+                if (r.isConfirmed) {
+                    btn.setAttribute('data-swal-ok', '1');
+                    btn.click();
+                }
+            });
+            return false;
+        }
+        (function () {
+            var btnSri = document.getElementById('<%= btnConsultarRetencionesSri.ClientID %>');
+            if (btnSri && !btnSri.getAttribute('data-sri-busy-bound')) {
+                btnSri.setAttribute('data-sri-busy-bound', '1');
+                btnSri.addEventListener('click', function (ev) {
+                    if (btnSri.getAttribute('data-sri-busy') === '1' || btnSri.disabled) {
+                        ev.preventDefault();
+                        return false;
+                    }
+                    btnSri.setAttribute('data-sri-busy', '1');
+                    setTimeout(function () {
+                        btnSri.disabled = true;
+                        btnSri.value = 'Consultando SRI…';
+                    }, 10);
+                });
+            }
         })();
     </script>
 </asp:Content>

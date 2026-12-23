@@ -78,6 +78,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Literal litEstadoConsultaRetenciones;
         protected global::System.Web.UI.Timer tmrConsultaRetenciones;
         protected global::System.Web.UI.WebControls.Button btnConsultarRetencionesSri;
+        protected global::System.Web.UI.WebControls.Button btnLimpiarRetenciones21;
         protected global::System.Web.UI.WebControls.FileUpload fuRetXmlZip21;
         protected global::System.Web.UI.WebControls.Button btnImportarRetXmlZip21;
         protected global::System.Web.UI.WebControls.FileUpload fuRetListado21;
