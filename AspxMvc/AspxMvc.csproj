@@ -55,6 +55,7 @@
     <Content Include="Legal\DashboardLegal.aspx" />
     <Content Include="Legal\Default.aspx" />
     <Content Include="Scripts\clientes-navegacion.js" />
+    <Content Include="Scripts\referidos-autocomplete.js" />
     <Compile Include="GestionTributaria\VentaElectronicaDatosService.cs" />
     <Compile Include="GestionTributaria\ServicioDesgloseService.cs" />
     <Compile Include="GestionTributaria\ServicioAsociadoCatalogoData.cs" />
@@ -415,6 +416,14 @@
     <Content Include="GestionTributaria\Xperticia360.aspx" />
     <Content Include="db\20260805_001_xperticia360_atenciones.sql" />
     <Content Include="db\20260805_002_xperticia360_estado.sql" />
+    <Content Include="db\20261224_001_clientes_categoria_comercial.sql" />
+    <Content Include="db\20261224_002_referidos_beneficios.sql" />
+    <Content Include="db\20261224_003_carga_categorias_comerciales_2026.sql" />
+    <Content Include="db\20261224_004_referidos_relaciones.sql" />
+    <Content Include="db\20261224_005_referente_externo_e_historial.sql" />
+    <Content Include="db\20261224_006_beneficio_referente_externo.sql" />
+    <Content Include="GestionTributaria\ReferidosBeneficios.aspx" />
+    <Content Include="GestionTributaria\BuscarReferidos.ashx" />
     <Content Include="db\20260806_001_foto_perfil_mi_espacio.sql" />
     <Content Include="db\20260812_001_contratos_servicios.sql" />
     <Content Include="db\20260813_001_comercial_clientes_potenciales.sql" />
@@ -980,6 +989,9 @@
     <Compile Include="Clases\ConfigurarEspacio_DataAccess.cs" />
     <Compile Include="Clases\MiEspacio_DataAccess.cs" />
     <Compile Include="Clases\CobranzaDataAccess.cs" />
+    <Compile Include="Clases\CategoriaComercialService.cs" />
+    <Compile Include="Clases\ReferidosBeneficiosService.cs" />
+    <Compile Include="Clases\ReferidosRelacionesService.cs" />
     <Compile Include="Clases\CobranzaAuthorization.cs" />
     <Compile Include="Clases\CobranzaPrioridadService.cs" />
     <Compile Include="Clases\CConsultaSri.cs" />
@@ -2120,6 +2132,13 @@
     <Compile Include="GestionTributaria\Cliente360TareasService.cs" />
     <Compile Include="GestionTributaria\Cliente360PreferenciasService.cs" />
     <Compile Include="GestionTributaria\Cliente360AlertasService.cs" />
+    <Compile Include="GestionTributaria\ReferidosBeneficios.aspx.cs">
+      <DependentUpon>ReferidosBeneficios.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReferidosBeneficios.aspx.designer.cs">
+      <DependentUpon>ReferidosBeneficios.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\Cliente360EtiquetasService.cs" />
     <Compile Include="GestionTributaria\Cliente360NotasHtml.cs" />
     <Compile Include="GestionTributaria\Cliente360ComunicacionesService.cs" />

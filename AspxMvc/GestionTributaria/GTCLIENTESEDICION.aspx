@@ -2,6 +2,7 @@
 
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
+    <script src='<%= ResolveUrl("~/Scripts/referidos-autocomplete.js?v=2") %>'></script>
     <script type="text/javascript">
         var accesosFacturacion = <%= AspxMvc.Clases.AccesosFacturacion.Json %>;
         function actualizarLinkFacturacion() {
@@ -1737,22 +1738,13 @@
 
                                 <div class="form-group">
                                     <asp:Label ID="Referido" runat="server" Text="Referido:" Visible="False" CssClass="label-modern"></asp:Label>
-                                        <asp:TextBox ID="txtReferidoGT" runat="server" CssClass="input-modern-full" Style="display: none;"></asp:TextBox>
-                                </div>
-
-                                <div class="form-group">
-                                    <div style="display: flex; flex-direction: column; gap: 10px;">
-                                        <div>
-                                            <asp:Label ID="lblReferidoFecIng" runat="server" Text="F. Ingreso Referido:" Visible="False" CssClass="label-modern"></asp:Label>
-                                            <telerik:RadDatePicker ID="txtFechaReferido" runat="server" Visible="False" AutoPostBack="True" OnSelectedDateChanged="txtFechaCaducidad_SelectedDateChanged"></telerik:RadDatePicker>
-                                            <asp:Label ID="lblIngReferido" runat="server" ForeColor="Red" Font-Size="XX-Small"></asp:Label>
-                                        </div>
-                                        <div>
-                                            <asp:Label ID="fecCad" runat="server" Text="F. Caducidad Referido:" Visible="False" CssClass="label-modern"></asp:Label>
-                                            <telerik:RadDatePicker ID="txtFechaCaducidad" runat="server" Visible="False" AutoPostBack="True" OnSelectedDateChanged="txtFechaCaducidad_SelectedDateChanged"></telerik:RadDatePicker>
-                                            <asp:Label ID="lblCaducidad" runat="server" ForeColor="Red" Font-Size="XX-Small"></asp:Label>
-                                        </div>
-                                    </div>
+                                    <asp:TextBox ID="txtReferidoGT" runat="server" CssClass="input-modern-full" Style="display: none;"></asp:TextBox>
+                                    <asp:Label ID="lblReferidoFecIng" runat="server" Text="F. Ingreso Referido:" Visible="False" CssClass="label-modern"></asp:Label>
+                                    <telerik:RadDatePicker ID="txtFechaReferido" runat="server" Visible="False"></telerik:RadDatePicker>
+                                    <asp:Label ID="lblIngReferido" runat="server" ForeColor="Red" Font-Size="XX-Small" Visible="False"></asp:Label>
+                                    <asp:Label ID="fecCad" runat="server" Text="F. Caducidad Referido:" Visible="False" CssClass="label-modern"></asp:Label>
+                                    <telerik:RadDatePicker ID="txtFechaCaducidad" runat="server" Visible="False"></telerik:RadDatePicker>
+                                    <asp:Label ID="lblCaducidad" runat="server" ForeColor="Red" Font-Size="XX-Small" Visible="False"></asp:Label>
                                 </div>
 
                                 <%-- <div class="form-group">
@@ -1828,6 +1820,103 @@
                                     <asp:TextBox ID="txtObservacion" runat="server" Width="100%" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                 </div>
 
+                                <asp:Panel ID="pnlReferidoUnificado" runat="server" Visible="false" CssClass="ref-card-modern" style="grid-column: 1 / -1; order: 99 !important; margin: 10px 0 4px; position: relative; z-index: 45; overflow: visible;">
+                                    <asp:HiddenField ID="hfRefTipoUni" runat="server" />
+                                    <asp:HiddenField ID="hfRefIdUni" runat="server" />
+                                    <asp:HiddenField ID="hfRefNombreUni" runat="server" />
+                                    <div id="pnlRefUniData"
+                                        data-buscar-url="/GestionTributaria/BuscarReferidos.ashx"
+                                        data-hf-tipo="<%= hfRefTipoUni.ClientID %>"
+                                        data-hf-id="<%= hfRefIdUni.ClientID %>"
+                                        data-hf-nombre="<%= hfRefNombreUni.ClientID %>"
+                                        data-lbl-cliente="<%= lblIdCliente.ClientID %>"
+                                        data-txt-ext-nombre="<%= txtRefExtNombreUni.ClientID %>"
+                                        data-txt-ext-id="<%= txtRefExtIdUni.ClientID %>"
+                                        data-txt-ext-tel="<%= txtRefExtTelUni.ClientID %>"
+                                        data-txt-ext-correo="<%= txtRefExtCorreoUni.ClientID %>"
+                                        data-txt-ext-obs="<%= txtRefExtObsUni.ClientID %>">
+                                        <div class="ref-card-kicker"><i class="fa fa-users" aria-hidden="true"></i> Información del referido (opcional)</div>
+                                        <div style="display:grid; grid-template-columns: minmax(210px, 1fr) minmax(280px, 2fr); gap: 14px; align-items: start;">
+                                            <div class="form-group" style="margin:0;">
+                                                <label class="label-modern">PARENTESCO DEL REFERIDO:</label>
+                                                <asp:DropDownList ID="ddlRefParentescoUni" runat="server" CssClass="input-modern-full">
+                                                    <asp:ListItem Value="">ninguno</asp:ListItem>
+                                                    <asp:ListItem Value="AMISTAD">AMISTAD</asp:ListItem>
+                                                    <asp:ListItem Value="FAMILIAR">FAMILIAR</asp:ListItem>
+                                                    <asp:ListItem Value="CONOCIDO">CONOCIDO</asp:ListItem>
+                                                    <asp:ListItem Value="RECOMENDACION">RECOMENDACIÓN</asp:ListItem>
+                                                    <asp:ListItem Value="OTRO">OTRO</asp:ListItem>
+                                                    <asp:ListItem Value="hija de">hija de</asp:ListItem>
+                                                    <asp:ListItem Value="hijo de">hijo de</asp:ListItem>
+                                                    <asp:ListItem Value="sobrina de">sobrina de</asp:ListItem>
+                                                    <asp:ListItem Value="sobrino de">sobrino de</asp:ListItem>
+                                                    <asp:ListItem Value="padre de">padre de</asp:ListItem>
+                                                    <asp:ListItem Value="madre de">madre de</asp:ListItem>
+                                                    <asp:ListItem Value="hermana de">hermana de</asp:ListItem>
+                                                    <asp:ListItem Value="hermano de">hermano de</asp:ListItem>
+                                                    <asp:ListItem Value="tia de">tia de</asp:ListItem>
+                                                    <asp:ListItem Value="tio de">tio de</asp:ListItem>
+                                                    <asp:ListItem Value="prima de">prima de</asp:ListItem>
+                                                    <asp:ListItem Value="primo de">primo de</asp:ListItem>
+                                                    <asp:ListItem Value="abuela de">abuela de</asp:ListItem>
+                                                    <asp:ListItem Value="abuelo de">abuelo de</asp:ListItem>
+                                                    <asp:ListItem Value="nieta de">nieta de</asp:ListItem>
+                                                    <asp:ListItem Value="nieto de">nieto de</asp:ListItem>
+                                                    <asp:ListItem Value="esposa de">esposa de</asp:ListItem>
+                                                    <asp:ListItem Value="esposo de">esposo de</asp:ListItem>
+                                                    <asp:ListItem Value="amigo de">amigo de</asp:ListItem>
+                                                    <asp:ListItem Value="amiga de">amiga de</asp:ListItem>
+                                                </asp:DropDownList>
+                                            </div>
+                                            <div class="form-group" style="margin:0;">
+                                                <label class="label-modern">NOMBRE DEL REFERIDO:</label>
+                                                <div class="ref-search-wrap">
+                                                    <i class="fa fa-search ref-search-icon" aria-hidden="true"></i>
+                                                    <input type="text" id="txtRefBuscarUni" class="input-modern-full ref-search-input" autocomplete="off"
+                                                        placeholder="Clic para ver clientes o escriba nombre / cédula..." />
+                                                    <button type="button" id="btnRefLimpiarUni" class="ref-search-clear" title="Limpiar selección">&times;</button>
+                                                    <i class="fa fa-chevron-down ref-search-chev" aria-hidden="true"></i>
+                                                </div>
+                                                <span id="lblRefTipoBadgeUni" style="display:none;"></span>
+                                            </div>
+                                        </div>
+                                        <div id="divRefNuevoExterno" class="ref-ext-box" style="display:none;">
+                                            <div style="font-size:12px;font-weight:700;color:#92400e;margin-bottom:10px;"><i class="fa fa-user-plus" aria-hidden="true"></i> Registrar nuevo referido externo (NO se crea registro en CLIENTES)</div>
+                                            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+                                                <div class="form-group" style="margin:0;">
+                                                    <label class="label-modern">Nombre completo *:</label>
+                                                    <asp:TextBox ID="txtRefExtNombreUni" runat="server" CssClass="input-modern-full client-name-uppercase" MaxLength="200" placeholder="Obligatorio" />
+                                                </div>
+                                                <div class="form-group" style="margin:0;">
+                                                    <label class="label-modern">Cédula / RUC (opcional):</label>
+                                                    <asp:TextBox ID="txtRefExtIdUni" runat="server" CssClass="input-modern-full" MaxLength="20" />
+                                                </div>
+                                                <div class="form-group" style="margin:0;">
+                                                    <label class="label-modern">Teléfono (opcional):</label>
+                                                    <asp:TextBox ID="txtRefExtTelUni" runat="server" CssClass="input-modern-full" MaxLength="50" />
+                                                </div>
+                                                <div class="form-group" style="margin:0;">
+                                                    <label class="label-modern">Correo (opcional):</label>
+                                                    <asp:TextBox ID="txtRefExtCorreoUni" runat="server" CssClass="input-modern-full" MaxLength="150" />
+                                                </div>
+                                                <div class="form-group" style="margin:0; grid-column: 1 / -1;">
+                                                    <label class="label-modern">Observación (opcional):</label>
+                                                    <asp:TextBox ID="txtRefExtObsUni" runat="server" CssClass="input-modern-full" MaxLength="500" />
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                                                <button type="button" id="btnConfirmarExtUni" class="ref-ext-btn">Confirmar y seleccionar</button>
+                                                <button type="button" id="btnCancelarExtUni" class="ref-ext-cancel">Cancelar</button>
+                                            </div>
+                                        </div>
+                                        <div style="margin-top: 12px;">
+                                            <label class="label-modern">REFERIDOS AGREGADOS:</label>
+                                            <asp:TextBox ID="txtReferidosResumenUni" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2" ReadOnly="true" placeholder="Sin referido seleccionado (opcional). Las fechas de ingreso y caducidad (+365 días) se calculan automáticamente al guardar." />
+                                            <asp:Label ID="lblRefVigenciaAutoUni" runat="server" style="display:block; margin-top:4px; font-size:12px; color:#475569;" />
+                                        </div>
+                                    </div>
+                                </asp:Panel>
+
                             </div>
                         </div>
                     </div>
@@ -1900,7 +1989,7 @@
                                         <asp:TextBox ID="txtNombre2" runat="server" CssClass="input-modern-full client-name-uppercase" oninput="this.value=this.value.toLocaleUpperCase('es-EC');"></asp:TextBox>
                                     </div>
 
-                                    <div class="form-group">
+                                    <div class="form-group" style="display:none;">
                                         <label class="label-modern">Parentesco del referido:</label>
                                         <asp:DropDownList ID="ddlReferenciaRelacionNat" runat="server" CssClass="input-modern-full">
                                             <asp:ListItem Value="">ninguno</asp:ListItem>
@@ -1925,7 +2014,7 @@
                                         </asp:DropDownList>
                                     </div>
 
-                                    <div class="form-group">
+                                    <div class="form-group" style="display:none;">
                                         <label class="label-modern">Nombre del referido:</label>
                                         <div style="display: flex; gap: 6px; align-items: center;">
                                             <asp:TextBox ID="txtReferenciaNombreNat" runat="server" CssClass="input-modern-full"></asp:TextBox>
@@ -1933,7 +2022,7 @@
                                         </div>
                                     </div>
 
-                                    <div class="form-group">
+                                    <div class="form-group" style="display:none;">
                                         <label class="label-modern">Referidos agregados:</label>
                                         <textarea id="txtReferidosListaNat" class="input-modern-full textarea-style" rows="3" readonly="readonly"></textarea>
                                     </div>
@@ -2065,7 +2154,7 @@
                                         <asp:TextBox ID="txtRazonSocialSoc" runat="server" CssClass="input-modern-full client-name-uppercase" oninput="this.value=this.value.toLocaleUpperCase('es-EC');"></asp:TextBox>
                                     </div>
 
-                                    <div class="row-grid" style="grid-template-columns: 1fr 2fr;">
+                                    <div class="row-grid" style="grid-template-columns: 1fr 2fr; display:none;">
                                         <div class="form-group">
                                             <label class="label-modern">Parentesco del referido</label>
                                             <asp:DropDownList ID="ddlReferenciaRelacionSoc" runat="server" CssClass="input-modern-full">

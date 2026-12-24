@@ -2015,16 +2015,13 @@ namespace AspxMvc
                 {
                     graba = true;
                 }
+                c.canal = ddlCanal.SelectedValue;
                 if (ddlCanal.SelectedValue == "2")
                 {
                     c.tipoReferido = ddltipoRef.SelectedValue;
-                    c.fechaCaducidadReferido = txtFechaCaducidad.SelectedDate;
-                    c.fechaIngresoReferido = txtFechaReferido.SelectedDate;
                 }
-                else
-                {
-                    c.canal = ddlCanal.SelectedValue;
-                }
+                // No sobrescribir fechaIngresoReferido / fechaCaducidadReferido manualmente;
+                // se calculan automaticamente en ReferidosRelacionesService al guardar una relacion nueva.
                 c.referencia = ObtenerReferenciaCliente();
                 txtReferidoGT.Text = c.referencia;
 
@@ -2108,6 +2105,13 @@ namespace AspxMvc
                 }
                 db.SaveChanges();
                 lblIdCliente.Text = c.codCliente.ToString();
+                if (ddlCanal.SelectedValue == "2")
+                {
+                    string msgRef;
+                    int usrRef = 0;
+                    int.TryParse(Convert.ToString(Session["userId"] ?? "0"), out usrRef);
+                    GuardarRelacionReferidoUni(c.codCliente, usrRef, out msgRef);
+                }
                 if (v.validaNumInt(lblIdOrden.Text) > 0)
                 {
                     sqlMetodos sql = new sqlMetodos();
@@ -3540,23 +3544,71 @@ namespace AspxMvc
 
         protected void ddlCanal_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (ddlCanal.SelectedValue == "2")
+            bool esReferido = (ddlCanal.SelectedValue == "2");
+            // Ocultar siempre TIPO REFERIDO (duplicado de PARENTESCO DEL REFERIDO) y fechas manuales
+            tipoRef.Visible = false;
+            ddltipoRef.Visible = false;
+            fecCad.Visible = false;
+            txtFechaCaducidad.Visible = false;
+            txtFechaReferido.Visible = false;
+            lblReferidoFecIng.Visible = false;
+            lblCaducidad.Visible = false;
+            lblIngReferido.Visible = false;
+            pnlReferidoUnificado.Visible = esReferido;
+        }
+
+        private void GuardarRelacionReferidoUni(int codClienteReferido, int usuarioId, out string mensaje)
+        {
+            mensaje = string.Empty;
+            string selTipo = (hfRefTipoUni.Value ?? string.Empty).Trim().ToUpperInvariant();
+            string tipoSvc = selTipo == "NUEVO_EXTERNO" ? AspxMvc.Clases.ReferidosRelacionesService.TipoExterno : selTipo;
+            int? refeCli = null, refeVend = null, refeExt = null;
+            int tmp;
+            if (int.TryParse(hfRefIdUni.Value, out tmp) && tmp > 0)
             {
-                tipoRef.Visible = true;
-                fecCad.Visible = true;
-                ddltipoRef.Visible = true;
-                txtFechaCaducidad.Visible = true;
-                txtFechaReferido.Visible = true;
-                lblReferidoFecIng.Visible = true;
+                if (selTipo == "CLIENTE") refeCli = tmp;
+                else if (selTipo == "ASESOR") refeVend = tmp;
+                else if (selTipo == "EXTERNO") refeExt = tmp;
+            }
+
+            bool ok = AspxMvc.Clases.ReferidosRelacionesService.GuardarReferenteParaCliente(
+                codClienteReferido,
+                tipoSvc,
+                refeCli,
+                refeVend,
+                refeExt,
+                txtRefExtNombreUni.Text,
+                txtRefExtIdUni.Text,
+                txtRefExtTelUni.Text,
+                txtRefExtCorreoUni.Text,
+                txtRefExtObsUni.Text,
+                ddlRefParentescoUni.SelectedValue,
+                usuarioId,
+                out mensaje);
+
+            if (ok)
+            {
+                var res = AspxMvc.Clases.ReferidosRelacionesService.ObtenerResumenReferenteDeCliente(codClienteReferido);
+                if (res.TieneReferente)
+                {
+                    hfRefTipoUni.Value = res.TipoReferenteCodigo;
+                    hfRefIdUni.Value = Convert.ToString(res.ReferenteClienteId ?? res.ReferenteVendedorId ?? res.ReferenteExternoId ?? 0);
+                    hfRefNombreUni.Value = res.ReferenteNombre + (string.IsNullOrEmpty(res.ReferenteIdentificacion) ? "" : " (" + res.ReferenteIdentificacion + ")");
+                    txtReferidosResumenUni.Text = string.Format("{0} ({1}){2}", res.ReferenteNombre, res.TipoReferente,
+                        string.IsNullOrEmpty(res.Parentesco) ? "" : " - " + res.Parentesco);
+                    lblRefVigenciaAutoUni.Text = res.FechaIngresoReferido.HasValue && res.FechaCaducidadReferido.HasValue
+                        ? string.Format("Vigencia automática: {0:dd/MM/yyyy} a {1:dd/MM/yyyy} ({2})", res.FechaIngresoReferido, res.FechaCaducidadReferido, res.EstadoVigencia)
+                        : string.Empty;
+                }
+                else
+                {
+                    txtReferidosResumenUni.Text = string.Empty;
+                    lblRefVigenciaAutoUni.Text = string.Empty;
+                }
             }
             else
             {
-                tipoRef.Visible = false;
-                fecCad.Visible = false;
-                ddltipoRef.Visible = false;
-                txtFechaCaducidad.Visible = false;
-                txtFechaReferido.Visible = false;
-                lblReferidoFecIng.Visible = false;
+                ViewState["UltimoErrorGrabaCliente"] = mensaje;
             }
         }
 

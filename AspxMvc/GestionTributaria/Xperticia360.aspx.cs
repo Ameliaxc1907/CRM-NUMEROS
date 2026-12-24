@@ -290,7 +290,15 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
+            string colCategoriaSql = TieneColumnaCategoriaComercial()
+                ? "ISNULL(c.categoriaComercial, '') AS CategoriaComercial,"
+                : "CAST('' AS varchar(10)) AS CategoriaComercial,";
+            string groupCategoriaSql = TieneColumnaCategoriaComercial()
+                ? ", c.categoriaComercial"
+                : string.Empty;
+
             DataTable cliente = Consultar(@"SELECT c.nombreRazonSocial, c.numeroIdentificacion,
+                    " + colCategoriaSql + @"
                     ISNULL(c.correo, '') AS Correo,
                     COALESCE(NULLIF(c.celular, ''), NULLIF(c.telefonoConvencional, ''), 'Sin teléfono') AS Telefono,
                     COALESCE(NULLIF(c.direccion, ''), 'Sin dirección registrada') AS Direccion,
@@ -300,7 +308,7 @@ namespace AspxMvc.GestionTributaria
                 FROM CLIENTES c
                 LEFT JOIN Xperticia360Atencion a ON a.ClienteId = c.codCliente
                 WHERE c.codCliente = @clienteId AND c.estado = 'A'
-                GROUP BY c.nombreRazonSocial, c.numeroIdentificacion, c.correo, c.celular, c.telefonoConvencional, c.direccion",
+                GROUP BY c.nombreRazonSocial, c.numeroIdentificacion, c.correo, c.celular, c.telefonoConvencional, c.direccion" + groupCategoriaSql,
                 new SqlParameter("@clienteId", clienteId));
 
             if (cliente.Rows.Count == 0)
@@ -312,6 +320,28 @@ namespace AspxMvc.GestionTributaria
 
             DataRow fila = cliente.Rows[0];
             ClienteActual = clienteId;
+            string categoriaComercial = Convert.ToString(fila["CategoriaComercial"] ?? string.Empty).Trim().ToUpperInvariant();
+            lblCategoriaComercial.Visible = !string.IsNullOrEmpty(categoriaComercial);
+            lblCategoriaComercial.Text = lblCategoriaComercial.Visible
+                ? "Categoría 2026: " + categoriaComercial
+                : string.Empty;
+
+            lblCategoriaComercialVigente.Visible = false;
+            lblCategoriaComercialVigente.Text = string.Empty;
+            try
+            {
+                var catVigente = Clases.CategoriaComercialService.CalcularCategoriaVigente(clienteId, DateTime.Today);
+                if (catVigente != null && !string.IsNullOrEmpty(catVigente.Categoria))
+                {
+                    lblCategoriaComercialVigente.Visible = true;
+                    lblCategoriaComercialVigente.Text = "Categoría vigente (" + catVigente.Anio + "): " + catVigente.Categoria;
+                }
+            }
+            catch
+            {
+                // No bloquear Cliente 360 si falla el calculo de categoria vigente
+                lblCategoriaComercialVigente.Visible = false;
+            }
             lblNombreCliente.Text = Convert.ToString(fila["nombreRazonSocial"]);
             lblCedulaCliente.Text = Convert.ToString(fila["numeroIdentificacion"]);
             lblCorreo.Text = TextoOmitido(fila["Correo"], "Sin correo registrado");
@@ -320,6 +350,30 @@ namespace AspxMvc.GestionTributaria
             lblTotalAtenciones.Text = Convert.ToString(fila["TotalAtenciones"]);
             lblUsuariosDiferentes.Text = Convert.ToString(fila["UsuariosDiferentes"]);
             lblUltimaAtencion.Text = fila["UltimaAtencion"] == DBNull.Value ? "Sin registros" : Convert.ToDateTime(fila["UltimaAtencion"]).ToString("dd MMM yyyy", new CultureInfo("es-EC"));
+
+            lblRefNombre.Text = "Sin referente";
+            lblRefTipo.Text = "—";
+            lblRefFechas.Text = "No registrada";
+            lblRefEstado.Text = "Sin referente";
+            try
+            {
+                var refInfo = Clases.ReferidosRelacionesService.ObtenerResumenReferenteDeCliente(clienteId);
+                if (refInfo != null)
+                {
+                    lblRefNombre.Text = Server.HtmlEncode(refInfo.ReferenteNombre);
+                    lblRefTipo.Text = Server.HtmlEncode(refInfo.TipoReferente);
+                    string fIng = refInfo.FechaIngresoReferido.HasValue ? refInfo.FechaIngresoReferido.Value.ToString("dd/MM/yyyy") : "No registrada";
+                    string fCad = refInfo.FechaCaducidadReferido.HasValue ? refInfo.FechaCaducidadReferido.Value.ToString("dd/MM/yyyy") : "No registrada";
+                    lblRefFechas.Text = refInfo.TieneReferente || refInfo.FechaIngresoReferido.HasValue || refInfo.FechaCaducidadReferido.HasValue
+                        ? (fIng + " / " + fCad)
+                        : "No registrada";
+                    lblRefEstado.Text = Server.HtmlEncode(refInfo.EstadoVigencia);
+                }
+            }
+            catch
+            {
+                // No bloquear Cliente 360 si falla consulta informativa de referidos
+            }
 
             CargarResumenCliente(clienteId, Convert.ToInt32(fila["TotalAtenciones"]));
             CargarCotizacionesCliente(clienteId);
@@ -872,6 +926,12 @@ namespace AspxMvc.GestionTributaria
         private bool TablaInteraccionesExiste()
         {
             DataTable resultado = Consultar("SELECT CASE WHEN OBJECT_ID('dbo.Xperticia360Interaccion', 'U') IS NOT NULL AND OBJECT_ID('dbo.Xperticia360InteraccionCambio', 'U') IS NOT NULL THEN 1 ELSE 0 END AS Listo");
+            return resultado.Rows.Count > 0 && Convert.ToInt32(resultado.Rows[0]["Listo"]) == 1;
+        }
+
+        private bool TieneColumnaCategoriaComercial()
+        {
+            DataTable resultado = Consultar("SELECT CASE WHEN COL_LENGTH('dbo.CLIENTES', 'categoriaComercial') IS NOT NULL THEN 1 ELSE 0 END AS Listo");
             return resultado.Rows.Count > 0 && Convert.ToInt32(resultado.Rows[0]["Listo"]) == 1;
         }
 

@@ -256,6 +256,18 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblCaducidad;
+        protected global::System.Web.UI.WebControls.Panel pnlReferidoUnificado;
+        protected global::System.Web.UI.WebControls.HiddenField hfRefTipoUni;
+        protected global::System.Web.UI.WebControls.HiddenField hfRefIdUni;
+        protected global::System.Web.UI.WebControls.HiddenField hfRefNombreUni;
+        protected global::System.Web.UI.WebControls.DropDownList ddlRefParentescoUni;
+        protected global::System.Web.UI.WebControls.TextBox txtRefExtNombreUni;
+        protected global::System.Web.UI.WebControls.TextBox txtRefExtIdUni;
+        protected global::System.Web.UI.WebControls.TextBox txtRefExtTelUni;
+        protected global::System.Web.UI.WebControls.TextBox txtRefExtCorreoUni;
+        protected global::System.Web.UI.WebControls.TextBox txtRefExtObsUni;
+        protected global::System.Web.UI.WebControls.TextBox txtReferidosResumenUni;
+        protected global::System.Web.UI.WebControls.Label lblRefVigenciaAutoUni;
 
         /// <summary>
         /// Control cbxOrigen.

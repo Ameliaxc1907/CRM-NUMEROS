@@ -814,6 +814,11 @@
             </div>
         </div>
 
+        <div style="display:flex; gap:8px; margin:14px 0 12px; flex-wrap:wrap; border-bottom:1px solid #cbd5e1; padding-bottom:8px;">
+            <asp:HyperLink ID="lnkTabClientes" runat="server" NavigateUrl="~/GestionTributaria/ClientesReporte.aspx" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:700; text-decoration:none; background:#0369a1; color:#ffffff; border:1px solid #0369a1;"><i class="fa fa-users" aria-hidden="true"></i> Clientes</asp:HyperLink>
+            <asp:HyperLink ID="lnkTabReferidos" runat="server" NavigateUrl="~/GestionTributaria/ReferidosBeneficios.aspx?origen=consultas" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; background:#ffffff; color:#0f172a; border:1px solid #cbd5e1;"><i class="fa fa-gift" aria-hidden="true"></i> Referidos</asp:HyperLink>
+        </div>
+
         <div class="main-container-modern tw-admin-shell">
             <section class="table-search-card report-filters" aria-label="Filtros de clientes">
                 <div class="report-filters-heading">

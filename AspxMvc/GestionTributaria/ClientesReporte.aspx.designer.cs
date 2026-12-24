@@ -11,6 +11,8 @@ namespace AspxMvc.GestionTributaria
         protected global::Telerik.Web.UI.RadAjaxLoadingPanel RadAjaxLoadingPanel1;
 
         protected global::Telerik.Web.UI.RadAjaxPanel RadAjaxPanel1;
+        protected global::System.Web.UI.WebControls.HyperLink lnkTabClientes;
+        protected global::System.Web.UI.WebControls.HyperLink lnkTabReferidos;
 
         protected global::Telerik.Web.UI.RadAutoCompleteBox txtBusquedaPrincipal;
 

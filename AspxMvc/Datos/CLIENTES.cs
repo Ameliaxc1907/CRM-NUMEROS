@@ -108,6 +108,7 @@ namespace AspxMvc.Datos
         public Nullable<int> idEjecutivoCuenta { get; set; }
         public string tipoReferido { get; set; }
         public Nullable<System.DateTime> fechaIngresoReferido { get; set; }
+        public string categoriaComercial { get; set; }
     
         public virtual IDENTIFICACION IDENTIFICACION { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]

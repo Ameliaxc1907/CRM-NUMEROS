@@ -83,6 +83,8 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblPendienteCobro;
         protected global::System.Web.UI.WebControls.Label lblPendienteCobroDashboard;
         protected global::System.Web.UI.WebControls.Panel pnlClienteInfo;
+        protected global::System.Web.UI.WebControls.Label lblCategoriaComercial;
+        protected global::System.Web.UI.WebControls.Label lblCategoriaComercialVigente;
         protected global::System.Web.UI.WebControls.Label lblNombreCliente;
         protected global::System.Web.UI.WebControls.Label lblCedulaCliente;
         protected global::System.Web.UI.WebControls.Label lblCorreo;
@@ -91,6 +93,10 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblTotalAtenciones;
         protected global::System.Web.UI.WebControls.Label lblUsuariosDiferentes;
         protected global::System.Web.UI.WebControls.Label lblUltimaAtencion;
+        protected global::System.Web.UI.WebControls.Label lblRefNombre;
+        protected global::System.Web.UI.WebControls.Label lblRefTipo;
+        protected global::System.Web.UI.WebControls.Label lblRefFechas;
+        protected global::System.Web.UI.WebControls.Label lblRefEstado;
         protected global::System.Web.UI.WebControls.Panel pnlAgregarComentario;
         protected global::System.Web.UI.WebControls.HiddenField hfOperacionId;
         protected global::System.Web.UI.WebControls.Label lblClienteFormulario;
