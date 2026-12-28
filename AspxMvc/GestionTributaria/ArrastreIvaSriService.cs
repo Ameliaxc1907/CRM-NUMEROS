@@ -314,7 +314,8 @@ namespace AspxMvc.GestionTributaria
             int servicioId,
             int clienteId,
             string ruc,
-            IEnumerable<Tuple<int, int>> periodosOrden)
+            IEnumerable<Tuple<int, int>> periodosOrden,
+            int usuarioId = 0)
         {
             if (!EsModoAgenteHabilitado() || ordenId <= 0 || clienteId <= 0 || (servicioId != 66 && servicioId != 67))
                 return false;
@@ -327,11 +328,16 @@ namespace AspxMvc.GestionTributaria
             if (string.IsNullOrWhiteSpace(raizSitio))
                 return false;
 
+            var periodosCopia = (periodosOrden ?? Enumerable.Empty<Tuple<int, int>>())
+                .Where(p => p != null && p.Item1 > 0 && p.Item2 >= 1 && p.Item2 <= 12)
+                .Distinct()
+                .ToList();
+
             var refLocal = LeerReferenciaTrabajoAgente(raizSitio, ordenId, servicioId, clienteId);
-            if (refLocal != null && refLocal.Sincronizado)
+            if (refLocal != null && refLocal.Sincronizado && periodosCopia.Count == 0)
                 return false;
 
-            var ventana = ConstruirVentanaConsultaSri(periodosOrden, DateTime.Today);
+            var ventana = ConstruirVentanaConsultaSri(periodosCopia, DateTime.Today);
             string idempotencyFallback = ventana.Count > 0
                 ? ConstruirIdempotencyKeyAgente(servicioId, ordenId, clienteId, ventana)
                 : null;
@@ -354,7 +360,8 @@ namespace AspxMvc.GestionTributaria
                         await RecuperarYSincronizarTrabajoAgenteInternoAsync(
                             ordenId, servicioId, clienteId, rucTrim, raizSitio, linked.Token,
                             idempotencyFallback, apiBaseUrlOverride: null, apiKeyOverride: null,
-                            actualizarEstadoCache: true, claveEstadoCache: claveEstado).ConfigureAwait(false);
+                            actualizarEstadoCache: true, claveEstadoCache: claveEstado,
+                            usuarioId: usuarioId, periodosOrden: periodosCopia).ConfigureAwait(false);
                     }
                 }
                 catch
@@ -384,7 +391,9 @@ namespace AspxMvc.GestionTributaria
             CancellationToken cancelacion,
             string idempotencyKeyFallback = null,
             string apiBaseUrlOverride = null,
-            string apiKeyOverride = null)
+            string apiKeyOverride = null,
+            int usuarioId = 0,
+            List<Tuple<int, int>> periodosOrden = null)
         {
             if (ordenId <= 0 || clienteId <= 0 || (servicioId != 66 && servicioId != 67) || string.IsNullOrWhiteSpace(raizSitio))
                 return false;
@@ -395,7 +404,8 @@ namespace AspxMvc.GestionTributaria
                 return await RecuperarYSincronizarTrabajoAgenteInternoAsync(
                     ordenId, servicioId, clienteId, ruc, raizSitio, cancelacion,
                     idempotencyKeyFallback, apiBaseUrlOverride, apiKeyOverride,
-                    actualizarEstadoCache: false, claveEstadoCache: null).ConfigureAwait(false);
+                    actualizarEstadoCache: false, claveEstadoCache: null,
+                    usuarioId: usuarioId, periodosOrden: periodosOrden).ConfigureAwait(false);
             }
             catch
             {
@@ -405,6 +415,105 @@ namespace AspxMvc.GestionTributaria
             {
                 OrdenesEnRecuperacion.TryRemove(ordenId, out _);
             }
+        }
+
+        internal static EstadoConsultaSriIvaDto ImportarXmlSincronizadosParaOrden(
+            int ordenId,
+            int usuarioId,
+            string ruc,
+            IEnumerable<Tuple<int, int>> periodosOrden,
+            string directorioCacheCliente,
+            BuscarComprobanteExistenteDelegate buscarExistenteOverride = null,
+            IncorporarComprobanteDelegate incorporarOverride = null,
+            IEnumerable<ArrastreComprobanteDto> existentesInicialesOverride = null)
+        {
+            var resumen = new EstadoConsultaSriIvaDto
+            {
+                EnCurso = false,
+                Exitoso = true,
+                TipoResultado = TipoResultadoConsultaSriIva.Exito,
+                AniosConsultados = new List<int>(),
+                OrdenesEnConflicto = new List<int>(),
+                PeriodosAfectados = new List<string>(),
+                TrazabilidadClaves = new List<AuditoriaClaveAccesoSriIvaDto>()
+            };
+
+            var listaPeriodos = (periodosOrden ?? Enumerable.Empty<Tuple<int, int>>())
+                .Where(p => p != null && p.Item1 > 0 && p.Item2 >= 1 && p.Item2 <= 12)
+                .Distinct()
+                .ToList();
+            if (listaPeriodos.Count == 0 || ordenId <= 0 || string.IsNullOrWhiteSpace(ruc))
+                return resumen;
+
+            var clavesPeriodosPermitidos = new HashSet<string>(
+                listaPeriodos.Select(p => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}", p.Item1, p.Item2)),
+                StringComparer.OrdinalIgnoreCase);
+
+            var anios = ConstruirVentanaConsultaSri(listaPeriodos, DateTime.Today)
+                .Select(p => p.Item1)
+                .Distinct()
+                .OrderBy(a => a)
+                .ToList();
+
+            var extractor = new ArrastreIvaExtractorService();
+            var repo = (buscarExistenteOverride == null || incorporarOverride == null || existentesInicialesOverride == null)
+                ? new ArrastreIvaRepository()
+                : null;
+            var buscarFn = buscarExistenteOverride ?? repo.BuscarComprobanteExistente;
+            var incorporarFn = incorporarOverride ?? repo.IncorporarComprobante;
+            var existentes = existentesInicialesOverride ?? repo.ObtenerComprobantes(ordenId);
+
+            var autorizacionesProcesadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var indicePorClave = ConstruirIndicePorClaveAcceso(existentes, ordenId);
+            var periodosAfectados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var diagnosticos = new List<string>();
+
+            foreach (int anio in anios)
+            {
+                resumen.AniosConsultados.Add(anio);
+                var consolidados = ConsolidarConXmlLocalesContribuyente(
+                    Enumerable.Empty<SriComprobante>(), ruc, anio, directorioCacheCliente);
+
+                var lote = ProcesarLoteComprobantesEjercicio(
+                    consolidados,
+                    ordenId,
+                    usuarioId,
+                    ruc,
+                    clavesPeriodosPermitidos,
+                    autorizacionesProcesadas,
+                    indicePorClave,
+                    extractor,
+                    buscarFn,
+                    incorporarFn,
+                    directorioCacheCliente,
+                    diagnosticos: diagnosticos);
+
+                foreach (var per in lote.PeriodosAfectados)
+                    periodosAfectados.Add(per);
+                resumen.TrazabilidadClaves.AddRange(lote.Trazabilidad);
+                resumen.NuevosIncorporados += lote.Nuevos;
+                resumen.ComplementadosDesdeXml += lote.Complementados;
+                resumen.YaExistentesOmitidos += lote.YaExistentes;
+                resumen.ConflictosOtraOrden += lote.ConflictosOtraOrden;
+                foreach (var ordConf in lote.OrdenesEnConflicto)
+                {
+                    if (!resumen.OrdenesEnConflicto.Contains(ordConf))
+                        resumen.OrdenesEnConflicto.Add(ordConf);
+                }
+                resumen.FueraDePeriodo += lote.FueraDePeriodo;
+                resumen.SinRetencionIva += lote.SinIva;
+                resumen.SinXml += lote.SinXml;
+                resumen.Errores += lote.Errores;
+            }
+
+            resumen.PeriodosAfectados = periodosAfectados.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
+            resumen.RequiereRecarga = resumen.NuevosIncorporados > 0 || resumen.ComplementadosDesdeXml > 0;
+            resumen.Exitoso = resumen.Errores == 0;
+            if (resumen.Errores > 0)
+                resumen.TipoResultado = TipoResultadoConsultaSriIva.Incompleto;
+            else if (resumen.ConflictosOtraOrden > 0 && resumen.NuevosIncorporados == 0 && resumen.ComplementadosDesdeXml == 0)
+                resumen.TipoResultado = TipoResultadoConsultaSriIva.ConflictoOtraOrden;
+            return resumen;
         }
 
         private static async Task<bool> RecuperarYSincronizarTrabajoAgenteInternoAsync(
@@ -418,7 +527,9 @@ namespace AspxMvc.GestionTributaria
             string apiBaseUrlOverride,
             string apiKeyOverride,
             bool actualizarEstadoCache,
-            string claveEstadoCache)
+            string claveEstadoCache,
+            int usuarioId = 0,
+            List<Tuple<int, int>> periodosOrden = null)
         {
             if (ordenId <= 0 || clienteId <= 0 || (servicioId != 66 && servicioId != 67) || string.IsNullOrWhiteSpace(raizSitio))
                 return false;
@@ -436,7 +547,29 @@ namespace AspxMvc.GestionTributaria
             }
 
             if (refLocal != null && refLocal.Sincronizado)
+            {
+                if (actualizarEstadoCache && periodosOrden != null && periodosOrden.Count > 0)
+                {
+                    string dirClienteYaSync = Path.Combine(raizSitio, "App_Data", "SriRecibidos", rucLimpio);
+                    var impYaSync = ImportarXmlSincronizadosParaOrden(
+                        ordenId, usuarioId > 0 ? usuarioId : 54, ruc, periodosOrden, dirClienteYaSync);
+                    if (!string.IsNullOrWhiteSpace(claveEstadoCache) && impYaSync.RequiereRecarga)
+                    {
+                        impYaSync.TituloMensaje = "Retenciones importadas desde caché del agente SRI.";
+                        impYaSync.Mensaje = string.Format(CultureInfo.InvariantCulture,
+                            "Trabajo {0} recuperado. Incorporados: {1}, complementados: {2}, ya existentes: {3}, sin IVA: {4}, fuera de período: {5}, errores: {6}.",
+                            refLocal.JobId, impYaSync.NuevosIncorporados, impYaSync.ComplementadosDesdeXml,
+                            impYaSync.YaExistentesOmitidos, impYaSync.SinRetencionIva, impYaSync.FueraDePeriodo, impYaSync.Errores);
+                        HttpRuntime.Cache.Insert(
+                            claveEstadoCache,
+                            impYaSync,
+                            null,
+                            DateTime.UtcNow.AddHours(2),
+                            System.Web.Caching.Cache.NoSlidingExpiration);
+                    }
+                }
                 return true;
+            }
 
             SriAgentCrmJobStatusResultado estado = null;
             if (refLocal != null && !string.IsNullOrWhiteSpace(refLocal.JobId))
@@ -507,9 +640,26 @@ namespace AspxMvc.GestionTributaria
 
             if (actualizarEstadoCache && !string.IsNullOrWhiteSpace(claveEstadoCache) && sync.ErroresDescarga == 0)
             {
-                HttpRuntime.Cache.Insert(
-                    claveEstadoCache,
-                    new EstadoConsultaSriIvaDto
+                EstadoConsultaSriIvaDto estadoFinal;
+                if (periodosOrden != null && periodosOrden.Count > 0)
+                {
+                    string dirCliente = Path.Combine(carpetaAppData, rucLimpio);
+                    estadoFinal = ImportarXmlSincronizadosParaOrden(
+                        ordenId, usuarioId > 0 ? usuarioId : 54, ruc, periodosOrden, dirCliente);
+                    estadoFinal.RequiereRecarga = estadoFinal.RequiereRecarga || sync.Sincronizados > 0;
+                    estadoFinal.TituloMensaje = estadoFinal.Errores > 0
+                        ? "Retenciones sincronizadas con observaciones."
+                        : "Retenciones sincronizadas e importadas correctamente.";
+                    estadoFinal.Mensaje = string.Format(CultureInfo.InvariantCulture,
+                        "Trabajo {0} recuperado. XML sincronizados: {1} (ya existentes: {2}). Incorporados: {3}, complementados: {4}, ya en orden: {5}, sin IVA: {6}, fuera de período: {7}, errores: {8}.",
+                        estado.JobId, sync.Sincronizados, sync.DuplicadosOmitidos,
+                        estadoFinal.NuevosIncorporados, estadoFinal.ComplementadosDesdeXml,
+                        estadoFinal.YaExistentesOmitidos, estadoFinal.SinRetencionIva,
+                        estadoFinal.FueraDePeriodo, estadoFinal.Errores);
+                }
+                else
+                {
+                    estadoFinal = new EstadoConsultaSriIvaDto
                     {
                         EnCurso = false,
                         Exitoso = true,
@@ -519,7 +669,12 @@ namespace AspxMvc.GestionTributaria
                         Mensaje = string.Format(CultureInfo.InvariantCulture,
                             "Trabajo {0} recuperado. XML sincronizados: {1}, ya existentes: {2}.",
                             estado.JobId, sync.Sincronizados, sync.DuplicadosOmitidos)
-                    },
+                    };
+                }
+
+                HttpRuntime.Cache.Insert(
+                    claveEstadoCache,
+                    estadoFinal,
                     null,
                     DateTime.UtcNow.AddHours(2),
                     System.Web.Caching.Cache.NoSlidingExpiration);
@@ -620,12 +775,26 @@ namespace AspxMvc.GestionTributaria
                     GuardarReferenciaTrabajoAgente(raizSitio, refTrabajo);
                 }
 
-                string resumen = string.Format(CultureInfo.InvariantCulture,
-                    "Consulta completada por agente SRI ({0} nuevo(s), {1} ya existente(s), {2} rechazado(s)).",
-                    sync.Sincronizados, sync.DuplicadosOmitidos, sync.Rechazados);
+                string rucLimpio = new string((ruc ?? string.Empty).Where(char.IsDigit).ToArray());
+                string dirCliente = Path.Combine(carpetaAppData, rucLimpio);
+                var imp = ImportarXmlSincronizadosParaOrden(ordenId, usuarioId, ruc, periodosOrden, dirCliente);
+                imp.Exitoso = sync.ErroresDescarga == 0 && imp.Errores == 0;
+                imp.RequiereRecarga = true;
+                imp.TituloMensaje = imp.Exitoso
+                    ? "Retenciones sincronizadas e importadas correctamente."
+                    : "Retenciones sincronizadas con observaciones.";
+                imp.Mensaje = string.Format(CultureInfo.InvariantCulture,
+                    "Agente SRI completó el trabajo ({0} XML nuevo(s), {1} ya existente(s), {2} rechazado(s)). Incorporados: {3}, complementados: {4}, ya en orden: {5}, sin IVA: {6}, fuera de período: {7}, errores: {8}.",
+                    sync.Sincronizados, sync.DuplicadosOmitidos, sync.Rechazados,
+                    imp.NuevosIncorporados, imp.ComplementadosDesdeXml, imp.YaExistentesOmitidos,
+                    imp.SinRetencionIva, imp.FueraDePeriodo, imp.Errores);
 
-                GuardarEstadoFinalAgente(claveEstado, sync.ErroresDescarga == 0, TipoResultadoConsultaSriIva.Exito,
-                    "Retenciones sincronizadas correctamente.", resumen, requiereRecarga: true);
+                HttpRuntime.Cache.Insert(
+                    claveEstado,
+                    imp,
+                    null,
+                    DateTime.UtcNow.AddHours(2),
+                    System.Web.Caching.Cache.NoSlidingExpiration);
             }
             catch (Exception ex)
             {
