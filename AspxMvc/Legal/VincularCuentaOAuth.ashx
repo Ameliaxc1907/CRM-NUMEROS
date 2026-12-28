@@ -29,7 +29,14 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
     public void ProcessRequest(HttpContext context)
     {
         var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
-        string op = (context.Request["op"] ?? "estado").Trim().ToLowerInvariant();
+        string op = (context.Request["op"] ?? "").Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(op))
+        {
+            if (!string.IsNullOrEmpty(context.Request["state"]) && (!string.IsNullOrEmpty(context.Request["code"]) || !string.IsNullOrEmpty(context.Request["error"])))
+                op = "callback";
+            else
+                op = "estado";
+        }
         string usuario = context.Session != null
             ? Convert.ToString(context.Session["userName"] ?? context.Session["usuario"] ?? context.Session["userId"] ?? "").Trim()
             : "";
@@ -99,32 +106,34 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                 if (op == "iniciar")
                 {
                     string prov = (context.Request["prov"] ?? "").Trim().ToUpperInvariant();
-                    if (prov != "MICROSOFT" && prov != "GOOGLE")
+                    if (prov != "MICROSOFT" && prov != "GOOGLE" && prov != "ONEDRIVE_LEGAL")
                     {
                         EscribirHtmlPopup(context, false, prov, "", "", "Proveedor OAuth no válido.");
                         return;
                     }
 
-                    string redirectUri = ObtenerRedirectUri(context);
+                    string redirectUri = prov == "ONEDRIVE_LEGAL" ? ObtenerRedirectUriSinQuery(context) : ObtenerRedirectUri(context);
                     string state = GenerarStateSeguro();
                     context.Session["LegalOAuthState"] = state;
                     context.Session["LegalOAuthProv"] = prov;
 
                     string alcance = (context.Request["alcance"] ?? "ambos").Trim().ToLowerInvariant();
-                    if (prov == "MICROSOFT")
+                    if (prov == "MICROSOFT" || prov == "ONEDRIVE_LEGAL")
                     {
                         if (string.IsNullOrEmpty(msClientId) || string.IsNullOrEmpty(msClientSecret))
                         {
                             EscribirHtmlPopup(context, false, prov, "", "",
-                                "La integración con Microsoft 365 aún no está habilitada por la administración.");
+                                "La integración con Microsoft aún no está habilitada por la administración.");
                             return;
                         }
-                        string tenant = string.IsNullOrEmpty(msTenant) ? "common" : msTenant;
-                        string msScopeStr = alcance == "calendario"
-                            ? "openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite"
-                            : (alcance == "correo"
-                                ? "openid profile email offline_access User.Read Mail.Read Mail.Send"
-                                : "openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite Mail.Read Mail.Send");
+                        string tenant = prov == "ONEDRIVE_LEGAL" ? "common" : (string.IsNullOrEmpty(msTenant) ? "common" : msTenant);
+                        string msScopeStr = prov == "ONEDRIVE_LEGAL"
+                            ? "openid profile email offline_access User.Read Files.ReadWrite"
+                            : (alcance == "calendario"
+                                ? "openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite"
+                                : (alcance == "correo"
+                                    ? "openid profile email offline_access User.Read Mail.Read Mail.Send"
+                                    : "openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite Mail.Read Mail.Send"));
                         string scopes = Uri.EscapeDataString(msScopeStr);
                         string url = "https://login.microsoftonline.com/" + Uri.EscapeDataString(tenant) +
                                      "/oauth2/v2.0/authorize?client_id=" + Uri.EscapeDataString(msClientId) +
@@ -181,7 +190,7 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                     context.Session.Remove("LegalOAuthState");
                     context.Session.Remove("LegalOAuthProv");
 
-                    if (string.IsNullOrEmpty(stateRec) || !string.Equals(stateRec, stateSes, StringComparison.Ordinal) || (prov != "MICROSOFT" && prov != "GOOGLE"))
+                    if (string.IsNullOrEmpty(stateRec) || !string.Equals(stateRec, stateSes, StringComparison.Ordinal) || (prov != "MICROSOFT" && prov != "GOOGLE" && prov != "ONEDRIVE_LEGAL"))
                     {
                         EscribirHtmlPopup(context, false, prov, "", "", "Validación de seguridad (state CSRF) inválida o expirada. Intenta nuevamente.");
                         return;
@@ -194,13 +203,13 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                         return;
                     }
 
-                    string redirectUri = ObtenerRedirectUri(context);
+                    string redirectUri = prov == "ONEDRIVE_LEGAL" ? ObtenerRedirectUriSinQuery(context) : ObtenerRedirectUri(context);
                     string accessToken, refreshToken, correo, nombre;
                     int expiresIn;
 
-                    if (prov == "MICROSOFT")
+                    if (prov == "MICROSOFT" || prov == "ONEDRIVE_LEGAL")
                     {
-                        string tenant = string.IsNullOrEmpty(msTenant) ? "common" : msTenant;
+                        string tenant = prov == "ONEDRIVE_LEGAL" ? "common" : (string.IsNullOrEmpty(msTenant) ? "common" : msTenant);
                         IntercambiarTokenMicrosoft(tenant, msClientId, msClientSecret, code, redirectUri,
                             out accessToken, out refreshToken, out expiresIn, out correo, out nombre);
                     }
@@ -210,7 +219,8 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                             out accessToken, out refreshToken, out expiresIn, out correo, out nombre);
                     }
 
-                    GuardarVinculacion(con, usuario, prov, correo, nombre, accessToken, refreshToken, expiresIn);
+                    string usuarioDestino = prov == "ONEDRIVE_LEGAL" ? "__LEGAL_ONEDRIVE__" : usuario;
+                    GuardarVinculacion(con, usuarioDestino, prov, correo, nombre, accessToken, refreshToken, expiresIn);
                     RegistrarAuditoria(con, context, usuario, "OAUTH_VINCULAR", prov + ": " + correo);
                     EscribirHtmlPopup(context, true, prov, correo, nombre, "Cuenta vinculada correctamente.");
                     return;
@@ -443,6 +453,16 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
         string appPath = context.Request.ApplicationPath ?? "/";
         if (!appPath.EndsWith("/")) appPath += "/";
         return scheme + "://" + req.Authority + appPath + "Legal/VincularCuentaOAuth.ashx?op=callback";
+    }
+
+    private static string ObtenerRedirectUriSinQuery(HttpContext context)
+    {
+        Uri req = context.Request.Url;
+        string proto = (context.Request.Headers["X-Forwarded-Proto"] ?? "").Split(',')[0].Trim().ToLowerInvariant();
+        string scheme = (proto == "https" || proto == "http") ? proto : req.Scheme;
+        string appPath = context.Request.ApplicationPath ?? "/";
+        if (!appPath.EndsWith("/")) appPath += "/";
+        return scheme + "://" + req.Authority + appPath + "Legal/VincularCuentaOAuth.ashx";
     }
 
     private static string GenerarStateSeguro()
