@@ -1336,34 +1336,62 @@ namespace AspxMvc.Legal
             return builder.Build();
         }
 
+        private static List<Tuple<string, string, string>> ObtenerPaisesActivos(SqlConnection con)
+        {
+            var res = new List<Tuple<string, string, string>>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (SqlCommand cmdP = new SqlCommand(@"
+                SELECT DISTINCT UPPER(LTRIM(RTRIM(CodigoISO))) AS Cod,
+                       LTRIM(RTRIM(Nombre)) AS Nom,
+                       ISNULL(NULLIF(LTRIM(RTRIM(ZonaHoraria)), ''), '') AS Zona
+                FROM dbo.LegalPaises
+                WHERE ISNULL(Activo, 1) = 1 AND LEN(LTRIM(RTRIM(ISNULL(CodigoISO, '')))) = 2
+                ORDER BY Nom ASC", con))
+            using (SqlDataReader rp = cmdP.ExecuteReader())
+            {
+                while (rp.Read())
+                {
+                    string cod = Convert.ToString(rp["Cod"]);
+                    string nom = Convert.ToString(rp["Nom"]);
+                    string zon = Convert.ToString(rp["Zona"]);
+                    if (!string.IsNullOrEmpty(cod) && seen.Add(cod))
+                        res.Add(Tuple.Create(cod, nom, zon));
+                }
+            }
+            if (!seen.Contains("EC"))
+                res.Insert(0, Tuple.Create("EC", "Ecuador", "America/Guayaquil"));
+            return res;
+        }
+
         private static void AsegurarFeriadosAutomaticos(SqlConnection con, int anio, JavaScriptSerializer js)
         {
             try
             {
-                var faltantes = new List<Tuple<string, string>>();
-                using (SqlCommand cmd = new SqlCommand(@"
-                    SELECT DISTINCT UPPER(LTRIM(RTRIM(p.CodigoISO))) AS Cod, LTRIM(RTRIM(p.Nombre)) AS Nom
-                    FROM dbo.LegalPaises p
-                    WHERE ISNULL(p.Activo, 1) = 1
-                      AND LEN(LTRIM(RTRIM(ISNULL(p.CodigoISO, '')))) = 2
-                      AND NOT EXISTS (
-                          SELECT 1 FROM dbo.Legal_FeriadosPais f
-                          WHERE f.CodigoPais = UPPER(LTRIM(RTRIM(p.CodigoISO)))
-                            AND YEAR(f.FechaFeriado) = @Anio
-                      )", con))
+                var paisesList = ObtenerPaisesActivos(con);
+                var paises = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var p in paisesList) paises[p.Item1] = p.Item2;
+
+                var existentes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (SqlCommand cmdEx = new SqlCommand("SELECT DISTINCT CodigoPais FROM dbo.Legal_FeriadosPais WHERE YEAR(FechaFeriado) = @Anio", con))
                 {
-                    cmd.Parameters.AddWithValue("@Anio", anio);
-                    using (SqlDataReader r = cmd.ExecuteReader())
+                    cmdEx.Parameters.AddWithValue("@Anio", anio);
+                    using (SqlDataReader re = cmdEx.ExecuteReader())
                     {
-                        while (r.Read())
-                            faltantes.Add(Tuple.Create(Convert.ToString(r["Cod"]), Convert.ToString(r["Nom"])));
+                        while (re.Read()) existentes.Add(Convert.ToString(re[0]));
                     }
+                }
+
+                var faltantes = new List<Tuple<string, string>>();
+                foreach (var kv in paises)
+                {
+                    if (!existentes.Contains(kv.Key)) faltantes.Add(Tuple.Create(kv.Key, kv.Value));
                 }
                 if (faltantes.Count == 0) return;
 
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
                 foreach (var p in faltantes)
                 {
+                    int insertados = 0;
                     try
                     {
                         var req = (HttpWebRequest)WebRequest.Create("https://date.nager.at/api/v3/PublicHolidays/" + anio + "/" + p.Item1);
@@ -1375,33 +1403,58 @@ namespace AspxMvc.Legal
                             jsonApi = sr.ReadToEnd();
 
                         var lista = js.Deserialize<List<Dictionary<string, object>>>(jsonApi);
-                        if (lista == null) continue;
-                        foreach (var item in lista)
+                        if (lista != null)
                         {
-                            DateTime? fFer = ParseFecha(Str(item, "date"));
-                            if (!fFer.HasValue) continue;
-                            string nomFer = Str(item, "localName");
-                            if (string.IsNullOrWhiteSpace(nomFer)) nomFer = Str(item, "name");
-                            if (string.IsNullOrWhiteSpace(nomFer)) continue;
-                            if (nomFer.Length > 140) nomFer = nomFer.Substring(0, 140);
-                            bool esGlobal = !item.ContainsKey("global") || item["global"] == null || Convert.ToBoolean(item["global"]);
-                            string ambito = esGlobal ? "Nacional" : "Local / Regional";
-
-                            using (SqlCommand cmdIns = new SqlCommand(@"
-                                IF NOT EXISTS (SELECT 1 FROM dbo.Legal_FeriadosPais WHERE CodigoPais = @Cod AND FechaFeriado = @Fec)
-                                    INSERT INTO dbo.Legal_FeriadosPais (CodigoPais, NombrePais, FechaFeriado, NombreFeriado, Ambito, Activo)
-                                    VALUES (@Cod, @NomP, @Fec, @NomF, @Amb, 1);", con))
+                            foreach (var item in lista)
                             {
-                                cmdIns.Parameters.AddWithValue("@Cod", p.Item1);
-                                cmdIns.Parameters.AddWithValue("@NomP", p.Item2);
-                                cmdIns.Parameters.AddWithValue("@Fec", fFer.Value);
-                                cmdIns.Parameters.AddWithValue("@NomF", nomFer);
-                                cmdIns.Parameters.AddWithValue("@Amb", ambito);
-                                cmdIns.ExecuteNonQuery();
+                                DateTime? fFer = ParseFecha(Str(item, "date"));
+                                if (!fFer.HasValue) continue;
+                                string nomFer = Str(item, "localName");
+                                if (string.IsNullOrWhiteSpace(nomFer)) nomFer = Str(item, "name");
+                                if (string.IsNullOrWhiteSpace(nomFer)) continue;
+                                if (nomFer.Length > 140) nomFer = nomFer.Substring(0, 140);
+                                bool esGlobal = !item.ContainsKey("global") || item["global"] == null || Convert.ToBoolean(item["global"]);
+                                string ambito = esGlobal ? "Nacional" : "Local / Regional";
+
+                                using (SqlCommand cmdIns = new SqlCommand(@"
+                                    IF NOT EXISTS (SELECT 1 FROM dbo.Legal_FeriadosPais WHERE CodigoPais = @Cod AND FechaFeriado = @Fec)
+                                        INSERT INTO dbo.Legal_FeriadosPais (CodigoPais, NombrePais, FechaFeriado, NombreFeriado, Ambito, Activo)
+                                        VALUES (@Cod, @NomP, @Fec, @NomF, @Amb, 1);", con))
+                                {
+                                    cmdIns.Parameters.AddWithValue("@Cod", p.Item1);
+                                    cmdIns.Parameters.AddWithValue("@NomP", p.Item2);
+                                    cmdIns.Parameters.AddWithValue("@Fec", fFer.Value);
+                                    cmdIns.Parameters.AddWithValue("@NomF", nomFer);
+                                    cmdIns.Parameters.AddWithValue("@Amb", ambito);
+                                    cmdIns.ExecuteNonQuery();
+                                    insertados++;
+                                }
                             }
                         }
                     }
                     catch { }
+
+                    if (insertados == 0)
+                    {
+                        using (SqlCommand cmdProj = new SqlCommand(@"
+                            INSERT INTO dbo.Legal_FeriadosPais (CodigoPais, NombrePais, FechaFeriado, NombreFeriado, Ambito, Activo)
+                            SELECT b.CodigoPais, b.NombrePais,
+                                   DATEFROMPARTS(@Anio, MONTH(b.FechaFeriado), CASE WHEN MONTH(b.FechaFeriado)=2 AND DAY(b.FechaFeriado)=29 THEN 28 ELSE DAY(b.FechaFeriado) END),
+                                   b.NombreFeriado, b.Ambito, 1
+                            FROM dbo.Legal_FeriadosPais b
+                            WHERE b.CodigoPais = @Cod
+                              AND YEAR(b.FechaFeriado) = (SELECT MAX(YEAR(FechaFeriado)) FROM dbo.Legal_FeriadosPais WHERE CodigoPais = @Cod)
+                              AND NOT EXISTS (
+                                  SELECT 1 FROM dbo.Legal_FeriadosPais x
+                                  WHERE x.CodigoPais = b.CodigoPais
+                                    AND x.FechaFeriado = DATEFROMPARTS(@Anio, MONTH(b.FechaFeriado), CASE WHEN MONTH(b.FechaFeriado)=2 AND DAY(b.FechaFeriado)=29 THEN 28 ELSE DAY(b.FechaFeriado) END)
+                              );", con))
+                        {
+                            cmdProj.Parameters.AddWithValue("@Anio", anio);
+                            cmdProj.Parameters.AddWithValue("@Cod", p.Item1);
+                            cmdProj.ExecuteNonQuery();
+                        }
+                    }
                 }
             }
             catch { }
@@ -1799,17 +1852,28 @@ namespace AspxMvc.Legal
                 }
             }
 
+            var paisesActivosRaw = ObtenerPaisesActivos(con);
+            var codigosActivos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var paisesActivos = new List<object>();
+            foreach (var p in paisesActivosRaw)
+            {
+                codigosActivos.Add(p.Item1);
+                paisesActivos.Add(new { codigo = p.Item1, nombre = p.Item2, zonaHoraria = p.Item3 });
+            }
+
             var feriados = new List<object>();
             using (SqlCommand cmdF = new SqlCommand("SELECT IdFeriado, CodigoPais, NombrePais, FechaFeriado, NombreFeriado, Ambito, Activo FROM dbo.Legal_FeriadosPais WHERE Activo = 1 ORDER BY FechaFeriado ASC", con))
             using (SqlDataReader rf = cmdF.ExecuteReader())
             {
                 while (rf.Read())
                 {
+                    string codP = Convert.ToString(rf["CodigoPais"]);
+                    if (!codigosActivos.Contains(codP)) continue;
                     DateTime ff = Convert.ToDateTime(rf["FechaFeriado"]);
                     feriados.Add(new
                     {
                         idFeriado = Convert.ToInt32(rf["IdFeriado"]),
-                        codigoPais = Convert.ToString(rf["CodigoPais"]),
+                        codigoPais = codP,
                         nombrePais = Convert.ToString(rf["NombrePais"]),
                         fecha = ff.ToString("yyyy-MM-dd"),
                         fechaFmt = ff.ToString("dd/MM/yyyy"),
@@ -1958,6 +2022,7 @@ namespace AspxMvc.Legal
                 success = true,
                 eventos = eventos,
                 feriados = feriados,
+                paisesActivos = paisesActivos,
                 asuntos = asuntos,
                 responsables = responsables
             };

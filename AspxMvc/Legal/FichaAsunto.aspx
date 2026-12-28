@@ -124,6 +124,8 @@
             using (SqlConnection con = LegalConexion.ObtenerConexion())
             {
                 con.Open();
+                using (var cmdColNube = new SqlCommand("IF COL_LENGTH('dbo.LegalExpedientes','RutaCarpetaNube') IS NULL ALTER TABLE dbo.LegalExpedientes ADD RutaCarpetaNube NVARCHAR(300) NULL;", con))
+                    cmdColNube.ExecuteNonQuery();
                 string sqlExp = @"
                     SELECT
                         e.ExpedienteId,
@@ -140,6 +142,7 @@
                         e.ExpedientePadreId,
                         e.FechaApertura,
                         e.FechaCierre,
+                        ISNULL(e.RutaCarpetaNube, '') AS RutaCarpetaNube,
                         ISNULL(c.NombreRazonSocial, 'Sin cliente') AS Cliente,
                         ISNULL(c.Email, '') AS ClienteEmail,
                         ISNULL(c.Telefono, '') AS ClienteTel,
@@ -331,6 +334,7 @@
                         dict[key] = new
                         {
                             id = key,
+                            expedienteId = expId,
                             codigo = codigo,
                             titulo = titulo,
                             estado = estado,
@@ -360,6 +364,7 @@
                             tareas = new object[0],
                             bitacora = bitacora,
                             correos = new object[0],
+                            rutaCarpetaNube = Convert.ToString(r["RutaCarpetaNube"] ?? ""),
                             reuniones = reunionesPorCodigo.ContainsKey(codigo) ? reunionesPorCodigo[codigo].ToArray() : new object[0]
                         };
                     }
@@ -2871,6 +2876,23 @@
 
     <!-- ================= PESTAÑA 2: DOCUMENTOS ================= -->
     <div id="tab-documentos" class="tab-pane">
+        <div class="panel-card" style="margin-bottom:16px;" id="cardNubeAsunto">
+            <div class="panel-card-header">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <h2>Carpeta de Archivos en la Nube</h2>
+                    <span id="nubeAsuntoRutaBadge" style="display:none;background:#EFF6FF;color:#0f4c81;border:1px solid #BFDBFE;border-radius:9999px;padding:3px 10px;font-size:11.5px;font-weight:700;"></span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="file" id="nubeAsuntoFileInp" multiple style="display:none;" onchange="subirArchivosNubeAsunto(this.files);this.value='';" />
+                    <button type="button" id="btnNubeAsuntoSubir" class="btn-client-summary" style="display:none;" onclick="document.getElementById('nubeAsuntoFileInp').click()">＋ Subir a esta carpeta</button>
+                    <button type="button" id="btnNubeAsuntoVincular" class="btn-card-action" onclick="abrirSelectorCarpetaNube()">🔗 Vincular carpeta</button>
+                </div>
+            </div>
+            <div class="panel-card-body" id="nubeAsuntoBody" style="padding:0;">
+                <div style="padding:18px;text-align:center;color:#64748b;font-size:13px;">Cargando carpeta vinculada...</div>
+            </div>
+        </div>
+
         <div class="panel-card" style="margin-bottom:16px;">
             <div class="panel-card-header">
                 <h2>Papeles Pendientes de Terceros <span id="badgePapelesPend" style="margin-left:6px;background:#FEF3C7;color:#B45309;border-radius:9999px;padding:2px 9px;font-size:11px;font-weight:800;display:none;">0</span></h2>
@@ -3338,6 +3360,7 @@
         }
 
         // Tareas
+        renderNubeAsunto(asunto);
         var tarC = document.getElementById('containerTareas');
         if (tarC) {
         tarC.innerHTML = '';
@@ -5892,5 +5915,238 @@
                 setTimeout(window.cargarBibliotecaAsunto, 300);
             }
         })();
+
+        /* ===== CARPETA COMPARTIDA EN LA NUBE DEL ASUNTO ===== */
+        var _nubeAsuntoState = { expId: 0, codigo: '', rutaBase: '', rutaActual: '', archivos: [] };
+
+        function escNubeA(s) {
+            return String(s || '').replace(/[&<>"']/g, function (m) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+            });
+        }
+
+        function renderNubeAsunto(asunto) {
+            var body = document.getElementById('nubeAsuntoBody');
+            var badge = document.getElementById('nubeAsuntoRutaBadge');
+            var btnSub = document.getElementById('btnNubeAsuntoSubir');
+            var btnVinc = document.getElementById('btnNubeAsuntoVincular');
+            if (!body || !asunto) return;
+
+            _nubeAsuntoState.expId = asunto.expedienteId || 0;
+            _nubeAsuntoState.codigo = asunto.codigo || '';
+            _nubeAsuntoState.rutaBase = (asunto.rutaCarpetaNube || '').trim();
+            _nubeAsuntoState.rutaActual = _nubeAsuntoState.rutaBase;
+
+            if (!_nubeAsuntoState.rutaBase) {
+                if (badge) badge.style.display = 'none';
+                if (btnSub) btnSub.style.display = 'none';
+                if (btnVinc) btnVinc.textContent = '🔗 Vincular carpeta';
+                body.innerHTML =
+                    '<div style="padding:22px;text-align:center;color:#64748b;font-size:13px;">' +
+                    '  <p style="margin:0 0 12px;">Este asunto aún no tiene una carpeta en la nube vinculada.</p>' +
+                    '  <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">' +
+                    '    <button type="button" class="btn-client-summary" onclick="abrirSelectorCarpetaNube()">🔗 Seleccionar carpeta existente</button>' +
+                    '    <button type="button" class="btn-card-action" onclick="crearYVincularCarpetaAsunto()">＋ Crear carpeta automática</button>' +
+                    '  </div>' +
+                    '</div>';
+                return;
+            }
+
+            if (badge) {
+                badge.textContent = '📁 ' + _nubeAsuntoState.rutaBase;
+                badge.style.display = 'inline-flex';
+            }
+            if (btnSub) btnSub.style.display = 'inline-flex';
+            if (btnVinc) btnVinc.textContent = '🔄 Cambiar carpeta';
+            cargarRutaNubeAsunto(_nubeAsuntoState.rutaBase);
+        }
+
+        function cargarRutaNubeAsunto(ruta) {
+            var body = document.getElementById('nubeAsuntoBody');
+            if (!body) return;
+            _nubeAsuntoState.rutaActual = ruta || _nubeAsuntoState.rutaBase;
+            body.innerHTML = '<div style="padding:20px;text-align:center;color:#64748b;font-size:13px;">Cargando archivos de la carpeta...</div>';
+            fetch('OneDriveLegalOperacion.ashx?accion=listar&ruta=' + encodeURIComponent(_nubeAsuntoState.rutaActual) + '&_t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.ok || !res.conectado) {
+                        body.innerHTML = '<div style="padding:20px;text-align:center;color:#64748b;font-size:13px;">' + escNubeA((res && res.mensaje) || 'Conecta el repositorio de Archivos Legales para ver esta carpeta.') + '</div>';
+                        return;
+                    }
+                    if (res.noEncontrada) {
+                        body.innerHTML = '<div style="padding:20px;text-align:center;color:#b45309;font-size:13px;">La carpeta vinculada (<strong>' + escNubeA(_nubeAsuntoState.rutaActual) + '</strong>) no se encontró. Puedes vincular otra carpeta.</div>';
+                        return;
+                    }
+                    var carps = res.carpetas || [];
+                    var archs = res.archivos || [];
+                    _nubeAsuntoState.archivos = archs;
+                    var puedeSubir = _nubeAsuntoState.rutaActual !== _nubeAsuntoState.rutaBase && _nubeAsuntoState.rutaActual.indexOf(_nubeAsuntoState.rutaBase + '/') === 0;
+                    var barHtml = '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:12px;">' +
+                        '<div style="display:flex;align-items:center;gap:8px;">' +
+                        (puedeSubir ? '<button type="button" class="btn-card-action" style="padding:4px 10px;font-size:11.5px;" onclick="subirNivelNubeAsunto()">↑ Subir</button>' : '') +
+                        '<span style="font-weight:700;color:#0f4c81;">📁 ' + escNubeA(_nubeAsuntoState.rutaActual) + '</span>' +
+                        '</div>' +
+                        '<button type="button" class="btn-card-action" style="padding:4px 10px;font-size:11.5px;" onclick="cargarRutaNubeAsunto(_nubeAsuntoState.rutaActual)">↻ Actualizar</button>' +
+                        '</div>';
+                    if (!carps.length && !archs.length) {
+                        body.innerHTML = barHtml + '<div style="padding:22px;text-align:center;color:#94a3b8;font-size:13px;">Esta carpeta está vacía. Usa <strong>＋ Subir a esta carpeta</strong> para agregar documentos.</div>';
+                        return;
+                    }
+                    var rows = '';
+                    carps.forEach(function (c) {
+                        var rEsc = c.ruta.replace(/'/g, "\\'");
+                        rows += '<tr><td><a href="javascript:void(0)" onclick="cargarRutaNubeAsunto(\'' + rEsc + '\')" style="font-weight:700;color:#0f172a;text-decoration:none;">📁 ' + escNubeA(c.nombre) + '</a></td>' +
+                            '<td>Carpeta</td><td>' + escNubeA(c.modificado) + '</td><td>' + (c.hijos || 0) + ' elem.</td>' +
+                            '<td style="text-align:right;"><button type="button" class="btn-card-action" style="padding:4px 11px;font-size:11.5px;" onclick="cargarRutaNubeAsunto(\'' + rEsc + '\')">Abrir</button></td></tr>';
+                    });
+                    archs.forEach(function (a, idx) {
+                        var urlDesc = 'OneDriveLegalOperacion.ashx?accion=descargar&ruta=' + encodeURIComponent(a.ruta);
+                        var ext = String(a.extension || '').toLowerCase();
+                        var esSys = (a.nombre || '').toLowerCase() === 'thumbs.db' || (a.nombre || '').toLowerCase() === 'desktop.ini';
+                        var esPrev = !esSys && (ext === '.pdf' || ext === '.png' || ext === '.jpg' || ext === '.jpeg' || ext === '.gif' || ext === '.webp' || ext === '.txt' || ext === '.csv' || ext === '.mp4' || ext === '.webm' || ext === '.mov' || ext === '.mp3' || ext === '.wav' || ext === '.docx' || ext === '.doc' || ext === '.xlsx' || ext === '.xlsm' || ext === '.xls' || ext === '.pptx' || ext === '.ppt' || !!a.webUrl);
+                        rows += '<tr><td><a href="javascript:void(0)" onclick="' + (esPrev ? ('abrirVistaPreviaNubeAsunto(' + idx + ')') : '') + '" style="font-weight:600;color:#0f172a;text-decoration:none;">📄 ' + escNubeA(a.nombre) + '</a></td>' +
+                            '<td>' + escNubeA((ext || 'archivo').replace('.', '').toUpperCase()) + '</td><td>' + escNubeA(a.modificado) + '</td><td>' + escNubeA(a.tamanoTexto) + '</td>' +
+                            '<td style="text-align:right;white-space:nowrap;">' +
+                            (esPrev ? '<button type="button" class="btn-card-action" style="padding:4px 11px;font-size:11.5px;margin-right:4px;" onclick="abrirVistaPreviaNubeAsunto(' + idx + ')">Vista previa</button>' : '') +
+                            '<a href="' + urlDesc + '" class="btn-card-action" style="padding:4px 11px;font-size:11.5px;text-decoration:none;">Descargar</a></td></tr>';
+                    });
+                    body.innerHTML = barHtml + '<table class="docs-table"><thead><tr><th>Nombre</th><th>Tipo</th><th>Modificado</th><th>Tamaño</th><th style="text-align:right;">Acciones</th></tr></thead><tbody>' + rows + '</tbody></table>';
+                })
+                .catch(function () {
+                    body.innerHTML = '<div style="padding:18px;text-align:center;color:#b91c1c;font-size:13px;">No se pudo consultar la carpeta en la nube.</div>';
+                });
+        }
+
+        function subirNivelNubeAsunto() {
+            var pts = _nubeAsuntoState.rutaActual.split('/');
+            pts.pop();
+            var padre = pts.join('/');
+            if (padre.length < _nubeAsuntoState.rutaBase.length) padre = _nubeAsuntoState.rutaBase;
+            cargarRutaNubeAsunto(padre);
+        }
+
+        function subirArchivosNubeAsunto(files) {
+            if (!files || !files.length || !_nubeAsuntoState.rutaActual) return;
+            var fd = new FormData();
+            for (var i = 0; i < files.length; i++) fd.append('archivo' + i, files[i]);
+            Swal.fire({ title: 'Subiendo archivo(s)...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+            fetch('OneDriveLegalOperacion.ashx?accion=subir&ruta=' + encodeURIComponent(_nubeAsuntoState.rutaActual), {
+                method: 'POST', body: fd, credentials: 'same-origin'
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.ok) {
+                    Swal.fire({ icon: 'success', title: 'Subido correctamente', timer: 1300, showConfirmButton: false });
+                    cargarRutaNubeAsunto(_nubeAsuntoState.rutaActual);
+                } else {
+                    Swal.fire('Error', (res && res.mensaje) || 'No se pudo subir.', 'error');
+                }
+            });
+        }
+
+        function crearYVincularCarpetaAsunto() {
+            var nomDef = (_nubeAsuntoState.codigo || ('ASUNTO-' + _nubeAsuntoState.expId)).replace(/[^A-Za-z0-9._-]/g, '_');
+            Swal.fire({
+                title: 'Crear carpeta para el asunto',
+                input: 'text',
+                inputValue: nomDef,
+                showCancelButton: true,
+                confirmButtonText: 'Crear y vincular',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#0f4c81',
+                inputValidator: function (v) { if (!v || !v.trim()) return 'Ingresa un nombre válido.'; }
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+                guardarVinculoCarpetaNube('', true, r.value.trim());
+            });
+        }
+
+        var _pickNubeRuta = '';
+        function abrirSelectorCarpetaNube(rutaNav) {
+            _pickNubeRuta = rutaNav || '';
+            if (rutaNav === undefined) {
+                Swal.fire({
+                    title: 'Seleccionar carpeta en la nube',
+                    width: 560,
+                    html: '<div id="nubePickerBox" style="text-align:left;max-height:320px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc;">Cargando carpetas...</div>',
+                    showCancelButton: true,
+                    confirmButtonText: 'Vincular esta carpeta',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#0f4c81'
+                }).then(function (r) {
+                    if (r.isConfirmed) guardarVinculoCarpetaNube(_pickNubeRuta, false, '');
+                });
+            }
+            fetch('OneDriveLegalOperacion.ashx?accion=listar&ruta=' + encodeURIComponent(_pickNubeRuta) + '&_t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    var box = document.getElementById('nubePickerBox');
+                    if (!box) return;
+                    if (!res || !res.ok || !res.conectado) {
+                        box.innerHTML = '<div style="color:#64748b;font-size:13px;padding:12px;">' + escNubeA((res && res.mensaje) || 'Conecta el repositorio en Archivos Legales primero.') + '</div>';
+                        return;
+                    }
+                    var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;">' +
+                        '<strong style="font-size:12px;color:#0f4c81;">📁 ' + escNubeA(_pickNubeRuta ? ('LEGAL / ' + _pickNubeRuta) : 'LEGAL (Raíz)') + '</strong>' +
+                        (_pickNubeRuta ? '<button type="button" onclick="var p=_pickNubeRuta.split(\'/\');p.pop();abrirSelectorCarpetaNube(p.join(\'/\'));" style="padding:3px 9px;border-radius:9999px;border:1px solid #cbd5e1;background:#fff;font-size:11px;font-weight:700;cursor:pointer;">↑ Subir</button>' : '') +
+                        '</div>';
+                    var carps = res.carpetas || [];
+                    if (!carps.length) {
+                        html += '<div style="font-size:12px;color:#64748b;padding:10px;">Sin subcarpetas. Haz clic en <strong>Vincular esta carpeta</strong> para usar la ruta actual.</div>';
+                    } else {
+                        html += carps.map(function (c) {
+                            var rEsc = c.ruta.replace(/'/g, "\\'");
+                            return '<div onclick="abrirSelectorCarpetaNube(\'' + rEsc + '\')" style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;margin-bottom:5px;cursor:pointer;font-size:12.5px;font-weight:600;">' +
+                                '<span>📁 ' + escNubeA(c.nombre) + '</span><span style="font-size:11px;color:#64748b;">' + (c.hijos || 0) + ' elem. →</span></div>';
+                        }).join('');
+                    }
+                    box.innerHTML = html;
+                });
+        }
+
+        function guardarVinculoCarpetaNube(ruta, crear, nuevoNombre) {
+            fetch('OneDriveLegalOperacion.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ accion: 'vincular_carpeta_asunto', expedienteId: _nubeAsuntoState.expId, ruta: ruta, crear: !!crear, nuevoNombre: nuevoNombre || '' })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.ok) {
+                    var a = ASUNTOS_DB[window.CURRENT_ASUNTO_ID];
+                    if (a) a.rutaCarpetaNube = res.ruta || '';
+                    renderNubeAsunto(a);
+                    Swal.fire({ icon: 'success', title: 'Carpeta vinculada', timer: 1200, showConfirmButton: false });
+                } else {
+                    Swal.fire('Error', (res && res.mensaje) || 'No se pudo vincular la carpeta.', 'error');
+                }
+            });
+        }
+
+        function abrirVistaPreviaNubeAsunto(idx) {
+            var a = (_nubeAsuntoState.archivos || [])[idx];
+            if (!a) return;
+            var ext = String(a.extension || '').toLowerCase();
+            var urlDesc = 'OneDriveLegalOperacion.ashx?accion=descargar&ruta=' + encodeURIComponent(a.ruta);
+            var urlInline = 'OneDriveLegalOperacion.ashx?accion=descargar&inline=1&ruta=' + encodeURIComponent(a.ruta);
+            var htmlVisor = '';
+            if (ext === '.png' || ext === '.jpg' || ext === '.jpeg' || ext === '.gif' || ext === '.webp') {
+                htmlVisor = '<div style="background:#0f172a;padding:12px;border-radius:10px;text-align:center;"><img src="' + urlInline + '" style="max-width:100%;max-height:70vh;object-fit:contain;" /></div>';
+            } else if (ext === '.mp4' || ext === '.webm' || ext === '.mov') {
+                htmlVisor = '<video controls autoplay style="width:100%;max-height:70vh;background:#000;border-radius:10px;"><source src="' + urlInline + '" /></video>';
+            } else if (ext === '.xlsx' || ext === '.xlsm' || ext === '.xls' || ext === '.docx') {
+                htmlVisor = '<iframe src="OneDriveLegalOperacion.ashx?accion=visor_office&ruta=' + encodeURIComponent(a.ruta) + '" style="width:100%;height:70vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff;"></iframe>';
+            } else if (ext === '.pdf' || ext === '.txt' || ext === '.csv') {
+                htmlVisor = '<iframe src="' + urlInline + '" style="width:100%;height:70vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff;"></iframe>';
+            } else if (a.webUrl) {
+                htmlVisor = '<div style="padding:24px;text-align:center;"><a href="' + escNubeA(a.webUrl) + '" target="_blank" class="btn-client-summary" style="text-decoration:none;">Abrir en pestaña ↗</a></div>';
+            } else {
+                htmlVisor = '<div style="padding:24px;text-align:center;"><a href="' + urlDesc + '" class="btn-client-summary" style="text-decoration:none;">Descargar</a></div>';
+            }
+            Swal.fire({
+                title: escNubeA(a.nombre),
+                width: 960,
+                html: htmlVisor,
+                confirmButtonText: 'Cerrar',
+                confirmButtonColor: '#0f4c81'
+            });
+        }
     </script>
 </asp:Content>

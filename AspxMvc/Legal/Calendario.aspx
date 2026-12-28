@@ -295,12 +295,6 @@
                                 <input type="text" id="txtBuscaPaisFlt" class="cal-inp" style="width:100%;height:30px;font-size:12px;margin-bottom:5px;" placeholder="Buscar país..." oninput="filtrarListaPais()" />
                                 <div id="fltPaisItemsWrap">
                                     <div class="cal-pais-opt active" onclick="seleccionarPaisFiltro('','Todos los países')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0f4c81" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Todos los países</div>
-                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('EC','Ecuador')"><img class="cal-flag-img" src="https://flagcdn.com/w20/ec.png" alt="EC" /> Ecuador</div>
-                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('BR','Brasil')"><img class="cal-flag-img" src="https://flagcdn.com/w20/br.png" alt="BR" /> Brasil</div>
-                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('CO','Colombia')"><img class="cal-flag-img" src="https://flagcdn.com/w20/co.png" alt="CO" /> Colombia</div>
-                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('PE','Perú')"><img class="cal-flag-img" src="https://flagcdn.com/w20/pe.png" alt="PE" /> Perú</div>
-                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('MX','México')"><img class="cal-flag-img" src="https://flagcdn.com/w20/mx.png" alt="MX" /> México</div>
-                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('ES','España')"><img class="cal-flag-img" src="https://flagcdn.com/w20/es.png" alt="ES" /> España</div>
                                 </div>
                             </div>
                         </div>
@@ -453,31 +447,41 @@
                     </div>
                     <input type="hidden" id="agMeetingId" />
                     <input type="hidden" id="agMeetingPasscode" />
-                    <div>
-                        <label class="cal-lbl">Correos de Invitados (envío automático de invitación)</label>
-                        <div style="display:flex;gap:6px;align-items:center;">
-                            <input type="email" id="agCorreoInput" class="cal-inp" style="flex:1;" placeholder="cliente@empresa.com" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarCorreoInvitado();}" />
-                            <button type="button" class="cal-btn-hero" style="height:36px;padding:0 14px;border-radius:10px;" onclick="agregarCorreoInvitado()" title="Agregar correo a la lista">＋</button>
+                    <div class="cal-g2" style="align-items:end;">
+                        <div>
+                            <label class="cal-lbl">País / Jurisdicción (alerta de feriados)</label>
+                            <select id="agPaisReunion" class="cal-inp" style="width:100%;" onchange="actualizarConversionHoraria();validarFeriadoModalAg();">
+                                <option value="">Todos los países (validar global)</option>
+                            </select>
                         </div>
-                        <div id="agCorreosChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+                        <div>
+                            <label class="cal-lbl">Correos de Invitados (envío automático de invitación)</label>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <input type="email" id="agCorreoInput" class="cal-inp" style="flex:1;" placeholder="cliente@empresa.com" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarCorreoInvitado();}" />
+                                <button type="button" class="cal-btn-hero" style="height:36px;padding:0 14px;border-radius:10px;" onclick="agregarCorreoInvitado()" title="Agregar correo a la lista">＋</button>
+                            </div>
+                        </div>
                     </div>
+                    <div id="agCorreosChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
                 </div>
 
                 <!-- FECHA FINAL, HORA Y RESPONSABLES TITULAR + SUPLENTE -->
                 <div class="cal-g3">
                     <div>
                         <label class="cal-lbl">Fecha Final *</label>
-                        <input type="date" id="agFechaFinal" class="cal-inp" style="width:100%;" onchange="actualizarConversionHoraria()" />
+                        <input type="date" id="agFechaFinal" class="cal-inp" style="width:100%;" onchange="actualizarConversionHoraria();validarFeriadoModalAg();" />
                     </div>
                     <div>
-                        <label class="cal-lbl">Hora Inicio (EC)</label>
+                        <label class="cal-lbl">Hora Inicio (<span id="lblTzIni">EC</span>)</label>
                         <input type="time" id="agHoraIni" class="cal-inp" style="width:100%;" step="60" onchange="alCambiarHoraIni()" />
                     </div>
                     <div>
-                        <label class="cal-lbl">Hora Fin (EC)</label>
+                        <label class="cal-lbl">Hora Fin (<span id="lblTzFin">EC</span>)</label>
                         <input type="time" id="agHoraFin" class="cal-inp" style="width:100%;" step="60" onchange="actualizarConversionHoraria()" />
                     </div>
                 </div>
+                <div id="agAvisoFeriado" style="display:none;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;"></div>
+                <div id="lblZonasConv" style="font-size:11.5px;color:#0f4c81;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:7px 11px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
 
                 <div class="cal-g2">
                     <div>
@@ -596,70 +600,6 @@
         </div>
     </div>
 
-    <!-- CAJÓN LATERAL: GESTIONAR FERIADOS POR PAÍS -->
-    <div id="drawerFeriadosBg" class="cal-drawer-bg" onclick="if(event.target===this)cerrarDrawerFeriados();">
-        <div class="cal-drawer">
-            <div class="cal-modal-head">
-                <h3>🗓️ Feriados Oficiales y Locales</h3>
-                <span role="button" tabindex="0" class="cal-modal-close" onclick="cerrarDrawerFeriados()">✕</span>
-            </div>
-            <div class="cal-modal-body">
-                <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-                    <div style="font-size:11px;font-weight:800;color:#0b2545;text-transform:uppercase;">＋ Agregar Feriado / Decreto</div>
-                    <div class="cal-g2">
-                        <select id="ferPais" class="cal-inp">
-                            <option value="EC|Ecuador">Ecuador</option>
-                            <option value="AR|Argentina">Argentina</option>
-                            <option value="BR|Brasil">Brasil</option>
-                            <option value="CL|Chile">Chile</option>
-                            <option value="CO|Colombia">Colombia</option>
-                            <option value="CR|Costa Rica">Costa Rica</option>
-                            <option value="ES|España">España</option>
-                            <option value="US|Estados Unidos">Estados Unidos</option>
-                            <option value="MX|México">México</option>
-                            <option value="PA|Panamá">Panamá</option>
-                            <option value="PY|Paraguay">Paraguay</option>
-                            <option value="PE|Perú">Perú</option>
-                            <option value="UY|Uruguay">Uruguay</option>
-                            <option value="BO|Bolivia">Bolivia</option>
-                        </select>
-                        <input type="date" id="ferFecha" class="cal-inp" />
-                    </div>
-                    <input type="text" id="ferNombre" class="cal-inp" placeholder="Nombre del feriado (ej. Fundación de Guayaquil)" />
-                    <div style="display:flex;gap:8px;">
-                        <select id="ferAmbito" class="cal-inp" style="flex:1;">
-                            <option value="Nacional">Nacional</option>
-                            <option value="Local / Cantonal">Local / Cantonal</option>
-                            <option value="Decreto">Decreto</option>
-                        </select>
-                        <span role="button" tabindex="0" class="cal-btn-hero" onclick="guardarFeriado()">Agregar</span>
-                    </div>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span class="cal-lbl" style="margin:0;">Feriados activos (<span id="lblFerCnt">0</span>)</span>
-                    <select id="filFerPais" class="cal-inp" style="padding:4px 8px;font-size:11.5px;" onchange="renderListaFeriados()">
-                        <option value="">Todos</option>
-                        <option value="EC">Ecuador</option>
-                        <option value="AR">Argentina</option>
-                        <option value="BO">Bolivia</option>
-                        <option value="BR">Brasil</option>
-                        <option value="CL">Chile</option>
-                        <option value="CO">Colombia</option>
-                        <option value="CR">Costa Rica</option>
-                        <option value="ES">España</option>
-                        <option value="US">Estados Unidos</option>
-                        <option value="MX">México</option>
-                        <option value="PA">Panamá</option>
-                        <option value="PY">Paraguay</option>
-                        <option value="PE">Perú</option>
-                        <option value="UY">Uruguay</option>
-                    </select>
-                </div>
-                <div id="listaFeriadosWrap" style="display:flex;flex-direction:column;gap:6px;"></div>
-            </div>
-        </div>
-    </div>
-
     <script>
         var CAL_DATA = <%= JsonInicial %> || { eventos: [], feriados: [], asuntos: [], responsables: [] };
         var calFechaRef = new Date();
@@ -671,8 +611,13 @@
 
         var MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
         var DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-        var PAIS_NOMBRE = { 'EC': 'Ecuador', 'BR': 'Brasil', 'CO': 'Colombia', 'PE': 'Perú', 'MX': 'México', 'ES': 'España' };
-        var PAIS_ZONA = { 'EC': 'America/Guayaquil', 'BR': 'America/Sao_Paulo', 'CO': 'America/Bogota', 'PE': 'America/Lima', 'MX': 'America/Mexico_City', 'ES': 'Europe/Madrid' };
+        var PAIS_NOMBRE = { 'EC': 'Ecuador', 'BR': 'Brasil', 'CO': 'Colombia', 'PE': 'Perú', 'MX': 'México', 'ES': 'España', 'AR': 'Argentina', 'CL': 'Chile', 'US': 'Estados Unidos', 'BO': 'Bolivia', 'CR': 'Costa Rica', 'PA': 'Panamá', 'PY': 'Paraguay', 'UY': 'Uruguay' };
+        var PAIS_ZONA = {
+            'EC': 'America/Guayaquil', 'BR': 'America/Sao_Paulo', 'CO': 'America/Bogota', 'PE': 'America/Lima',
+            'MX': 'America/Mexico_City', 'ES': 'Europe/Madrid', 'AR': 'America/Argentina/Buenos_Aires',
+            'CL': 'America/Santiago', 'US': 'America/New_York', 'BO': 'America/La_Paz',
+            'CR': 'America/Costa_Rica', 'PA': 'America/Panama', 'PY': 'America/Asuncion', 'UY': 'America/Montevideo'
+        };
 
         function escC(v) {
             return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -735,11 +680,49 @@
         }
 
         function renderCalendario() {
+            poblarPaisesDinamicos();
             if (typeof calFechaRef !== 'undefined' && calFechaRef) asegurarFeriadosAnio(calFechaRef.getFullYear());
             if (typeof miniCalMes !== 'undefined' && miniCalMes) asegurarFeriadosAnio(miniCalMes.getFullYear());
             renderMiniCalendario();
             renderProximaCritica();
             renderGrillaPrincipal();
+        }
+
+        function poblarPaisesDinamicos() {
+            var lista = (CAL_DATA.paisesActivos && CAL_DATA.paisesActivos.length)
+                ? CAL_DATA.paisesActivos
+                : [{ codigo: 'EC', nombre: 'Ecuador', zonaHoraria: 'America/Guayaquil' }];
+
+            lista.forEach(function (p) {
+                var c = String(p.codigo || '').toUpperCase();
+                if (!c) return;
+                PAIS_NOMBRE[c] = p.nombre || c;
+                if (p.zonaHoraria) PAIS_ZONA[c] = p.zonaHoraria;
+                if (!PAIS_FLAG[c]) PAIS_FLAG[c] = c.toLowerCase();
+            });
+
+            var wrap = document.getElementById('fltPaisItemsWrap');
+            var curFlt = document.getElementById('fltPaisCal') ? document.getElementById('fltPaisCal').value : '';
+            if (wrap) {
+                var htmlF = '<div class="cal-pais-opt' + (!curFlt ? ' active' : '') + '" onclick="seleccionarPaisFiltro(\'\',\'Todos los países\')">' + SVG_GLOBE + ' Todos los países</div>';
+                lista.forEach(function (p) {
+                    var c = escC(p.codigo);
+                    var n = escC(p.nombre);
+                    htmlF += '<div class="cal-pais-opt' + (curFlt === p.codigo ? ' active' : '') + '" onclick="seleccionarPaisFiltro(\'' + c + '\',\'' + n + '\')">' + flagImg(p.codigo) + ' ' + n + '</div>';
+                });
+                wrap.innerHTML = htmlF;
+            }
+
+            var selR = document.getElementById('agPaisReunion');
+            if (selR) {
+                var curR = selR.value;
+                var opts = '<option value="">Todos los países (validar global)</option>';
+                lista.forEach(function (p) {
+                    opts += '<option value="' + escC(p.codigo) + '">' + escC(p.nombre) + '</option>';
+                });
+                selR.innerHTML = opts;
+                if (curR && lista.some(function (p) { return p.codigo === curR; })) selR.value = curR;
+            }
         }
 
         function renderMiniCalendario() {
@@ -903,7 +886,7 @@
                 if (!list.length) return '';
                 return list.map(function (f) {
                     var tit = (f.nombrePais || f.codigoPais) + ': ' + f.nombreFeriado + (f.ambito ? ' (' + f.ambito + ')' : '');
-                    return '<span class="cal-fer-badge" title="' + escC(tit) + '" onclick="event.stopPropagation();abrirDrawerFeriados();">' + flagImg(f.codigoPais) + ' ' + escC(f.codigoPais) + ' · ' + escC(f.nombreFeriado) + '</span>';
+                    return '<span class="cal-fer-badge" title="' + escC(tit) + '" onclick="event.stopPropagation();mostrarDetalleFeriado(' + f.idFeriado + ');">' + flagImg(f.codigoPais) + ' ' + escC(f.codigoPais) + ' · ' + escC(f.nombreFeriado) + '</span>';
                 }).join('');
             };
 
@@ -1489,6 +1472,7 @@
             if (tab === 'REUNION') alCambiarModalidadReunion();
             actualizarConversionHoraria();
             actualizarPreviewAlertas();
+            validarFeriadoModalAg();
         }
 
         function generarEnlaceVideoAutomatico() {
@@ -1554,16 +1538,12 @@
         function obtenerCatalogoPaisesPlazo() {
             var map = {};
             var lista = [];
-            PAISES_PLAZO_CAT.forEach(function (p) { map[p.c] = p.n; lista.push(p); });
-            (CAL_DATA.feriados || []).forEach(function (f) {
-                var c = (f.codigoPais || '').toUpperCase().trim();
-                var n = (f.nombrePais || '').trim();
+            (CAL_DATA.paisesActivos || []).forEach(function (p) {
+                var c = (p.codigo || '').toUpperCase().trim();
+                var n = (p.nombre || '').trim();
                 if (c && n && !map[c]) { map[c] = n; lista.push({ c: c, n: n }); }
             });
-            (CAL_DATA.eventos || []).forEach(function (ev) {
-                var c = (ev.codigoPais || '').toUpperCase().trim();
-                if (c && !map[c]) { map[c] = c; lista.push({ c: c, n: c }); }
-            });
+            if (!map['EC']) { map['EC'] = 'Ecuador'; lista.unshift({ c: 'EC', n: 'Ecuador' }); }
             return lista;
         }
 
@@ -1584,6 +1564,8 @@
             if (ghost) ghost.value = '';
             if (drop) drop.classList.remove('open');
             if (!sinRecalcular) recalcularVencimientoPlazo();
+            actualizarConversionHoraria();
+            validarFeriadoModalAg();
         }
 
         (function initPredictorPaisPlazo() {
@@ -1727,22 +1709,73 @@
             actualizarConversionHoraria();
         }
 
+        function obtenerCodigoPaisModal() {
+            if (modalTabActual === 'PLAZO') return (document.getElementById('agPaisPlazo').value || 'EC').toUpperCase();
+            var pr = document.getElementById('agPaisReunion');
+            return (pr && pr.value) ? pr.value.toUpperCase() : 'EC';
+        }
+
+        function convertirFechaHoraZona(fechaIso, horaTxt, tzOrigen, tzDestino) {
+            var pF = String(fechaIso || toIsoDate(new Date())).split('-');
+            var tp = parseTimeParts(horaTxt, 9);
+            var y = parseInt(pF[0], 10) || 2026, m = (parseInt(pF[1], 10) || 1) - 1, d = parseInt(pF[2], 10) || 1;
+            var approxUtc = Date.UTC(y, m, d, tp.h, tp.m, 0);
+            try {
+                var fmtParts = function (ms, tz) {
+                    var parts = new Intl.DateTimeFormat('en-CA', {
+                        timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+                        hour: '2-digit', minute: '2-digit', hour12: false
+                    }).formatToParts(new Date(ms));
+                    var map = {};
+                    parts.forEach(function (x) { map[x.type] = x.value; });
+                    var hr = parseInt(map.hour, 10); if (hr === 24) hr = 0;
+                    return {
+                        y: parseInt(map.year, 10), m: parseInt(map.month, 10) - 1, d: parseInt(map.day, 10),
+                        h: hr, min: parseInt(map.minute, 10),
+                        fecha: map.year + '-' + map.month + '-' + map.day,
+                        hora: String(hr).padStart(2, '0') + ':' + map.minute
+                    };
+                };
+                var enOrig = fmtParts(approxUtc, tzOrigen);
+                var diffMs = Date.UTC(y, m, d, tp.h, tp.m, 0) - Date.UTC(enOrig.y, enOrig.m, enOrig.d, enOrig.h, enOrig.min, 0);
+                var exactUtc = approxUtc + diffMs;
+                var res = fmtParts(exactUtc, tzDestino);
+                return { fecha: res.fecha, hora: res.hora, h: res.h, m: res.min };
+            } catch (e) {
+                return { fecha: fechaIso, hora: String(tp.h).padStart(2, '0') + ':' + String(tp.m).padStart(2, '0'), h: tp.h, m: tp.m };
+            }
+        }
+
         function actualizarConversionHoraria() {
+            var cod = obtenerCodigoPaisModal();
+            var lblI = document.getElementById('lblTzIni');
+            var lblF = document.getElementById('lblTzFin');
+            if (lblI) lblI.textContent = cod;
+            if (lblF) lblF.textContent = cod;
+
             var lz = document.getElementById('lblZonasConv');
             if (!lz) return;
             var valIni = document.getElementById('agHoraIni').value;
             if (!valIni) {
-                lz.innerHTML = SVG_GLOBE + ' Selecciona una hora de inicio para ver la conversión por país.';
+                lz.innerHTML = SVG_GLOBE + ' Ingresa la hora en horario de <strong>' + escC(PAIS_NOMBRE[cod] || cod) + '</strong> para ver su equivalencia automática en Ecuador y otros países.';
                 return;
             }
-            var tp = parseTimeParts(valIni, 9);
-            var mm = String(tp.m).padStart(2, '0');
-            var f = function (off) {
-                var x = (tp.h + off + 24) % 24;
-                return String(x).padStart(2, '0') + ':' + mm;
-            };
-            var resumen = 'EC/CO/PE ' + f(0) + ' · BR ' + f(2) + ' · MX ' + f(-1) + ' · ES ' + f(6);
-            lz.innerHTML = SVG_GLOBE + ' Hora local automática: ' + escC(resumen);
+            var fechaBase = document.getElementById('agFechaFinal').value || toIsoDate(new Date());
+            var tzOrig = PAIS_ZONA[cod] || 'America/Guayaquil';
+            var ec = convertirFechaHoraZona(fechaBase, valIni, tzOrig, 'America/Guayaquil');
+            var br = convertirFechaHoraZona(fechaBase, valIni, tzOrig, 'America/Sao_Paulo');
+            var mx = convertirFechaHoraZona(fechaBase, valIni, tzOrig, 'America/Mexico_City');
+            var es = convertirFechaHoraZona(fechaBase, valIni, tzOrig, 'Europe/Madrid');
+
+            var partes = ['EC/CO/PE ' + ec.hora, 'BR ' + br.hora, 'MX ' + mx.hora, 'ES ' + es.hora];
+            if (cod !== 'EC' && !{ EC: 1, BR: 1, CO: 1, PE: 1, MX: 1, ES: 1 }[cod]) {
+                var loc = convertirFechaHoraZona(fechaBase, valIni, tzOrig, tzOrig);
+                partes.unshift(cod + ' ' + loc.hora);
+            }
+            var prefijo = (tzOrig !== 'America/Guayaquil')
+                ? ('<strong>' + escC(valIni) + ' ' + escC(PAIS_NOMBRE[cod] || cod) + '</strong> = <strong>' + escC(ec.hora) + ' Ecuador</strong> · ')
+                : '';
+            lz.innerHTML = SVG_GLOBE + ' <span>' + prefijo + escC(partes.join(' · ')) + '</span>';
         }
 
         function abrirModalAgendar(tab, codigoAsunto, fechaIso, hora) {
@@ -1985,7 +2018,9 @@
                 return;
             }
 
-            var pais = modalTabActual === 'PLAZO' ? document.getElementById('agPaisPlazo').value : 'EC';
+            var pais = modalTabActual === 'PLAZO'
+                ? document.getElementById('agPaisPlazo').value
+                : (document.getElementById('agPaisReunion').value || 'EC');
             var tipoAct = modalTabActual === 'REUNION' ? 'REUNION' : document.getElementById('agTipoAct').value;
             if (modalTabActual !== 'REUNION' && tipoAct === 'OTRO') {
                 var customTipo = (document.getElementById('agTipoOtro').value || '').trim().toUpperCase();
@@ -1995,15 +2030,76 @@
                 }
                 tipoAct = customTipo.substring(0, 30);
             }
+
+            var fers = obtenerFeriadosEnFechaModal(fechaSel);
+            if (fers.length > 0) {
+                var detF = fers.map(function (x) { return (x.nombrePais || x.codigoPais) + ': ' + x.nombreFeriado; }).join(' · ');
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Fecha coincide con feriado',
+                    text: 'El ' + fechaSel + ' es feriado (' + detF + '). Se recomienda agendar para otra fecha.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Elegir otra fecha',
+                    cancelButtonText: 'Agendar de todas formas',
+                    confirmButtonColor: '#0f4c81',
+                    cancelButtonColor: '#64748b'
+                }).then(function (r) {
+                    if (r.isConfirmed) {
+                        var inpF = document.getElementById('agFechaFinal');
+                        if (inpF) inpF.focus();
+                    } else if (r.dismiss === Swal.DismissReason.cancel) {
+                        ejecutarGuardadoEvento(tit, tipoAct, pais, idTit, idSup, conf);
+                    }
+                });
+                return;
+            }
+            ejecutarGuardadoEvento(tit, tipoAct, pais, idTit, idSup, conf);
+        }
+
+        function obtenerFeriadosEnFechaModal(fechaIso) {
+            if (!fechaIso) return [];
+            var anio = parseInt(fechaIso.split('-')[0], 10);
+            if (anio) asegurarFeriadosAnio(anio);
+            var codFiltro = modalTabActual === 'PLAZO'
+                ? document.getElementById('agPaisPlazo').value
+                : (document.getElementById('agPaisReunion') ? document.getElementById('agPaisReunion').value : '');
+            return (CAL_DATA.feriados || []).filter(function (f) {
+                return f.fecha === fechaIso && (!codFiltro || f.codigoPais === codFiltro);
+            });
+        }
+
+        function validarFeriadoModalAg() {
+            var box = document.getElementById('agAvisoFeriado');
+            if (!box) return;
+            var fechaSel = (document.getElementById('agFechaFinal').value || '').trim();
+            var fers = obtenerFeriadosEnFechaModal(fechaSel);
+            if (!fers.length) {
+                box.style.display = 'none';
+                box.textContent = '';
+                return;
+            }
+            var detF = fers.map(function (x) { return (x.nombrePais || x.codigoPais) + ': ' + x.nombreFeriado; }).join(' | ');
+            box.style.display = 'block';
+            box.textContent = 'Atención: esa fecha coincide con feriado (' + detF + '). Considera agendar para otro día.';
+        }
+
+        function ejecutarGuardadoEvento(tit, tipoAct, pais, idTit, idSup, conf) {
             var tpIni = parseTimeParts(document.getElementById('agHoraIni').value, 9);
             var tpFin = parseTimeParts(document.getElementById('agHoraFin').value, Math.min(23, tpIni.h + 1));
-            var hIniTxt = String(tpIni.h).padStart(2, '0') + ':' + String(tpIni.m).padStart(2, '0');
-            var hFinTxt = String(tpFin.h).padStart(2, '0') + ':' + String(tpFin.m).padStart(2, '0');
-            var mmIni = String(tpIni.m).padStart(2, '0');
-            var f = function (off) { return String((tpIni.h + off + 24) % 24).padStart(2, '0') + ':' + mmIni; };
+            var hIniOrig = String(tpIni.h).padStart(2, '0') + ':' + String(tpIni.m).padStart(2, '0');
+            var hFinOrig = String(tpFin.h).padStart(2, '0') + ':' + String(tpFin.m).padStart(2, '0');
+            var fechaOrig = document.getElementById('agFechaFinal').value;
+            var tzOrig = PAIS_ZONA[pais] || 'America/Guayaquil';
+
+            var ecIni = convertirFechaHoraZona(fechaOrig, hIniOrig, tzOrig, 'America/Guayaquil');
+            var ecFin = convertirFechaHoraZona(fechaOrig, hFinOrig, tzOrig, 'America/Guayaquil');
+            var brIni = convertirFechaHoraZona(fechaOrig, hIniOrig, tzOrig, 'America/Sao_Paulo');
+            var mxIni = convertirFechaHoraZona(fechaOrig, hIniOrig, tzOrig, 'America/Mexico_City');
+            var esIni = convertirFechaHoraZona(fechaOrig, hIniOrig, tzOrig, 'Europe/Madrid');
+
             var resumenZonas = modalTabActual === 'REUNION'
-                ? ('EC/CO/PE ' + f(0) + ' · BR ' + f(2) + ' · MX ' + f(-1) + ' · ES ' + f(6))
-                : ((PAIS_NOMBRE[pais] || pais) + ' ' + f(0));
+                ? ('EC/CO/PE ' + ecIni.hora + ' · BR ' + brIni.hora + ' · MX ' + mxIni.hora + ' · ES ' + esIni.hora)
+                : ((PAIS_NOMBRE[pais] || pais) + ' ' + hIniOrig + (tzOrig !== 'America/Guayaquil' ? (' (EC ' + ecIni.hora + ')') : ''));
 
             var body = new URLSearchParams({
                 idEvento: document.getElementById('hdEvId').value,
@@ -2011,12 +2107,12 @@
                 titulo: tit,
                 tipoActuacion: tipoAct,
                 codigoPais: pais,
-                zonaHoraria: PAIS_ZONA[pais] || 'America/Guayaquil',
-                fechaEvento: document.getElementById('agFechaFinal').value,
-                horaInicio: String(tpIni.h),
-                horaFin: String(tpFin.h),
-                horaInicioTexto: hIniTxt,
-                horaFinTexto: hFinTxt,
+                zonaHoraria: tzOrig,
+                fechaEvento: ecIni.fecha,
+                horaInicio: String(ecIni.h),
+                horaFin: String(ecFin.h),
+                horaInicioTexto: ecIni.hora,
+                horaFinTexto: ecFin.hora,
                 tipoComputo: modalTabActual === 'PLAZO' ? document.getElementById('agTipoComputo').value : '',
                 fechaNotificacion: modalTabActual === 'PLAZO' ? document.getElementById('agFechaNotif').value : '',
                 diasPlazo: modalTabActual === 'PLAZO' ? document.getElementById('agDiasPlazo').value : '',
@@ -2459,122 +2555,31 @@
             });
         }
 
-        /* ===== DRAWER FERIADOS ===== */
-        function abrirDrawerFeriados() {
-            document.getElementById('ferFecha').value = toIsoDate(new Date());
-            renderListaFeriados();
-            document.getElementById('drawerFeriadosBg').classList.add('open');
-            if (!window._nagerCountriesLoaded) {
-                window._nagerCountriesLoaded = true;
-                fetch('https://date.nager.at/api/v3/AvailableCountries')
-                    .then(function (r) { return r.json(); })
-                    .then(function (arr) {
-                        if (!Array.isArray(arr) || !arr.length) return;
-                        var sel = document.getElementById('impFerPais');
-                        if (!sel) return;
-                        var cur = sel.value;
-                        arr.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
-                        sel.innerHTML = arr.map(function (c) {
-                            return '<option value="' + escC(c.countryCode + '|' + c.name) + '">' + escC(c.name + ' (' + c.countryCode + ')') + '</option>';
-                        }).join('');
-                        if (cur) sel.value = cur;
-                    })
-                    .catch(function () { window._nagerCountriesLoaded = false; });
-            }
-        }
-
-        function cerrarDrawerFeriados() {
-            document.getElementById('drawerFeriadosBg').classList.remove('open');
-        }
-
-        function renderListaFeriados() {
-            var fp = document.getElementById('filFerPais').value;
-            var list = (CAL_DATA.feriados || []).filter(function (f) { return !fp || f.codigoPais === fp; });
-            document.getElementById('lblFerCnt').textContent = list.length;
-            document.getElementById('listaFeriadosWrap').innerHTML = list.map(function (f) {
-                return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:9px;font-size:12px;">' +
-                    '<div><strong>' + escC(f.codigoPais) + ' · ' + escC(f.fechaFmt) + '</strong> — ' + escC(f.nombreFeriado) + '<div style="font-size:10.5px;color:#64748B;">' + escC(f.ambito) + '</div></div>' +
-                    '<span role="button" style="color:#DC2626;font-weight:800;cursor:pointer;" onclick="eliminarFeriado(' + f.idFeriado + ')">✕</span>' +
-                '</div>';
-            }).join('');
-        }
-
-        function guardarFeriado() {
-            var pVal = document.getElementById('ferPais').value.split('|');
-            var fec = document.getElementById('ferFecha').value;
-            var nom = (document.getElementById('ferNombre').value || '').trim();
-            if (!fec || !nom) { Swal.fire({ icon: 'warning', title: 'Datos incompletos', text: 'Ingresa fecha y nombre del feriado.' }); return; }
-            fetch('Calendario?op=guardar_feriado', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-                body: new URLSearchParams({
-                    codigoPais: pVal[0], nombrePais: pVal[1], fechaFeriado: fec,
-                    nombreFeriado: nom, ambito: document.getElementById('ferAmbito').value
-                }).toString()
-            }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.success) {
-                    CAL_DATA = res.payload || CAL_DATA;
-                    document.getElementById('ferNombre').value = '';
-                    renderListaFeriados();
-                    renderCalendario();
-                }
-            });
-        }
-
-        function importarFeriadosPais() {
-            var pVal = (document.getElementById('impFerPais').value || 'EC|Ecuador').split('|');
-            var anio = parseInt(document.getElementById('impFerAnio').value, 10) || new Date().getFullYear();
-            if (anio < 2020 || anio > 2035) {
-                Swal.fire({ icon: 'warning', title: 'Año inválido', text: 'Ingresa un año entre 2020 y 2035.' });
-                return;
-            }
-            Swal.fire({ title: 'Importando feriados de ' + pVal[1] + '...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
-            fetch('Calendario?op=importar_feriados_pais', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-                body: new URLSearchParams({ codigoPais: pVal[0], nombrePais: pVal[1], anio: String(anio) }).toString()
-            }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.success) {
-                    CAL_DATA = res.payload || CAL_DATA;
-                    var fil = document.getElementById('filFerPais');
-                    if (fil && !Array.prototype.some.call(fil.options, function (o) { return o.value === pVal[0]; })) {
-                        var op = document.createElement('option');
-                        op.value = pVal[0]; op.textContent = pVal[1];
-                        fil.appendChild(op);
-                    }
-                    renderListaFeriados();
-                    renderCalendario();
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Feriados importados',
-                        text: 'Nuevos: ' + res.insertados + ' · Ya existentes: ' + res.omitidos
-                    });
-                } else {
-                    Swal.fire({ icon: 'error', title: 'No se pudo importar', text: (res && res.error) ? res.error : 'Intenta nuevamente.' });
-                }
-            }).catch(function () {
-                Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'No se pudo consultar la API de feriados.' });
-            });
-        }
-
-        function eliminarFeriado(idFer) {
-            fetch('Calendario?op=eliminar_feriado', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-                body: new URLSearchParams({ idFeriado: String(idFer) }).toString()
-            }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.success) {
-                    CAL_DATA = res.payload || CAL_DATA;
-                    renderListaFeriados();
-                    renderCalendario();
-                }
+        function mostrarDetalleFeriado(idFer) {
+            var f = (CAL_DATA.feriados || []).find(function (x) { return x.idFeriado === idFer; });
+            if (!f) return;
+            Swal.fire({
+                width: 400,
+                title: '',
+                html:
+                    '<div style="text-align:left;padding:4px 2px;">' +
+                        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">' +
+                            flagImg(f.codigoPais) +
+                            '<span style="font-size:12px;font-weight:800;color:#0f4c81;text-transform:uppercase;">' + escC(f.nombrePais || f.codigoPais) + '</span>' +
+                            '<span style="margin-left:auto;background:#ffe4e6;color:#be123c;border:1px solid #fecdd3;border-radius:9999px;padding:2px 9px;font-size:10.5px;font-weight:700;">' + escC(f.ambito || 'Nacional') + '</span>' +
+                        '</div>' +
+                        '<div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:6px;">' + escC(f.nombreFeriado) + '</div>' +
+                        '<div style="font-size:12.5px;color:#475569;">Fecha oficial: <strong>' + escC(f.fechaFmt || f.fecha) + '</strong></div>' +
+                    '</div>',
+                confirmButtonText: 'Cerrar',
+                confirmButtonColor: '#0f4c81'
             });
         }
 
         var _calSyncBusy = false;
         function refrescarCalendarioTiempoReal() {
             if (_calSyncBusy || document.hidden) return;
-            if (document.querySelector('#modalAgendarBg.open, #modalFichaEvBg.open, #modalEvidenciaBg.open, #drawerFeriadosBg.open')) return;
+            if (document.querySelector('#modalAgendarBg.open, #modalFichaEvBg.open, #modalEvidenciaBg.open')) return;
             _calSyncBusy = true;
             fetch('Calendario?op=listar', { cache: 'no-store' })
                 .then(function (r) { return r.json(); })
