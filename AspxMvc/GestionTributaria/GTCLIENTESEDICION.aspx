@@ -2,7 +2,7 @@
 
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
-    <script src='<%= ResolveUrl("~/Scripts/referidos-autocomplete.js?v=2") %>'></script>
+    <script src='<%= ResolveUrl("~/Scripts/referidos-autocomplete.js?v=4") %>'></script>
     <script type="text/javascript">
         var accesosFacturacion = <%= AspxMvc.Clases.AccesosFacturacion.Json %>;
         function actualizarLinkFacturacion() {
@@ -1875,9 +1875,7 @@
                                                     <input type="text" id="txtRefBuscarUni" class="input-modern-full ref-search-input" autocomplete="off"
                                                         placeholder="Clic para ver clientes o escriba nombre / cédula..." />
                                                     <button type="button" id="btnRefLimpiarUni" class="ref-search-clear" title="Limpiar selección">&times;</button>
-                                                    <i class="fa fa-chevron-down ref-search-chev" aria-hidden="true"></i>
                                                 </div>
-                                                <span id="lblRefTipoBadgeUni" style="display:none;"></span>
                                             </div>
                                         </div>
                                         <div id="divRefNuevoExterno" class="ref-ext-box" style="display:none;">

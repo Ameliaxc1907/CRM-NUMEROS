@@ -3,7 +3,7 @@
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src='<%= ResolveUrl("~/Scripts/referidos-autocomplete.js?v=2") %>'></script>
+    <script src='<%= ResolveUrl("~/Scripts/referidos-autocomplete.js?v=4") %>'></script>
     <style type="text/css">
         .swal2-container { z-index: 20000 !important; }
     </style>
@@ -1813,9 +1813,7 @@
                                                         <input type="text" id="txtRefBuscarUni" class="input-modern-full ref-search-input" autocomplete="off"
                                                             placeholder="Clic para ver clientes o escriba nombre / cédula..." />
                                                         <button type="button" id="btnRefLimpiarUni" class="ref-search-clear" title="Limpiar selección">&times;</button>
-                                                        <i class="fa fa-chevron-down ref-search-chev" aria-hidden="true"></i>
                                                     </div>
-                                                    <span id="lblRefTipoBadgeUni" style="display:none;"></span>
                                                 </div>
                                             </div>
                                             <div id="divRefNuevoExterno" class="ref-ext-box" style="display:none;">

@@ -290,16 +290,27 @@ namespace AspxMvc.Clases
             {
                 if (q.Length == 0)
                 {
-                    // Carga inicial al hacer clic: clientes activos registrados
+                    // Carga inicial al hacer clic: clientes activos deduplicados por (Identificacion, Nombre)
                     using (var cmd = new SqlCommand(@"
-                        SELECT TOP (@top) 'CLIENTE' AS Tipo, 'Cliente registrado' AS TipoLabel, c.codCliente AS Id,
-                               LTRIM(RTRIM(ISNULL(c.nombreRazonSocial,''))) AS Nombre,
-                               LTRIM(RTRIM(ISNULL(c.numeroIdentificacion,''))) AS Identificacion
-                        FROM dbo.CLIENTES c
-                        WHERE c.estado = 'A'
-                          AND NULLIF(LTRIM(RTRIM(ISNULL(c.nombreRazonSocial,''))), '') IS NOT NULL
-                          AND (@excluir <= 0 OR c.codCliente <> @excluir)
-                        ORDER BY c.nombreRazonSocial;", cn))
+                        WITH ClientesUnicos AS (
+                            SELECT c.codCliente AS Id,
+                                   LTRIM(RTRIM(ISNULL(c.nombreRazonSocial,''))) AS Nombre,
+                                   LTRIM(RTRIM(ISNULL(c.numeroIdentificacion,''))) AS Identificacion,
+                                   ROW_NUMBER() OVER (
+                                       PARTITION BY CASE WHEN NULLIF(LTRIM(RTRIM(ISNULL(c.numeroIdentificacion,''))),'') IS NOT NULL
+                                                         THEN LTRIM(RTRIM(c.numeroIdentificacion)) + '|' + UPPER(LTRIM(RTRIM(ISNULL(c.nombreRazonSocial,''))))
+                                                         ELSE 'COD|' + CAST(c.codCliente AS VARCHAR(20)) END
+                                       ORDER BY c.codCliente ASC
+                                   ) AS rn
+                            FROM dbo.CLIENTES c
+                            WHERE c.estado = 'A'
+                              AND NULLIF(LTRIM(RTRIM(ISNULL(c.nombreRazonSocial,''))), '') IS NOT NULL
+                              AND (@excluir <= 0 OR c.codCliente <> @excluir)
+                        )
+                        SELECT TOP (@top) 'CLIENTE' AS Tipo, 'Cliente registrado' AS TipoLabel, Id, Nombre, Identificacion
+                        FROM ClientesUnicos
+                        WHERE rn = 1
+                        ORDER BY Nombre;", cn))
                     {
                         cmd.Parameters.Add("@top", SqlDbType.Int).Value = maxResultados;
                         cmd.Parameters.Add("@excluir", SqlDbType.Int).Value = excluirClienteId;
@@ -310,15 +321,24 @@ namespace AspxMvc.Clases
 
                 string like = "%" + q + "%";
                 string sql = tieneExt ? @"
-                    SELECT TOP (@top) * FROM (
-                        SELECT 'CLIENTE' AS Tipo, 'Cliente registrado' AS TipoLabel, c.codCliente AS Id,
+                    WITH ClientesUnicos AS (
+                        SELECT c.codCliente AS Id,
                                LTRIM(RTRIM(ISNULL(c.nombreRazonSocial,''))) AS Nombre,
                                LTRIM(RTRIM(ISNULL(c.numeroIdentificacion,''))) AS Identificacion,
-                               1 AS Prioridad
+                               ROW_NUMBER() OVER (
+                                   PARTITION BY CASE WHEN NULLIF(LTRIM(RTRIM(ISNULL(c.numeroIdentificacion,''))),'') IS NOT NULL
+                                                     THEN LTRIM(RTRIM(c.numeroIdentificacion)) + '|' + UPPER(LTRIM(RTRIM(ISNULL(c.nombreRazonSocial,''))))
+                                                     ELSE 'COD|' + CAST(c.codCliente AS VARCHAR(20)) END
+                                   ORDER BY c.codCliente ASC
+                               ) AS rn
                         FROM dbo.CLIENTES c
                         WHERE c.estado = 'A'
                           AND (@excluir <= 0 OR c.codCliente <> @excluir)
                           AND (c.nombreRazonSocial LIKE @q OR c.numeroIdentificacion LIKE @q)
+                    )
+                    SELECT TOP (@top) * FROM (
+                        SELECT 'CLIENTE' AS Tipo, 'Cliente registrado' AS TipoLabel, Id, Nombre, Identificacion, 1 AS Prioridad
+                        FROM ClientesUnicos WHERE rn = 1
 
                         UNION ALL
 
@@ -341,15 +361,24 @@ namespace AspxMvc.Clases
                           AND (e.NombreCompleto LIKE @q OR e.Identificacion LIKE @q)
                     ) u
                     ORDER BY u.Prioridad, u.Nombre;" : @"
-                    SELECT TOP (@top) * FROM (
-                        SELECT 'CLIENTE' AS Tipo, 'Cliente registrado' AS TipoLabel, c.codCliente AS Id,
+                    WITH ClientesUnicos AS (
+                        SELECT c.codCliente AS Id,
                                LTRIM(RTRIM(ISNULL(c.nombreRazonSocial,''))) AS Nombre,
                                LTRIM(RTRIM(ISNULL(c.numeroIdentificacion,''))) AS Identificacion,
-                               1 AS Prioridad
+                               ROW_NUMBER() OVER (
+                                   PARTITION BY CASE WHEN NULLIF(LTRIM(RTRIM(ISNULL(c.numeroIdentificacion,''))),'') IS NOT NULL
+                                                     THEN LTRIM(RTRIM(c.numeroIdentificacion)) + '|' + UPPER(LTRIM(RTRIM(ISNULL(c.nombreRazonSocial,''))))
+                                                     ELSE 'COD|' + CAST(c.codCliente AS VARCHAR(20)) END
+                                   ORDER BY c.codCliente ASC
+                               ) AS rn
                         FROM dbo.CLIENTES c
                         WHERE c.estado = 'A'
                           AND (@excluir <= 0 OR c.codCliente <> @excluir)
                           AND (c.nombreRazonSocial LIKE @q OR c.numeroIdentificacion LIKE @q)
+                    )
+                    SELECT TOP (@top) * FROM (
+                        SELECT 'CLIENTE' AS Tipo, 'Cliente registrado' AS TipoLabel, Id, Nombre, Identificacion, 1 AS Prioridad
+                        FROM ClientesUnicos WHERE rn = 1
 
                         UNION ALL
 
