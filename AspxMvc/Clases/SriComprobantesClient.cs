@@ -32,6 +32,13 @@ namespace AspxMvc.Clases
                 };
             }
 
+            if (peticion != null
+                && peticion.TipoComprobante == 6
+                && GestionTributaria.ArrastreIvaSriService.EsModoAgenteHabilitado())
+            {
+                return ConsultarRetencionesAgenteDeclaracionIva(peticion, cancelacion);
+            }
+
             List<string> errores = new List<string>();
             string ruc = string.Empty;
             string razonSocial = string.Empty;
@@ -377,6 +384,109 @@ namespace AspxMvc.Clases
                 partes.Add("Errores: " + string.Join(" | ", errores.ToArray()));
 
             return string.Join(" ", partes.Where(a => !string.IsNullOrWhiteSpace(a)).ToArray()).Trim();
+        }
+
+        private static SriConsultaRespuesta ConsultarRetencionesAgenteDeclaracionIva(
+            SriConsultaPeticion peticion,
+            CancellationToken cancelacion)
+        {
+            DateTime fechaInicial;
+            DateTime fechaFinal;
+            if (!ObtenerRangoConsulta(peticion, out fechaInicial, out fechaFinal))
+            {
+                return new SriConsultaRespuesta
+                {
+                    listaComprobantes = new List<SriComprobante>(),
+                    Mensaje = "El periodo consultado todavia no tiene dias transcurridos.",
+                    NumeroComprobantes = "Total Comprobantes: 0"
+                };
+            }
+
+            var periodos = ObtenerMesesEnRango(fechaInicial, fechaFinal)
+                .Select(m => Tuple.Create(m.Key, m.Value))
+                .ToList();
+            if (periodos.Count == 0)
+            {
+                return new SriConsultaRespuesta
+                {
+                    listaComprobantes = new List<SriComprobante>(),
+                    Mensaje = "No hay periodos validos para consultar.",
+                    NumeroComprobantes = "Total Comprobantes: 0"
+                };
+            }
+
+            if (peticion.ClienteId <= 0)
+                throw new InvalidOperationException("ClienteId es obligatorio para consultar retenciones de Declaración de IVA mediante agente.");
+
+            int dia = string.Equals(peticion.TipoPeriodo, "DIARIO", StringComparison.OrdinalIgnoreCase)
+                ? peticion.DiaConsulta
+                : 0;
+            string idempotencyKey = string.Format(
+                CultureInfo.InvariantCulture,
+                "crm-decl-iva-c{0}-m{1}-{2}-d{3}",
+                peticion.ClienteId,
+                peticion.MovimientoId,
+                string.Join("_", periodos.Select(p => p.Item1.ToString(CultureInfo.InvariantCulture) + p.Item2.ToString("00", CultureInfo.InvariantCulture))),
+                dia);
+
+            var enq = SriComprobantesApiClient.EncolarTrabajoAgenteAsync(
+                0,
+                peticion.MovimientoId,
+                peticion.ClienteId,
+                peticion.UsuarioSolicitanteId,
+                peticion,
+                periodos,
+                cancelacion,
+                idempotencyKey,
+                dia).GetAwaiter().GetResult();
+
+            if (!enq.Aceptado || string.IsNullOrWhiteSpace(enq.JobId))
+                throw new InvalidOperationException("No se pudo encolar la consulta de retenciones en el agente SRI: " + enq.Mensaje);
+
+            DateTime limite = DateTime.UtcNow.AddMinutes(15);
+            SriAgentCrmJobStatusResultado ultimoEstado = null;
+            while (DateTime.UtcNow < limite && !cancelacion.IsCancellationRequested)
+            {
+                System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(4), cancelacion).GetAwaiter().GetResult();
+                ultimoEstado = SriComprobantesApiClient.ConsultarEstadoTrabajoAgenteAsync(enq.JobId, cancelacion).GetAwaiter().GetResult();
+                if (!ultimoEstado.Ok) continue;
+
+                if (string.Equals(ultimoEstado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(ultimoEstado.Estado, "FALLIDO", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(ultimoEstado.Estado, "EXPIRADO", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(ultimoEstado.Estado, "CANCELADO", StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
+                }
+            }
+
+            bool esCompletado = ultimoEstado != null && string.Equals(ultimoEstado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase);
+            bool esFallidoConDocs = ultimoEstado != null
+                && string.Equals(ultimoEstado.Estado, "FALLIDO", StringComparison.OrdinalIgnoreCase)
+                && ultimoEstado.DocumentReferences != null
+                && ultimoEstado.DocumentReferences.Count > 0;
+
+            if (!esCompletado && !esFallidoConDocs)
+            {
+                string det = ultimoEstado != null && !string.IsNullOrWhiteSpace(ultimoEstado.ErrorMessage)
+                    ? ultimoEstado.ErrorMessage
+                    : "El agente SRI no completó la consulta de retenciones dentro del tiempo esperado.";
+                throw new InvalidOperationException(det);
+            }
+
+            string basePath = HttpRuntime.AppDomainAppPath ?? AppDomain.CurrentDomain.BaseDirectory;
+            string carpetaAppData = Path.Combine(basePath, "App_Data", "SriRecibidos");
+            var sync = SriComprobantesApiClient.SincronizarDocumentosTrabajoAgenteAsync(
+                enq.JobId, peticion.Usuario, ultimoEstado.DocumentReferences, carpetaAppData, cancelacion).GetAwaiter().GetResult();
+
+            SriConsultaRespuesta respuesta = ConsultarRecibidosDesdeArchivos(peticion);
+            if (!esCompletado && ultimoEstado != null && !string.IsNullOrWhiteSpace(ultimoEstado.ErrorMessage))
+                respuesta.Mensaje = (respuesta.Mensaje ?? string.Empty) + " (" + ultimoEstado.ErrorMessage + ")";
+            else if (string.IsNullOrWhiteSpace(respuesta.Mensaje))
+                respuesta.Mensaje = string.Format(CultureInfo.InvariantCulture,
+                    "Agente SRI: {0} XML nuevo(s), {1} existente(s).", sync.Sincronizados, sync.DuplicadosOmitidos);
+
+            return respuesta;
         }
 
         public static SriConsultaRespuesta ConsultarRecibidosDesdeArchivos(SriConsultaPeticion peticion)
@@ -812,6 +922,9 @@ namespace AspxMvc.Clases
         public int MesFiltro { get; set; }
         public bool DescargarXml { get; set; }
         public bool DescargarPdf { get; set; }
+        public int ClienteId { get; set; }
+        public int MovimientoId { get; set; }
+        public int UsuarioSolicitanteId { get; set; }
     }
 
     [Serializable]

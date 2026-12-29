@@ -223,6 +223,57 @@ namespace AspxMvc.Clases
             if (listaPeriodos.Count == 0)
                 throw new InvalidOperationException("Se requiere al menos un período fiscal válido.");
 
+            return await EnviarEncoladoAgenteAsync(
+                servicioId, ordenId, clienteId, usuarioSolicitanteId, peticion, listaPeriodos, cancelacion, idempotencyKey, 0, apiBaseUrlOverride, apiKeyOverride).ConfigureAwait(false);
+        }
+
+        internal static async Task<SriAgentEnqueueResultado> EncolarTrabajoAgenteAsync(
+            int servicioId,
+            int ordenId,
+            int clienteId,
+            int usuarioSolicitanteId,
+            SriConsultaPeticion peticion,
+            IEnumerable<Tuple<int, int>> periodos,
+            CancellationToken cancelacion,
+            string idempotencyKey = null,
+            int dia = 0,
+            string apiBaseUrlOverride = null,
+            string apiKeyOverride = null)
+        {
+            if (servicioId != 66 && servicioId != 67 && servicioId != 68 && servicioId != 69 && servicioId != 0)
+                throw new InvalidOperationException("ServicioId fuera de alcance para agente SRI.");
+            if (servicioId != 0 && (ordenId <= 0 || clienteId <= 0 || usuarioSolicitanteId <= 0))
+                throw new InvalidOperationException("OrdenId, ClienteId y UsuarioSolicitanteId son obligatorios.");
+            if (servicioId == 0 && (clienteId <= 0 || ordenId < 0 || usuarioSolicitanteId < 0))
+                throw new InvalidOperationException("ClienteId (> 0) es obligatorio para Declaración de IVA.");
+            if (peticion == null || string.IsNullOrWhiteSpace(peticion.Usuario) || string.IsNullOrWhiteSpace(peticion.Password))
+                throw new InvalidOperationException("Credenciales SRI incompletas.");
+
+            var listaPeriodos = (periodos ?? Enumerable.Empty<Tuple<int, int>>())
+                .Where(p => p != null && p.Item1 >= 2015 && p.Item2 >= 1 && p.Item2 <= 12)
+                .Distinct()
+                .OrderBy(p => p.Item1).ThenBy(p => p.Item2)
+                .ToList();
+            if (listaPeriodos.Count == 0)
+                throw new InvalidOperationException("Se requiere al menos un período fiscal válido.");
+
+            return await EnviarEncoladoAgenteAsync(
+                servicioId, ordenId, clienteId, usuarioSolicitanteId, peticion, listaPeriodos, cancelacion, idempotencyKey, dia, apiBaseUrlOverride, apiKeyOverride).ConfigureAwait(false);
+        }
+
+        private static async Task<SriAgentEnqueueResultado> EnviarEncoladoAgenteAsync(
+            int servicioId,
+            int ordenId,
+            int clienteId,
+            int usuarioSolicitanteId,
+            SriConsultaPeticion peticion,
+            List<Tuple<int, int>> listaPeriodos,
+            CancellationToken cancelacion,
+            string idempotencyKey,
+            int dia,
+            string apiBaseUrlOverride,
+            string apiKeyOverride)
+        {
             var endpoint = ConstruirEndpointAgente("SriAgent/jobs/enqueue", apiBaseUrlOverride);
             string cuerpo = JsonConvert.SerializeObject(new
             {
@@ -231,7 +282,7 @@ namespace AspxMvc.Clases
                 ClienteId = clienteId,
                 UsuarioSolicitanteId = usuarioSolicitanteId,
                 TipoComprobante = 6,
-                Dia = 0,
+                Dia = dia,
                 Anio = listaPeriodos[0].Item1.ToString(CultureInfo.InvariantCulture),
                 Mes = listaPeriodos[0].Item2,
                 Periodos = listaPeriodos.Select(p => new { anio = p.Item1.ToString(CultureInfo.InvariantCulture), mes = p.Item2 }),

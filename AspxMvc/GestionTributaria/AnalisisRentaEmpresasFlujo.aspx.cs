@@ -566,6 +566,7 @@ namespace AspxMvc.GestionTributaria
             var inv = CultureInfo.InvariantCulture;
             ViewState["RetencionesOrden"] = ctx.OrdenId;
             ViewState["RetencionesCliente"] = ctx.ClienteId;
+            RentaRetencionesRevisionService.IntentarRecuperarTrabajosPendientesEnSegundoPlano(ctx.OrdenId, ctx.ServicioId, ctx.ClienteId, ctx.Ruc, raiz);
             bool consultaEnCurso = MostrarEstadoConsultaRetenciones(ctx.OrdenId, ctx.ClienteId);
             btnConsultarRetencionesSri.Text = consultaEnCurso ? "Consultando SRI…" : "Consultar retenciones del SRI";
             btnConsultarRetencionesSri.Enabled = !consultaEnCurso && ctx.Periodos.Count > 0;

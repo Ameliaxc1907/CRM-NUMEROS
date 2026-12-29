@@ -63,6 +63,10 @@ namespace AspxMvc.GestionTributaria
                 int idServicio = v.validaNumInt(Session["idServicio"].ToString());
                 lblIdServicio.Text = Session["idServicio"].ToString();
                 lblIdMovimiento.Text = Session["idMovimiento"].ToString();
+                if (ArrastreIvaSriService.EsModoAgenteHabilitado())
+                {
+                    IntentarRecuperarRetencionesAgentePendiente(idCli, v.validaNumInt(lblIdMovimiento.Text));
+                }
 
                 using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
                 {
@@ -1269,8 +1273,243 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private sealed class ReferenciaTrabajoAgenteDeclIvaDto
+        {
+            public string JobId { get; set; }
+            public int ClienteId { get; set; }
+            public int MovimientoId { get; set; }
+            public string Ruc { get; set; }
+            public string IdempotencyKey { get; set; }
+            public DateTime FechaEncoladoUtc { get; set; }
+            public bool Sincronizado { get; set; }
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> RecuperacionesDeclIvaEnCurso =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+
+        private string RutaReferenciaAgenteDeclIva(int idCli, int idMovimiento)
+        {
+            string dir = Server.MapPath("~/App_Data/SriAgentJobs");
+            if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
+            return System.IO.Path.Combine(dir, "decl_iva_c" + idCli.ToString(CultureInfo.InvariantCulture) + "_m" + idMovimiento.ToString(CultureInfo.InvariantCulture) + ".json");
+        }
+
+        private void GuardarReferenciaAgenteDeclIva(ReferenciaTrabajoAgenteDeclIvaDto dto)
+        {
+            string path = RutaReferenciaAgenteDeclIva(dto.ClienteId, dto.MovimientoId);
+            string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                System.IO.File.WriteAllText(tmp, Newtonsoft.Json.JsonConvert.SerializeObject(dto), System.Text.Encoding.UTF8);
+                if (System.IO.File.Exists(path))
+                    System.IO.File.Delete(path);
+                System.IO.File.Move(tmp, path);
+            }
+            finally
+            {
+                try { if (System.IO.File.Exists(tmp)) System.IO.File.Delete(tmp); } catch { }
+            }
+        }
+
+        private ReferenciaTrabajoAgenteDeclIvaDto LeerReferenciaAgenteDeclIva(int idCli, int idMovimiento)
+        {
+            string path = RutaReferenciaAgenteDeclIva(idCli, idMovimiento);
+            if (!System.IO.File.Exists(path)) return null;
+            try
+            {
+                return Newtonsoft.Json.JsonConvert.DeserializeObject<ReferenciaTrabajoAgenteDeclIvaDto>(
+                    System.IO.File.ReadAllText(path, System.Text.Encoding.UTF8));
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private void IntentarRecuperarRetencionesAgentePendiente(int idCli, int idMovimiento)
+        {
+            if (idCli <= 0) return;
+            var refLocal = LeerReferenciaAgenteDeclIva(idCli, idMovimiento);
+            if (refLocal == null || refLocal.Sincronizado || string.IsNullOrWhiteSpace(refLocal.JobId))
+                return;
+            if (refLocal.ClienteId != idCli || refLocal.MovimientoId != idMovimiento)
+                return;
+
+            string lockKey = idCli.ToString(CultureInfo.InvariantCulture) + ":" + idMovimiento.ToString(CultureInfo.InvariantCulture) + ":" + refLocal.JobId;
+            if (!RecuperacionesDeclIvaEnCurso.TryAdd(lockKey, 0))
+                return;
+
+            try
+            {
+                var estado = Clases.SriComprobantesApiClient.ConsultarEstadoTrabajoAgenteAsync(
+                    refLocal.JobId, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                if (estado == null || !estado.Ok)
+                    return;
+
+                string st = (estado.Estado ?? string.Empty).Trim().ToUpperInvariant();
+                if (st == "PENDIENTE" || st == "ASIGNADO" || st == "EN_PROCESO")
+                {
+                    lblErrores.Text += "Consulta de retenciones en progreso en agente SRI (Job " + refLocal.JobId + ", estado: " + st + ").<br>";
+                    return;
+                }
+
+                bool esCompletado = st == "COMPLETADO";
+                bool esFallidoConDocs = st == "FALLIDO" && estado.DocumentReferences != null && estado.DocumentReferences.Count > 0;
+                if (!esCompletado && !esFallidoConDocs)
+                {
+                    lblErrores.Text += "Consulta tipo 6 terminó en " + st
+                        + (!string.IsNullOrWhiteSpace(estado.ErrorMessage) ? ": " + estado.ErrorMessage : string.Empty) + "<br>";
+                    return;
+                }
+
+                string carpetaAppData = Server.MapPath("~/App_Data/SriRecibidos");
+                var sync = Clases.SriComprobantesApiClient.SincronizarDocumentosTrabajoAgenteAsync(
+                    refLocal.JobId, refLocal.Ruc, estado.DocumentReferences, carpetaAppData, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+
+                string rucLimpio = new string((refLocal.Ruc ?? string.Empty).Where(char.IsDigit).ToArray());
+                string dirCliente = System.IO.Path.Combine(carpetaAppData, rucLimpio);
+                var clavesProcesadas = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+                foreach (string rawRef in estado.DocumentReferences ?? new System.Collections.Generic.List<string>())
+                {
+                    string fileName = System.IO.Path.GetFileName((rawRef ?? string.Empty).Replace('\\', '/').Trim());
+                    string clave = System.IO.Path.GetFileNameWithoutExtension(fileName ?? string.Empty);
+                    if (string.IsNullOrWhiteSpace(clave) || clave.Length != 49 || !clavesProcesadas.Add(clave))
+                        continue;
+
+                    string localXml = System.IO.Path.Combine(dirCliente, clave + ".xml");
+                    if (System.IO.File.Exists(localXml))
+                        cargaArchivosRet(localXml);
+                }
+
+                if (esCompletado && sync.ErroresDescarga == 0)
+                {
+                    refLocal.Sincronizado = true;
+                    GuardarReferenciaAgenteDeclIva(refLocal);
+                    lblErrores.Text += "Retenciones sincronizadas desde agente SRI (Job " + refLocal.JobId + ": " + sync.Sincronizados + " nuevo(s), " + sync.DuplicadosOmitidos + " existente(s)).<br>";
+                }
+                else
+                {
+                    lblErrores.Text += "Consulta parcial tipo 6 (Job " + refLocal.JobId + "): " + (estado.ErrorMessage ?? "Quedaron períodos pendientes.") + "<br>";
+                }
+            }
+            catch (Exception ex)
+            {
+                lblErrores.Text += "Error recuperando trabajo de retenciones: " + ex.Message + "<br>";
+            }
+            finally
+            {
+                RecuperacionesDeclIvaEnCurso.TryRemove(lockKey, out _);
+            }
+        }
+
+        private void ProcesarRetencionesDesdeAgente(string usuario, string password, int anio, int mesDesde, int mesHasta, string adicional)
+        {
+            try
+            {
+                int idCli = v.validaNumInt(lblIdCli.Text);
+                int idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
+                int usuarioId = v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0");
+
+                if (idCli <= 0)
+                {
+                    lblErrores.Text += "Error consultando tipo 6: ClienteId válido es obligatorio.<br>";
+                    return;
+                }
+
+                // Verificar si ya existe un trabajo en progreso o pendiente de sincronizar (evita encolamientos duplicados).
+                var refExistente = LeerReferenciaAgenteDeclIva(idCli, idMovimiento);
+                if (refExistente != null && !refExistente.Sincronizado && !string.IsNullOrWhiteSpace(refExistente.JobId))
+                {
+                    var estadoActual = Clases.SriComprobantesApiClient.ConsultarEstadoTrabajoAgenteAsync(
+                        refExistente.JobId, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                    if (estadoActual != null && estadoActual.Ok)
+                    {
+                        string st = (estadoActual.Estado ?? string.Empty).Trim().ToUpperInvariant();
+                        if (st == "PENDIENTE" || st == "ASIGNADO" || st == "EN_PROCESO")
+                        {
+                            lblErrores.Text += "Ya existe una consulta de retenciones en progreso (Job " + refExistente.JobId + ", estado: " + st + "). Vuelva a consultar en unos momentos.<br>";
+                            return;
+                        }
+                        if (st == "COMPLETADO" || (st == "FALLIDO" && estadoActual.DocumentReferences != null && estadoActual.DocumentReferences.Count > 0))
+                        {
+                            IntentarRecuperarRetencionesAgentePendiente(idCli, idMovimiento);
+                            return;
+                        }
+                    }
+                }
+
+                var periodos = new System.Collections.Generic.List<Tuple<int, int>>();
+                for (int m = mesDesde; m <= mesHasta; m++)
+                {
+                    if (m >= 1 && m <= 12)
+                        periodos.Add(Tuple.Create(anio, m));
+                }
+
+                if (periodos.Count == 0)
+                {
+                    lblErrores.Text += "Error consultando tipo 6: No hay períodos válidos.<br>";
+                    return;
+                }
+
+                var peticion = new Clases.SriConsultaPeticion
+                {
+                    Usuario = (usuario ?? string.Empty).Trim(),
+                    UsuarioAdicional = adicional ?? string.Empty,
+                    Password = password,
+                    TipoComprobante = 6,
+                    DescargarXml = true
+                };
+
+                string idempotencyKey = string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    "crm-decl-iva-c{0}-m{1}-{2}",
+                    idCli,
+                    idMovimiento,
+                    string.Join("_", periodos.Select(p => p.Item1.ToString(System.Globalization.CultureInfo.InvariantCulture) + p.Item2.ToString("00", System.Globalization.CultureInfo.InvariantCulture))));
+
+                var enq = Clases.SriComprobantesApiClient.EncolarTrabajoAgenteAsync(
+                    0,
+                    idMovimiento,
+                    idCli,
+                    usuarioId,
+                    peticion,
+                    periodos,
+                    System.Threading.CancellationToken.None,
+                    idempotencyKey).GetAwaiter().GetResult();
+
+                if (!enq.Aceptado || string.IsNullOrWhiteSpace(enq.JobId))
+                {
+                    lblErrores.Text += "Error consultando tipo 6: " + enq.Mensaje + "<br>";
+                    return;
+                }
+
+                GuardarReferenciaAgenteDeclIva(new ReferenciaTrabajoAgenteDeclIvaDto
+                {
+                    JobId = enq.JobId,
+                    ClienteId = idCli,
+                    MovimientoId = idMovimiento,
+                    Ruc = peticion.Usuario,
+                    IdempotencyKey = idempotencyKey,
+                    FechaEncoladoUtc = DateTime.UtcNow,
+                    Sincronizado = false
+                });
+
+                lblErrores.Text += "Consulta de retenciones encolada en el agente SRI (Job " + enq.JobId + "). Recargue o vuelva a consultar para sincronizar los XML descargados.<br>";
+            }
+            catch (Exception ex)
+            {
+                lblErrores.Text += "Error consultando tipo 6: " + ex.Message + "<br>";
+            }
+        }
+
         private void ProcesarComprobantesDesdeApi(string usuario, string password, int anio, int mesDesde, int mesHasta, int comprobante, string adicional)
         {
+            if (comprobante == 6 && ArrastreIvaSriService.EsModoAgenteHabilitado())
+            {
+                ProcesarRetencionesDesdeAgente(usuario, password, anio, mesDesde, mesHasta, adicional);
+                return;
+            }
+
             try
             {
                 Server.ScriptTimeout = 3600;

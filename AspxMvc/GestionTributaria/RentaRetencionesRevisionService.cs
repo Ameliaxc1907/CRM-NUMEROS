@@ -137,7 +137,7 @@ namespace AspxMvc.GestionTributaria
             return string.Empty;
         }
 
-        internal static void IniciarConsultaSri(ContextoOrdenRentaFlujoDto ctx, string raiz)
+        internal static void IniciarConsultaSri(ContextoOrdenRentaFlujoDto ctx, string raiz, int usuarioSolicitanteId = 0)
         {
             if (ctx.Periodos.Count == 0)
                 throw new InvalidOperationException("La orden no tiene ejercicios fiscales para consultar.");
@@ -147,7 +147,9 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException(esNatural
                     ? "El cliente debe tener un RUC o cédula válida para consultar retenciones."
                     : "El cliente debe tener un RUC válido para consultar retenciones.");
-            Uri api = SriComprobantesApiClient.ObtenerApiRetenciones();
+
+            bool usarAgente = ArrastreIvaSriService.EsModoAgenteHabilitado();
+            Uri api = usarAgente ? null : SriComprobantesApiClient.ObtenerApiRetenciones();
 
             if (!ConsultasActivas.TryAdd(ctx.ClienteId, 0))
                 return;
@@ -157,8 +159,25 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 var peticion = ObtenerPeticionSri(ctx.ClienteId, rucConsulta);
-                HttpRuntime.Cache.Insert(claveEstado, "Iniciando la consulta al SRI…");
-                HostingEnvironment.QueueBackgroundWorkItem(token => ConsultarEjerciciosSri(ctx, rucConsulta, api, peticion, raiz, claveEstado, token));
+                if (esNatural)
+                {
+                    string usuarioNorm = NormalizarIdentificacionConsultaSri69(peticion.Usuario, ctx.ServicioId);
+                    if (!string.IsNullOrEmpty(usuarioNorm))
+                        peticion.Usuario = usuarioNorm;
+                }
+
+                if (usuarioSolicitanteId <= 0 && HttpContext.Current != null && HttpContext.Current.Session != null)
+                {
+                    int.TryParse(Convert.ToString(HttpContext.Current.Session["userId"], CultureInfo.InvariantCulture), out usuarioSolicitanteId);
+                }
+                if (usuarioSolicitanteId <= 0)
+                    usuarioSolicitanteId = 1;
+
+                HttpRuntime.Cache.Insert(claveEstado, usarAgente ? "Encolando consulta al agente SRI…" : "Iniciando la consulta al SRI…");
+                HostingEnvironment.QueueBackgroundWorkItem(token =>
+                    usarAgente
+                        ? ConsultarEjerciciosSriAgenteAsync(ctx, rucConsulta, usuarioSolicitanteId, peticion, raiz, claveEstado, token)
+                        : ConsultarEjerciciosSri(ctx, rucConsulta, api, peticion, raiz, claveEstado, token));
                 encolada = true;
             }
             finally
@@ -168,6 +187,407 @@ namespace AspxMvc.GestionTributaria
                     HttpRuntime.Cache.Remove(claveEstado);
                     ConsultasActivas.TryRemove(ctx.ClienteId, out _);
                 }
+            }
+        }
+
+        internal sealed class ReferenciaTrabajoAgenteRentaDto
+        {
+            public string JobId { get; set; }
+            public int ServicioId { get; set; }
+            public int OrdenId { get; set; }
+            public int ClienteId { get; set; }
+            public int AnioFiscal { get; set; }
+            public string RucConsulta { get; set; }
+            public string IdempotencyKey { get; set; }
+            public DateTime FechaEncoladoUtc { get; set; }
+            public bool Sincronizado { get; set; }
+        }
+
+        internal sealed class ResultadoRecuperacionRentaDto
+        {
+            public bool Recuperado { get; set; }
+            public bool EnCurso { get; set; }
+            public bool Exitoso { get; set; }
+            public bool EsParcial { get; set; }
+            public bool YaSincronizado { get; set; }
+            public string EstadoJob { get; set; }
+            public int XmlNuevos { get; set; }
+            public int XmlDuplicados { get; set; }
+            public int ComprobantesRenta { get; set; }
+            public string Mensaje { get; set; }
+        }
+
+        private static readonly ConcurrentDictionary<string, byte> RecuperacionesAgenteEnCurso =
+            new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+
+        internal static string RutaReferenciaAgenteRenta(string raiz, int ordenId, int anio)
+        {
+            string dir = Path.Combine(raiz, "App_Data", "SriAgentJobs");
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            return Path.Combine(dir, "renta_" + ordenId.ToString(CultureInfo.InvariantCulture) + "_" + anio.ToString(CultureInfo.InvariantCulture) + ".json");
+        }
+
+        internal static void GuardarReferenciaAgenteRenta(string raiz, ReferenciaTrabajoAgenteRentaDto dto)
+        {
+            string path = RutaReferenciaAgenteRenta(raiz, dto.OrdenId, dto.AnioFiscal);
+            string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(tmp, JsonConvert.SerializeObject(dto), Encoding.UTF8);
+                if (File.Exists(path))
+                    File.Delete(path);
+                File.Move(tmp, path);
+            }
+            finally
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            }
+        }
+
+        internal static ReferenciaTrabajoAgenteRentaDto LeerReferenciaAgenteRenta(string raiz, int ordenId, int anio)
+        {
+            string path = RutaReferenciaAgenteRenta(raiz, ordenId, anio);
+            if (!File.Exists(path)) return null;
+            try
+            {
+                return JsonConvert.DeserializeObject<ReferenciaTrabajoAgenteRentaDto>(File.ReadAllText(path, Encoding.UTF8));
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        internal static List<ReferenciaTrabajoAgenteRentaDto> ListarReferenciasAgenteRenta(string raiz, int ordenId)
+        {
+            var res = new List<ReferenciaTrabajoAgenteRentaDto>();
+            string dir = Path.Combine(raiz, "App_Data", "SriAgentJobs");
+            if (!Directory.Exists(dir)) return res;
+            string prefix = "renta_" + ordenId.ToString(CultureInfo.InvariantCulture) + "_";
+            foreach (string file in Directory.GetFiles(dir, prefix + "*.json"))
+            {
+                try
+                {
+                    var dto = JsonConvert.DeserializeObject<ReferenciaTrabajoAgenteRentaDto>(File.ReadAllText(file, Encoding.UTF8));
+                    if (dto != null && dto.OrdenId == ordenId)
+                        res.Add(dto);
+                }
+                catch { }
+            }
+            return res.OrderByDescending(x => x.AnioFiscal).ToList();
+        }
+
+        internal static void IntentarRecuperarTrabajosPendientesEnSegundoPlano(
+            int ordenId,
+            int servicioId,
+            int clienteId,
+            string ruc,
+            string raiz)
+        {
+            if (ordenId <= 0 || clienteId <= 0 || !ArrastreIvaSriService.EsModoAgenteHabilitado())
+                return;
+            if (ConsultaEnCurso(clienteId))
+                return;
+
+            var pendientes = ListarReferenciasAgenteRenta(raiz, ordenId)
+                .Where(r => !r.Sincronizado && r.ClienteId == clienteId && r.ServicioId == servicioId)
+                .ToList();
+            if (pendientes.Count == 0)
+                return;
+
+            string rucConsulta = NormalizarIdentificacionConsultaSri69(ruc, servicioId);
+            if (string.IsNullOrEmpty(rucConsulta))
+                rucConsulta = (ruc ?? string.Empty).Trim();
+
+            HostingEnvironment.QueueBackgroundWorkItem(async token =>
+            {
+                var msgs = new List<string>();
+                foreach (var p in pendientes)
+                {
+                    if (token.IsCancellationRequested) break;
+                    var rec = await IntentarRecuperarTrabajoAgenteAsync(
+                        ordenId, servicioId, clienteId, rucConsulta, p.AnioFiscal, raiz, token).ConfigureAwait(false);
+                    if (!string.IsNullOrWhiteSpace(rec.Mensaje))
+                        msgs.Add(rec.Mensaje);
+                }
+                if (msgs.Count > 0)
+                {
+                    HttpRuntime.Cache.Insert(
+                        "RentaRetencionesSri:" + ordenId,
+                        string.Join(" · ", msgs),
+                        null,
+                        DateTime.UtcNow.AddHours(2),
+                        System.Web.Caching.Cache.NoSlidingExpiration);
+                }
+            });
+        }
+
+        internal static async Task<ResultadoRecuperacionRentaDto> IntentarRecuperarTrabajoAgenteAsync(
+            int ordenId,
+            int servicioId,
+            int clienteId,
+            string rucConsulta,
+            int anioFiscal,
+            string raiz,
+            CancellationToken cancelacion,
+            string apiBaseUrlOverride = null,
+            string apiKeyOverride = null)
+        {
+            var refLocal = LeerReferenciaAgenteRenta(raiz, ordenId, anioFiscal);
+            if (refLocal == null)
+                return new ResultadoRecuperacionRentaDto { Recuperado = false, Mensaje = string.Empty };
+
+            if (refLocal.OrdenId != ordenId || refLocal.ServicioId != servicioId || refLocal.ClienteId != clienteId || refLocal.AnioFiscal != anioFiscal)
+                return new ResultadoRecuperacionRentaDto { Recuperado = false, Mensaje = "La referencia del trabajo no coincide con la orden/servicio/cliente/ejercicio." };
+
+            if (refLocal.Sincronizado)
+            {
+                return new ResultadoRecuperacionRentaDto
+                {
+                    Recuperado = true,
+                    YaSincronizado = true,
+                    Exitoso = true,
+                    EstadoJob = "COMPLETADO",
+                    Mensaje = anioFiscal + ": trabajo " + refLocal.JobId + " ya sincronizado."
+                };
+            }
+
+            string lockKey = ordenId.ToString(CultureInfo.InvariantCulture) + ":" + anioFiscal.ToString(CultureInfo.InvariantCulture) + ":" + (refLocal.JobId ?? refLocal.IdempotencyKey ?? string.Empty);
+            if (!RecuperacionesAgenteEnCurso.TryAdd(lockKey, 0))
+                return new ResultadoRecuperacionRentaDto { Recuperado = false, EnCurso = true, Mensaje = anioFiscal + ": recuperación ya en curso." };
+
+            try
+            {
+                SriAgentCrmJobStatusResultado estado = null;
+                if (!string.IsNullOrWhiteSpace(refLocal.JobId))
+                {
+                    estado = await SriComprobantesApiClient.ConsultarEstadoTrabajoAgenteAsync(
+                        refLocal.JobId, cancelacion, apiBaseUrlOverride, apiKeyOverride).ConfigureAwait(false);
+                }
+                else if (!string.IsNullOrWhiteSpace(refLocal.IdempotencyKey))
+                {
+                    estado = await SriComprobantesApiClient.ConsultarEstadoTrabajoPorIdempotencyAsync(
+                        refLocal.IdempotencyKey, cancelacion, apiBaseUrlOverride, apiKeyOverride).ConfigureAwait(false);
+                    if (estado != null && estado.Ok && !string.IsNullOrWhiteSpace(estado.JobId))
+                    {
+                        refLocal.JobId = estado.JobId;
+                        GuardarReferenciaAgenteRenta(raiz, refLocal);
+                    }
+                }
+
+                if (estado == null || !estado.Ok)
+                    return new ResultadoRecuperacionRentaDto { Recuperado = false, Mensaje = anioFiscal + ": no se pudo consultar estado del trabajo en la API." };
+
+                string st = (estado.Estado ?? string.Empty).Trim().ToUpperInvariant();
+                if (st == "PENDIENTE" || st == "ASIGNADO" || st == "EN_PROCESO")
+                {
+                    return new ResultadoRecuperacionRentaDto
+                    {
+                        Recuperado = true,
+                        EnCurso = true,
+                        Exitoso = false,
+                        EstadoJob = st,
+                        Mensaje = anioFiscal + ": trabajo " + estado.JobId + " en progreso (" + st + ")."
+                    };
+                }
+
+                bool esCompletado = st == "COMPLETADO";
+                bool esFallidoConDocs = st == "FALLIDO" && estado.DocumentReferences != null && estado.DocumentReferences.Count > 0;
+                if (!esCompletado && !esFallidoConDocs)
+                {
+                    return new ResultadoRecuperacionRentaDto
+                    {
+                        Recuperado = true,
+                        EnCurso = false,
+                        Exitoso = false,
+                        EstadoJob = st,
+                        Mensaje = anioFiscal + ": trabajo " + estado.JobId + " terminó en " + st
+                            + (!string.IsNullOrWhiteSpace(estado.ErrorMessage) ? " (" + estado.ErrorMessage + ")." : ".")
+                    };
+                }
+
+                string rucSync = !string.IsNullOrWhiteSpace(refLocal.RucConsulta) ? refLocal.RucConsulta : rucConsulta;
+                string carpetaAppData = Path.Combine(raiz, "App_Data", "SriRecibidos");
+                var sync = await SriComprobantesApiClient.SincronizarDocumentosTrabajoAgenteAsync(
+                    estado.JobId, rucSync, estado.DocumentReferences, carpetaAppData, cancelacion, apiBaseUrlOverride, apiKeyOverride).ConfigureAwait(false);
+
+                var extraidos = RentaDocumentosGeneracionService.ObtenerRetencionesRentaPorEjercicio(clienteId, rucSync, anioFiscal, raiz);
+                int docsRenta = extraidos.Select(x => x.NumeroAutorizacion).Where(a => !string.IsNullOrWhiteSpace(a)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+                if (esCompletado && sync.ErroresDescarga == 0)
+                {
+                    refLocal.Sincronizado = true;
+                    GuardarReferenciaAgenteRenta(raiz, refLocal);
+                    RegistrarConsultaExtraccion(ordenId, anioFiscal, raiz);
+                    return new ResultadoRecuperacionRentaDto
+                    {
+                        Recuperado = true,
+                        EnCurso = false,
+                        Exitoso = true,
+                        EstadoJob = st,
+                        XmlNuevos = sync.Sincronizados,
+                        XmlDuplicados = sync.DuplicadosOmitidos,
+                        ComprobantesRenta = docsRenta,
+                        Mensaje = anioFiscal + ": " + docsRenta + " comprobante(s) de Renta recuperados (XML nuevos: " + sync.Sincronizados + ", existentes: " + sync.DuplicadosOmitidos + ")."
+                    };
+                }
+
+                return new ResultadoRecuperacionRentaDto
+                {
+                    Recuperado = true,
+                    EnCurso = false,
+                    Exitoso = false,
+                    EsParcial = !esCompletado,
+                    EstadoJob = st,
+                    XmlNuevos = sync.Sincronizados,
+                    XmlDuplicados = sync.DuplicadosOmitidos,
+                    ComprobantesRenta = docsRenta,
+                    Mensaje = anioFiscal + ": recuperación parcial (" + docsRenta + " comprobante(s) de Renta, XML nuevos: " + sync.Sincronizados + ", errores descarga: " + sync.ErroresDescarga + ")."
+                        + (!string.IsNullOrWhiteSpace(estado.ErrorMessage) ? " " + estado.ErrorMessage : string.Empty)
+                };
+            }
+            finally
+            {
+                RecuperacionesAgenteEnCurso.TryRemove(lockKey, out _);
+            }
+        }
+
+        private static async Task ConsultarEjerciciosSriAgenteAsync(
+            ContextoOrdenRentaFlujoDto ctx,
+            string rucConsulta,
+            int usuarioSolicitanteId,
+            SriConsultaPeticion peticion,
+            string raiz,
+            string claveEstado,
+            CancellationToken cancelacion)
+        {
+            var resultados = new List<string>();
+            string carpetaAppData = Path.Combine(raiz, "App_Data", "SriRecibidos");
+            try
+            {
+                DateTime hoy = DateTime.Today;
+                foreach (int anio in ctx.Periodos.Distinct().OrderByDescending(a => a))
+                {
+                    cancelacion.ThrowIfCancellationRequested();
+                    if (anio > hoy.Year)
+                    {
+                        resultados.Add(anio + ": el ejercicio aún no comienza.");
+                        continue;
+                    }
+
+                    int ultimoMes = anio == hoy.Year ? hoy.Month : 12;
+                    var periodos = Enumerable.Range(1, ultimoMes).Select(m => Tuple.Create(anio, m)).ToList();
+                    string avances = resultados.Count == 0 ? string.Empty : string.Join(" · ", resultados) + " · ";
+                    HttpRuntime.Cache.Insert(claveEstado, avances + "Encolando retenciones Renta " + anio + " en agente SRI…");
+
+                    string idempotencyKey = string.Format(
+                        CultureInfo.InvariantCulture,
+                        "crm-s{0}-ord{1}-c{2}-{3}",
+                        ctx.ServicioId,
+                        ctx.OrdenId,
+                        ctx.ClienteId,
+                        string.Join("_", periodos.Select(p => p.Item1.ToString(CultureInfo.InvariantCulture) + p.Item2.ToString("00", CultureInfo.InvariantCulture))));
+
+                    var enq = await SriComprobantesApiClient.EncolarTrabajoAgenteAsync(
+                        ctx.ServicioId,
+                        ctx.OrdenId,
+                        ctx.ClienteId,
+                        usuarioSolicitanteId,
+                        peticion,
+                        periodos,
+                        cancelacion,
+                        idempotencyKey).ConfigureAwait(false);
+
+                    if (!enq.Aceptado || string.IsNullOrWhiteSpace(enq.JobId))
+                    {
+                        resultados.Add(anio + ": no se pudo encolar en el agente SRI (" + enq.Mensaje + ").");
+                        break;
+                    }
+
+                    var refTrabajo = new ReferenciaTrabajoAgenteRentaDto
+                    {
+                        JobId = enq.JobId,
+                        ServicioId = ctx.ServicioId,
+                        OrdenId = ctx.OrdenId,
+                        ClienteId = ctx.ClienteId,
+                        AnioFiscal = anio,
+                        RucConsulta = rucConsulta,
+                        IdempotencyKey = idempotencyKey,
+                        FechaEncoladoUtc = DateTime.UtcNow,
+                        Sincronizado = false
+                    };
+                    GuardarReferenciaAgenteRenta(raiz, refTrabajo);
+
+                    HttpRuntime.Cache.Insert(claveEstado, avances + "Esperando ejecución del agente SRI para " + anio + " (Job " + enq.JobId + ")…");
+
+                    DateTime limite = DateTime.UtcNow.AddMinutes(15);
+                    SriAgentCrmJobStatusResultado ultimoEstado = null;
+                    while (DateTime.UtcNow < limite && !cancelacion.IsCancellationRequested)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(4), cancelacion).ConfigureAwait(false);
+                        ultimoEstado = await SriComprobantesApiClient.ConsultarEstadoTrabajoAgenteAsync(enq.JobId, cancelacion).ConfigureAwait(false);
+                        if (!ultimoEstado.Ok) continue;
+
+                        if (string.Equals(ultimoEstado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(ultimoEstado.Estado, "FALLIDO", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(ultimoEstado.Estado, "EXPIRADO", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(ultimoEstado.Estado, "CANCELADO", StringComparison.OrdinalIgnoreCase))
+                        {
+                            break;
+                        }
+                    }
+
+                    bool esCompletado = ultimoEstado != null && string.Equals(ultimoEstado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase);
+                    bool esFallidoConDocs = ultimoEstado != null
+                        && string.Equals(ultimoEstado.Estado, "FALLIDO", StringComparison.OrdinalIgnoreCase)
+                        && ultimoEstado.DocumentReferences != null
+                        && ultimoEstado.DocumentReferences.Count > 0;
+
+                    if (!esCompletado && !esFallidoConDocs)
+                    {
+                        string det = ultimoEstado != null && !string.IsNullOrWhiteSpace(ultimoEstado.ErrorMessage)
+                            ? ultimoEstado.ErrorMessage
+                            : "el agente no completó la consulta dentro del tiempo esperado.";
+                        resultados.Add(anio + ": " + det);
+                        break;
+                    }
+
+                    var sync = await SriComprobantesApiClient.SincronizarDocumentosTrabajoAgenteAsync(
+                        enq.JobId, rucConsulta, ultimoEstado.DocumentReferences, carpetaAppData, cancelacion).ConfigureAwait(false);
+
+                    if (esCompletado && sync.ErroresDescarga == 0)
+                    {
+                        refTrabajo.Sincronizado = true;
+                        GuardarReferenciaAgenteRenta(raiz, refTrabajo);
+                        RegistrarConsultaExtraccion(ctx.OrdenId, anio, raiz);
+                    }
+
+                    var extraidosRenta = RentaDocumentosGeneracionService.ObtenerRetencionesRentaPorEjercicio(ctx.ClienteId, rucConsulta, anio, raiz);
+                    int docsRenta = extraidosRenta.Select(x => x.NumeroAutorizacion).Where(a => !string.IsNullOrWhiteSpace(a)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+                    if (!esCompletado)
+                    {
+                        resultados.Add(anio + ": consulta parcial en agente (" + sync.Sincronizados + " XML nuevo(s), " + docsRenta + " comprobante(s) de Renta). "
+                            + (!string.IsNullOrWhiteSpace(ultimoEstado.ErrorMessage) ? ultimoEstado.ErrorMessage : "Quedaron períodos pendientes."));
+                        break;
+                    }
+
+                    resultados.Add(anio + ": " + docsRenta + " comprobante(s) de Renta en XML (agente: " + sync.Sincronizados + " nuevo(s), " + sync.DuplicadosOmitidos + " existente(s)).");
+                }
+            }
+            catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
+            {
+                resultados.Add("Consulta interrumpida. Vuelva a consultar las retenciones.");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Consulta agente retenciones Renta SRI, orden {0}: {1}.", ctx.OrdenId, ex.GetType().Name);
+                resultados.Add("La consulta se interrumpió. Los archivos ya descargados quedan disponibles.");
+            }
+            finally
+            {
+                HttpRuntime.Cache.Insert(claveEstado, string.Join(" · ", resultados), null, DateTime.UtcNow.AddHours(2), System.Web.Caching.Cache.NoSlidingExpiration);
+                ConsultasActivas.TryRemove(ctx.ClienteId, out _);
             }
         }
 

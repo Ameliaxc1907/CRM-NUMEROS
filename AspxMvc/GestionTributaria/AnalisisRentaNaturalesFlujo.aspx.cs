@@ -341,6 +341,7 @@ namespace AspxMvc.GestionTributaria
             // Retenciones (Pestaña 2.1 nivel Empresas)
             ViewState["RetencionesOrden"] = ctx.OrdenId;
             ViewState["RetencionesCliente"] = ctx.ClienteId;
+            RentaRetencionesRevisionService.IntentarRecuperarTrabajosPendientesEnSegundoPlano(ctx.OrdenId, ctx.ServicioId, ctx.ClienteId, ctx.Ruc, raiz);
             bool consultaEnCurso = MostrarEstadoConsultaRetenciones(ctx.OrdenId, ctx.ClienteId);
             CargarTab21Retenciones(ctx, docs, raiz, consultaEnCurso);
 

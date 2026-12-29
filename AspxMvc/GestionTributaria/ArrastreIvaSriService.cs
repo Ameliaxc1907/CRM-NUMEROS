@@ -625,14 +625,20 @@ namespace AspxMvc.GestionTributaria
                 return false;
             }
 
-            if (!string.Equals(estado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase))
+            bool esCompletado = string.Equals(estado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase);
+            bool esFallidoConDocs = string.Equals(estado.Estado, "FALLIDO", StringComparison.OrdinalIgnoreCase)
+                && estado.DocumentReferences != null
+                && estado.DocumentReferences.Count > 0;
+
+            if (!esCompletado && !esFallidoConDocs)
                 return false;
 
             string carpetaAppData = Path.Combine(raizSitio, "App_Data", "SriRecibidos");
             var sync = await SriComprobantesApiClient.SincronizarDocumentosTrabajoAgenteAsync(
                 estado.JobId, ruc, estado.DocumentReferences, carpetaAppData, cancelacion, apiBaseUrlOverride, apiKeyOverride).ConfigureAwait(false);
 
-            if (sync.ErroresDescarga == 0 && refLocal != null)
+            // Solo marcar como sincronizado definitivo cuando el trabajo terminó COMPLETADO
+            if (esCompletado && sync.ErroresDescarga == 0 && refLocal != null)
             {
                 refLocal.Sincronizado = true;
                 GuardarReferenciaTrabajoAgente(raizSitio, refLocal);
@@ -646,26 +652,49 @@ namespace AspxMvc.GestionTributaria
                     string dirCliente = Path.Combine(carpetaAppData, rucLimpio);
                     estadoFinal = ImportarXmlSincronizadosParaOrden(
                         ordenId, usuarioId > 0 ? usuarioId : 54, ruc, periodosOrden, dirCliente);
-                    estadoFinal.RequiereRecarga = estadoFinal.RequiereRecarga || sync.Sincronizados > 0;
-                    estadoFinal.TituloMensaje = estadoFinal.Errores > 0
-                        ? "Retenciones sincronizadas con observaciones."
-                        : "Retenciones sincronizadas e importadas correctamente.";
-                    estadoFinal.Mensaje = string.Format(CultureInfo.InvariantCulture,
-                        "Trabajo {0} recuperado. XML sincronizados: {1} (ya existentes: {2}). Incorporados: {3}, complementados: {4}, ya en orden: {5}, sin IVA: {6}, fuera de período: {7}, errores: {8}.",
-                        estado.JobId, sync.Sincronizados, sync.DuplicadosOmitidos,
-                        estadoFinal.NuevosIncorporados, estadoFinal.ComplementadosDesdeXml,
-                        estadoFinal.YaExistentesOmitidos, estadoFinal.SinRetencionIva,
-                        estadoFinal.FueraDePeriodo, estadoFinal.Errores);
+                    bool huboIncorporaciones = estadoFinal.NuevosIncorporados > 0
+                        || estadoFinal.ComplementadosDesdeXml > 0
+                        || sync.Sincronizados > 0;
+                    estadoFinal.RequiereRecarga = estadoFinal.RequiereRecarga || huboIncorporaciones;
+                    if (!esCompletado)
+                    {
+                        estadoFinal.Exitoso = false;
+                        estadoFinal.TipoResultado = TipoResultadoConsultaSriIva.ErrorInesperado;
+                        estadoFinal.TituloMensaje = "Consulta parcial: se importaron períodos completados con períodos pendientes.";
+                        string detallePend = !string.IsNullOrWhiteSpace(estado.ErrorMessage)
+                            ? estado.ErrorMessage
+                            : "Quedaron períodos pendientes por completar.";
+                        estadoFinal.Mensaje = string.Format(CultureInfo.InvariantCulture,
+                            "Trabajo parcial {0} recuperado. XML sincronizados: {1} (ya existentes: {2}). Incorporados: {3}, complementados: {4}, ya en orden: {5}, sin IVA: {6}, fuera de período: {7}, errores: {8}. Detalle pendiente: {9}",
+                            estado.JobId, sync.Sincronizados, sync.DuplicadosOmitidos,
+                            estadoFinal.NuevosIncorporados, estadoFinal.ComplementadosDesdeXml,
+                            estadoFinal.YaExistentesOmitidos, estadoFinal.SinRetencionIva,
+                            estadoFinal.FueraDePeriodo, estadoFinal.Errores, detallePend);
+                    }
+                    else
+                    {
+                        estadoFinal.TituloMensaje = estadoFinal.Errores > 0
+                            ? "Retenciones sincronizadas con observaciones."
+                            : "Retenciones sincronizadas e importadas correctamente.";
+                        estadoFinal.Mensaje = string.Format(CultureInfo.InvariantCulture,
+                            "Trabajo {0} recuperado. XML sincronizados: {1} (ya existentes: {2}). Incorporados: {3}, complementados: {4}, ya en orden: {5}, sin IVA: {6}, fuera de período: {7}, errores: {8}.",
+                            estado.JobId, sync.Sincronizados, sync.DuplicadosOmitidos,
+                            estadoFinal.NuevosIncorporados, estadoFinal.ComplementadosDesdeXml,
+                            estadoFinal.YaExistentesOmitidos, estadoFinal.SinRetencionIva,
+                            estadoFinal.FueraDePeriodo, estadoFinal.Errores);
+                    }
                 }
                 else
                 {
                     estadoFinal = new EstadoConsultaSriIvaDto
                     {
                         EnCurso = false,
-                        Exitoso = true,
+                        Exitoso = esCompletado,
                         RequiereRecarga = sync.Sincronizados > 0,
-                        TipoResultado = TipoResultadoConsultaSriIva.Exito,
-                        TituloMensaje = "Retenciones sincronizadas desde el agente SRI.",
+                        TipoResultado = esCompletado ? TipoResultadoConsultaSriIva.Exito : TipoResultadoConsultaSriIva.ErrorInesperado,
+                        TituloMensaje = esCompletado
+                            ? "Retenciones sincronizadas desde el agente SRI."
+                            : "Consulta parcial: retenciones sincronizadas con períodos pendientes.",
                         Mensaje = string.Format(CultureInfo.InvariantCulture,
                             "Trabajo {0} recuperado. XML sincronizados: {1}, ya existentes: {2}.",
                             estado.JobId, sync.Sincronizados, sync.DuplicadosOmitidos)
@@ -755,7 +784,13 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
 
-                if (ultimoEstado == null || !string.Equals(ultimoEstado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase))
+                bool esCompletado = ultimoEstado != null && string.Equals(ultimoEstado.Estado, "COMPLETADO", StringComparison.OrdinalIgnoreCase);
+                bool esFallidoConDocs = ultimoEstado != null
+                    && string.Equals(ultimoEstado.Estado, "FALLIDO", StringComparison.OrdinalIgnoreCase)
+                    && ultimoEstado.DocumentReferences != null
+                    && ultimoEstado.DocumentReferences.Count > 0;
+
+                if (!esCompletado && !esFallidoConDocs)
                 {
                     string detalle = ultimoEstado != null && !string.IsNullOrWhiteSpace(ultimoEstado.ErrorMessage)
                         ? ultimoEstado.ErrorMessage
@@ -769,7 +804,8 @@ namespace AspxMvc.GestionTributaria
                 var sync = await SriComprobantesApiClient.SincronizarDocumentosTrabajoAgenteAsync(
                     enq.JobId, ruc, ultimoEstado.DocumentReferences, carpetaAppData, cancelacion).ConfigureAwait(false);
 
-                if (sync.ErroresDescarga == 0)
+                // Solo marcar sincronizado definitivo si el trabajo completó 100%
+                if (esCompletado && sync.ErroresDescarga == 0)
                 {
                     refTrabajo.Sincronizado = true;
                     GuardarReferenciaTrabajoAgente(raizSitio, refTrabajo);
@@ -778,16 +814,34 @@ namespace AspxMvc.GestionTributaria
                 string rucLimpio = new string((ruc ?? string.Empty).Where(char.IsDigit).ToArray());
                 string dirCliente = Path.Combine(carpetaAppData, rucLimpio);
                 var imp = ImportarXmlSincronizadosParaOrden(ordenId, usuarioId, ruc, periodosOrden, dirCliente);
-                imp.Exitoso = sync.ErroresDescarga == 0 && imp.Errores == 0;
-                imp.RequiereRecarga = true;
-                imp.TituloMensaje = imp.Exitoso
-                    ? "Retenciones sincronizadas e importadas correctamente."
-                    : "Retenciones sincronizadas con observaciones.";
-                imp.Mensaje = string.Format(CultureInfo.InvariantCulture,
-                    "Agente SRI completó el trabajo ({0} XML nuevo(s), {1} ya existente(s), {2} rechazado(s)). Incorporados: {3}, complementados: {4}, ya en orden: {5}, sin IVA: {6}, fuera de período: {7}, errores: {8}.",
-                    sync.Sincronizados, sync.DuplicadosOmitidos, sync.Rechazados,
-                    imp.NuevosIncorporados, imp.ComplementadosDesdeXml, imp.YaExistentesOmitidos,
-                    imp.SinRetencionIva, imp.FueraDePeriodo, imp.Errores);
+                if (!esCompletado)
+                {
+                    imp.Exitoso = false;
+                    imp.TipoResultado = TipoResultadoConsultaSriIva.ErrorInesperado;
+                    imp.RequiereRecarga = imp.NuevosIncorporados > 0 || imp.ComplementadosDesdeXml > 0 || sync.Sincronizados > 0;
+                    imp.TituloMensaje = "Consulta parcial: se importaron períodos completados con períodos pendientes.";
+                    string detallePend = !string.IsNullOrWhiteSpace(ultimoEstado.ErrorMessage)
+                        ? ultimoEstado.ErrorMessage
+                        : "Quedaron períodos pendientes por completar.";
+                    imp.Mensaje = string.Format(CultureInfo.InvariantCulture,
+                        "Agente SRI completó parcialmente ({0} XML nuevo(s), {1} ya existente(s), {2} rechazado(s)). Incorporados: {3}, complementados: {4}, ya en orden: {5}, sin IVA: {6}, fuera de período: {7}, errores: {8}. Pendiente: {9}",
+                        sync.Sincronizados, sync.DuplicadosOmitidos, sync.Rechazados,
+                        imp.NuevosIncorporados, imp.ComplementadosDesdeXml, imp.YaExistentesOmitidos,
+                        imp.SinRetencionIva, imp.FueraDePeriodo, imp.Errores, detallePend);
+                }
+                else
+                {
+                    imp.Exitoso = sync.ErroresDescarga == 0 && imp.Errores == 0;
+                    imp.RequiereRecarga = true;
+                    imp.TituloMensaje = imp.Exitoso
+                        ? "Retenciones sincronizadas e importadas correctamente."
+                        : "Retenciones sincronizadas con observaciones.";
+                    imp.Mensaje = string.Format(CultureInfo.InvariantCulture,
+                        "Agente SRI completó el trabajo ({0} XML nuevo(s), {1} ya existente(s), {2} rechazado(s)). Incorporados: {3}, complementados: {4}, ya en orden: {5}, sin IVA: {6}, fuera de período: {7}, errores: {8}.",
+                        sync.Sincronizados, sync.DuplicadosOmitidos, sync.Rechazados,
+                        imp.NuevosIncorporados, imp.ComplementadosDesdeXml, imp.YaExistentesOmitidos,
+                        imp.SinRetencionIva, imp.FueraDePeriodo, imp.Errores);
+                }
 
                 HttpRuntime.Cache.Insert(
                     claveEstado,

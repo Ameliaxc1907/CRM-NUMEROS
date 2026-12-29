@@ -601,7 +601,10 @@ namespace AspxMvc.GestionTributaria
                     MesFiltro = 0,
                     TipoComprobante = v.validaNumInt(ddlSriTipoComprobante.SelectedValue),
                     DescargarXml = true,
-                    DescargarPdf = false
+                    DescargarPdf = false,
+                    ClienteId = ObtenerIdClienteSri(),
+                    MovimientoId = v.validaNumInt(lblIdMovimiento.Text),
+                    UsuarioSolicitanteId = v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")
                 };
 
                 Exception errorConsulta = null;
