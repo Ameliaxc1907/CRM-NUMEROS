@@ -1361,12 +1361,25 @@ namespace AspxMvc
         }
         void cargaCanal()
         {
-            ddlCanal.DataTextField = "descripcion";
-            ddlCanal.DataValueField = "idCanal";
-            ddlCanal.DataSource = db.GTCANAL.Where(a => a.estado == true).ToList();
-            ddlCanal.DataBind();
-            ddlCanal.Items.Insert(0, "Seleccione Canal");
-            ddlCanal.Items.Add(new ListItem("VENTA DIRECTA", "VENTA DIRECTA"));
+            var canales = db.GTCANAL.Where(a => a.estado == true).ToList();
+            var matriz = canales.FirstOrDefault(a => (a.descripcion ?? string.Empty).Trim().Equals("MATRIZ", StringComparison.OrdinalIgnoreCase));
+            ddlCanal.Items.Clear();
+            if (matriz != null)
+            {
+                // Regla aprobada: para nuevos clientes el unico canal disponible es MATRIZ
+                ddlCanal.Items.Add(new ListItem(matriz.descripcion, matriz.idCanal.ToString()));
+                ddlCanal.SelectedIndex = 0;
+            }
+            else
+            {
+                // Respaldo temporal hasta ejecutar db/20261229_001_gtcanal_matriz.sql
+                ddlCanal.DataTextField = "descripcion";
+                ddlCanal.DataValueField = "idCanal";
+                ddlCanal.DataSource = canales;
+                ddlCanal.DataBind();
+                ddlCanal.Items.Insert(0, "Seleccione Canal");
+            }
+            pnlReferidoUnificado.Visible = true;
         }
 
         void cargaGrupo()
@@ -1999,6 +2012,34 @@ namespace AspxMvc
             CargarReferenciaEnCampos(referencia, ddlReferenciaRelacionNat, txtReferenciaNombreNat);
             CargarReferenciaEnCampos(referencia, ddlReferenciaRelacionSoc, txtReferenciaNombreSoc);
         }
+        private static bool TryParseTarifaOpcional(string texto, decimal? valorActual, bool esNuevo, string etiqueta, out decimal? resultado, out string error)
+        {
+            error = string.Empty;
+            resultado = valorActual;
+            string limpio = (texto ?? string.Empty).Trim().Replace(",", ".");
+            if (limpio.Length == 0)
+            {
+                // Cliente nuevo: NULL. Cliente existente: conservar tarifa historica almacenada.
+                resultado = esNuevo ? (decimal?)null : valorActual;
+                return true;
+            }
+            decimal valor;
+            if (!decimal.TryParse(limpio, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out valor) || valor < 0m)
+            {
+                error = "La tarifa de " + etiqueta + " debe ser un importe numérico mayor o igual a 0.";
+                return false;
+            }
+            resultado = Math.Round(valor, 2);
+            return true;
+        }
+
+        private void MostrarErrorTarifaSwal(string mensaje)
+        {
+            string js = string.Format("Swal.fire({{icon:'warning',title:'Tarifa inválida',text:'{0}'}});",
+                System.Web.HttpUtility.JavaScriptStringEncode(mensaje ?? string.Empty));
+            ScriptManager.RegisterStartupScript(this, GetType(), "swalTarifaInvalida", js, true);
+        }
+
         public int GrabaCliente()
         {
             ViewState["UltimoErrorGrabaCliente"] = null;
@@ -2042,11 +2083,23 @@ namespace AspxMvc
                 c.observaciones = txtObservacion.Text.Trim();
 
                 c.reporteIngresosEgresos = v.validaNumInt(ddlIngEgr.SelectedValue);
-                c.tarifaConta = v.validaNum(txtTarifaConta.Text);
-                c.tarifaDevIva1 = v.validaNum(txtTarifaDevIva1.Text);
-                c.tarifaDevIva2 = v.validaNum(txtTarifaDevIva2.Text);
-                c.tarifaNomina = v.validaNum(txtTarifaNomina.Text);
-                c.tarifaReporte = v.validaNum(txtTarifaIngEgr.Text);
+                decimal? tConta, tIva1, tIva2, tNom, tRep;
+                string errTar;
+                if (!TryParseTarifaOpcional(txtTarifaConta.Text, c.tarifaConta, graba, "Gestión contable", out tConta, out errTar)
+                    || !TryParseTarifaOpcional(txtTarifaDevIva1.Text, c.tarifaDevIva1, graba, "IVA mensual", out tIva1, out errTar)
+                    || !TryParseTarifaOpcional(txtTarifaDevIva2.Text, c.tarifaDevIva2, graba, "IVA semestral", out tIva2, out errTar)
+                    || !TryParseTarifaOpcional(txtTarifaNomina.Text, c.tarifaNomina, graba, "Nómina", out tNom, out errTar)
+                    || !TryParseTarifaOpcional(txtTarifaIngEgr.Text, c.tarifaReporte, graba, "Reporte de ingresos y egresos", out tRep, out errTar))
+                {
+                    ViewState["UltimoErrorGrabaCliente"] = errTar;
+                    MostrarErrorTarifaSwal(errTar);
+                    return -1;
+                }
+                c.tarifaConta = tConta;
+                c.tarifaDevIva1 = tIva1;
+                c.tarifaDevIva2 = tIva2;
+                c.tarifaNomina = tNom;
+                c.tarifaReporte = tRep;
                 c.tipo_cliente = cbxTCliente.SelectedValue;
                 c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
@@ -2105,7 +2158,7 @@ namespace AspxMvc
                 }
                 db.SaveChanges();
                 lblIdCliente.Text = c.codCliente.ToString();
-                if (ddlCanal.SelectedValue == "2")
+                // Referidos independientes del canal (opcional)
                 {
                     string msgRef;
                     int usrRef = 0;
@@ -3544,7 +3597,6 @@ namespace AspxMvc
 
         protected void ddlCanal_SelectedIndexChanged(object sender, EventArgs e)
         {
-            bool esReferido = (ddlCanal.SelectedValue == "2");
             // Ocultar siempre TIPO REFERIDO (duplicado de PARENTESCO DEL REFERIDO) y fechas manuales
             tipoRef.Visible = false;
             ddltipoRef.Visible = false;
@@ -3554,7 +3606,8 @@ namespace AspxMvc
             lblReferidoFecIng.Visible = false;
             lblCaducidad.Visible = false;
             lblIngReferido.Visible = false;
-            pnlReferidoUnificado.Visible = esReferido;
+            // Referidos independientes del canal: siempre disponible (opcional)
+            pnlReferidoUnificado.Visible = true;
         }
 
         private void GuardarRelacionReferidoUni(int codClienteReferido, int usuarioId, out string mensaje)

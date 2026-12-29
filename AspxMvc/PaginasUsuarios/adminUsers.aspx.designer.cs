@@ -102,7 +102,58 @@ namespace AspxMvc.PaginasUsuarios
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hfTokenCargaClientes;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfTokenReconstruccion2027;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfResumenReconstruccion2027;
+
+        protected global::System.Web.UI.WebControls.Button btnConfirmarReconstruccion2027;
+
+        /// <summary>
+        /// Control ddlTamanoLoteCarga.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlTamanoLoteCarga;
+
+        /// <summary>
+        /// Control btnCargarClientesExcel.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnCargarClientesExcel;
+
+        /// <summary>
+        /// Control btnDescargarReporteCarga.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnDescargarReporteCarga;
+
+        /// <summary>
+        /// Control btnDescargarExclusivosCarga.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnDescargarExclusivosCarga;
+
+        /// <summary>
+        /// Control btnConfirmarCargaClientes.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnConfirmarCargaClientes;
 
         /// <summary>
         /// Control txtResultadoCargaClientes.

@@ -1,6 +1,7 @@
 ﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="adminUsers.aspx.cs" Inherits="AspxMvc.PaginasUsuarios.adminUsers" %>
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link href="../Content/perfiles-modern.css?v=20261210g" rel="stylesheet" />
     <link href="../Content/usuarios-modern.css?v=20261210d" rel="stylesheet" />
 </asp:Content>
@@ -21,8 +22,112 @@
                 // Esto asegura que el script funcione incluso después de un Postback de UpdatePanel
                 var prm = Sys.WebForms.PageRequestManager.getInstance();
                 prm.add_endRequest(function () {
-                    // Si necesitas re-inicializar algo después de que la carga termine, va aquí
+                    ['<%= btnConfirmarCargaClientes.ClientID %>', '<%= btnConfirmarReconstruccion2027.ClientID %>'].forEach(function (cid) {
+                        var btn = document.getElementById(cid);
+                        if (btn && btn.dataset) {
+                            btn.dataset.enEnvio = '';
+                            btn.dataset.swalOk = '';
+                            if (btn.dataset.textoOriginal) btn.value = btn.dataset.textoOriginal;
+                            btn.disabled = false;
+                        }
+                    });
                 });
+
+                function confirmarReconstruccion2027Swal(btn) {
+                    if (!btn) return false;
+                    if (btn.dataset && btn.dataset.enEnvio === '1') return false;
+                    if (btn.dataset && btn.dataset.swalOk === '1') {
+                        btn.dataset.swalOk = '';
+                        btn.dataset.enEnvio = '1';
+                        if (!btn.dataset.textoOriginal) btn.dataset.textoOriginal = btn.value;
+                        setTimeout(function () {
+                            btn.value = 'Ejecutando reconstrucción 2027...';
+                            btn.disabled = true;
+                        }, 0);
+                        return true;
+                    }
+                    var hfTok = document.getElementById('<%= hfTokenReconstruccion2027.ClientID %>');
+                    var hfRes = document.getElementById('<%= hfResumenReconstruccion2027.ClientID %>');
+                    if (!hfTok || !hfTok.value) {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Simulación requerida',
+                                text: 'Primero cargue BASE CLIENTES 2026.xlsm y ejecute "1. Validar y previsualizar".',
+                                confirmButtonText: 'Entendido'
+                            });
+                        }
+                        return false;
+                    }
+                    var detalle = (hfRes && hfRes.value) ? hfRes.value : 'Se ejecutará la reconstrucción selectiva 2027 en ensayo.';
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'question',
+                            title: 'Confirmar reconstrucción selectiva 2027',
+                            text: detalle + ' No se tocarán servicios protegidos (60/61/68/69), sec 4392, GTPAGOSERVICIOS ni la base original. ¿Desea continuar?',
+                            showCancelButton: true,
+                            confirmButtonText: 'Sí, ejecutar reconstrucción 2027',
+                            cancelButtonText: 'Cancelar',
+                            reverseButtons: true
+                        }).then(function (result) {
+                            if (result.isConfirmed) {
+                                if (btn.dataset && btn.dataset.enEnvio === '1') return;
+                                btn.dataset.swalOk = '1';
+                                btn.click();
+                            }
+                        });
+                    }
+                    return false;
+                }
+
+                function confirmarCargaControladaSwal(btn) {
+                    if (!btn) return false;
+                    if (btn.dataset && btn.dataset.enEnvio === '1') {
+                        return false;
+                    }
+                    if (btn.dataset && btn.dataset.swalOk === '1') {
+                        btn.dataset.swalOk = '';
+                        btn.dataset.enEnvio = '1';
+                        if (!btn.dataset.textoOriginal) btn.dataset.textoOriginal = btn.value;
+                        setTimeout(function () {
+                            btn.value = 'Procesando importación...';
+                            btn.disabled = true;
+                        }, 0);
+                        return true;
+                    }
+                    var hfToken = document.getElementById('<%= hfTokenCargaClientes.ClientID %>');
+                    if (!hfToken || !hfToken.value) {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Previsualización requerida',
+                                text: 'Primero cargue el Excel y ejecute "1. Validar y previsualizar" para generar un plan válido.',
+                                confirmButtonText: 'Entendido'
+                            });
+                        }
+                        return false;
+                    }
+                    var ddl = document.getElementById('<%= ddlTamanoLoteCarga.ClientID %>');
+                    var lote = ddl ? ddl.value : '100';
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'question',
+                            title: 'Confirmar importación controlada',
+                            text: 'Se procesará la hoja Inicio en lotes de ' + lote + ' registros preservando codCliente existentes. No se eliminará ningún cliente, venta, pago ni historial, ni se leerán credenciales. ¿Desea continuar?',
+                            showCancelButton: true,
+                            confirmButtonText: 'Sí, ejecutar importación',
+                            cancelButtonText: 'Cancelar',
+                            reverseButtons: true
+                        }).then(function (result) {
+                            if (result.isConfirmed) {
+                                if (btn.dataset && btn.dataset.enEnvio === '1') return;
+                                btn.dataset.swalOk = '1';
+                                btn.click();
+                            }
+                        });
+                    }
+                    return false;
+                }
             </script>
 
             <div id="pfProfilesPage" class="pf-page pf-admin">
@@ -137,11 +242,14 @@
                                 </svg>
                             </span>
                             <div>
-                                <h2>Carga masiva de clientes</h2>
-                                <p>Importa los clientes desde un archivo Excel y revisa el resumen del proceso.</p>
+                                <h2>Carga masiva de clientes (Modo controlado)</h2>
+                                <p>Previsualiza la hoja Inicio de BASE CLIENTES 2026 sin eliminar clientes existentes ni leer credenciales.</p>
                             </div>
                         </div>
                         <div class="pf-panel-body">
+                            <asp:HiddenField ID="hfTokenCargaClientes" runat="server" />
+                            <asp:HiddenField ID="hfTokenReconstruccion2027" runat="server" />
+                            <asp:HiddenField ID="hfResumenReconstruccion2027" runat="server" />
                             <div class="usu-upload-grid">
                                 <div class="pf-field">
                                     <span class="pf-field-label">Archivo Excel</span>
@@ -156,14 +264,26 @@
                                         <span class="usu-file-body">
                                             <span class="usu-file-title">Seleccionar archivo</span>
                                             <span class="usu-file-name">Sin archivos seleccionados</span>
-                                            <span class="usu-file-hint">Formatos: XLSM, XLSX, XLS. La carga usa la hoja Inicio y vacía los clientes existentes antes de insertar.</span>
+                                            <span class="usu-file-hint">Formatos: XLSM, XLSX (máx. 30 MB). Conserva codCliente existentes, excluye credenciales (J..N) y no borra historial.</span>
                                         </span>
                                         <span class="usu-file-cta" aria-hidden="true">Examinar</span>
                                         <asp:FileUpload ID="fuClientesExcel" runat="server" CssClass="usu-file-input" />
                                     </div>
                                 </div>
-                                <div class="usu-upload-actions">
-                                    <asp:Button ID="btnCargarClientesExcel" runat="server" Text="Cargar clientes" CssClass="pf-btn pf-btn-primary usu-icon-upload" OnClick="btnCargarClientesExcel_Click" OnClientClick="return confirm('Esta acción vaciará los datos actuales de clientes antes de importar el Excel. ¿Desea continuar?');" />
+                                <div class="usu-upload-actions" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+                                    <div class="pf-field" style="min-width:140px;margin:0;">
+                                        <span class="pf-field-label">Tamaño de lote</span>
+                                        <asp:DropDownList ID="ddlTamanoLoteCarga" runat="server" CssClass="usu-select">
+                                            <asp:ListItem Text="100 registros" Value="100" Selected="True" />
+                                            <asp:ListItem Text="250 registros" Value="250" />
+                                            <asp:ListItem Text="500 registros" Value="500" />
+                                        </asp:DropDownList>
+                                    </div>
+                                    <asp:Button ID="btnCargarClientesExcel" runat="server" Text="1. Validar y previsualizar" CssClass="pf-btn pf-btn-primary usu-icon-upload" OnClick="btnCargarClientesExcel_Click" />
+                                    <asp:Button ID="btnDescargarReporteCarga" runat="server" Text="Descargar reporte CSV" CssClass="pf-btn pf-btn-neutral" OnClick="btnDescargarReporteCarga_Click" Visible="false" />
+                                    <asp:Button ID="btnDescargarExclusivosCarga" runat="server" Text="Descargar exclusivos CRM CSV" CssClass="pf-btn pf-btn-neutral" OnClick="btnDescargarExclusivosCarga_Click" Visible="false" />
+                                    <asp:Button ID="btnConfirmarCargaClientes" runat="server" Text="2. Confirmar importación controlada" CssClass="pf-btn pf-btn-save" OnClick="btnConfirmarCargaClientes_Click" OnClientClick="return confirmarCargaControladaSwal(this);" Visible="false" />
+                                    <asp:Button ID="btnConfirmarReconstruccion2027" runat="server" Text="3. Ejecutar reconstrucción ventas/pagos 2027" CssClass="pf-btn pf-btn-primary" OnClick="btnConfirmarReconstruccion2027_Click" OnClientClick="return confirmarReconstruccion2027Swal(this);" Visible="false" />
                                 </div>
                             </div>
 
@@ -268,6 +388,8 @@
         </ContentTemplate>
         <Triggers>
             <asp:PostBackTrigger ControlID="btnCargarClientesExcel" />
+            <asp:PostBackTrigger ControlID="btnDescargarReporteCarga" />
+            <asp:PostBackTrigger ControlID="btnDescargarExclusivosCarga" />
         </Triggers>
     </asp:UpdatePanel>
     <asp:UpdateProgress ID="UpdateProgress1" runat="server" AssociatedUpdatePanelID="UpdatePanel1">

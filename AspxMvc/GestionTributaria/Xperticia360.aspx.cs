@@ -352,22 +352,32 @@ namespace AspxMvc.GestionTributaria
             lblUltimaAtencion.Text = fila["UltimaAtencion"] == DBNull.Value ? "Sin registros" : Convert.ToDateTime(fila["UltimaAtencion"]).ToString("dd MMM yyyy", new CultureInfo("es-EC"));
 
             lblRefNombre.Text = "Sin referente";
-            lblRefTipo.Text = "—";
+            lblRefTipo.Text = string.Empty;
+            lblRefTipo.Visible = false;
             lblRefFechas.Text = "No registrada";
             lblRefEstado.Text = "Sin referente";
+            lblRefEstado.CssClass = "x360-ref-estado x360-ref-neutral";
             try
             {
                 var refInfo = Clases.ReferidosRelacionesService.ObtenerResumenReferenteDeCliente(clienteId);
                 if (refInfo != null)
                 {
                     lblRefNombre.Text = Server.HtmlEncode(refInfo.ReferenteNombre);
-                    lblRefTipo.Text = Server.HtmlEncode(refInfo.TipoReferente);
+                    if (refInfo.TieneReferente && !string.IsNullOrWhiteSpace(refInfo.TipoReferente) && refInfo.TipoReferente != "—")
+                    {
+                        lblRefTipo.Text = "(" + Server.HtmlEncode(refInfo.TipoReferente) + ")";
+                        lblRefTipo.Visible = true;
+                    }
                     string fIng = refInfo.FechaIngresoReferido.HasValue ? refInfo.FechaIngresoReferido.Value.ToString("dd/MM/yyyy") : "No registrada";
                     string fCad = refInfo.FechaCaducidadReferido.HasValue ? refInfo.FechaCaducidadReferido.Value.ToString("dd/MM/yyyy") : "No registrada";
                     lblRefFechas.Text = refInfo.TieneReferente || refInfo.FechaIngresoReferido.HasValue || refInfo.FechaCaducidadReferido.HasValue
                         ? (fIng + " / " + fCad)
                         : "No registrada";
                     lblRefEstado.Text = Server.HtmlEncode(refInfo.EstadoVigencia);
+                    string estUpper = (refInfo.EstadoVigencia ?? string.Empty).Trim().ToUpperInvariant();
+                    lblRefEstado.CssClass = estUpper == "VIGENTE"
+                        ? "x360-ref-estado x360-ref-vigente"
+                        : (estUpper == "CADUCADO" ? "x360-ref-estado x360-ref-caducado" : "x360-ref-estado x360-ref-neutral");
                 }
             }
             catch

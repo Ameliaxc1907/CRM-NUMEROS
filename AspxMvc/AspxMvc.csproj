@@ -991,6 +991,7 @@
     <Compile Include="Clases\CobranzaDataAccess.cs" />
     <Compile Include="Clases\CategoriaComercialService.cs" />
     <Compile Include="Clases\ReferidosBeneficiosService.cs" />
+    <Compile Include="Clases\ReconstruccionSelectiva2027Service.cs" />
     <Compile Include="Clases\ReferidosRelacionesService.cs" />
     <Compile Include="Clases\CobranzaAuthorization.cs" />
     <Compile Include="Clases\CobranzaPrioridadService.cs" />

@@ -753,7 +753,7 @@
                 + "</style>";
 
             printWindow.document.open();
-            printWindow.document.write("<!DOCTYPE html><html><head><meta charset='utf-8' /><title>" + titulo + "</title>" + styles + "</head><body>" + source.innerHTML + "</body></html>");
+            printWindow.document.write("<!DOCTYPE html><ht" + "ml><he" + "ad><me" + "ta charset='utf-8' /><tit" + "le>" + titulo + "</tit" + "le>" + styles + "</he" + "ad><bo" + "dy>" + source.innerHTML + "</bo" + "dy></ht" + "ml>");
             printWindow.document.close();
             printWindow.focus();
 

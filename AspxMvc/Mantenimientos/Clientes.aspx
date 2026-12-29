@@ -1706,17 +1706,11 @@
                                             <asp:DropDownList ID="ddlDevolucion1" runat="server" Visible="False" CssClass="input-modern-full"></asp:DropDownList>
                                         </div>
                                         <div class="form-group">
-                                            <asp:TextBox ID="txtTarifaDevIva1" runat="server" Visible="False" CssClass="input-modern-full" placeholder="Tarifa IVA 1"></asp:TextBox>
-                                        </div>
-                                        <div class="form-group">
                                             <telerik:RadDatePicker ID="txtFechaDevIva1" runat="server" Visible="False" Width="100%"></telerik:RadDatePicker>
                                         </div>
 
                                         <div class="form-group">
                                             <asp:DropDownList ID="ddlContabilidad" runat="server" Visible="False" CssClass="input-modern-full"></asp:DropDownList>
-                                        </div>
-                                        <div class="form-group">
-                                            <asp:TextBox ID="txtTarifaConta" runat="server" Visible="False" CssClass="input-modern-full" placeholder="Tarifa Conta"></asp:TextBox>
                                         </div>
                                         <div class="form-group">
                                             <telerik:RadDatePicker ID="txtFechaConta" runat="server" Visible="False" Width="100%"></telerik:RadDatePicker>
@@ -1726,9 +1720,6 @@
                                             <asp:DropDownList ID="ddlDevolucion2" runat="server" Visible="False" CssClass="input-modern-full"></asp:DropDownList>
                                         </div>
                                         <div class="form-group">
-                                            <asp:TextBox ID="txtTarifaDevIva2" runat="server" Visible="False" CssClass="input-modern-full" placeholder="Tarifa IVA 2"></asp:TextBox>
-                                        </div>
-                                        <div class="form-group">
                                             <telerik:RadDatePicker ID="txtFechaDevIva2" runat="server" Visible="False" Width="100%"></telerik:RadDatePicker>
                                         </div>
 
@@ -1736,17 +1727,11 @@
                                             <asp:DropDownList ID="ddlIngEgr" runat="server" Visible="False" CssClass="input-modern-full"></asp:DropDownList>
                                         </div>
                                         <div class="form-group">
-                                            <asp:TextBox ID="txtTarifaIngEgr" runat="server" Visible="False" CssClass="input-modern-full" placeholder="Tarifa Ing/Egr"></asp:TextBox>
-                                        </div>
-                                        <div class="form-group">
                                             <telerik:RadDatePicker ID="txtFechaIngEgr" runat="server" Visible="False" Width="100%"></telerik:RadDatePicker>
                                         </div>
 
                                         <div class="form-group">
                                             <asp:DropDownList ID="ddlNomina" runat="server" Visible="False" CssClass="input-modern-full"></asp:DropDownList>
-                                        </div>
-                                        <div class="form-group">
-                                            <asp:TextBox ID="txtTarifaNomina" runat="server" Visible="False" CssClass="input-modern-full" placeholder="Tarifa Nomina"></asp:TextBox>
                                         </div>
                                         <div class="form-group">
                                             <telerik:RadDatePicker ID="txtFechaNomina" runat="server" Visible="False" Width="100%"></telerik:RadDatePicker>
@@ -2430,6 +2415,32 @@
                                     <div class="form-group" style="margin-top: 15px;">
                                         <label class="label-modern">Observacion:</label>
                                         <asp:TextBox ID="txtObs" runat="server" CssClass="input-modern-full" Width="99%"></asp:TextBox>
+                                    </div>
+
+                                    <div style="margin-top: 16px; padding: 14px 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px;">
+                                        <div style="font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #0369a1; margin-bottom: 10px;">Tarifas de servicios recurrentes (USD)</div>
+                                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px;">
+                                            <div class="form-group" style="margin: 0;">
+                                                <label class="label-modern">Nómina:</label>
+                                                <asp:TextBox ID="txtTarifaNomina" runat="server" CssClass="input-modern-full" placeholder="0.00" type="number" step="0.01" min="0"></asp:TextBox>
+                                            </div>
+                                            <div class="form-group" style="margin: 0;">
+                                                <label class="label-modern">IVA mensual:</label>
+                                                <asp:TextBox ID="txtTarifaDevIva1" runat="server" CssClass="input-modern-full" placeholder="0.00" type="number" step="0.01" min="0"></asp:TextBox>
+                                            </div>
+                                            <div class="form-group" style="margin: 0;">
+                                                <label class="label-modern">IVA semestral:</label>
+                                                <asp:TextBox ID="txtTarifaDevIva2" runat="server" CssClass="input-modern-full" placeholder="0.00" type="number" step="0.01" min="0"></asp:TextBox>
+                                            </div>
+                                            <div class="form-group" style="margin: 0;">
+                                                <label class="label-modern">Reporte ingresos y egresos:</label>
+                                                <asp:TextBox ID="txtTarifaIngEgr" runat="server" CssClass="input-modern-full" placeholder="0.00" type="number" step="0.01" min="0"></asp:TextBox>
+                                            </div>
+                                            <div class="form-group" style="margin: 0;">
+                                                <label class="label-modern">Gestión contable:</label>
+                                                <asp:TextBox ID="txtTarifaConta" runat="server" CssClass="input-modern-full" placeholder="0.00" type="number" step="0.01" min="0"></asp:TextBox>
+                                            </div>
+                                        </div>
                                     </div>
 
                                     <div class="grid-box crm-scroll-region" style="margin-top: 20px;">
