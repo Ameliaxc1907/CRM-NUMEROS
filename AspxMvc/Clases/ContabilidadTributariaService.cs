@@ -195,6 +195,22 @@ namespace AspxMvc.Clases
                     {
                         try
                         {
+                            // Excluir facturas marcadas como reembolso de Bolsa cuando la columna esReembolso exista en BD.
+                            using (var cmdCheckReemb = new SqlCommand(@"
+IF COL_LENGTH('dbo.GTINGRESOS', 'esReembolso') IS NOT NULL
+    SELECT CAST(ISNULL(esReembolso, 0) AS bit) FROM dbo.GTINGRESOS WHERE sec = @sec;
+ELSE
+    SELECT CAST(0 AS bit);", cn, tr))
+                            {
+                                cmdCheckReemb.Parameters.AddWithValue("@sec", idIngreso);
+                                object oReemb = cmdCheckReemb.ExecuteScalar();
+                                if (oReemb != null && oReemb != DBNull.Value && Convert.ToBoolean(oReemb))
+                                {
+                                    tr.Commit();
+                                    return;
+                                }
+                            }
+
                             string sqlSel = @"SELECT sec, idMovimiento, idCliente, serie, numFactura, fechaEmision, ruc, razonSocial, concepto,
                                                      ISNULL(base, 0) as baseImp, ISNULL(valorAlIva, ISNULL(valorIva, 0)) as valIva, estado, anulados
                                               FROM GTINGRESOS WHERE sec = @sec";
@@ -882,10 +898,16 @@ namespace AspxMvc.Clases
             {
                 cn.Open();
 
-                // 1. Facturas de Venta
+                // 1. Facturas de Venta (excluye reembolsos de Bolsa cuando exista la columna esReembolso)
                 if (string.IsNullOrWhiteSpace(modulo) || modulo.Equals("VENTAS", StringComparison.OrdinalIgnoreCase) || modulo.Equals("TODOS", StringComparison.OrdinalIgnoreCase))
                 {
-                    string sqlFac = "SELECT sec FROM GTINGRESOS WHERE estado = 1 AND ISNULL(anulados, 0) = 0";
+                    bool tieneEsReembolso = false;
+                    using (var cmdCol = new SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.GTINGRESOS', 'esReembolso') IS NOT NULL THEN 1 ELSE 0 END;", cn))
+                    {
+                        tieneEsReembolso = Convert.ToInt32(cmdCol.ExecuteScalar()) == 1;
+                    }
+                    string sqlFac = "SELECT sec FROM GTINGRESOS WHERE estado = 1 AND ISNULL(anulados, 0) = 0"
+                        + (tieneEsReembolso ? " AND ISNULL(esReembolso, 0) = 0" : "");
                     if (idMovimiento.HasValue && idMovimiento.Value > 0) sqlFac += " AND idMovimiento = " + idMovimiento.Value;
                     if (desde.HasValue) sqlFac += " AND fechaEmision >= '" + desde.Value.ToString("yyyy-MM-dd") + "'";
                     if (hasta.HasValue) sqlFac += " AND fechaEmision <= '" + hasta.Value.ToString("yyyy-MM-dd") + "'";

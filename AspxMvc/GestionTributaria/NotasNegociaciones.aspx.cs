@@ -653,5 +653,205 @@ namespace AspxMvc.GestionTributaria
                 ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "HideLoaderBolsaSaveErr", "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
             }
         }
+
+        protected void gvBolsa_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName == "AbrirReembolso")
+            {
+                if (!AccesoAdministrador.PuedeGestionarNegociaciones) { MostrarMensaje("Acceso exclusivo para Administración o Gerencia General.", false); return; }
+                int idBolsaReemb;
+                if (!int.TryParse(Convert.ToString(e.CommandArgument), out idBolsaReemb) || idBolsaReemb <= 0) return;
+                var bolsa = NotasNegociacionesService.ObtenerBolsaNegociaciones().Find(b => b.Id == idBolsaReemb);
+                if (bolsa == null) { MostrarMensaje("Negociación no encontrada.", false); return; }
+                hfReembBolsaId.Value = bolsa.Id.ToString();
+                txtReembLiqId.Text = bolsa.LiquidacionId;
+                txtReembFecha.Text = DateTime.Today.ToString("yyyy-MM-dd");
+                txtReembBase.Text = string.Empty;
+                txtReembIva.Text = "0.00";
+                txtReembTarifa.Text = "0";
+                txtReembRuc.Text = string.Empty;
+                txtReembSerie.Text = string.Empty;
+                txtReembNumFac.Text = string.Empty;
+                pnlModalReembolso.Visible = true;
+                pnlModalPagoNeg.Visible = false;
+                MantenerTabBolsa();
+                return;
+            }
+            if (e.CommandName == "AbrirPagoNeg")
+            {
+                if (!AccesoAdministrador.PuedeGestionarNegociaciones) { MostrarMensaje("Acceso exclusivo para Administración o Gerencia General.", false); return; }
+                int idBolsaPago;
+                if (!int.TryParse(Convert.ToString(e.CommandArgument), out idBolsaPago) || idBolsaPago <= 0) return;
+                var bolsa = NotasNegociacionesService.ObtenerBolsaNegociaciones().Find(b => b.Id == idBolsaPago);
+                if (bolsa == null) { MostrarMensaje("Negociación no encontrada.", false); return; }
+                hfPagoNegBolsaId.Value = bolsa.Id.ToString();
+                txtPagoNegLiqId.Text = bolsa.LiquidacionId;
+                txtPagoNegFecha.Text = DateTime.Today.ToString("yyyy-MM-dd");
+                txtPagoNegMonto.Text = string.Empty;
+                txtPagoNegCompraSec.Text = string.Empty;
+                txtPagoNegObs.Text = string.Empty;
+                pnlModalPagoNeg.Visible = true;
+                pnlModalReembolso.Visible = false;
+                MantenerTabBolsa();
+                return;
+            }
+            if (e.CommandName != "ConfirmarBolsa") return;
+            try
+            {
+                if (!AccesoAdministrador.PuedeGestionarNegociaciones)
+                    throw new UnauthorizedAccessException("Acceso exclusivo para Administración o Gerencia General.");
+
+                int idBolsa;
+                if (!int.TryParse(Convert.ToString(e.CommandArgument), out idBolsa) || idBolsa <= 0)
+                    throw new InvalidOperationException("Identificador de negociación de Bolsa no válido.");
+
+                int u;
+                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) ? u : 0;
+                if (usuario <= 0)
+                    throw new UnauthorizedAccessException("Usuario no autenticado.");
+
+                var res = NotasNegociacionesService.ConfirmarBolsaNegociacion(idBolsa, usuario);
+
+                hfTabActiva.Value = "bolsa";
+                pnlTabNotas.Style["display"] = "none";
+                pnlTabBolsa.Style["display"] = "block";
+                CargarGrillaBolsa();
+                MostrarMensaje(
+                    res != null && res.Exito
+                        ? string.Format("Acreditación confirmada. Asiento contable LIQ_TRANSF_BOLSA #{0} generado correctamente.", res.NumAsiento)
+                        : (res != null ? res.Mensaje : "Negociación confirmada."),
+                    true);
+                upGeneral.Update();
+                ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "ShowHistBolsaAfterConf",
+                    "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas(); _confirmandoBolsaEnCurso=false; var h=document.getElementById('pnlHistoricoBolsa'); if(h) h.style.display='block';", true);
+            }
+            catch (Exception ex)
+            {
+                hfTabActiva.Value = "bolsa";
+                pnlTabNotas.Style["display"] = "none";
+                pnlTabBolsa.Style["display"] = "block";
+                MostrarMensaje("Error al confirmar acreditación de Bolsa: " + ex.Message, false);
+                upGeneral.Update();
+                ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "ShowHistBolsaAfterConfErr",
+                    "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas(); _confirmandoBolsaEnCurso=false; var h=document.getElementById('pnlHistoricoBolsa'); if(h) h.style.display='block';", true);
+            }
+        }
+
+        private void MantenerTabBolsa()
+        {
+            hfTabActiva.Value = "bolsa";
+            pnlTabNotas.Style["display"] = "none";
+            pnlTabBolsa.Style["display"] = "block";
+            upGeneral.Update();
+            ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "KeepBolsaHist",
+                "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas(); var h=document.getElementById('pnlHistoricoBolsa'); if(h) h.style.display='block';", true);
+        }
+
+        protected void btnCancelarModalesBolsa_Click(object sender, EventArgs e)
+        {
+            pnlModalReembolso.Visible = false;
+            pnlModalPagoNeg.Visible = false;
+            MantenerTabBolsa();
+        }
+
+        protected void btnEmitirReembolso_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!AccesoAdministrador.PuedeGestionarNegociaciones)
+                    throw new UnauthorizedAccessException("Acceso exclusivo para Administración o Gerencia General.");
+
+                int u;
+                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) ? u : 0;
+                int idBolsa;
+                if (!int.TryParse(hfReembBolsaId.Value, out idBolsa) || idBolsa <= 0)
+                    throw new InvalidOperationException("Negociación de Bolsa no válida.");
+                DateTime fecha;
+                if (!DateTime.TryParse(txtReembFecha.Text, out fecha))
+                    throw new InvalidOperationException("Fecha de emisión inválida.");
+                string ruc = (txtReembRuc.Text ?? string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(ruc))
+                    throw new InvalidOperationException("Ingrese el RUC o cédula del cliente.");
+                string serie = (txtReembSerie.Text ?? string.Empty).Trim();
+                string numFac = (txtReembNumFac.Text ?? string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(serie) || string.IsNullOrWhiteSpace(numFac))
+                    throw new InvalidOperationException("Ingrese la serie y el número de factura.");
+                decimal baseVal = ParseDecimal(txtReembBase.Text);
+                decimal ivaVal = ParseDecimal(txtReembIva.Text);
+                int tarifa;
+                int.TryParse((txtReembTarifa.Text ?? "0").Trim(), out tarifa);
+
+                int idCli = 0;
+                string razon = "";
+                string cs = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                using (var cn = new System.Data.SqlClient.SqlConnection(cs))
+                using (var cmd = new System.Data.SqlClient.SqlCommand("SELECT TOP 1 codCliente, ISNULL(nombreRazonSocial,'') FROM dbo.CLIENTES WHERE numeroIdentificacion = @ruc;", cn))
+                {
+                    cmd.Parameters.AddWithValue("@ruc", ruc);
+                    cn.Open();
+                    using (var dr = cmd.ExecuteReader())
+                    {
+                        if (!dr.Read()) throw new InvalidOperationException("No existe un cliente registrado con la identificación " + ruc + ".");
+                        idCli = Convert.ToInt32(dr[0]);
+                        razon = Convert.ToString(dr[1]).Trim();
+                    }
+                }
+
+                int idIngreso;
+                var res = NotasNegociacionesService.EmitirFacturaReembolsoBolsa(
+                    idBolsa, idCli, 0, serie, numFac, fecha, ruc, razon,
+                    "Reembolso negociación Bolsa lote " + txtReembLiqId.Text.Trim(),
+                    baseVal, ivaVal, tarifa, usuario, out idIngreso);
+
+                pnlModalReembolso.Visible = false;
+                CargarGrillaBolsa();
+                MostrarMensaje(string.Format("Factura de reembolso #{0} emitida y contabilizada (LIQ_FACTURA_REEMBOLSO #{1}).", idIngreso, res.NumAsiento), true);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("Error al emitir factura de reembolso: " + ex.Message, false);
+            }
+            MantenerTabBolsa();
+        }
+
+        protected void btnGuardarPagoNeg_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!AccesoAdministrador.PuedeGestionarNegociaciones)
+                    throw new UnauthorizedAccessException("Acceso exclusivo para Administración o Gerencia General.");
+
+                int u;
+                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) ? u : 0;
+                int idBolsa;
+                if (!int.TryParse(hfPagoNegBolsaId.Value, out idBolsa) || idBolsa <= 0)
+                    throw new InvalidOperationException("Negociación de Bolsa no válida.");
+                int idCompra;
+                if (!int.TryParse((txtPagoNegCompraSec.Text ?? "").Trim(), out idCompra) || idCompra <= 0)
+                    throw new InvalidOperationException("Ingrese un ID válido de factura de compra (GTCOMPRAS.sec).");
+                DateTime fecha;
+                if (!DateTime.TryParse(txtPagoNegFecha.Text, out fecha))
+                    throw new InvalidOperationException("Fecha de pago inválida.");
+                decimal monto = ParseDecimal(txtPagoNegMonto.Text);
+                if (monto <= 0m)
+                    throw new InvalidOperationException("El monto aplicado debe ser mayor a cero.");
+
+                var res = NotasNegociacionesService.RegistrarPagoFacturaNegociacionConNc(
+                    idBolsa, idCompra, fecha, monto, txtPagoNegObs.Text, usuario);
+
+                pnlModalPagoNeg.Visible = false;
+                CargarGrillaBolsa();
+                MostrarMensaje(
+                    res != null && res.Exito
+                        ? string.Format("Pago de factura de negociación con NC registrado (LIQ_PAGO_FACT_NEGOCIACION #{0}).", res.NumAsiento)
+                        : (res != null ? res.Mensaje : "Operación completada."),
+                    res != null && res.Exito);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("Error al registrar pago con NC: " + ex.Message, false);
+            }
+            MantenerTabBolsa();
+        }
     }
 }

@@ -2119,9 +2119,50 @@ namespace AspxMvc.GestionTributaria
             }
             if (e.CommandName == "Eliminar")
             {
+                bool esReembolsoFac = false;
+                string numAsientoReemb = null;
+                string csReemb = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                using (var cnR = new System.Data.SqlClient.SqlConnection(csReemb))
+                {
+                    cnR.Open();
+                    using (var cmdR = new System.Data.SqlClient.SqlCommand(@"
+IF COL_LENGTH('dbo.GTINGRESOS', 'esReembolso') IS NOT NULL
+    SELECT CAST(ISNULL(esReembolso, 0) AS bit) FROM dbo.GTINGRESOS WHERE sec = @sec;
+ELSE
+    SELECT CAST(0 AS bit);", cnR))
+                    {
+                        cmdR.Parameters.AddWithValue("@sec", idSec);
+                        object oR = cmdR.ExecuteScalar();
+                        esReembolsoFac = oR != null && oR != DBNull.Value && Convert.ToBoolean(oR);
+                    }
+                    if (esReembolsoFac)
+                    {
+                        using (var cmdA = new System.Data.SqlClient.SqlCommand(@"
+SELECT TOP 1 numAsiento FROM dbo.CONTASIENTOS
+WHERE idMovimiento = @sec AND origen = 'Liquidaciones' AND tipo = 'FACT_REEMBOLSO' AND estado = 1 AND ISNULL(cerrado, 0) = 0
+ORDER BY sec DESC;", cnR))
+                        {
+                            cmdA.Parameters.AddWithValue("@sec", idSec);
+                            object oA = cmdA.ExecuteScalar();
+                            if (oA != null && oA != DBNull.Value) numAsientoReemb = Convert.ToString(oA).Trim();
+                        }
+                    }
+                }
+
                 sql.EjecutarConsulta("update gtIngresos set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec + "", null);
                 sql.EjecutarComando("delete from gtpagocredito where idMovimiento = " + idSec + "", null);
-                try { ContabilidadTributariaService.EliminarAsientoTransaccion(idSec, "Ventas", "Factura"); } catch { }
+                if (esReembolsoFac)
+                {
+                    if (!string.IsNullOrWhiteSpace(numAsientoReemb))
+                    {
+                        int idUsrAnula = v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0");
+                        try { ContabilidadTributariaService.ReversarAsiento(numAsientoReemb, idUsrAnula, "Anulación factura de reembolso #" + idSec); } catch { }
+                    }
+                }
+                else
+                {
+                    try { ContabilidadTributariaService.EliminarAsientoTransaccion(idSec, "Ventas", "Factura"); } catch { }
+                }
                 cargaInformacion();
             }
                         if (e.CommandName == "Editar")

@@ -917,6 +917,7 @@
     <Content Include="GestionTributaria\PreanalisisIvaProspectos.aspx" />
     <Content Include="GestionTributaria\ExportComprasExcel.ashx" />
     <Content Include="GestionTributaria\ImportIngresosExcel.ashx" />
+    <Content Include="GestionTributaria\ImportIngresosXml.ashx" />
     <Content Include="GestionTributaria\ImportComprasExcel.ashx" />
     <Content Include="GestionTributaria\ExportIngresosExcel.ashx" />
     <Content Include="GestionTributaria\ResumenDeclaracionIva.aspx" />
@@ -3303,6 +3304,10 @@
     <Compile Include="GestionTributaria\ImportIngresosExcel.ashx.cs">
       <DependentUpon>ImportIngresosExcel.ashx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\ImportIngresosXml.ashx.cs">
+      <DependentUpon>ImportIngresosXml.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\SriFacturaXmlImportService.cs" />
     <Compile Include="GestionTributaria\ImportComprasExcel.ashx.cs">
       <DependentUpon>ImportComprasExcel.ashx</DependentUpon>
     </Compile>

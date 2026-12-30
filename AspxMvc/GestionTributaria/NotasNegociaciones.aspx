@@ -707,7 +707,7 @@
                 </div>
 
                 <div id="pnlHistoricoBolsa" style="display:none; margin-top: 16px; overflow-x: auto;">
-                    <asp:GridView ID="gvBolsa" runat="server" AutoGenerateColumns="false" CssClass="nn-grid" EmptyDataText="No se registran negociaciones previas en bolsa." ShowFooter="true" OnRowDataBound="gvBolsa_RowDataBound">
+                    <asp:GridView ID="gvBolsa" runat="server" AutoGenerateColumns="false" CssClass="nn-grid" EmptyDataText="No se registran negociaciones previas en bolsa." ShowFooter="true" OnRowDataBound="gvBolsa_RowDataBound" OnRowCommand="gvBolsa_RowCommand">
                         <Columns>
                             <asp:BoundField DataField="FechaNegociacion" HeaderText="Fecha Negociación" DataFormatString="{0:dd/MM/yyyy}" />
                             <asp:BoundField DataField="LiquidacionId" HeaderText="ID Liquidación" />
@@ -724,17 +724,125 @@
                                     <strong><%# (Convert.ToDecimal(Eval("TasaAplicable")) * 100m).ToString("F2") %>%</strong>
                                 </ItemTemplate>
                             </asp:TemplateField>
+                            <asp:TemplateField HeaderText="Estado / Confirmación">
+                                <ItemTemplate>
+                                    <span style='<%# Convert.ToString(Eval("EstadoConfirmacion")) == "CONFIRMADA" ? "display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;" : "display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;" %>'>
+                                        <%# Server.HtmlEncode(Convert.ToString(Eval("EstadoConfirmacion"))) %>
+                                    </span>
+                                    <asp:Button ID="btnConfirmarBolsa" runat="server" Text="Confirmar acreditación"
+                                        CommandName="ConfirmarBolsa"
+                                        CommandArgument='<%# Eval("Id") %>'
+                                        Visible='<%# Convert.ToString(Eval("EstadoConfirmacion")) != "CONFIRMADA" %>'
+                                        CssClass="nn-btn nn-btn-primary"
+                                        style="margin-left:6px;padding:4px 10px;font-size:11.5px;min-height:auto;"
+                                        CausesValidation="false"
+                                        OnClientClick='<%# "return confirmarAcreditacionBolsa(this, \"" + System.Web.HttpUtility.JavaScriptStringEncode(Convert.ToString(Eval("LiquidacionId"))) + "\");" %>' />
+                                    <asp:Button ID="btnAbrirReembolso" runat="server" Text="Fact. Reembolso"
+                                        CommandName="AbrirReembolso"
+                                        CommandArgument='<%# Eval("Id") %>'
+                                        CssClass="nn-btn nn-btn-secondary"
+                                        style="margin-left:4px;padding:4px 8px;font-size:11.5px;min-height:auto;"
+                                        CausesValidation="false" />
+                                    <asp:Button ID="btnAbrirPagoNeg" runat="server" Text="Pago Fac. NC"
+                                        CommandName="AbrirPagoNeg"
+                                        CommandArgument='<%# Eval("Id") %>'
+                                        CssClass="nn-btn nn-btn-secondary"
+                                        style="margin-left:4px;padding:4px 8px;font-size:11.5px;min-height:auto;"
+                                        CausesValidation="false" />
+                                </ItemTemplate>
+                            </asp:TemplateField>
                         </Columns>
                     </asp:GridView>
                 </div>
             </div>
         </div>
+
+        <!-- MODAL EMITIR FACTURA DE REEMBOLSO BOLSA (LIQ_FACTURA_REEMBOLSO) -->
+        <asp:Panel ID="pnlModalReembolso" runat="server" Visible="false" style="position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;">
+            <div style="background:#fff;border-radius:12px;max-width:680px;width:100%;padding:20px 24px;box-shadow:0 20px 45px rgba(15,23,42,.25);">
+                <h3 style="margin:0 0 6px;color:#1e3a8a;font-size:17px;">Emitir Factura de Reembolso de Bolsa</h3>
+                <p style="margin:0 0 14px;color:#64748b;font-size:12.5px;">Asiento automático: DEBE 1.1.2.5.1 / HABER 4.1.8 (+ 2.1.7.4.1 si IVA &gt; 0). Se marca <code>esReembolso = 1</code>.</p>
+                <asp:HiddenField ID="hfReembBolsaId" runat="server" />
+                <div class="nn-form-grid">
+                    <div class="nn-field"><label>Lote Bolsa</label><asp:TextBox ID="txtReembLiqId" runat="server" CssClass="nn-input" ReadOnly="true" /></div>
+                    <div class="nn-field"><label>Fecha Emisión *</label><asp:TextBox ID="txtReembFecha" runat="server" CssClass="nn-input" TextMode="Date" /></div>
+                    <div class="nn-field"><label>RUC / Cédula Cliente *</label><asp:TextBox ID="txtReembRuc" runat="server" CssClass="nn-input" placeholder="Buscar cliente por RUC" /></div>
+                    <div class="nn-field"><label>Serie *</label><asp:TextBox ID="txtReembSerie" runat="server" CssClass="nn-input" placeholder="001-001" /></div>
+                    <div class="nn-field"><label>Número Factura *</label><asp:TextBox ID="txtReembNumFac" runat="server" CssClass="nn-input" placeholder="000000001" /></div>
+                    <div class="nn-field"><label>Tarifa IVA (%)</label><asp:TextBox ID="txtReembTarifa" runat="server" CssClass="nn-input" Text="0" /></div>
+                    <div class="nn-field"><label>Base Reembolso ($) *</label><asp:TextBox ID="txtReembBase" runat="server" CssClass="nn-input" /></div>
+                    <div class="nn-field"><label>Valor IVA ($)</label><asp:TextBox ID="txtReembIva" runat="server" CssClass="nn-input" Text="0.00" /></div>
+                </div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+                    <asp:Button ID="btnCancelarReembolso" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-secondary" CausesValidation="false" OnClick="btnCancelarModalesBolsa_Click" />
+                    <asp:Button ID="btnEmitirReembolso" runat="server" Text="Emitir y Contabilizar" CssClass="nn-btn nn-btn-primary" CausesValidation="false" OnClick="btnEmitirReembolso_Click" OnClientClick="return bloquearDobleEnvioModal(this, 'Emitiendo...');" />
+                </div>
+            </div>
+        </asp:Panel>
+
+        <!-- MODAL PAGO FACTURA NEGOCIACIÓN CON NC (LIQ_PAGO_FACT_NEGOCIACION) -->
+        <asp:Panel ID="pnlModalPagoNeg" runat="server" Visible="false" style="position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;">
+            <div style="background:#fff;border-radius:12px;max-width:560px;width:100%;padding:20px 24px;box-shadow:0 20px 45px rgba(15,23,42,.25);">
+                <h3 style="margin:0 0 6px;color:#1e3a8a;font-size:17px;">Pago Factura de Negociación con NC</h3>
+                <p style="margin:0 0 14px;color:#64748b;font-size:12.5px;">Asiento automático: DEBE 2.1.3.1.1 (Proveedores) / HABER 1.1.2.2 (Activos Financieros NC). No altera <code>CompraAbonos</code>.</p>
+                <asp:HiddenField ID="hfPagoNegBolsaId" runat="server" />
+                <div class="nn-form-grid">
+                    <div class="nn-field"><label>Lote Bolsa</label><asp:TextBox ID="txtPagoNegLiqId" runat="server" CssClass="nn-input" ReadOnly="true" /></div>
+                    <div class="nn-field"><label>Fecha Pago *</label><asp:TextBox ID="txtPagoNegFecha" runat="server" CssClass="nn-input" TextMode="Date" /></div>
+                    <div class="nn-field"><label>ID Compra (GTCOMPRAS.sec) *</label><asp:TextBox ID="txtPagoNegCompraSec" runat="server" CssClass="nn-input" placeholder="Ej. 116368" /></div>
+                    <div class="nn-field"><label>Monto Aplicado ($) *</label><asp:TextBox ID="txtPagoNegMonto" runat="server" CssClass="nn-input" /></div>
+                    <div class="nn-field" style="grid-column:1 / -1;"><label>Observación</label><asp:TextBox ID="txtPagoNegObs" runat="server" CssClass="nn-input" /></div>
+                </div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+                    <asp:Button ID="btnCancelarPagoNeg" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-secondary" CausesValidation="false" OnClick="btnCancelarModalesBolsa_Click" />
+                    <asp:Button ID="btnGuardarPagoNeg" runat="server" Text="Registrar y Contabilizar" CssClass="nn-btn nn-btn-primary" CausesValidation="false" OnClick="btnGuardarPagoNeg_Click" OnClientClick="return bloquearDobleEnvioModal(this, 'Registrando...');" />
+                </div>
+            </div>
+        </asp:Panel>
     </asp:Panel>
         </ContentTemplate>
     </asp:UpdatePanel>
 </div>
 
+<style>.swal2-container { z-index: 20000 !important; }</style>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script type="text/javascript">
+    function bloquearDobleEnvioModal(btn, textoEspera) {
+        if (!btn) return true;
+        if (btn.dataset.submitted === '1') return false;
+        btn.dataset.submitted = '1';
+        btn.value = textoEspera || 'Procesando...';
+        return true;
+    }
+
+    var _confirmandoBolsaEnCurso = false;
+    function confirmarAcreditacionBolsa(btn, liqId) {
+        if (_confirmandoBolsaEnCurso || (btn && btn.dataset.confirmed === '1')) {
+            return true;
+        }
+        if (typeof Swal === 'undefined' || !Swal.fire) {
+            return false;
+        }
+        Swal.fire({
+            title: 'Confirmar acreditación de Bolsa',
+            text: '¿Confirma definitivamente la acreditación de la liquidación ' + (liqId || '') + '? Se generará el asiento contable LIQ_TRANSF_BOLSA y no podrá modificarse después.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, confirmar',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#1d4ed8'
+        }).then(function (r) {
+            if (r.isConfirmed && btn) {
+                _confirmandoBolsaEnCurso = true;
+                btn.dataset.confirmed = '1';
+                btn.disabled = true;
+                btn.value = 'Confirmando...';
+                __doPostBack(btn.name, '');
+            }
+        });
+        return false;
+    }
+
     function ocultarLoaderGlobal() {
         try {
             if (window.AppGlobalLoader && typeof window.AppGlobalLoader.hide === 'function') {

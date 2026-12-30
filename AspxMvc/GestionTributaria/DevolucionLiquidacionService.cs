@@ -558,6 +558,26 @@ IF @@ROWCOUNT<>1 THROW 51122,'La liquidación cambió; vuelva a consultar.',1;",
             }
             RegistrarEvento(cn, tx, Convert.ToInt32(fila["TramiteId"]), "LIQUIDACION_ACEPTADA",
                 "Liquidación " + fila["Id"] + ", hoja " + fila["HojaLiquidacionDocumentoId"] + ", firma " + fila["AceptacionFirmadaDocumentoId"] + ", usuario " + usuario + ".");
+
+            // Contabilización atómica e idempotente de LIQ_ENDOSO_NC cuando la devolución es por NOTA DE CREDITO
+            // y el endoso ya fue verificado con evidencia y firma de aceptación (transición irreversible PENDIENTE -> ACEPTADA).
+            if (Convert.ToString(fila["ModalidadDevolucion"]) == "NOTA DE CREDITO")
+            {
+                int idLiq = Convert.ToInt32(fila["Id"]);
+                int idVentaLiq = Convert.ToInt32(fila["VentaId"]);
+                int idClienteLiq = 0;
+                using (var cmdCli = new SqlCommand("SELECT TOP 1 ISNULL(idCliente, 0) FROM dbo.GTCLIENTESSERVICIOS WHERE sec = @v;", cn, tx))
+                {
+                    cmdCli.Parameters.AddWithValue("@v", idVentaLiq);
+                    object oCli = cmdCli.ExecuteScalar();
+                    if (oCli != null && oCli != DBNull.Value) idClienteLiq = Convert.ToInt32(oCli);
+                }
+                decimal netoNc = Convert.ToDecimal(fila["ValorNetoDevueltoSRI"]);
+                string rucCli = fila.Table.Columns.Contains("Identificacion") ? Convert.ToString(fila["Identificacion"]) : string.Empty;
+                string codEndoso = Convert.ToString(fila["CodigoEndoso"]);
+                AspxMvc.Clases.ConfiguracionContableService.ContabilizarEndosoNcEnTransaccion(
+                    cn, tx, idLiq, idClienteLiq, rucCli, fecha, netoNc, codEndoso, usuario);
+            }
         }
 
         public static void RegistrarAceptacionCliente(int liquidacionId, DateTime fechaAceptacion, int usuario)

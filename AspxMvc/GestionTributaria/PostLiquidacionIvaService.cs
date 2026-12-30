@@ -1214,12 +1214,14 @@ WHERE F.Id = @f;", cn, tx))
 
                         decimal saldoDespues = Math.Max(0m, Math.Round(item.SaldoActualCartera - item.MontoAplicar, 2, MidpointRounding.AwayFromZero));
 
+                        int compDetalleId;
                         using (var cmdComp = new SqlCommand(@"
 INSERT INTO dbo.GTLiquidacionIvaCompensacionDetalle
     (FlujoId, VersionNumero, IdDocumentoCartera, IdVentaOrigen, NumeroDocumento, EsDeudaPrincipal,
      SaldoAntes, MontoAplicado, SaldoDespues, IdCobranzaPago, Estado, UsuarioAplicacionId)
 VALUES
-    (@f, @ver, @docId, @ventaOrig, @numDoc, @princ, @antes, @aplicado, @despues, @idPago, 'APLICADA', @u);", cn, tx))
+    (@f, @ver, @docId, @ventaOrig, @numDoc, @princ, @antes, @aplicado, @despues, @idPago, 'APLICADA', @u);
+SELECT CAST(SCOPE_IDENTITY() AS INT);", cn, tx))
                         {
                             cmdComp.Parameters.Add("@f", SqlDbType.Int).Value = flujoId;
                             cmdComp.Parameters.Add("@ver", SqlDbType.Int).Value = versionActual;
@@ -1232,8 +1234,14 @@ VALUES
                             cmdComp.Parameters.Add("@despues", SqlDbType.Decimal).Value = saldoDespues;
                             cmdComp.Parameters.Add("@idPago", SqlDbType.Int).Value = idPago;
                             cmdComp.Parameters.Add("@u", SqlDbType.Int).Value = usuarioId;
-                            cmdComp.ExecuteNonQuery();
+                            compDetalleId = Convert.ToInt32(cmdComp.ExecuteScalar(), CultureInfo.InvariantCulture);
                         }
+
+                        ConfiguracionContableService.ContabilizarPagoFacturaConNcEnTransaccion(
+                            cn, tx, compDetalleId, clienteId, titularDoc, DateTime.Today,
+                            item.MontoAplicar,
+                            string.Format(CulturaEs, "Pago con NC Liq IVA T{0} V{1} Doc {2}", tramiteId, versionActual, item.NumeroDocumento ?? ("#" + item.IdDocumentoCartera)),
+                            usuarioId);
                     }
 
                     // Crear instrucción única para Contabilidad

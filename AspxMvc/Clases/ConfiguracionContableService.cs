@@ -998,6 +998,414 @@ namespace AspxMvc.Clases
 
         #endregion
 
+        #region Contabilización Segura de Liquidaciones (Fase A: LIQ_PAGO_FACT_NC y LIQ_TRANSF_BOLSA)
+
+        /// <summary>
+        /// Contabiliza LIQ_PAGO_FACT_NC (DEBE 2.1.3.1.4 Clientes NC / HABER 1.1.2.5.1 Clientes Comerciales)
+        /// dentro de una transacción SQL existente (Serializable). Idempotente por (idMovimiento, origen='Liquidaciones', tipo='PAGO_FACT_NC').
+        /// Nunca elimina ni sobrescribe asientos previos.
+        /// </summary>
+        public static ResultadoGeneracionAsiento ContabilizarPagoFacturaConNcEnTransaccion(
+            SqlConnection cn,
+            SqlTransaction tr,
+            int idCompensacionDetalle,
+            int idCliente,
+            string ruc,
+            DateTime fecha,
+            decimal montoAplicado,
+            string descripcion,
+            int usuarioId,
+            string usuarioNombre = null)
+        {
+            if (idCompensacionDetalle <= 0)
+                throw new ArgumentException("Identificador de compensación no válido.", nameof(idCompensacionDetalle));
+
+            decimal monto = Math.Round(montoAplicado, 2, MidpointRounding.AwayFromZero);
+            if (monto <= 0m)
+                throw new InvalidOperationException("El monto a contabilizar para LIQ_PAGO_FACT_NC debe ser mayor a cero.");
+
+            var lineas = ConstruirLineasLiquidacionPagoFactNc(cn, tr, monto);
+            return GenerarAsientoLiquidacionIdempotente(
+                cn, tr, "LIQ_PAGO_FACT_NC", idCompensacionDetalle, "Liquidaciones", "PAGO_FACT_NC",
+                fecha, descripcion, idCliente, ruc, monto, lineas, usuarioId, usuarioNombre);
+        }
+
+        /// <summary>
+        /// Contabiliza LIQ_TRANSF_BOLSA (DEBE 5.2.1.9.2 Gasto negociación, DEBE 1.1.1.3.1 Banco Pichincha / HABER 1.1.2.2 Activos Financieros NC)
+        /// validando que |(ValorAcreditado + Comision) - ValorNegociado| &lt;= 0.01.
+        /// Idempotente por (idBolsaNegociacion, origen='Liquidaciones', tipo='TRANSF_BOLSA').
+        /// IMPORTANTE: No debe invocarse desde un guardado editable; solo desde una confirmación definitiva.
+        /// </summary>
+        public static ResultadoGeneracionAsiento ContabilizarTransferenciaBolsaEnTransaccion(
+            SqlConnection cn,
+            SqlTransaction tr,
+            int idBolsaNegociacion,
+            DateTime fechaNegociacion,
+            decimal valorNegociado,
+            decimal valorAcreditado,
+            decimal comision,
+            string liquidacionId,
+            int usuarioId,
+            string usuarioNombre = null)
+        {
+            if (idBolsaNegociacion <= 0)
+                throw new ArgumentException("Identificador de negociación Bolsa no válido.", nameof(idBolsaNegociacion));
+
+            decimal valNeg = Math.Round(valorNegociado, 2, MidpointRounding.AwayFromZero);
+            decimal valAcr = Math.Round(valorAcreditado, 2, MidpointRounding.AwayFromZero);
+            decimal valCom = Math.Round(comision, 2, MidpointRounding.AwayFromZero);
+
+            if (valNeg <= 0m || valAcr < 0m || valCom < 0m)
+                throw new InvalidOperationException("Los valores de negociación Bolsa no pueden ser negativos ni el valor negociado igual a cero.");
+
+            if (Math.Abs((valAcr + valCom) - valNeg) > 0.01m)
+                throw new InvalidOperationException(string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Descuadre en negociación Bolsa '{0}': ValorAcreditado ({1:N2}) + Comision ({2:N2}) != ValorNegociado ({3:N2}).",
+                    liquidacionId, valAcr, valCom, valNeg));
+
+            var lineas = ConstruirLineasLiquidacionTransfBolsa(cn, tr, valNeg, valAcr, valCom);
+            string desc = string.Format("Transferencia Bolsa NC Liq: {0}", (liquidacionId ?? "").Trim());
+            return GenerarAsientoLiquidacionIdempotente(
+                cn, tr, "LIQ_TRANSF_BOLSA", idBolsaNegociacion, "Liquidaciones", "TRANSF_BOLSA",
+                fechaNegociacion, desc, 0, "", valNeg, lineas, usuarioId, usuarioNombre);
+        }
+
+        /// <summary>
+        /// Contabiliza LIQ_FACTURA_REEMBOLSO (DEBE 1.1.2.5.1 Clientes Comerciales / HABER 4.1.8 Ingresos por Reembolso de gastos
+        /// y HABER 2.1.7.4.1 IVA sobre Ventas cuando valorIva &gt; 0).
+        /// Idempotente por (idIngreso, origen='Liquidaciones', tipo='FACT_REEMBOLSO'). Nunca usa DELETE + INSERT.
+        /// </summary>
+        public static ResultadoGeneracionAsiento ContabilizarFacturaReembolsoEnTransaccion(
+            SqlConnection cn,
+            SqlTransaction tr,
+            int idIngreso,
+            int idCliente,
+            string ruc,
+            DateTime fechaEmision,
+            decimal baseImponible,
+            decimal valorIva,
+            string descripcion,
+            int usuarioId,
+            string usuarioNombre = null)
+        {
+            if (idIngreso <= 0)
+                throw new ArgumentException("Identificador de factura (GTINGRESOS.sec) no válido.", nameof(idIngreso));
+
+            decimal baseVal = Math.Round(baseImponible, 2, MidpointRounding.AwayFromZero);
+            decimal ivaVal = Math.Round(valorIva, 2, MidpointRounding.AwayFromZero);
+            if (baseVal < 0m || ivaVal < 0m)
+                throw new InvalidOperationException("Los valores de base imponible o IVA no pueden ser negativos.");
+
+            decimal total = Math.Round(baseVal + ivaVal, 2, MidpointRounding.AwayFromZero);
+            if (total <= 0m)
+                throw new InvalidOperationException("El valor total de la factura de reembolso debe ser mayor a cero.");
+
+            var lineas = ConstruirLineasLiquidacionFacturaReembolso(cn, tr, baseVal, ivaVal, total);
+            return GenerarAsientoLiquidacionIdempotente(
+                cn, tr, "LIQ_FACTURA_REEMBOLSO", idIngreso, "Liquidaciones", "FACT_REEMBOLSO",
+                fechaEmision, descripcion, idCliente, ruc, baseVal, lineas, usuarioId, usuarioNombre);
+        }
+
+        private static List<LineaContableCalculada> ConstruirLineasLiquidacionFacturaReembolso(
+            SqlConnection cn, SqlTransaction tr, decimal baseVal, decimal ivaVal, decimal total)
+        {
+            var config = CargarMapaConfiguracion(cn, tr);
+            var activas = CargarCuentasActivas(cn, tr);
+            string err;
+            if (!ResolverCuentaRequerida("LIQ_FACTURA_REEMBOLSO", "CLIENTES", config, activas, out string ctaClientes, out err))
+                throw new InvalidOperationException(err);
+            if (!ResolverCuentaRequerida("LIQ_FACTURA_REEMBOLSO", "INGRESO_REEMBOLSO", config, activas, out string ctaReembolso, out err))
+                throw new InvalidOperationException(err);
+
+            var lineas = new List<LineaContableCalculada>
+            {
+                new LineaContableCalculada { Rol = "CLIENTES", Cuenta = ctaClientes, Debe = total, Haber = 0m, BaseVal = baseVal }
+            };
+            if (baseVal > 0m)
+                lineas.Add(new LineaContableCalculada { Rol = "INGRESO_REEMBOLSO", Cuenta = ctaReembolso, Debe = 0m, Haber = baseVal, BaseVal = baseVal });
+            if (ivaVal > 0m)
+            {
+                if (!ResolverCuentaRequerida("LIQ_FACTURA_REEMBOLSO", "IVA_VENTAS", config, activas, out string ctaIva, out err))
+                    throw new InvalidOperationException(err);
+                lineas.Add(new LineaContableCalculada { Rol = "IVA_VENTAS", Cuenta = ctaIva, Debe = 0m, Haber = ivaVal, BaseVal = ivaVal });
+            }
+            return lineas;
+        }
+
+        /// <summary>
+        /// Contabiliza LIQ_ENDOSO_NC (DEBE 1.1.2.2 Activos Financieros - Notas de crédito / HABER 2.1.3.1.4 Clientes (nota de crédito))
+        /// dentro de una transacción SQL existente. Idempotente por (idLiquidacionDevolucion, origen='Liquidaciones', tipo='ENDOSO_NC').
+        /// </summary>
+        public static ResultadoGeneracionAsiento ContabilizarEndosoNcEnTransaccion(
+            SqlConnection cn,
+            SqlTransaction tr,
+            int idLiquidacionDevolucion,
+            int idCliente,
+            string ruc,
+            DateTime fecha,
+            decimal valorNotaCredito,
+            string codigoEndoso,
+            int usuarioId,
+            string usuarioNombre = null)
+        {
+            if (idLiquidacionDevolucion <= 0)
+                throw new ArgumentException("Identificador de liquidación no válido.", nameof(idLiquidacionDevolucion));
+
+            decimal monto = Math.Round(valorNotaCredito, 2, MidpointRounding.AwayFromZero);
+            if (monto <= 0m)
+                throw new InvalidOperationException("El valor neto de la nota de crédito endosada debe ser mayor a cero.");
+
+            var config = CargarMapaConfiguracion(cn, tr);
+            var activas = CargarCuentasActivas(cn, tr);
+            string err;
+            if (!ResolverCuentaRequerida("LIQ_ENDOSO_NC", "NC_ACTIVO", config, activas, out string ctaNcActivo, out err))
+                throw new InvalidOperationException(err);
+            if (!ResolverCuentaRequerida("LIQ_ENDOSO_NC", "CLIENTES_NC", config, activas, out string ctaClientesNc, out err))
+                throw new InvalidOperationException(err);
+
+            var lineas = new List<LineaContableCalculada>
+            {
+                new LineaContableCalculada { Rol = "NC_ACTIVO", Cuenta = ctaNcActivo, Debe = monto, Haber = 0m, BaseVal = monto },
+                new LineaContableCalculada { Rol = "CLIENTES_NC", Cuenta = ctaClientesNc, Debe = 0m, Haber = monto, BaseVal = monto }
+            };
+            string desc = string.Format("Endoso NC Liq #{0} Cod: {1}", idLiquidacionDevolucion, (codigoEndoso ?? "").Trim());
+            return GenerarAsientoLiquidacionIdempotente(
+                cn, tr, "LIQ_ENDOSO_NC", idLiquidacionDevolucion, "Liquidaciones", "ENDOSO_NC",
+                fecha, desc, idCliente, ruc, monto, lineas, usuarioId, usuarioNombre);
+        }
+
+        /// <summary>
+        /// Contabiliza LIQ_PAGO_FACT_NEGOCIACION (DEBE 2.1.3.1.1 Proveedores / HABER 1.1.2.2 Activos Financieros - Notas de crédito).
+        /// Idempotente por (idFacturaCompra, origen='Liquidaciones', tipo='PAGO_FACT_NEG').
+        /// </summary>
+        public static ResultadoGeneracionAsiento ContabilizarPagoFacturaNegociacionEnTransaccion(
+            SqlConnection cn,
+            SqlTransaction tr,
+            int idFacturaCompra,
+            int idCliente,
+            string ruc,
+            DateTime fecha,
+            decimal montoPagadoConNc,
+            string descripcion,
+            int usuarioId,
+            string usuarioNombre = null)
+        {
+            if (idFacturaCompra <= 0)
+                throw new ArgumentException("Identificador de factura de negociación no válido.", nameof(idFacturaCompra));
+
+            decimal monto = Math.Round(montoPagadoConNc, 2, MidpointRounding.AwayFromZero);
+            if (monto <= 0m)
+                throw new InvalidOperationException("El monto pagado con nota de crédito debe ser mayor a cero.");
+
+            var config = CargarMapaConfiguracion(cn, tr);
+            var activas = CargarCuentasActivas(cn, tr);
+            string err;
+            if (!ResolverCuentaRequerida("LIQ_PAGO_FACT_NEGOCIACION", "PROVEEDORES", config, activas, out string ctaProv, out err))
+                throw new InvalidOperationException(err);
+            if (!ResolverCuentaRequerida("LIQ_PAGO_FACT_NEGOCIACION", "NC_ACTIVO", config, activas, out string ctaNcActivo, out err))
+                throw new InvalidOperationException(err);
+
+            var lineas = new List<LineaContableCalculada>
+            {
+                new LineaContableCalculada { Rol = "PROVEEDORES", Cuenta = ctaProv, Debe = monto, Haber = 0m, BaseVal = monto },
+                new LineaContableCalculada { Rol = "NC_ACTIVO", Cuenta = ctaNcActivo, Debe = 0m, Haber = monto, BaseVal = monto }
+            };
+            return GenerarAsientoLiquidacionIdempotente(
+                cn, tr, "LIQ_PAGO_FACT_NEGOCIACION", idFacturaCompra, "Liquidaciones", "PAGO_FACT_NEG",
+                fecha, descripcion, idCliente, ruc, monto, lineas, usuarioId, usuarioNombre);
+        }
+
+        private static List<LineaContableCalculada> ConstruirLineasLiquidacionPagoFactNc(SqlConnection cn, SqlTransaction tr, decimal monto)
+        {
+            var config = CargarMapaConfiguracion(cn, tr);
+            var activas = CargarCuentasActivas(cn, tr);
+            string err;
+            if (!ResolverCuentaRequerida("LIQ_PAGO_FACT_NC", "CLIENTES_NC", config, activas, out string ctaClientesNc, out err))
+                throw new InvalidOperationException(err);
+            if (!ResolverCuentaRequerida("LIQ_PAGO_FACT_NC", "CLIENTES", config, activas, out string ctaClientes, out err))
+                throw new InvalidOperationException(err);
+
+            return new List<LineaContableCalculada>
+            {
+                new LineaContableCalculada { Rol = "CLIENTES_NC", Cuenta = ctaClientesNc, Debe = monto, Haber = 0m, BaseVal = monto },
+                new LineaContableCalculada { Rol = "CLIENTES", Cuenta = ctaClientes, Debe = 0m, Haber = monto, BaseVal = monto }
+            };
+        }
+
+        private static List<LineaContableCalculada> ConstruirLineasLiquidacionTransfBolsa(
+            SqlConnection cn, SqlTransaction tr, decimal valorNegociado, decimal valorAcreditado, decimal comision)
+        {
+            var config = CargarMapaConfiguracion(cn, tr);
+            var activas = CargarCuentasActivas(cn, tr);
+            string err;
+            if (!ResolverCuentaRequerida("LIQ_TRANSF_BOLSA", "GASTO_NEGOCIACION", config, activas, out string ctaGasto, out err))
+                throw new InvalidOperationException(err);
+            if (!ResolverCuentaRequerida("LIQ_TRANSF_BOLSA", "BANCO_PICHINCHA", config, activas, out string ctaBanco, out err))
+                throw new InvalidOperationException(err);
+            if (!ResolverCuentaRequerida("LIQ_TRANSF_BOLSA", "NC_ACTIVO", config, activas, out string ctaNcActivo, out err))
+                throw new InvalidOperationException(err);
+
+            var lineas = new List<LineaContableCalculada>();
+            if (comision > 0m)
+                lineas.Add(new LineaContableCalculada { Rol = "GASTO_NEGOCIACION", Cuenta = ctaGasto, Debe = comision, Haber = 0m, BaseVal = comision });
+            if (valorAcreditado > 0m)
+                lineas.Add(new LineaContableCalculada { Rol = "BANCO_PICHINCHA", Cuenta = ctaBanco, Debe = valorAcreditado, Haber = 0m, BaseVal = valorAcreditado });
+            lineas.Add(new LineaContableCalculada { Rol = "NC_ACTIVO", Cuenta = ctaNcActivo, Debe = 0m, Haber = valorNegociado, BaseVal = valorNegociado });
+            return lineas;
+        }
+
+        private static ResultadoGeneracionAsiento GenerarAsientoLiquidacionIdempotente(
+            SqlConnection cn,
+            SqlTransaction tr,
+            string codigoOperacion,
+            int idMovimiento,
+            string origen,
+            string tipo,
+            DateTime fecha,
+            string descripcion,
+            int idCliente,
+            string ruc,
+            decimal baseTotal,
+            List<LineaContableCalculada> lineas,
+            int usuarioId,
+            string usuarioNombre)
+        {
+            if (cn == null) throw new ArgumentNullException(nameof(cn));
+            if (tr == null) throw new ArgumentNullException(nameof(tr));
+
+            var res = new ResultadoGeneracionAsiento
+            {
+                TipoMovimiento = codigoOperacion,
+                SecMovimiento = idMovimiento,
+                UsuarioId = usuarioId,
+                UsuarioNombre = string.IsNullOrWhiteSpace(usuarioNombre) ? ("Usuario #" + usuarioId) : usuarioNombre.Trim(),
+                FechaOperacion = DateTime.Now
+            };
+
+            const string sqlCheck = @"
+                SELECT TOP 1 numAsiento, ISNULL(cerrado, 0) AS cerrado
+                FROM dbo.CONTASIENTOS WITH (UPDLOCK, HOLDLOCK)
+                WHERE idMovimiento = @idMov
+                  AND origen = @origen
+                  AND tipo = @tipo
+                  AND estado = 1
+                ORDER BY CASE WHEN ISNULL(cerrado, 0) = 0 THEN 0 ELSE 1 END, sec DESC;";
+
+            string numExistente = null;
+            bool esCerrado = false;
+            using (var cmdCheck = new SqlCommand(sqlCheck, cn, tr))
+            {
+                cmdCheck.Parameters.Add("@idMov", SqlDbType.Int).Value = idMovimiento;
+                cmdCheck.Parameters.Add("@origen", SqlDbType.NVarChar, 50).Value = origen;
+                cmdCheck.Parameters.Add("@tipo", SqlDbType.NVarChar, 50).Value = tipo;
+                using (var dr = cmdCheck.ExecuteReader())
+                {
+                    if (dr.Read())
+                    {
+                        numExistente = dr["numAsiento"] != DBNull.Value ? dr["numAsiento"].ToString().Trim() : "";
+                        esCerrado = dr["cerrado"] != DBNull.Value && Convert.ToBoolean(dr["cerrado"]);
+                    }
+                }
+            }
+
+            if (!string.IsNullOrEmpty(numExistente))
+            {
+                res.BloqueadoPorDuplicado = !esCerrado;
+                res.BloqueadoPorReverso = esCerrado;
+                res.NumAsiento = numExistente;
+                res.CodigoResultado = esCerrado ? "REVERSADO_BLOQUEADO" : "YA_CONTABILIZADO";
+                res.Mensaje = esCerrado
+                    ? string.Format("Operación bloqueada: el asiento #{0} fue reversado y no puede regenerarse.", numExistente)
+                    : string.Format("El movimiento ya posee el asiento contable vigente #{0}.", numExistente);
+                RegistrarTraza(res);
+                return res;
+            }
+
+            if (lineas == null || lineas.Count < 2)
+                throw new InvalidOperationException("Un asiento contable requiere al menos dos líneas.");
+
+            decimal sumaDebe = Math.Round(lineas.Sum(l => l.Debe), 2, MidpointRounding.AwayFromZero);
+            decimal sumaHaber = Math.Round(lineas.Sum(l => l.Haber), 2, MidpointRounding.AwayFromZero);
+            if (sumaDebe <= 0m || Math.Abs(sumaDebe - sumaHaber) > 0.01m)
+                throw new InvalidOperationException(string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Asiento descuadrado para {0} (Debe: {1:N2}, Haber: {2:N2}).",
+                    codigoOperacion, sumaDebe, sumaHaber));
+
+            int numAsiento = ContabilidadTributariaService.SiguienteNumAsiento(cn, tr);
+            string numAsientoTexto = numAsiento.ToString(CultureInfo.InvariantCulture);
+            string descFinal = string.IsNullOrWhiteSpace(descripcion)
+                ? string.Format("{0} Mov #{1}", codigoOperacion, idMovimiento)
+                : descripcion.Trim();
+            if (descFinal.Length > 480) descFinal = descFinal.Substring(0, 480);
+
+            string obsTraza = string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} contabilizado por usuario #{1} ({2}) el {3:yyyy-MM-dd HH:mm:ss}",
+                codigoOperacion, usuarioId, res.UsuarioNombre, res.FechaOperacion);
+            if (obsTraza.Length > 480) obsTraza = obsTraza.Substring(0, 480);
+
+            foreach (var l in lineas)
+            {
+                InsertarLineaAsientoSeguro(
+                    cn, tr, fecha, l.Cuenta, descFinal, l.Debe, l.Haber,
+                    idCliente, idMovimiento, tipo, ruc ?? "", origen,
+                    l.BaseVal, usuarioId > 0 ? (int?)usuarioId : null, numAsientoTexto, obsTraza);
+            }
+
+            const string sqlVerify = @"
+                SELECT COUNT(*) AS Lineas,
+                       ISNULL(SUM(ISNULL(debe, 0)), 0) AS TotalDebe,
+                       ISNULL(SUM(ISNULL(haber, 0)), 0) AS TotalHaber
+                FROM dbo.CONTASIENTOS
+                WHERE numAsiento = @numAsiento
+                  AND idMovimiento = @idMov
+                  AND origen = @origen
+                  AND tipo = @tipo
+                  AND estado = 1;";
+
+            int lineasPersistidas = 0;
+            decimal debePersistido = 0m, haberPersistido = 0m;
+            using (var cmdV = new SqlCommand(sqlVerify, cn, tr))
+            {
+                cmdV.Parameters.Add("@numAsiento", SqlDbType.NVarChar, 50).Value = numAsientoTexto;
+                cmdV.Parameters.Add("@idMov", SqlDbType.Int).Value = idMovimiento;
+                cmdV.Parameters.Add("@origen", SqlDbType.NVarChar, 50).Value = origen;
+                cmdV.Parameters.Add("@tipo", SqlDbType.NVarChar, 50).Value = tipo;
+                using (var drV = cmdV.ExecuteReader())
+                {
+                    if (drV.Read())
+                    {
+                        lineasPersistidas = Convert.ToInt32(drV["Lineas"]);
+                        debePersistido = Convert.ToDecimal(drV["TotalDebe"]);
+                        haberPersistido = Convert.ToDecimal(drV["TotalHaber"]);
+                    }
+                }
+            }
+
+            if (lineasPersistidas != lineas.Count || debePersistido <= 0m || Math.Abs(debePersistido - haberPersistido) > 0.01m)
+                throw new InvalidOperationException(string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Falló la verificación de persistencia del asiento #{0} ({1}): líneas {2}/{3}, Debe {4:N2}, Haber {5:N2}.",
+                    numAsientoTexto, codigoOperacion, lineasPersistidas, lineas.Count, debePersistido, haberPersistido));
+
+            res.Exito = true;
+            res.CodigoResultado = "OK";
+            res.NumAsiento = numAsientoTexto;
+            res.LineasInsertadas = lineasPersistidas;
+            res.TotalDebe = debePersistido;
+            res.TotalHaber = haberPersistido;
+            res.Mensaje = string.Format(
+                CultureInfo.InvariantCulture,
+                "Asiento #{0} ({1}) generado correctamente ({2} líneas, USD {3:N2}).",
+                numAsientoTexto, codigoOperacion, lineasPersistidas, debePersistido);
+            RegistrarTraza(res);
+            return res;
+        }
+
+        #endregion
+
         #region Reglas Contables Reutilizadas y Helpers Privados
 
         private static DatosMovimientoOrigen CargarMovimientoOrigenPorSec(SqlConnection cn, SqlTransaction tr, DefinicionTipoMovimiento def, int sec)

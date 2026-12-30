@@ -61,5 +61,26 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtBolsaComision;
         protected global::System.Web.UI.WebControls.TextBox txtBolsaTasaAplicable;
         protected global::System.Web.UI.WebControls.Button btnGuardarBolsa;
+        protected global::System.Web.UI.WebControls.Panel pnlModalReembolso;
+        protected global::System.Web.UI.WebControls.HiddenField hfReembBolsaId;
+        protected global::System.Web.UI.WebControls.TextBox txtReembLiqId;
+        protected global::System.Web.UI.WebControls.TextBox txtReembFecha;
+        protected global::System.Web.UI.WebControls.TextBox txtReembRuc;
+        protected global::System.Web.UI.WebControls.TextBox txtReembSerie;
+        protected global::System.Web.UI.WebControls.TextBox txtReembNumFac;
+        protected global::System.Web.UI.WebControls.TextBox txtReembTarifa;
+        protected global::System.Web.UI.WebControls.TextBox txtReembBase;
+        protected global::System.Web.UI.WebControls.TextBox txtReembIva;
+        protected global::System.Web.UI.WebControls.Button btnCancelarReembolso;
+        protected global::System.Web.UI.WebControls.Button btnEmitirReembolso;
+        protected global::System.Web.UI.WebControls.Panel pnlModalPagoNeg;
+        protected global::System.Web.UI.WebControls.HiddenField hfPagoNegBolsaId;
+        protected global::System.Web.UI.WebControls.TextBox txtPagoNegLiqId;
+        protected global::System.Web.UI.WebControls.TextBox txtPagoNegFecha;
+        protected global::System.Web.UI.WebControls.TextBox txtPagoNegCompraSec;
+        protected global::System.Web.UI.WebControls.TextBox txtPagoNegMonto;
+        protected global::System.Web.UI.WebControls.TextBox txtPagoNegObs;
+        protected global::System.Web.UI.WebControls.Button btnCancelarPagoNeg;
+        protected global::System.Web.UI.WebControls.Button btnGuardarPagoNeg;
     }
 }

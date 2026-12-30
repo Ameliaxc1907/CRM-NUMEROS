@@ -585,6 +585,41 @@
     <script>(function(){try{var t=localStorage.getItem('crm-theme');if(t!=='dark'&&t!=='light'&&window.top&&window.top!==window){try{t=window.top.document.documentElement.getAttribute('data-theme');}catch(e){}}t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
     <link rel="stylesheet" href="../Content/crm-dark-theme.css?v=20261127-dark-v4" />
     <script src="../Scripts/crm-theme.js?v=20261118-v2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .swal2-container { z-index: 20000 !important; }
+        .ixml-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 10050; align-items: center; justify-content: center; padding: 18px; }
+        .ixml-backdrop.open { display: flex; }
+        .ixml-modal { background: #ffffff; border-radius: 12px; width: 100%; max-width: 1120px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25); overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; color: #0f172a; }
+        .ixml-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+        .ixml-head h4 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+        .ixml-head p { margin: 3px 0 0; font-size: 0.8rem; color: #64748b; }
+        .ixml-close { background: none; border: 1px solid #cbd5e1; border-radius: 6px; width: 32px; height: 32px; font-size: 18px; color: #475569; cursor: pointer; line-height: 1; }
+        .ixml-close:hover { background: #e2e8f0; color: #0f172a; }
+        .ixml-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+        .ixml-drop { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 18px; text-align: center; background: #f8fafc; margin-bottom: 14px; transition: border-color .15s, background .15s; }
+        .ixml-drop.drag { border-color: #2563eb; background: #eff6ff; }
+        .ixml-drop-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin-top: 10px; }
+        .ixml-btn { border: none; border-radius: 6px; padding: 8px 16px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: opacity .15s, background .15s; }
+        .ixml-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .ixml-btn-primary { background: #2563eb; color: #fff; }
+        .ixml-btn-success { background: #059669; color: #fff; }
+        .ixml-btn-secondary { background: #e2e8f0; color: #1e293b; }
+        .ixml-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .ixml-kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+        .ixml-kpi-label { font-size: 0.72rem; color: #64748b; text-transform: uppercase; font-weight: 600; }
+        .ixml-kpi-val { font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-top: 2px; }
+        .ixml-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow: auto; max-height: 360px; }
+        .ixml-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 920px; }
+        .ixml-table th { position: sticky; top: 0; background: #f1f5f9; color: #334155; font-weight: 700; text-align: left; padding: 8px 10px; border-bottom: 1px solid #cbd5e1; white-space: nowrap; }
+        .ixml-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+        .ixml-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.68rem; white-space: nowrap; }
+        .ixml-b-ok { background: #dcfce7; color: #166534; }
+        .ixml-b-pend { background: #dbeafe; color: #1e40af; }
+        .ixml-b-dup { background: #fef3c7; color: #92400e; }
+        .ixml-b-err { background: #fee2e2; color: #991b1b; }
+        .ixml-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+    </style>
 </head>
 <body class="flow-embedded-page flow-sales-page">
     <form id="form1" runat="server">
@@ -685,6 +720,9 @@
                                 </div>
                                 <div class="flow-soft-action" style="margin-right: 10px;">
                                     <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Ingresos').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>
+                                </div>
+                                <div class="flow-soft-action" style="margin-right: 10px;">
+                                    <a href="javascript:void(0);" onclick="abrirModalImportarXml(); return false;" class="flow-action-link" style="color: #0369a1; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer; white-space: nowrap;">&#128196; Importar XML / ZIP</a>
                                 </div>
                                 <div class="flow-soft-action">
                                     <span class="flow-inline-icon" aria-hidden="true">
@@ -1610,6 +1648,224 @@
             
         </div>
             <input type="file" id="fileUpload_Ingresos" accept=".xlsx" style="display:none" onchange="importarExcelArchivo(this)" />
+            <input type="file" id="fileUpload_XmlZip" accept=".xml,.zip" multiple style="display:none" onchange="ixmlArchivosSeleccionados(this.files)" />
+
+            <div id="ixmlBackdrop" class="ixml-backdrop" role="dialog" aria-modal="true" aria-labelledby="ixmlTitle">
+                <div class="ixml-modal">
+                    <div class="ixml-head">
+                        <div>
+                            <h4 id="ixmlTitle">Importar Facturas Electrónicas (XML / ZIP)</h4>
+                            <p>Seleccione uno o varios archivos XML del SRI, o un ZIP con múltiples comprobantes. Solo se incorporarán facturas de venta válidas y no duplicadas.</p>
+                        </div>
+                        <button type="button" class="ixml-close" onclick="cerrarModalImportarXml()" aria-label="Cerrar">&times;</button>
+                    </div>
+                    <div class="ixml-body">
+                        <div id="ixmlDrop" class="ixml-drop" ondragover="ixmlDragOver(event)" ondragleave="ixmlDragLeave(event)" ondrop="ixmlDrop(event)">
+                            <div style="font-weight: 600; font-size: 0.9rem; color: #1e293b;">Arrastre sus archivos .xml o .zip aquí, o selecciónelos desde su equipo</div>
+                            <div id="ixmlFilesLabel" style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">Ningún archivo seleccionado</div>
+                            <div class="ixml-drop-actions">
+                                <button type="button" class="ixml-btn ixml-btn-secondary" onclick="document.getElementById('fileUpload_XmlZip').click()">Seleccionar XML / ZIP</button>
+                                <button type="button" id="ixmlBtnPreview" class="ixml-btn ixml-btn-primary" onclick="ixmlProcesar('preview')" disabled>Analizar / Vista previa</button>
+                            </div>
+                        </div>
+
+                        <div id="ixmlSummary" class="ixml-summary" style="display:none;"></div>
+
+                        <div id="ixmlTableWrap" class="ixml-table-wrap" style="display:none;">
+                            <table class="ixml-table">
+                                <thead>
+                                    <tr>
+                                        <th>Archivo origen</th>
+                                        <th>Tipo</th>
+                                        <th>RUC Emisor</th>
+                                        <th>ID Comprador</th>
+                                        <th>Razón Social</th>
+                                        <th>Fecha Emisión</th>
+                                        <th>N° Factura</th>
+                                        <th>Clave Acceso</th>
+                                        <th style="text-align:right;">Base</th>
+                                        <th style="text-align:right;">IVA</th>
+                                        <th style="text-align:right;">Total</th>
+                                        <th>Estado</th>
+                                        <th>Detalle</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ixmlTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ixml-foot">
+                        <div id="ixmlStatusMsg" style="font-size: 0.82rem; color: #475569;"></div>
+                        <div style="display: flex; gap: 10px;">
+                            <button type="button" class="ixml-btn ixml-btn-secondary" onclick="cerrarModalImportarXml()">Cerrar</button>
+                            <button type="button" id="ixmlBtnConfirm" class="ixml-btn ixml-btn-success" onclick="ixmlProcesar('confirm')" disabled>Confirmar e Importar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        <script type="text/javascript">
+            var ixmlFiles = [];
+            var ixmlDebeRecargar = false;
+
+            function abrirModalImportarXml() {
+                ixmlFiles = [];
+                ixmlDebeRecargar = false;
+                document.getElementById('fileUpload_XmlZip').value = '';
+                document.getElementById('ixmlFilesLabel').textContent = 'Ningún archivo seleccionado';
+                document.getElementById('ixmlBtnPreview').disabled = true;
+                document.getElementById('ixmlBtnConfirm').disabled = true;
+                document.getElementById('ixmlSummary').style.display = 'none';
+                document.getElementById('ixmlTableWrap').style.display = 'none';
+                document.getElementById('ixmlTbody').innerHTML = '';
+                document.getElementById('ixmlStatusMsg').textContent = '';
+                document.getElementById('ixmlBackdrop').classList.add('open');
+            }
+
+            function cerrarModalImportarXml() {
+                document.getElementById('ixmlBackdrop').classList.remove('open');
+                if (ixmlDebeRecargar) {
+                    window.location.reload();
+                }
+            }
+
+            function ixmlDragOver(e) {
+                e.preventDefault();
+                document.getElementById('ixmlDrop').classList.add('drag');
+            }
+
+            function ixmlDragLeave(e) {
+                e.preventDefault();
+                document.getElementById('ixmlDrop').classList.remove('drag');
+            }
+
+            function ixmlDrop(e) {
+                e.preventDefault();
+                document.getElementById('ixmlDrop').classList.remove('drag');
+                if (e.dataTransfer && e.dataTransfer.files) {
+                    ixmlArchivosSeleccionados(e.dataTransfer.files);
+                }
+            }
+
+            function ixmlArchivosSeleccionados(fileList) {
+                ixmlFiles = Array.prototype.slice.call(fileList || []);
+                var lbl = document.getElementById('ixmlFilesLabel');
+                if (ixmlFiles.length === 0) {
+                    lbl.textContent = 'Ningún archivo seleccionado';
+                    document.getElementById('ixmlBtnPreview').disabled = true;
+                } else {
+                    var nombres = ixmlFiles.slice(0, 3).map(function (f) { return f.name; }).join(', ');
+                    lbl.textContent = ixmlFiles.length + ' archivo(s): ' + nombres + (ixmlFiles.length > 3 ? '...' : '');
+                    document.getElementById('ixmlBtnPreview').disabled = false;
+                }
+                document.getElementById('ixmlBtnConfirm').disabled = true;
+                document.getElementById('ixmlStatusMsg').textContent = 'Presione "Analizar / Vista previa" para validar los documentos.';
+            }
+
+            function ixmlEscape(str) {
+                if (str === null || str === undefined) return '';
+                return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function ixmlBadgeClass(estado) {
+                if (estado === 'PROCESADO') return 'ixml-b-ok';
+                if (estado === 'PENDIENTE DE VALIDACIÓN' || estado === 'VALIDO') return 'ixml-b-pend';
+                if (estado === 'DUPLICADO') return 'ixml-b-dup';
+                return 'ixml-b-err';
+            }
+
+            function ixmlRenderResultado(data) {
+                var r = data.Resumen || {};
+                var sumHtml =
+                    '<div class="ixml-kpi"><div class="ixml-kpi-label">Archivos</div><div class="ixml-kpi-val">' + (r.ArchivosSeleccionados || 0) + '</div></div>' +
+                    '<div class="ixml-kpi"><div class="ixml-kpi-label">XML</div><div class="ixml-kpi-val">' + (r.XmlIdentificados || 0) + '</div></div>' +
+                    '<div class="ixml-kpi"><div class="ixml-kpi-label">Válidas</div><div class="ixml-kpi-val" style="color:#2563eb;">' + (r.FacturasValidas || 0) + '</div></div>' +
+                    '<div class="ixml-kpi"><div class="ixml-kpi-label">Incorporadas</div><div class="ixml-kpi-val" style="color:#059669;">' + (r.FacturasIncorporadas || 0) + '</div></div>' +
+                    '<div class="ixml-kpi"><div class="ixml-kpi-label">Duplicados</div><div class="ixml-kpi-val" style="color:#b45309;">' + (r.Duplicados || 0) + '</div></div>' +
+                    '<div class="ixml-kpi"><div class="ixml-kpi-label">Rechazados / Err.</div><div class="ixml-kpi-val" style="color:#b91c1c;">' + ((r.Rechazados || 0) + (r.ErroresLectura || 0) + (r.NoAutorizados || 0) + (r.TiposNoAdmitidos || 0)) + '</div></div>';
+                var sumEl = document.getElementById('ixmlSummary');
+                sumEl.innerHTML = sumHtml;
+                sumEl.style.display = 'grid';
+
+                var items = data.Items || [];
+                var rowsHtml = '';
+                for (var i = 0; i < items.length; i++) {
+                    var it = items[i];
+                    var clave = it.ClaveAcceso || '';
+                    var claveShort = clave.length > 14 ? clave.substring(0, 6) + '…' + clave.substring(clave.length - 6) : clave;
+                    rowsHtml += '<tr>' +
+                        '<td title="' + ixmlEscape(it.ArchivoOrigen) + '">' + ixmlEscape(it.ArchivoOrigen) + '</td>' +
+                        '<td>' + ixmlEscape(it.TipoDocumento || '-') + (it.VersionXml ? ' v' + ixmlEscape(it.VersionXml) : '') + '</td>' +
+                        '<td>' + ixmlEscape(it.RucEmisor || '-') + '</td>' +
+                        '<td>' + ixmlEscape(it.IdentificacionComprador || '-') + '</td>' +
+                        '<td>' + ixmlEscape(it.RazonSocial || '-') + '</td>' +
+                        '<td style="white-space:nowrap;">' + ixmlEscape(it.FechaEmision || '-') + '</td>' +
+                        '<td style="white-space:nowrap;">' + ixmlEscape(it.NumeroFactura || '-') + '</td>' +
+                        '<td title="' + ixmlEscape(clave) + '" style="white-space:nowrap;font-family:monospace;">' + ixmlEscape(claveShort || '-') + '</td>' +
+                        '<td style="text-align:right;">' + (Number(it.BaseImponible || 0)).toFixed(2) + '</td>' +
+                        '<td style="text-align:right;">' + (Number(it.Iva || 0)).toFixed(2) + '</td>' +
+                        '<td style="text-align:right;">' + (Number(it.Total || 0)).toFixed(2) + '</td>' +
+                        '<td><span class="ixml-badge ' + ixmlBadgeClass(it.Estado) + '">' + ixmlEscape(it.Estado) + '</span></td>' +
+                        '<td>' + ixmlEscape(it.Detalle || '') + '</td>' +
+                        '</tr>';
+                }
+                document.getElementById('ixmlTbody').innerHTML = rowsHtml;
+                document.getElementById('ixmlTableWrap').style.display = items.length > 0 ? 'block' : 'none';
+                document.getElementById('ixmlStatusMsg').textContent = data.Mensaje || '';
+            }
+
+            function ixmlProcesar(action) {
+                if (!ixmlFiles || ixmlFiles.length === 0) return;
+                var lbl = document.querySelector('[id$=lblIdMovimiento]');
+                var idMov = (lbl ? (lbl.innerText || lbl.textContent).trim() : '');
+                if (!idMov || idMov === '0') {
+                    Swal.fire({ icon: 'warning', title: 'Período no válido', text: 'No hay movimiento seleccionado.' });
+                    return;
+                }
+
+                var btnPrev = document.getElementById('ixmlBtnPreview');
+                var btnConf = document.getElementById('ixmlBtnConfirm');
+                btnPrev.disabled = true;
+                btnConf.disabled = true;
+                document.getElementById('ixmlStatusMsg').textContent = action === 'confirm' ? 'Importando facturas...' : 'Analizando archivos XML / ZIP...';
+
+                var formData = new FormData();
+                for (var i = 0; i < ixmlFiles.length; i++) {
+                    formData.append('files', ixmlFiles[i]);
+                }
+
+                var url = '/GestionTributaria/ImportIngresosXml.ashx?action=' + encodeURIComponent(action) + '&idMov=' + encodeURIComponent(idMov);
+                fetch(url, { method: 'POST', body: formData })
+                    .then(function (resp) {
+                        return resp.json().then(function (json) { return { ok: resp.ok, data: json }; });
+                    })
+                    .then(function (res) {
+                        if (!res.ok || !res.data || res.data.Exitoso === false) {
+                            Swal.fire({ icon: 'error', title: 'Error', text: (res.data && res.data.Mensaje) || 'No se pudo procesar el lote.' });
+                            btnPrev.disabled = false;
+                            return;
+                        }
+                        ixmlRenderResultado(res.data);
+                        btnPrev.disabled = false;
+                        if (action === 'preview') {
+                            var validas = (res.data.Resumen && res.data.Resumen.FacturasValidas) || 0;
+                            btnConf.disabled = validas <= 0;
+                        } else {
+                            var inc = (res.data.Resumen && res.data.Resumen.FacturasIncorporadas) || 0;
+                            if (inc > 0) ixmlDebeRecargar = true;
+                            Swal.fire({
+                                icon: inc > 0 ? 'success' : 'info',
+                                title: inc > 0 ? 'Importación completada' : 'Sin nuevos registros',
+                                text: res.data.Mensaje
+                            });
+                        }
+                    })
+                    .catch(function (err) {
+                        Swal.fire({ icon: 'error', title: 'Error de red', text: String(err) });
+                        btnPrev.disabled = false;
+                    });
+            }
+        </script>
         <script type="text/javascript">
             function importarExcelArchivo(input) {
                 if (!input.files || input.files.length === 0) return;

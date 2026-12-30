@@ -164,6 +164,7 @@ OUTER APPLY (
             public decimal TasaNegociada { get; set; }
             public decimal Comision { get; set; }
             public decimal TasaAplicable { get; set; }
+            public string EstadoConfirmacion { get; set; } = "BORRADOR";
         }
 
         public class CoincidenciaBolsaDto
@@ -336,7 +337,8 @@ END;";
             {
                 using (var cn = new SqlConnection(CadenaConexion))
                 using (var cmd = new SqlCommand(@"
-SELECT Id, FechaNegociacion, LiquidacionId, ValorNegociado, ValorAcreditado, TasaNegociada, Comision, TasaAplicable
+SELECT Id, FechaNegociacion, LiquidacionId, ValorNegociado, ValorAcreditado, TasaNegociada, Comision, TasaAplicable,
+       ISNULL(estadoConfirmacion, 'BORRADOR') AS EstadoConfirmacion
 FROM dbo.GTBolsaNegociacion WITH (NOLOCK)
 ORDER BY FechaNegociacion DESC, Id DESC;", cn))
                 {
@@ -354,7 +356,8 @@ ORDER BY FechaNegociacion DESC, Id DESC;", cn))
                                 ValorAcreditado = Convert.ToDecimal(dr["ValorAcreditado"]),
                                 TasaNegociada = Convert.ToDecimal(dr["TasaNegociada"]),
                                 Comision = Convert.ToDecimal(dr["Comision"]),
-                                TasaAplicable = Convert.ToDecimal(dr["TasaAplicable"])
+                                TasaAplicable = Convert.ToDecimal(dr["TasaAplicable"]),
+                                EstadoConfirmacion = Convert.ToString(dr["EstadoConfirmacion"])
                             });
                         }
                     }
@@ -400,6 +403,18 @@ ORDER BY FechaNegociacion DESC, Id DESC;", cn))
             using (var cn = new SqlConnection(CadenaConexion))
             {
                 cn.Open();
+                using (var cmdCheckConf = new SqlCommand(@"
+IF COL_LENGTH('dbo.GTBolsaNegociacion', 'estadoConfirmacion') IS NOT NULL
+    SELECT TOP 1 ISNULL(estadoConfirmacion, 'BORRADOR') FROM dbo.GTBolsaNegociacion WHERE LiquidacionId = @liqId;
+ELSE
+    SELECT 'BORRADOR';", cn))
+                {
+                    cmdCheckConf.Parameters.AddWithValue("@liqId", item.LiquidacionId.Trim());
+                    string estadoConf = Convert.ToString(cmdCheckConf.ExecuteScalar());
+                    if (string.Equals(estadoConf, "CONFIRMADA", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("La negociación de Bolsa ya fue confirmada y contabilizada; no puede modificarse.");
+                }
+
                 const string sqlUpsert = @"
 IF EXISTS (SELECT 1 FROM dbo.GTBolsaNegociacion WHERE LiquidacionId = @liqId)
 BEGIN
@@ -459,6 +474,319 @@ END";
                 }
             }
         }
+
+        #region Cierre Contable Explícito (LIQ_TRANSF_BOLSA, LIQ_FACTURA_REEMBOLSO, LIQ_PAGO_FACT_NEGOCIACION)
+
+        /// <summary>
+        /// Confirma definitivamente una negociación de Bolsa (BORRADOR -> CONFIRMADA) y contabiliza LIQ_TRANSF_BOLSA
+        /// en la misma transacción Serializable. Bloquea ediciones posteriores.
+        /// Requiere que se haya aplicado previamente db/20261230_003_bolsa_confirmacion.sql.
+        /// </summary>
+        public static AspxMvc.Clases.ResultadoGeneracionAsiento ConfirmarBolsaNegociacion(int idBolsa, int usuario)
+        {
+            if (idBolsa <= 0) throw new ArgumentException("Identificador de negociación de Bolsa no válido.", nameof(idBolsa));
+            if (usuario <= 0) throw new InvalidOperationException("Usuario no válido.");
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        using (var cmdCol = new SqlCommand("SELECT CASE WHEN COL_LENGTH('dbo.GTBolsaNegociacion', 'estadoConfirmacion') IS NOT NULL THEN 1 ELSE 0 END;", cn, tx))
+                        {
+                            if (Convert.ToInt32(cmdCol.ExecuteScalar()) != 1)
+                                throw new InvalidOperationException("Falta aplicar el script db/20261230_003_bolsa_confirmacion.sql en la base de datos.");
+                        }
+
+                        string liquidacionId, estadoConf;
+                        DateTime fechaNeg;
+                        decimal valNeg, valAcr, comision;
+
+                        using (var cmd = new SqlCommand(@"
+SELECT TOP 1 LiquidacionId, FechaNegociacion, ValorNegociado, ValorAcreditado, Comision, ISNULL(estadoConfirmacion, 'BORRADOR') AS estadoConfirmacion
+FROM dbo.GTBolsaNegociacion WITH (UPDLOCK, HOLDLOCK)
+WHERE Id = @id;", cn, tx))
+                        {
+                            cmd.Parameters.Add("@id", SqlDbType.Int).Value = idBolsa;
+                            using (var dr = cmd.ExecuteReader())
+                            {
+                                if (!dr.Read()) throw new InvalidOperationException("No se encontró la negociación de Bolsa #" + idBolsa + ".");
+                                liquidacionId = Convert.ToString(dr["LiquidacionId"]);
+                                fechaNeg = Convert.ToDateTime(dr["FechaNegociacion"]);
+                                valNeg = Convert.ToDecimal(dr["ValorNegociado"]);
+                                valAcr = Convert.ToDecimal(dr["ValorAcreditado"]);
+                                comision = Convert.ToDecimal(dr["Comision"]);
+                                estadoConf = Convert.ToString(dr["estadoConfirmacion"]);
+                            }
+                        }
+
+                        if (string.Equals(estadoConf, "CONFIRMADA", StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException("La negociación de Bolsa #" + idBolsa + " ya fue confirmada anteriormente.");
+
+                        if (Math.Abs((Math.Round(valAcr, 2, MidpointRounding.AwayFromZero) + Math.Round(comision, 2, MidpointRounding.AwayFromZero)) - Math.Round(valNeg, 2, MidpointRounding.AwayFromZero)) > 0.01m)
+                            throw new InvalidOperationException("Descuadre en negociación Bolsa: ValorAcreditado + Comision debe igualar a ValorNegociado.");
+
+                        var res = AspxMvc.Clases.ConfiguracionContableService.ContabilizarTransferenciaBolsaEnTransaccion(
+                            cn, tx, idBolsa, fechaNeg, valNeg, valAcr, comision, liquidacionId, usuario);
+
+                        using (var cmdUpd = new SqlCommand(@"
+UPDATE dbo.GTBolsaNegociacion
+SET estadoConfirmacion = 'CONFIRMADA',
+    fechaConfirmacion = GETDATE(),
+    usuarioConfirmacion = @u
+WHERE Id = @id AND ISNULL(estadoConfirmacion, 'BORRADOR') = 'BORRADOR';
+IF @@ROWCOUNT <> 1 THROW 51130, 'La negociación de Bolsa cambió durante la confirmación.', 1;", cn, tx))
+                        {
+                            cmdUpd.Parameters.Add("@id", SqlDbType.Int).Value = idBolsa;
+                            cmdUpd.Parameters.Add("@u", SqlDbType.Int).Value = usuario;
+                            cmdUpd.ExecuteNonQuery();
+                        }
+
+                        tx.Commit();
+                        return res;
+                    }
+                    catch
+                    {
+                        try { tx.Rollback(); } catch { }
+                        throw;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Emite explícitamente una factura de reembolso vinculada a una negociación de Bolsa (esReembolso = 1, idBolsaNegociacion = Id)
+        /// y contabiliza LIQ_FACTURA_REEMBOLSO en la misma transacción Serializable. No afecta facturas normales (VENTAS_FACTURA).
+        /// </summary>
+        public static AspxMvc.Clases.ResultadoGeneracionAsiento EmitirFacturaReembolsoBolsa(
+            int idBolsaNegociacion,
+            int idCliente,
+            int idMovimiento,
+            string serie,
+            string numFactura,
+            DateTime fechaEmision,
+            string ruc,
+            string razonSocial,
+            string concepto,
+            decimal baseImponible,
+            decimal valorIva,
+            int tarifa,
+            int usuarioId,
+            out int idIngresoGenerado)
+        {
+            if (idBolsaNegociacion <= 0) throw new ArgumentException("Identificador de negociación de Bolsa no válido.", nameof(idBolsaNegociacion));
+            if (idCliente <= 0) throw new ArgumentException("Cliente no válido.", nameof(idCliente));
+            if (usuarioId <= 0) throw new InvalidOperationException("Usuario no válido.");
+
+            decimal baseVal = Math.Round(baseImponible, 2, MidpointRounding.AwayFromZero);
+            decimal ivaVal = Math.Round(valorIva, 2, MidpointRounding.AwayFromZero);
+            if (baseVal < 0m || ivaVal < 0m || Math.Round(baseVal + ivaVal, 2, MidpointRounding.AwayFromZero) <= 0m)
+                throw new InvalidOperationException("Los importes de la factura de reembolso no son válidos.");
+            if (tarifa < 0 || tarifa > 100)
+                throw new InvalidOperationException("La tarifa de IVA debe estar entre 0 y 100.");
+            if (tarifa == 0 && ivaVal > 0m)
+                throw new InvalidOperationException("Con tarifa 0%, el valor de IVA debe ser 0.00.");
+            if (tarifa > 0)
+            {
+                decimal ivaEsperado = Math.Round(baseVal * tarifa / 100m, 2, MidpointRounding.AwayFromZero);
+                if (Math.Abs(ivaVal - ivaEsperado) > 0.01m)
+                    throw new InvalidOperationException(string.Format(
+                        "Inconsistencia tributaria: para base {0:N2} y tarifa {1}%, el IVA esperado es {2:N2} (ingresado: {3:N2}).",
+                        baseVal, tarifa, ivaEsperado, ivaVal));
+            }
+
+            idIngresoGenerado = 0;
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        using (var cmdBolsa = new SqlCommand("SELECT COUNT(1) FROM dbo.GTBolsaNegociacion WITH (UPDLOCK, HOLDLOCK) WHERE Id = @id;", cn, tx))
+                        {
+                            cmdBolsa.Parameters.Add("@id", SqlDbType.Int).Value = idBolsaNegociacion;
+                            if (Convert.ToInt32(cmdBolsa.ExecuteScalar()) != 1)
+                                throw new InvalidOperationException("La negociación de Bolsa #" + idBolsaNegociacion + " no existe.");
+                        }
+
+                        using (var cmdDupReemb = new SqlCommand(@"
+SELECT COUNT(1) FROM dbo.GTINGRESOS WITH (UPDLOCK, HOLDLOCK)
+WHERE esReembolso = 1 AND idBolsaNegociacion = @idBolsa AND ISNULL(estado, 0) = 1 AND ISNULL(anulados, 0) = 0;", cn, tx))
+                        {
+                            cmdDupReemb.Parameters.Add("@idBolsa", SqlDbType.Int).Value = idBolsaNegociacion;
+                            if (Convert.ToInt32(cmdDupReemb.ExecuteScalar()) > 0)
+                                throw new InvalidOperationException("Ya existe una factura de reembolso activa para la negociación de Bolsa #" + idBolsaNegociacion + ".");
+                        }
+
+                        using (var cmdIns = new SqlCommand(@"
+INSERT INTO dbo.GTINGRESOS
+    (idMovimiento, idCliente, serie, numFactura, fechaEmision, ruc, razonSocial, concepto,
+     tarifa, [base], valorAlIva, valorIva, anulados, estado, idUserIngreso, tipo, esReembolso, idBolsaNegociacion)
+VALUES
+    (@idMov, @idCli, @serie, @numFac, @fecha, @ruc, @razon, @concepto,
+     @tarifa, @base, @iva, 0, 0, 1, @u, 'IVA', 1, @idBolsa);
+SELECT CAST(SCOPE_IDENTITY() AS INT);", cn, tx))
+                        {
+                            cmdIns.Parameters.Add("@idMov", SqlDbType.Int).Value = idMovimiento > 0 ? (object)idMovimiento : DBNull.Value;
+                            cmdIns.Parameters.Add("@idCli", SqlDbType.Int).Value = idCliente;
+                            cmdIns.Parameters.Add("@serie", SqlDbType.VarChar, 10).Value = (object)(serie ?? "").Trim();
+                            cmdIns.Parameters.Add("@numFac", SqlDbType.VarChar, 50).Value = (object)(numFactura ?? "").Trim();
+                            cmdIns.Parameters.Add("@fecha", SqlDbType.Date).Value = fechaEmision.Date;
+                            cmdIns.Parameters.Add("@ruc", SqlDbType.VarChar, 15).Value = (object)(ruc ?? "").Trim();
+                            cmdIns.Parameters.Add("@razon", SqlDbType.VarChar, 150).Value = (object)(razonSocial ?? "").Trim();
+                            cmdIns.Parameters.Add("@concepto", SqlDbType.VarChar, 500).Value = (object)(concepto ?? "").Trim();
+                            cmdIns.Parameters.Add("@tarifa", SqlDbType.Int).Value = tarifa;
+                            cmdIns.Parameters.Add("@base", SqlDbType.Decimal).Value = baseVal;
+                            cmdIns.Parameters.Add("@iva", SqlDbType.Decimal).Value = ivaVal;
+                            cmdIns.Parameters.Add("@u", SqlDbType.Int).Value = usuarioId;
+                            cmdIns.Parameters.Add("@idBolsa", SqlDbType.Int).Value = idBolsaNegociacion;
+                            idIngresoGenerado = Convert.ToInt32(cmdIns.ExecuteScalar());
+                        }
+
+                        string desc = string.Format("Reembolso Bolsa #{0} Fac {1}-{2} {3}", idBolsaNegociacion, (serie ?? "").Trim(), (numFactura ?? "").Trim(), (razonSocial ?? "").Trim());
+                        var res = AspxMvc.Clases.ConfiguracionContableService.ContabilizarFacturaReembolsoEnTransaccion(
+                            cn, tx, idIngresoGenerado, idCliente, (ruc ?? "").Trim(), fechaEmision, baseVal, ivaVal, desc, usuarioId);
+
+                        tx.Commit();
+                        return res;
+                    }
+                    catch
+                    {
+                        idIngresoGenerado = 0;
+                        try { tx.Rollback(); } catch { }
+                        throw;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Contabiliza explícitamente LIQ_PAGO_FACT_NEGOCIACION (DEBE 2.1.3.1.1 / HABER 1.1.2.2) para una factura de compra
+        /// vinculada a una negociación de Bolsa pagada mediante nota de crédito. No modifica CompraAbonos ni ENTIDADESBANCARIAS.
+        /// </summary>
+        public static AspxMvc.Clases.ResultadoGeneracionAsiento RegistrarPagoFacturaNegociacionConNc(
+            int idBolsaNegociacion,
+            int idFacturaCompra,
+            DateTime fechaPago,
+            decimal montoPagado,
+            string observacion,
+            int usuarioId)
+        {
+            if (idBolsaNegociacion <= 0) throw new ArgumentException("Identificador de negociación de Bolsa no válido.", nameof(idBolsaNegociacion));
+            if (idFacturaCompra <= 0) throw new ArgumentException("Identificador de factura de compra no válido.", nameof(idFacturaCompra));
+            if (usuarioId <= 0) throw new InvalidOperationException("Usuario no válido.");
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        decimal montoApp = Math.Round(montoPagado, 2, MidpointRounding.AwayFromZero);
+                        if (montoApp <= 0m) throw new InvalidOperationException("El monto aplicado debe ser mayor a cero.");
+
+                        decimal valNegociadoBolsa = 0m;
+                        using (var cmdBolsa = new SqlCommand("SELECT TOP 1 ValorNegociado FROM dbo.GTBolsaNegociacion WITH (UPDLOCK, HOLDLOCK) WHERE Id = @id;", cn, tx))
+                        {
+                            cmdBolsa.Parameters.Add("@id", SqlDbType.Int).Value = idBolsaNegociacion;
+                            object oNeg = cmdBolsa.ExecuteScalar();
+                            if (oNeg == null || oNeg == DBNull.Value)
+                                throw new InvalidOperationException("La negociación de Bolsa #" + idBolsaNegociacion + " no existe.");
+                            valNegociadoBolsa = Convert.ToDecimal(oNeg);
+                        }
+
+                        decimal usadoBolsa = 0m;
+                        using (var cmdUsado = new SqlCommand(@"
+SELECT ISNULL(SUM(ISNULL(abono, 0)), 0)
+FROM dbo.COMPRASABONOS WITH (UPDLOCK, HOLDLOCK)
+WHERE numDocumento = @numDoc AND ISNULL(estado, 1) = 1;", cn, tx))
+                        {
+                            cmdUsado.Parameters.Add("@numDoc", SqlDbType.VarChar, 50).Value = "BOLSA-" + idBolsaNegociacion;
+                            usadoBolsa = Convert.ToDecimal(cmdUsado.ExecuteScalar());
+                        }
+                        decimal disponibleBolsa = Math.Round(valNegociadoBolsa - usadoBolsa, 2, MidpointRounding.AwayFromZero);
+                        if (montoApp > disponibleBolsa)
+                            throw new InvalidOperationException(string.Format(
+                                "El monto aplicado ({0:N2}) supera el saldo disponible de NC en la negociación Bolsa #{1} ({2:N2}).",
+                                montoApp, idBolsaNegociacion, disponibleBolsa));
+
+                        int idCliente = 0;
+                        string ruc = "", numFac = "";
+                        decimal totalFactura = 0m;
+                        using (var cmdCom = new SqlCommand(@"
+SELECT TOP 1 ISNULL(idCliente, 0) AS idCliente, ISNULL(ruc, '') AS ruc, ISNULL(numFactura, '') AS numFactura,
+       ISNULL([base], 0) + ISNULL(valorAlIva, ISNULL(valorIva, 0)) AS totalFactura
+FROM dbo.GTCOMPRAS WITH (UPDLOCK, HOLDLOCK)
+WHERE sec = @sec AND ISNULL(estado, 0) = 1 AND ISNULL(anulados, 0) = 0;", cn, tx))
+                        {
+                            cmdCom.Parameters.Add("@sec", SqlDbType.Int).Value = idFacturaCompra;
+                            using (var dr = cmdCom.ExecuteReader())
+                            {
+                                if (!dr.Read()) throw new InvalidOperationException("La factura de compra #" + idFacturaCompra + " no existe, está inactiva o anulada.");
+                                idCliente = Convert.ToInt32(dr["idCliente"]);
+                                ruc = Convert.ToString(dr["ruc"]).Trim();
+                                numFac = Convert.ToString(dr["numFactura"]).Trim();
+                                totalFactura = Math.Round(Convert.ToDecimal(dr["totalFactura"]), 2, MidpointRounding.AwayFromZero);
+                            }
+                        }
+
+                        decimal pagadoFactura = 0m;
+                        using (var cmdPag = new SqlCommand(@"
+SELECT ISNULL(SUM(ISNULL(abono, 0)), 0)
+FROM dbo.COMPRASABONOS WITH (UPDLOCK, HOLDLOCK)
+WHERE codFactura = @sec AND ISNULL(estado, 1) = 1;", cn, tx))
+                        {
+                            cmdPag.Parameters.Add("@sec", SqlDbType.Int).Value = idFacturaCompra;
+                            pagadoFactura = Convert.ToDecimal(cmdPag.ExecuteScalar());
+                        }
+                        decimal saldoFactura = Math.Round(totalFactura - pagadoFactura, 2, MidpointRounding.AwayFromZero);
+                        if (saldoFactura <= 0m)
+                            throw new InvalidOperationException("La factura de compra #" + idFacturaCompra + " no tiene saldo pendiente.");
+                        if (montoApp > saldoFactura)
+                            throw new InvalidOperationException(string.Format(
+                                "El monto aplicado ({0:N2}) supera el saldo pendiente de la factura #{1} ({2:N2}).",
+                                montoApp, idFacturaCompra, saldoFactura));
+
+                        string desc = string.IsNullOrWhiteSpace(observacion)
+                            ? string.Format("Pago Fac Negociación Bolsa #{0} Fac {1} con NC", idBolsaNegociacion, numFac)
+                            : observacion.Trim();
+
+                        // Registrar abono real en COMPRASABONOS dentro de la misma transacción (contabilizado=1 evita doble asiento genérico).
+                        using (var cmdAbono = new SqlCommand(@"
+INSERT INTO dbo.COMPRASABONOS
+    (codFactura, abono, formaPago, fechaPago, fechaTrs, numDocumento, idUsuario, observacion, contabilizado, estado)
+VALUES
+    (@codFac, @abono, 'NOTA DE CREDITO', @fecha, @fecha, @numDoc, @u, @obs, 1, 1);", cn, tx))
+                        {
+                            cmdAbono.Parameters.Add("@codFac", SqlDbType.Int).Value = idFacturaCompra;
+                            cmdAbono.Parameters.Add("@abono", SqlDbType.Decimal).Value = montoApp;
+                            cmdAbono.Parameters.Add("@fecha", SqlDbType.Date).Value = fechaPago.Date;
+                            cmdAbono.Parameters.Add("@numDoc", SqlDbType.VarChar, 50).Value = "BOLSA-" + idBolsaNegociacion;
+                            cmdAbono.Parameters.Add("@u", SqlDbType.Int).Value = usuarioId;
+                            cmdAbono.Parameters.Add("@obs", SqlDbType.VarChar, 500).Value = desc.Length > 500 ? desc.Substring(0, 500) : desc;
+                            cmdAbono.ExecuteNonQuery();
+                        }
+
+                        var res = AspxMvc.Clases.ConfiguracionContableService.ContabilizarPagoFacturaNegociacionEnTransaccion(
+                            cn, tx, idFacturaCompra, idCliente, ruc, fechaPago, montoApp, desc, usuarioId);
+
+                        tx.Commit();
+                        return res;
+                    }
+                    catch
+                    {
+                        try { tx.Rollback(); } catch { }
+                        throw;
+                    }
+                }
+            }
+        }
+
+        #endregion
 
         public static CoincidenciaBolsaDto BuscarCoincidenciaBolsa(string liquidacionId)
         {
