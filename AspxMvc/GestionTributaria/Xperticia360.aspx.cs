@@ -3070,6 +3070,7 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             }
 
             string rutaFisica = null;
+            string rutaCloud = null;
             Cliente360AdjuntoNuevo adjuntoNuevo = null;
             try
             {
@@ -3079,14 +3080,28 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
                     string extension = Path.GetExtension(fuAdjunto.FileName).ToLowerInvariant();
                     string nombreArchivo = Path.GetFileName(fuAdjunto.FileName);
                     string nombreSeguro = Guid.NewGuid().ToString("N") + extension;
-                    string carpeta = Server.MapPath("~/Uploads/Xperticia360");
-                    Directory.CreateDirectory(carpeta);
-                    rutaFisica = Path.Combine(carpeta, nombreSeguro);
-                    fuAdjunto.SaveAs(rutaFisica);
+                    string rutaGuardada;
+                    if (Cliente360CloudStorage.EstaConectado())
+                    {
+                        string nomCliente = Cliente360CloudStorage.ObtenerNombreCliente(ClienteActual);
+                        string nombreEnNube = Path.GetFileNameWithoutExtension(nombreArchivo);
+                        if (nombreEnNube.Length > 60) nombreEnNube = nombreEnNube.Substring(0, 60).Trim();
+                        string fileCloud = (string.IsNullOrWhiteSpace(nombreEnNube) ? "archivo" : nombreEnNube) + "_" + DateTime.Now.ToString("yyyyMMddHHmmss") + extension;
+                        rutaCloud = Cliente360CloudStorage.SubirArchivo(ClienteActual, nomCliente, "GESTION", fileCloud, fuAdjunto.PostedFile.InputStream, fuAdjunto.PostedFile.ContentLength);
+                        rutaGuardada = rutaCloud;
+                    }
+                    else
+                    {
+                        string carpeta = Server.MapPath("~/Uploads/Xperticia360");
+                        Directory.CreateDirectory(carpeta);
+                        rutaFisica = Path.Combine(carpeta, nombreSeguro);
+                        fuAdjunto.SaveAs(rutaFisica);
+                        rutaGuardada = "~/Uploads/Xperticia360/" + nombreSeguro;
+                    }
                     adjuntoNuevo = new Cliente360AdjuntoNuevo
                     {
                         Nombre = nombreArchivo,
-                        Ruta = "~/Uploads/Xperticia360/" + nombreSeguro,
+                        Ruta = rutaGuardada,
                         Tipo = fuAdjunto.PostedFile.ContentType,
                         Tamano = fuAdjunto.PostedFile.ContentLength
                     };
@@ -3111,16 +3126,19 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             catch (UnauthorizedAccessException ex)
             {
                 if (!String.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica)) File.Delete(rutaFisica);
+                if (!String.IsNullOrEmpty(rutaCloud)) Cliente360CloudStorage.EliminarSiExiste(rutaCloud);
                 MostrarMensaje(HttpUtility.HtmlEncode(ex.Message), false);
             }
             catch (InvalidOperationException ex)
             {
                 if (!String.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica)) File.Delete(rutaFisica);
+                if (!String.IsNullOrEmpty(rutaCloud)) Cliente360CloudStorage.EliminarSiExiste(rutaCloud);
                 MostrarMensaje(HttpUtility.HtmlEncode(ex.Message), false);
             }
             catch (Exception ex)
             {
                 if (!String.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica)) File.Delete(rutaFisica);
+                if (!String.IsNullOrEmpty(rutaCloud)) Cliente360CloudStorage.EliminarSiExiste(rutaCloud);
                 System.Diagnostics.Trace.TraceError("Cliente 360 btnGuardar_Click: {0}", ex);
                 string detalle = ex is SqlException ? ("SQL #" + ((SqlException)ex).Number) : ex.GetType().Name;
                 MostrarMensaje("No fue posible registrar la interacción (" + HttpUtility.HtmlEncode(detalle) + "). Se conservó el contenido del formulario para reintentar.", false);
