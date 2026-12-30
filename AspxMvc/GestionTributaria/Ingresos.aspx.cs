@@ -2120,7 +2120,7 @@ namespace AspxMvc.GestionTributaria
             if (e.CommandName == "Eliminar")
             {
                 bool esReembolsoFac = false;
-                string numAsientoReemb = null;
+                int idUsrAnula = v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0");
                 string csReemb = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
                 using (var cnR = new System.Data.SqlClient.SqlConnection(csReemb))
                 {
@@ -2135,34 +2135,69 @@ ELSE
                         object oR = cmdR.ExecuteScalar();
                         esReembolsoFac = oR != null && oR != DBNull.Value && Convert.ToBoolean(oR);
                     }
+
                     if (esReembolsoFac)
                     {
-                        using (var cmdA = new System.Data.SqlClient.SqlCommand(@"
-SELECT TOP 1 numAsiento FROM dbo.CONTASIENTOS
-WHERE idMovimiento = @sec AND origen = 'Liquidaciones' AND tipo = 'FACT_REEMBOLSO' AND estado = 1 AND ISNULL(cerrado, 0) = 0
-ORDER BY sec DESC;", cnR))
+                        // Anulación atómica de factura de reembolso + reverso contable (sin DELETE ni catch silencioso).
+                        using (var trR = cnR.BeginTransaction(System.Data.IsolationLevel.Serializable))
                         {
-                            cmdA.Parameters.AddWithValue("@sec", idSec);
-                            object oA = cmdA.ExecuteScalar();
-                            if (oA != null && oA != DBNull.Value) numAsientoReemb = Convert.ToString(oA).Trim();
+                            try
+                            {
+                                using (var cmdUpdFac = new System.Data.SqlClient.SqlCommand(
+                                    "UPDATE dbo.GTINGRESOS SET estado = 0, idUserElimina = @u WHERE sec = @sec AND ISNULL(estado, 0) = 1;", cnR, trR))
+                                {
+                                    cmdUpdFac.Parameters.AddWithValue("@u", idUsrAnula);
+                                    cmdUpdFac.Parameters.AddWithValue("@sec", idSec);
+                                    if (cmdUpdFac.ExecuteNonQuery() != 1)
+                                    {
+                                        trR.Rollback();
+                                        cargaInformacion();
+                                        return;
+                                    }
+                                }
+
+                                using (var cmdDelCred = new System.Data.SqlClient.SqlCommand(
+                                    "DELETE FROM dbo.gtpagocredito WHERE idMovimiento = @sec;", cnR, trR))
+                                {
+                                    cmdDelCred.Parameters.AddWithValue("@sec", idSec);
+                                    cmdDelCred.ExecuteNonQuery();
+                                }
+
+                                string numAsientoReemb = null;
+                                using (var cmdA = new System.Data.SqlClient.SqlCommand(@"
+SELECT TOP 1 numAsiento FROM dbo.CONTASIENTOS WITH (UPDLOCK, HOLDLOCK)
+WHERE idMovimiento = @sec AND origen = 'Liquidaciones' AND tipo = 'FACT_REEMBOLSO' AND estado = 1 AND ISNULL(cerrado, 0) = 0
+ORDER BY sec DESC;", cnR, trR))
+                                {
+                                    cmdA.Parameters.AddWithValue("@sec", idSec);
+                                    object oA = cmdA.ExecuteScalar();
+                                    if (oA != null && oA != DBNull.Value) numAsientoReemb = Convert.ToString(oA).Trim();
+                                }
+
+                                if (!string.IsNullOrWhiteSpace(numAsientoReemb))
+                                {
+                                    string resRev = ContabilidadTributariaService.ReversarAsientoEnTransaccion(
+                                        cnR, trR, numAsientoReemb, idUsrAnula, "Anulación factura de reembolso #" + idSec);
+                                    if (!resRev.StartsWith("OK:"))
+                                        throw new InvalidOperationException("No se pudo reversar el asiento contable de la factura de reembolso: " + resRev);
+                                }
+
+                                trR.Commit();
+                            }
+                            catch (Exception ex)
+                            {
+                                try { trR.Rollback(); } catch { }
+                                throw new InvalidOperationException("Error al anular la factura de reembolso (rollback aplicado): " + ex.Message, ex);
+                            }
                         }
+                        cargaInformacion();
+                        return;
                     }
                 }
 
-                sql.EjecutarConsulta("update gtIngresos set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec + "", null);
+                sql.EjecutarConsulta("update gtIngresos set estado='false', idUserElimina = " + idUsrAnula + " where sec = " + idSec + "", null);
                 sql.EjecutarComando("delete from gtpagocredito where idMovimiento = " + idSec + "", null);
-                if (esReembolsoFac)
-                {
-                    if (!string.IsNullOrWhiteSpace(numAsientoReemb))
-                    {
-                        int idUsrAnula = v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0");
-                        try { ContabilidadTributariaService.ReversarAsiento(numAsientoReemb, idUsrAnula, "Anulación factura de reembolso #" + idSec); } catch { }
-                    }
-                }
-                else
-                {
-                    try { ContabilidadTributariaService.EliminarAsientoTransaccion(idSec, "Ventas", "Factura"); } catch { }
-                }
+                try { ContabilidadTributariaService.EliminarAsientoTransaccion(idSec, "Ventas", "Factura"); } catch { }
                 cargaInformacion();
             }
                         if (e.CommandName == "Editar")

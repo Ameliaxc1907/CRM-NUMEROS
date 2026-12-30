@@ -1233,6 +1233,124 @@ namespace AspxMvc.Clases
             };
         }
 
+        /// <summary>
+        /// Verifica en modo solo lectura si DEVOLUCION_IVA_PAGO_CLIENTE está parametrizada y con cuentas activas
+        /// en PLAN_NUMEROS (rol PASIVO_CLIENTE y al menos una cuenta bancaria BANCO_{codigo}).
+        /// </summary>
+        public static bool PagoClienteConfigurado(out string detalle)
+        {
+            detalle = null;
+            try
+            {
+                using (var cn = new SqlConnection(ContabilidadTributariaService.ObtenerCadenaConexion()))
+                {
+                    cn.Open();
+                    var config = CargarMapaConfiguracion(cn, null);
+                    var activas = CargarCuentasActivas(cn, null);
+                    if (!config.TryGetValue("DEVOLUCION_IVA_PAGO_CLIENTE", out var roles) || roles == null || roles.Count == 0)
+                    {
+                        detalle = "No existe parametrización para DEVOLUCION_IVA_PAGO_CLIENTE en CONTCONFIGASIENTOS.";
+                        return false;
+                    }
+
+                    string err;
+                    if (!ResolverCuentaRequerida("DEVOLUCION_IVA_PAGO_CLIENTE", "PASIVO_CLIENTE", config, activas, out _, out err))
+                    {
+                        detalle = err;
+                        return false;
+                    }
+
+                    bool tieneBancoValido = false;
+                    foreach (var kv in roles)
+                    {
+                        if (kv.Key != null && kv.Key.StartsWith("BANCO_", StringComparison.OrdinalIgnoreCase)
+                            && !string.IsNullOrWhiteSpace(kv.Value)
+                            && activas.Contains(kv.Value.Trim()))
+                        {
+                            tieneBancoValido = true;
+                            break;
+                        }
+                    }
+
+                    if (!tieneBancoValido)
+                    {
+                        detalle = "Falta parametrizar al menos una cuenta bancaria pagadora (BANCO_{codigo}) activa en PLAN_NUMEROS dentro de CONTCONFIGASIENTOS.";
+                        return false;
+                    }
+
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                detalle = "No se pudo verificar CONTCONFIGASIENTOS: " + ex.Message;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Contabiliza DEVOLUCION_IVA_PAGO_CLIENTE (DEBE PASIVO_CLIENTE / HABER BANCO_{entidadBancariaCodigo})
+        /// estrictamente desde CONTCONFIGASIENTOS y con cuentas activas en PLAN_NUMEROS.
+        /// Nunca inventa cuentas ni usa códigos legacy. Solo habilita modalidades con pasivo contable reconocido.
+        /// Idempotente por (instruccionId, origen='Liquidaciones', tipo='PAGO_CLIENTE').
+        /// </summary>
+        public static ResultadoGeneracionAsiento ContabilizarPagoClienteEnTransaccion(
+            SqlConnection cn,
+            SqlTransaction tr,
+            int instruccionId,
+            int clienteId,
+            string rucCliente,
+            DateTime fechaTransferencia,
+            decimal montoNetoTransferir,
+            int entidadBancariaCodigo,
+            string modalidadDevolucion,
+            string referenciaTransferencia,
+            int usuarioId,
+            string usuarioNombre = null)
+        {
+            if (instruccionId <= 0)
+                throw new ArgumentException("Identificador de instrucción de pago no válido.", nameof(instruccionId));
+            if (entidadBancariaCodigo <= 0)
+                throw new InvalidOperationException("Banco pagador no válido para contabilizar la transferencia.");
+
+            decimal monto = Math.Round(montoNetoTransferir, 2, MidpointRounding.AwayFromZero);
+            if (monto <= 0m)
+                throw new InvalidOperationException("El importe neto a transferir debe ser mayor a cero.");
+
+            string modalidad = (modalidadDevolucion ?? string.Empty).Trim().ToUpperInvariant();
+            if (modalidad != "NOTA DE CREDITO")
+                throw new InvalidOperationException(
+                    "Contabilización bloqueada: la modalidad '" + (string.IsNullOrWhiteSpace(modalidad) ? "NO DEFINIDA" : modalidad)
+                    + "' no tiene un asiento previo de reconocimiento de pasivo aprobado en Contabilidad.");
+
+            var config = CargarMapaConfiguracion(cn, tr);
+            var activas = CargarCuentasActivas(cn, tr);
+            string err;
+            if (!ResolverCuentaRequerida("DEVOLUCION_IVA_PAGO_CLIENTE", "PASIVO_CLIENTE", config, activas, out string ctaPasivo, out err))
+                throw new InvalidOperationException(err);
+
+            string rolBanco = "BANCO_" + entidadBancariaCodigo.ToString(CultureInfo.InvariantCulture);
+            if (!ResolverCuentaRequerida("DEVOLUCION_IVA_PAGO_CLIENTE", rolBanco, config, activas, out string ctaBanco, out err))
+                throw new InvalidOperationException(
+                    "El banco pagador #" + entidadBancariaCodigo + " no tiene correspondencia oficial activa en PLAN_NUMEROS (" + rolBanco + "). " + err);
+
+            var lineas = new List<LineaContableCalculada>
+            {
+                new LineaContableCalculada { Rol = "PASIVO_CLIENTE", Cuenta = ctaPasivo, Debe = monto, Haber = 0m, BaseVal = monto },
+                new LineaContableCalculada { Rol = rolBanco, Cuenta = ctaBanco, Debe = 0m, Haber = monto, BaseVal = monto }
+            };
+
+            string desc = string.Format(
+                CultureInfo.InvariantCulture,
+                "Pago devolución IVA cliente Inst #{0} Ref. {1}",
+                instruccionId,
+                (referenciaTransferencia ?? string.Empty).Trim());
+
+            return GenerarAsientoLiquidacionIdempotente(
+                cn, tr, "DEVOLUCION_IVA_PAGO_CLIENTE", instruccionId, "Liquidaciones", "PAGO_CLIENTE",
+                fechaTransferencia, desc, clienteId, rucCliente ?? string.Empty, monto, lineas, usuarioId, usuarioNombre);
+        }
+
         private static List<LineaContableCalculada> ConstruirLineasLiquidacionTransfBolsa(
             SqlConnection cn, SqlTransaction tr, decimal valorNegociado, decimal valorAcreditado, decimal comision)
         {

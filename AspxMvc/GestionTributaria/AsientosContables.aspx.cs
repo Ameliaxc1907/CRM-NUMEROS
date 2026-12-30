@@ -91,59 +91,70 @@ namespace AspxMvc.GestionTributaria
                 using (var cn = new SqlConnection(ContabilidadTributariaService.ObtenerCadenaConexion()))
                 {
                     cn.Open();
-                    string sql = @"
-                        SELECT 
-                            numAsiento,
-                            MIN(fecha) as fecha,
-                            MAX(origen) as origen,
-                            MAX(tipo) as tipo,
-                            MAX(ruc) as ruc,
-                            MAX(descripcion) as descripcion,
-                            SUM(ISNULL(debe, 0)) as totalDebe,
-                            SUM(ISNULL(haber, 0)) as totalHaber,
-                            CAST(MAX(CASE WHEN estado = 1 THEN 1 ELSE 0 END) AS bit) as estado,
-                            CAST(MAX(CASE WHEN cerrado = 1 THEN 1 ELSE 0 END) AS bit) as cerrado
-                        FROM CONTASIENTOS
-                        WHERE 1 = 1 ";
+                    using (var cmd = new SqlCommand())
+                    {
+                        cmd.Connection = cn;
+                        string sql = @"
+                            SELECT 
+                                numAsiento,
+                                MIN(fecha) as fecha,
+                                MAX(origen) as origen,
+                                MAX(tipo) as tipo,
+                                MAX(ruc) as ruc,
+                                MAX(descripcion) as descripcion,
+                                SUM(ISNULL(debe, 0)) as totalDebe,
+                                SUM(ISNULL(haber, 0)) as totalHaber,
+                                CAST(MAX(CASE WHEN estado = 1 THEN 1 ELSE 0 END) AS bit) as estado,
+                                CAST(MAX(CASE WHEN cerrado = 1 THEN 1 ELSE 0 END) AS bit) as cerrado
+                            FROM CONTASIENTOS
+                            WHERE 1 = 1 ";
 
-                    if (DateTime.TryParse(txtFiltroDesde.Text, out DateTime dVal))
-                    {
-                        sql += " AND fecha >= '" + dVal.ToString("yyyy-MM-dd") + "'";
-                    }
-                    if (DateTime.TryParse(txtFiltroHasta.Text, out DateTime hVal))
-                    {
-                        sql += " AND fecha <= '" + hVal.ToString("yyyy-MM-dd") + "'";
-                    }
-                    if (!string.IsNullOrWhiteSpace(txtFiltroNum.Text))
-                    {
-                        sql += " AND numAsiento = '" + txtFiltroNum.Text.Trim().Replace("'", "") + "'";
-                    }
-                    if (!string.IsNullOrWhiteSpace(ddlFiltroOrigen.SelectedValue))
-                    {
-                        sql += " AND origen = '" + ddlFiltroOrigen.SelectedValue.Replace("'", "") + "'";
-                    }
-                    if (!string.IsNullOrWhiteSpace(ddlFiltroTipo.SelectedValue))
-                    {
-                        sql += " AND tipo = '" + ddlFiltroTipo.SelectedValue.Replace("'", "") + "'";
-                    }
-                    if (!string.IsNullOrWhiteSpace(txtFiltroRuc.Text))
-                    {
-                        string rucQ = txtFiltroRuc.Text.Trim().Replace("'", "");
-                        sql += " AND (ruc LIKE '%" + rucQ + "%' OR descripcion LIKE '%" + rucQ + "%')";
-                    }
-                    if (!string.IsNullOrWhiteSpace(ddlFiltroEstado.SelectedValue))
-                    {
-                        sql += " AND estado = " + (ddlFiltroEstado.SelectedValue == "1" ? "1" : "0");
-                    }
+                        if (DateTime.TryParse(txtFiltroDesde.Text, out DateTime dVal))
+                        {
+                            sql += " AND fecha >= @desde";
+                            cmd.Parameters.Add("@desde", SqlDbType.Date).Value = dVal.Date;
+                        }
+                        if (DateTime.TryParse(txtFiltroHasta.Text, out DateTime hVal))
+                        {
+                            sql += " AND fecha <= @hasta";
+                            cmd.Parameters.Add("@hasta", SqlDbType.Date).Value = hVal.Date;
+                        }
+                        if (!string.IsNullOrWhiteSpace(txtFiltroNum.Text))
+                        {
+                            sql += " AND numAsiento = @num";
+                            cmd.Parameters.Add("@num", SqlDbType.NVarChar, 50).Value = txtFiltroNum.Text.Trim();
+                        }
+                        if (!string.IsNullOrWhiteSpace(ddlFiltroOrigen.SelectedValue))
+                        {
+                            sql += " AND origen = @origen";
+                            cmd.Parameters.Add("@origen", SqlDbType.NVarChar, 50).Value = ddlFiltroOrigen.SelectedValue;
+                        }
+                        if (!string.IsNullOrWhiteSpace(ddlFiltroTipo.SelectedValue))
+                        {
+                            sql += " AND tipo = @tipo";
+                            cmd.Parameters.Add("@tipo", SqlDbType.NVarChar, 50).Value = ddlFiltroTipo.SelectedValue;
+                        }
+                        if (!string.IsNullOrWhiteSpace(txtFiltroRuc.Text))
+                        {
+                            sql += " AND (ruc LIKE @q OR descripcion LIKE @q)";
+                            cmd.Parameters.Add("@q", SqlDbType.NVarChar, 200).Value = "%" + txtFiltroRuc.Text.Trim() + "%";
+                        }
+                        if (!string.IsNullOrWhiteSpace(ddlFiltroEstado.SelectedValue))
+                        {
+                            sql += " AND estado = @estado";
+                            cmd.Parameters.Add("@estado", SqlDbType.Bit).Value = ddlFiltroEstado.SelectedValue == "1";
+                        }
 
-                    sql += " GROUP BY numAsiento ORDER BY TRY_CAST(numAsiento AS int) DESC";
+                        sql += " GROUP BY numAsiento ORDER BY TRY_CAST(numAsiento AS int) DESC";
+                        cmd.CommandText = sql;
 
-                    DataTable dt = new DataTable();
-                    using (var da = new SqlDataAdapter(sql, cn)) da.Fill(dt);
+                        DataTable dt = new DataTable();
+                        using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
 
-                    gvAsientos.DataSource = dt;
-                    gvAsientos.DataBind();
-                    lblTotalRegistros.Text = dt.Rows.Count.ToString();
+                        gvAsientos.DataSource = dt;
+                        gvAsientos.DataBind();
+                        lblTotalRegistros.Text = dt.Rows.Count.ToString();
+                    }
                 }
             }
             catch (Exception ex)

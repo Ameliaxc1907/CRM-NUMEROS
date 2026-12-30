@@ -918,6 +918,9 @@
     <Content Include="GestionTributaria\ExportComprasExcel.ashx" />
     <Content Include="GestionTributaria\ImportIngresosExcel.ashx" />
     <Content Include="GestionTributaria\ImportIngresosXml.ashx" />
+    <Content Include="GestionTributaria\ImportIngresosPdf.ashx" />
+    <Content Include="GestionTributaria\ImportComprasPdf.ashx" />
+    <Content Include="GestionTributaria\ImportComprasXml.ashx" />
     <Content Include="GestionTributaria\ImportComprasExcel.ashx" />
     <Content Include="GestionTributaria\ExportIngresosExcel.ashx" />
     <Content Include="GestionTributaria\ResumenDeclaracionIva.aspx" />
@@ -3308,6 +3311,17 @@
       <DependentUpon>ImportIngresosXml.ashx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\SriFacturaXmlImportService.cs" />
+    <Compile Include="GestionTributaria\SriFacturaPdfParser.cs" />
+    <Compile Include="GestionTributaria\SriDeclaracionImportService.cs" />
+    <Compile Include="GestionTributaria\ImportIngresosPdf.ashx.cs">
+      <DependentUpon>ImportIngresosPdf.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ImportComprasPdf.ashx.cs">
+      <DependentUpon>ImportComprasPdf.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ImportComprasXml.ashx.cs">
+      <DependentUpon>ImportComprasXml.ashx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\ImportComprasExcel.ashx.cs">
       <DependentUpon>ImportComprasExcel.ashx</DependentUpon>
     </Compile>

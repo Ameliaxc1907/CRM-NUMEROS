@@ -29,6 +29,7 @@ namespace AspxMvc.GestionTributaria
         public bool EsAutorizacion { get; set; }
         public string EstadoAutorizacion { get; set; }
         public string RucEmisor { get; set; }
+        public string RazonSocialEmisor { get; set; }
         public string IdentificacionComprador { get; set; }
         public string RazonSocial { get; set; }
         public string FechaEmision { get; set; }
@@ -556,6 +557,7 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 item.RucEmisor = ObtenerTextoHijo(infoTrib, "ruc");
+                item.RazonSocialEmisor = ObtenerTextoHijo(infoTrib, "razonSocial");
                 item.ClaveAcceso = ObtenerTextoHijo(infoTrib, "claveAcceso");
                 string estab = ObtenerTextoHijo(infoTrib, "estab");
                 string ptoEmi = ObtenerTextoHijo(infoTrib, "ptoEmi");

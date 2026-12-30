@@ -259,6 +259,7 @@
                             <asp:ListItem Text="Todos los orígenes" Value="" Selected="True" />
                             <asp:ListItem Text="Ventas" Value="Ventas" />
                             <asp:ListItem Text="Compras" Value="Compras" />
+                            <asp:ListItem Text="Liquidaciones" Value="Liquidaciones" />
                             <asp:ListItem Text="Ajuste / Manual" Value="Ajuste" />
                         </asp:DropDownList>
                     </div>
@@ -272,6 +273,12 @@
                             <asp:ListItem Text="Retención" Value="RETENCION" />
                             <asp:ListItem Text="Manual / Ajuste" Value="Manual" />
                             <asp:ListItem Text="Reverso" Value="Reverso" />
+                            <asp:ListItem Text="Endoso NC (LIQ_ENDOSO_NC)" Value="ENDOSO_NC" />
+                            <asp:ListItem Text="Pago Fact. Negociación (LIQ_PAGO_FACT_NEGOCIACION)" Value="PAGO_FACT_NEGOCIACION" />
+                            <asp:ListItem Text="Transferencia Bolsa (LIQ_TRANSF_BOLSA)" Value="TRANSF_BOLSA" />
+                            <asp:ListItem Text="Factura Reembolso (LIQ_FACTURA_REEMBOLSO)" Value="FACT_REEMBOLSO" />
+                            <asp:ListItem Text="Pago Factura con NC (LIQ_PAGO_FACT_NC)" Value="PAGO_FACT_NC" />
+                            <asp:ListItem Text="Pago Devolución Cliente (PAGO_CLIENTE)" Value="PAGO_CLIENTE" />
                         </asp:DropDownList>
                     </div>
 

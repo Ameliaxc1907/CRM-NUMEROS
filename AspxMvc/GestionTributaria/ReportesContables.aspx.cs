@@ -678,35 +678,56 @@ namespace AspxMvc.GestionTributaria
             using (var cn = new SqlConnection(ContabilidadTributariaService.ObtenerCadenaConexion()))
             {
                 cn.Open();
-                string sql = @"
-                    WITH MovimientosPorCuenta AS (
-                        SELECT cuenta, SUM(debe) as debe, SUM(haber) as haber
-                        FROM CONTASIENTOS
-                        WHERE estado = 1 ";
+                using (var cmd = new SqlCommand())
+                {
+                    cmd.Connection = cn;
+                    string sql = @"
+                        WITH MovimientosPorCuenta AS (
+                            SELECT cuenta, SUM(debe) as debe, SUM(haber) as haber
+                            FROM CONTASIENTOS
+                            WHERE estado = 1 ";
 
-                if (desde.HasValue) sql += " AND fecha >= '" + desde.Value.ToString("yyyy-MM-dd") + "'";
-                if (hasta.HasValue) sql += " AND fecha <= '" + hasta.Value.ToString("yyyy-MM-dd") + "'";
+                    if (desde.HasValue)
+                    {
+                        sql += " AND fecha >= @desde";
+                        cmd.Parameters.Add("@desde", SqlDbType.Date).Value = desde.Value.Date;
+                    }
+                    if (hasta.HasValue)
+                    {
+                        sql += " AND fecha <= @hasta";
+                        cmd.Parameters.Add("@hasta", SqlDbType.Date).Value = hasta.Value.Date;
+                    }
 
-                sql += @" GROUP BY cuenta
-                    )
-                    SELECT 
-                        p.codigo, 
-                        p.cuenta, 
-                        p.nivel, 
-                        p.detalle, 
-                        p.tipo, 
-                        p.DH,
-                        ISNULL(SUM(m.debe), 0) as totalDebe,
-                        ISNULL(SUM(m.haber), 0) as totalHaber
-                    FROM CONTPLANCUENTAS p
-                    LEFT JOIN MovimientosPorCuenta m ON (m.cuenta = p.codigo OR m.cuenta LIKE p.codigo + '.%')
-                    WHERE p.estado = 1 AND p.fuente = 'PLAN_NUMEROS'
-                    GROUP BY p.codigo, p.cuenta, p.nivel, p.detalle, p.tipo, p.DH
-                    ORDER BY p.codigo";
+                    sql += @" GROUP BY cuenta
+                        )
+                        SELECT 
+                            p.codigo, 
+                            p.cuenta, 
+                            p.nivel, 
+                            CASE
+                                WHEN NULLIF(LTRIM(RTRIM(ISNULL(p.detalle, ''))), '') IS NOT NULL THEN p.detalle
+                                WHEN NOT EXISTS (
+                                    SELECT 1 FROM CONTPLANCUENTAS h
+                                    WHERE h.estado = 1 AND h.fuente = 'PLAN_NUMEROS'
+                                      AND h.codigo LIKE p.codigo + '.%'
+                                ) THEN 'S'
+                                ELSE 'N'
+                            END as detalle, 
+                            p.tipo, 
+                            p.DH,
+                            ISNULL(SUM(m.debe), 0) as totalDebe,
+                            ISNULL(SUM(m.haber), 0) as totalHaber
+                        FROM CONTPLANCUENTAS p
+                        LEFT JOIN MovimientosPorCuenta m ON (m.cuenta = p.codigo OR m.cuenta LIKE p.codigo + '.%')
+                        WHERE p.estado = 1 AND p.fuente = 'PLAN_NUMEROS'
+                        GROUP BY p.codigo, p.cuenta, p.nivel, p.detalle, p.tipo, p.DH
+                        ORDER BY p.codigo";
 
-                DataTable dt = new DataTable();
-                using (var da = new SqlDataAdapter(sql, cn)) da.Fill(dt);
-                return dt;
+                    cmd.CommandText = sql;
+                    DataTable dt = new DataTable();
+                    using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
+                    return dt;
+                }
             }
         }
 

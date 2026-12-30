@@ -1331,6 +1331,7 @@ SELECT
     F.EstadoLiquidacion, F.EstadoCompensacion,
     IP.FechaGeneracion, IP.ObservacionContabilidad,
     IP.EntidadBancariaPagoCodigo, IP.ReferenciaTransferencia, IP.FechaTransferencia, IP.MontoTransferidoConfirmado,
+    ISNULL(IP.IdAsientoContable, 0) AS IdAsientoContable,
     ISNULL(V.AtencionPdfId, 0) AS AtencionPdfId,
     ISNULL(V.AtencionRespaldoAceptacionId, 0) AS AtencionRespaldoAceptacionId,
     ISNULL(IP.AtencionComprobantePagoId, 0) AS AtencionComprobantePagoId
@@ -1358,6 +1359,9 @@ ORDER BY CASE WHEN IP.Estado IN ('PAGO_PENDIENTE','PAGO_AUTORIZADO','TRANSFERENC
 SELECT codigo, descripcion + ' - ' + ISNULL(numCuenta, '') AS NombreBanco, ISNULL(cuentaContable, '') AS CuentaContable
 FROM dbo.ENTIDADESBANCARIAS
 WHERE ISNULL(estado, 1) = 1
+  AND UPPER(ISNULL(descripcion, '')) NOT LIKE '%TARJETA%'
+  AND UPPER(ISNULL(descripcion, '')) NOT LIKE '%CXP%'
+  AND UPPER(ISNULL(descripcion, '')) NOT LIKE '%CRUCE%'
 ORDER BY descripcion;", cn))
             {
                 var dt = new DataTable();
@@ -1550,14 +1554,23 @@ WHERE Id = @f;", cn, tx))
                 cn.Open();
                 using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    int flujoId, clienteId, ordenId;
+                    int flujoId, clienteId, ordenId, idAsientoExistente = 0;
                     decimal montoInstruccion;
-                    string estadoActual;
+                    string estadoActual, rucBeneficiario = "", modalidadDevolucion = "";
 
                     using (var cmd = new SqlCommand(@"
-SELECT TOP 1 FlujoId, VersionAceptada, ClienteId, VentaId, OrdenId, TramiteId, MontoNetoTransferir, Estado
-FROM dbo.GTLiquidacionIvaInstruccionPago WITH (UPDLOCK, HOLDLOCK)
-WHERE Id = @id AND Estado <> 'ANULADA';", cn, tx))
+SELECT TOP 1
+    IP.FlujoId, IP.VersionAceptada, IP.ClienteId, IP.VentaId, IP.OrdenId, IP.TramiteId,
+    IP.MontoNetoTransferir, IP.Estado, ISNULL(IP.BeneficiarioRucCedula, '') AS BeneficiarioRucCedula,
+    ISNULL(IP.IdAsientoContable, 0) AS IdAsientoContable,
+    ISNULL((
+        SELECT TOP 1 L.ModalidadDevolucion
+        FROM dbo.GTLiquidacionDevolucion L
+        WHERE L.OrdenId = IP.OrdenId AND L.Estado IN ('ACEPTADA', 'CERRADA')
+        ORDER BY L.Id DESC
+    ), '') AS ModalidadDevolucion
+FROM dbo.GTLiquidacionIvaInstruccionPago IP WITH (UPDLOCK, HOLDLOCK)
+WHERE IP.Id = @id AND IP.Estado <> 'ANULADA';", cn, tx))
                     {
                         cmd.Parameters.Add("@id", SqlDbType.Int).Value = instruccionId;
                         using (var rd = cmd.ExecuteReader())
@@ -1571,6 +1584,9 @@ WHERE Id = @id AND Estado <> 'ANULADA';", cn, tx))
                             tramiteId = Convert.ToInt32(rd["TramiteId"]);
                             montoInstruccion = Convert.ToDecimal(rd["MontoNetoTransferir"]);
                             estadoActual = Convert.ToString(rd["Estado"]);
+                            rucBeneficiario = Convert.ToString(rd["BeneficiarioRucCedula"]);
+                            idAsientoExistente = Convert.ToInt32(rd["IdAsientoContable"]);
+                            modalidadDevolucion = Convert.ToString(rd["ModalidadDevolucion"]);
                         }
                     }
 
@@ -1578,6 +1594,32 @@ WHERE Id = @id AND Estado <> 'ANULADA';", cn, tx))
                         estadoActual, montoInstruccion, montoConfirmado,
                         entidadBancariaCodigo, referencia, fechaTransferencia,
                         nombreComprobante, comprobanteBytes);
+
+                    // Contabilización atómica ANTES de subir el comprobante a OneDrive:
+                    // si falta configuración, cuenta oficial o la modalidad no tiene pasivo previo,
+                    // se revierte la transacción sin dejar archivos huérfanos.
+                    var resAsiento = AspxMvc.Clases.ConfiguracionContableService.ContabilizarPagoClienteEnTransaccion(
+                        cn, tx,
+                        instruccionId,
+                        clienteId,
+                        rucBeneficiario,
+                        fechaTransferencia,
+                        montoInstruccion,
+                        entidadBancariaCodigo,
+                        modalidadDevolucion,
+                        referencia.Trim(),
+                        usuarioId,
+                        "Usuario #" + usuarioId);
+
+                    if (!resAsiento.Exito)
+                        throw new InvalidOperationException(resAsiento.Mensaje);
+
+                    int idAsientoContable = 0;
+                    if (!int.TryParse(resAsiento.NumAsiento, out idAsientoContable) || idAsientoContable <= 0)
+                        idAsientoContable = idAsientoExistente;
+
+                    if (idAsientoContable <= 0)
+                        throw new InvalidOperationException("No se pudo obtener un identificador válido de asiento contable.");
 
                     string rutaRelativa = GuardarArchivoEnUploadsXperticia(
                         clienteId,
@@ -1609,7 +1651,8 @@ SET Estado = 'TRANSFERENCIA_REALIZADA',
     RutaComprobantePago = @ruta,
     UsuarioConfirmaTransferenciaId = @u,
     FechaConfirmacionTransferencia = GETDATE(),
-    ObservacionContabilidad = @obs
+    ObservacionContabilidad = @obs,
+    IdAsientoContable = @idAsiento
 WHERE Id = @id;
 
 UPDATE dbo.GTLiquidacionIvaFlujo
@@ -1645,6 +1688,7 @@ WHERE Id = @o OR VentaId = @v;", cn, tx))
                         cmdClose.Parameters.Add("@atId", SqlDbType.Int).Value = atencionComprobanteId;
                         cmdClose.Parameters.Add("@u", SqlDbType.Int).Value = usuarioId;
                         cmdClose.Parameters.Add("@obs", SqlDbType.NVarChar, 1000).Value = (observacion ?? string.Empty).Trim();
+                        cmdClose.Parameters.Add("@idAsiento", SqlDbType.Int).Value = idAsientoContable;
                         cmdClose.Parameters.Add("@t", SqlDbType.Int).Value = tramiteId;
                         cmdClose.Parameters.Add("@o", SqlDbType.Int).Value = ordenId;
                         cmdClose.Parameters.Add("@v", SqlDbType.Int).Value = ventaId;
@@ -1653,8 +1697,8 @@ WHERE Id = @o OR VentaId = @v;", cn, tx))
 
                     InsertarHistorial(cn, tx, flujoId, versionActual, "CONTABILIDAD", "CONFIRMAR_TRANSFERENCIA_Y_FINALIZAR",
                         estadoActual, PostLiquidacionIvaEstados.Finalizado,
-                        string.Format(CulturaEs, "Transferencia confirmada Ref. {0} por USD {1:N2} (Comprobante #{2}). Flujo cerrado como FINALIZADO. Nota contable: CONTCONFIGASIENTOS pendiente de parametrización.",
-                            referencia.Trim(), montoConfirmado, atencionComprobanteId),
+                        string.Format(CulturaEs, "Transferencia confirmada Ref. {0} por USD {1:N2} (Comprobante #{2}, Asiento #{3}). Flujo cerrado como FINALIZADO.",
+                            referencia.Trim(), montoConfirmado, atencionComprobanteId, idAsientoContable),
                         usuarioId);
 
                     RegistrarBitacoraTramite(cn, tx, tramiteId, "LIQ_IVA_FINALIZADA",

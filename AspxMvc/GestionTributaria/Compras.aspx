@@ -8,6 +8,40 @@
     <title>Información de compras | Declaración de IVA</title>
     <meta name="description" content="" />
     <meta name="viewport" content="width=device-width" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .swal2-container { z-index: 20000 !important; }
+        .cimp-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 10050; align-items: center; justify-content: center; padding: 18px; }
+        .cimp-backdrop.open { display: flex; }
+        .cimp-modal { background: #ffffff; border-radius: 12px; width: 100%; max-width: 1120px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25); overflow: hidden; font-family: 'Inter', 'Segoe UI', sans-serif; color: #0f172a; }
+        .cimp-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+        .cimp-head h4 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+        .cimp-head p { margin: 3px 0 0; font-size: 0.8rem; color: #64748b; }
+        .cimp-close { background: none; border: 1px solid #cbd5e1; border-radius: 6px; width: 32px; height: 32px; font-size: 18px; color: #475569; cursor: pointer; line-height: 1; }
+        .cimp-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+        .cimp-drop { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 18px; text-align: center; background: #f8fafc; margin-bottom: 14px; }
+        .cimp-drop.drag { border-color: #2563eb; background: #eff6ff; }
+        .cimp-drop-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin-top: 10px; }
+        .cimp-btn { border: none; border-radius: 6px; padding: 8px 16px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+        .cimp-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .cimp-btn-primary { background: #2563eb; color: #fff; }
+        .cimp-btn-success { background: #059669; color: #fff; }
+        .cimp-btn-secondary { background: #e2e8f0; color: #1e293b; }
+        .cimp-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .cimp-kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+        .cimp-kpi-label { font-size: 0.72rem; color: #64748b; text-transform: uppercase; font-weight: 600; }
+        .cimp-kpi-val { font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-top: 2px; }
+        .cimp-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow: auto; max-height: 360px; }
+        .cimp-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 920px; }
+        .cimp-table th { position: sticky; top: 0; background: #f1f5f9; color: #334155; font-weight: 700; text-align: left; padding: 8px 10px; border-bottom: 1px solid #cbd5e1; white-space: nowrap; }
+        .cimp-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+        .cimp-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.68rem; white-space: nowrap; }
+        .cimp-b-ok { background: #dcfce7; color: #166534; }
+        .cimp-b-pend { background: #dbeafe; color: #1e40af; }
+        .cimp-b-dup { background: #fef3c7; color: #92400e; }
+        .cimp-b-err { background: #fee2e2; color: #991b1b; }
+        .cimp-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+    </style>
   <%--  <link href="../Content/tailwind.generated.css?v=20260601" rel="stylesheet" />--%>
 
     <style>
@@ -475,6 +509,12 @@
                                 </div>
                                 <div class="flow-soft-action" style="margin-right: 10px;">
                                     <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Compras').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>
+                                </div>
+                                <div class="flow-soft-action" style="margin-right: 10px;">
+                                    <a href="javascript:void(0);" onclick="abrirModalCompras('pdf'); return false;" class="flow-action-link" style="color: #0369a1; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer; white-space: nowrap;">&#128196; Importar PDF</a>
+                                </div>
+                                <div class="flow-soft-action" style="margin-right: 10px;">
+                                    <a href="javascript:void(0);" onclick="abrirModalCompras('xml'); return false;" class="flow-action-link" style="color: #0f766e; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer; white-space: nowrap;">&#128230; Importar XML / ZIP</a>
                                 </div>
                                 <asp:Button ID="btnConsultarSRI" runat="server" Text="Consultar SRI" OnClick="btnConsultarSRI_Click" CssClass="btn-modern btn-primary" />
                                         <asp:Button ID="btnNuevo" runat="server" Text="Registrar compra" OnClick="btnNuevo_Click" CssClass="btn-modern btn-flow" />
@@ -1143,6 +1183,193 @@
                 }).finally(() => {
                     input.value = ''; // Reset
                 });
+            }
+        </script>
+        <input type="file" id="cimpFileInput" multiple style="display:none" onchange="cimpSeleccionados(this.files)" />
+        <div id="cimpBackdrop" class="cimp-backdrop" role="dialog" aria-modal="true" aria-labelledby="cimpTitle">
+            <div class="cimp-modal">
+                <div class="cimp-head">
+                    <div>
+                        <h4 id="cimpTitle">Importar Compras</h4>
+                        <p id="cimpSubtitle">Seleccione documentos recibidos de proveedores.</p>
+                    </div>
+                    <button type="button" class="cimp-close" onclick="cerrarModalCompras()" aria-label="Cerrar">&times;</button>
+                </div>
+                <div class="cimp-body">
+                    <div id="cimpDrop" class="cimp-drop" ondragover="cimpDragOver(event)" ondragleave="cimpDragLeave(event)" ondrop="cimpDrop(event)">
+                        <div id="cimpDropText" style="font-weight: 600; font-size: 0.9rem; color: #1e293b;">Arrastre sus archivos aquí</div>
+                        <div id="cimpFilesLabel" style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">Ningún archivo seleccionado</div>
+                        <div class="cimp-drop-actions">
+                            <button type="button" id="cimpBtnPick" class="cimp-btn cimp-btn-secondary" onclick="document.getElementById('cimpFileInput').click()">Seleccionar archivos</button>
+                            <button type="button" id="cimpBtnPreview" class="cimp-btn cimp-btn-primary" onclick="cimpProcesar('preview')" disabled>Analizar / Vista previa</button>
+                        </div>
+                    </div>
+                    <div id="cimpSummary" class="cimp-summary" style="display:none;"></div>
+                    <div id="cimpTableWrap" class="cimp-table-wrap" style="display:none;">
+                        <table class="cimp-table">
+                            <thead>
+                                <tr>
+                                    <th>Archivo origen</th>
+                                    <th>Tipo</th>
+                                    <th>RUC Proveedor</th>
+                                    <th>ID Comprador</th>
+                                    <th>Razón Social Proveedor</th>
+                                    <th>Fecha</th>
+                                    <th>N° Factura</th>
+                                    <th style="text-align:right;">Base</th>
+                                    <th style="text-align:right;">IVA</th>
+                                    <th style="text-align:right;">Total</th>
+                                    <th>Estado</th>
+                                    <th>Detalle</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cimpTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="cimp-foot">
+                    <div id="cimpStatusMsg" style="font-size: 0.82rem; color: #475569;"></div>
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="cimp-btn cimp-btn-secondary" onclick="cerrarModalCompras()">Cerrar</button>
+                        <button type="button" id="cimpBtnConfirm" class="cimp-btn cimp-btn-success" onclick="cimpProcesar('confirm')" disabled>Confirmar e Importar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script type="text/javascript">
+            var cimpModo = 'xml';
+            var cimpFiles = [];
+            var cimpDebeRecargar = false;
+
+            function abrirModalCompras(modo) {
+                cimpModo = modo === 'pdf' ? 'pdf' : 'xml';
+                cimpFiles = [];
+                cimpDebeRecargar = false;
+                var inp = document.getElementById('cimpFileInput');
+                inp.value = '';
+                inp.setAttribute('accept', cimpModo === 'pdf' ? '.pdf' : '.xml,.zip');
+                document.getElementById('cimpTitle').textContent = cimpModo === 'pdf'
+                    ? 'Importar Facturas de Compra (PDF)'
+                    : 'Importar Facturas de Compra (XML / ZIP)';
+                document.getElementById('cimpSubtitle').textContent = cimpModo === 'pdf'
+                    ? 'Seleccione uno o varios archivos PDF digitales de proveedores.'
+                    : 'Seleccione XML individuales o un ZIP con múltiples XML recibidos del SRI.';
+                document.getElementById('cimpDropText').textContent = cimpModo === 'pdf'
+                    ? 'Arrastre sus archivos .pdf aquí, o selecciónelos desde su equipo'
+                    : 'Arrastre sus archivos .xml o .zip aquí, o selecciónelos desde su equipo';
+                document.getElementById('cimpFilesLabel').textContent = 'Ningún archivo seleccionado';
+                document.getElementById('cimpBtnPreview').disabled = true;
+                document.getElementById('cimpBtnConfirm').disabled = true;
+                document.getElementById('cimpSummary').style.display = 'none';
+                document.getElementById('cimpTableWrap').style.display = 'none';
+                document.getElementById('cimpTbody').innerHTML = '';
+                document.getElementById('cimpStatusMsg').textContent = '';
+                document.getElementById('cimpBackdrop').classList.add('open');
+            }
+
+            function cerrarModalCompras() {
+                document.getElementById('cimpBackdrop').classList.remove('open');
+                if (cimpDebeRecargar) window.location.reload();
+            }
+
+            function cimpDragOver(e) { e.preventDefault(); document.getElementById('cimpDrop').classList.add('drag'); }
+            function cimpDragLeave(e) { e.preventDefault(); document.getElementById('cimpDrop').classList.remove('drag'); }
+            function cimpDrop(e) {
+                e.preventDefault();
+                document.getElementById('cimpDrop').classList.remove('drag');
+                if (e.dataTransfer && e.dataTransfer.files) cimpSeleccionados(e.dataTransfer.files);
+            }
+
+            function cimpSeleccionados(fileList) {
+                var all = Array.prototype.slice.call(fileList || []);
+                var rx = cimpModo === 'pdf' ? /\.pdf$/i : /\.(xml|zip)$/i;
+                var valid = all.filter(function (f) { return rx.test(f.name || ''); });
+                if (valid.length < all.length) {
+                    Swal.fire({ icon: 'warning', title: 'Tipo no admitido', text: cimpModo === 'pdf' ? 'Solo se admiten archivos .pdf.' : 'Solo se admiten archivos .xml y .zip.' });
+                }
+                cimpFiles = valid;
+                document.getElementById('cimpFilesLabel').textContent = valid.length === 0 ? 'Ningún archivo seleccionado' : valid.length + ' archivo(s) seleccionado(s)';
+                document.getElementById('cimpBtnPreview').disabled = valid.length === 0;
+                document.getElementById('cimpBtnConfirm').disabled = true;
+            }
+
+            function cimpEsc(s) { return s == null ? '' : String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+            function cimpBadge(e) {
+                if (e === 'PROCESADO') return 'cimp-b-ok';
+                if (e === 'PENDIENTE DE VALIDACIÓN' || e === 'VALIDO') return 'cimp-b-pend';
+                if (e === 'DUPLICADO') return 'cimp-b-dup';
+                return 'cimp-b-err';
+            }
+
+            function cimpRender(data) {
+                var r = data.Resumen || {};
+                document.getElementById('cimpSummary').innerHTML =
+                    '<div class="cimp-kpi"><div class="cimp-kpi-label">Archivos</div><div class="cimp-kpi-val">' + (r.ArchivosSeleccionados || 0) + '</div></div>' +
+                    '<div class="cimp-kpi"><div class="cimp-kpi-label">XML</div><div class="cimp-kpi-val">' + (r.XmlIdentificados || 0) + '</div></div>' +
+                    '<div class="cimp-kpi"><div class="cimp-kpi-label">Válidas</div><div class="cimp-kpi-val" style="color:#2563eb;">' + (r.FacturasValidas || 0) + '</div></div>' +
+                    '<div class="cimp-kpi"><div class="cimp-kpi-label">Incorporadas</div><div class="cimp-kpi-val" style="color:#059669;">' + (r.FacturasIncorporadas || 0) + '</div></div>' +
+                    '<div class="cimp-kpi"><div class="cimp-kpi-label">Duplicados</div><div class="cimp-kpi-val" style="color:#b45309;">' + (r.Duplicados || 0) + '</div></div>' +
+                    '<div class="cimp-kpi"><div class="cimp-kpi-label">Rechazados / Err.</div><div class="cimp-kpi-val" style="color:#b91c1c;">' + ((r.Rechazados || 0) + (r.ErroresLectura || 0) + (r.NoAutorizados || 0) + (r.TiposNoAdmitidos || 0)) + '</div></div>';
+                document.getElementById('cimpSummary').style.display = 'grid';
+
+                var items = data.Items || [];
+                var html = '';
+                for (var i = 0; i < items.length; i++) {
+                    var it = items[i];
+                    html += '<tr>' +
+                        '<td>' + cimpEsc(it.ArchivoOrigen) + '</td>' +
+                        '<td>' + cimpEsc(it.TipoDocumento || '-') + (it.VersionXml ? ' v' + cimpEsc(it.VersionXml) : '') + '</td>' +
+                        '<td>' + cimpEsc(it.RucEmisor || '-') + '</td>' +
+                        '<td>' + cimpEsc(it.IdentificacionComprador || '-') + '</td>' +
+                        '<td>' + cimpEsc(it.RazonSocialEmisor || it.RazonSocial || '-') + '</td>' +
+                        '<td style="white-space:nowrap;">' + cimpEsc(it.FechaEmision || '-') + '</td>' +
+                        '<td style="white-space:nowrap;">' + cimpEsc(it.NumeroFactura || '-') + '</td>' +
+                        '<td style="text-align:right;">' + Number(it.BaseImponible || 0).toFixed(2) + '</td>' +
+                        '<td style="text-align:right;">' + Number(it.Iva || 0).toFixed(2) + '</td>' +
+                        '<td style="text-align:right;">' + Number(it.Total || 0).toFixed(2) + '</td>' +
+                        '<td><span class="cimp-badge ' + cimpBadge(it.Estado) + '">' + cimpEsc(it.Estado) + '</span></td>' +
+                        '<td>' + cimpEsc(it.Detalle || '') + '</td></tr>';
+                }
+                document.getElementById('cimpTbody').innerHTML = html;
+                document.getElementById('cimpTableWrap').style.display = items.length > 0 ? 'block' : 'none';
+                document.getElementById('cimpStatusMsg').textContent = data.Mensaje || '';
+            }
+
+            function cimpProcesar(action) {
+                if (!cimpFiles.length) return;
+                var lbl = document.querySelector('[id$=lblIdMovimiento]');
+                var idMov = lbl ? (lbl.innerText || lbl.textContent).trim() : '';
+                if (!idMov || idMov === '0') {
+                    Swal.fire({ icon: 'warning', title: 'Período no válido', text: 'No hay movimiento seleccionado.' });
+                    return;
+                }
+                document.getElementById('cimpBtnPreview').disabled = true;
+                document.getElementById('cimpBtnConfirm').disabled = true;
+                var fd = new FormData();
+                for (var i = 0; i < cimpFiles.length; i++) fd.append('files', cimpFiles[i]);
+                var endpoint = cimpModo === 'pdf' ? '/GestionTributaria/ImportComprasPdf.ashx' : '/GestionTributaria/ImportComprasXml.ashx';
+                fetch(endpoint + '?action=' + encodeURIComponent(action) + '&idMov=' + encodeURIComponent(idMov), { method: 'POST', body: fd })
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, data: j }; }); })
+                    .then(function (res) {
+                        if (!res.ok || !res.data || res.data.Exitoso === false) {
+                            Swal.fire({ icon: 'error', title: 'Error', text: (res.data && res.data.Mensaje) || 'Error al procesar.' });
+                            document.getElementById('cimpBtnPreview').disabled = false;
+                            return;
+                        }
+                        cimpRender(res.data);
+                        document.getElementById('cimpBtnPreview').disabled = false;
+                        if (action === 'preview') {
+                            document.getElementById('cimpBtnConfirm').disabled = ((res.data.Resumen && res.data.Resumen.FacturasValidas) || 0) <= 0;
+                        } else {
+                            var inc = (res.data.Resumen && res.data.Resumen.FacturasIncorporadas) || 0;
+                            if (inc > 0) cimpDebeRecargar = true;
+                            Swal.fire({ icon: inc > 0 ? 'success' : 'info', title: inc > 0 ? 'Importación completada' : 'Sin nuevos registros', text: res.data.Mensaje });
+                        }
+                    })
+                    .catch(function (err) {
+                        Swal.fire({ icon: 'error', title: 'Error de red', text: String(err) });
+                        document.getElementById('cimpBtnPreview').disabled = false;
+                    });
             }
         </script>
     </telerik:RadAjaxPanel>

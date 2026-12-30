@@ -9,6 +9,7 @@ namespace AspxMvc.GestionTributaria {
         protected global::System.Web.UI.WebControls.DropDownList ddlFiltroEstado;
         protected global::System.Web.UI.WebControls.Button btnActualizar;
         protected global::System.Web.UI.WebControls.Panel pnlAlertaContableConfig;
+        protected global::System.Web.UI.WebControls.Label lblDetalleConfigContable;
         protected global::System.Web.UI.WebControls.Panel pnlEsquemaFaltante;
         protected global::System.Web.UI.WebControls.Label lblMensaje;
         protected global::System.Web.UI.WebControls.GridView gvInstrucciones;

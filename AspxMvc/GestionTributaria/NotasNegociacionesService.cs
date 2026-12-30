@@ -612,6 +612,18 @@ IF @@ROWCOUNT <> 1 THROW 51130, 'La negociación de Bolsa cambió durante la con
                                 throw new InvalidOperationException("La negociación de Bolsa #" + idBolsaNegociacion + " no existe.");
                         }
 
+                        // R-03: Validar que la tarifa exista activa en el catálogo real dbo.PORCENTAJEIVA.
+                        using (var cmdTarifa = new SqlCommand(@"
+SELECT COUNT(1) FROM dbo.PORCENTAJEIVA
+WHERE TRY_CAST(Valor AS int) = @tarifa
+  AND ISNULL(estado, 'I') = 'A'
+  AND ISNULL(estadoTributario, 'I') = 'A';", cn, tx))
+                        {
+                            cmdTarifa.Parameters.Add("@tarifa", SqlDbType.Int).Value = tarifa;
+                            if (Convert.ToInt32(cmdTarifa.ExecuteScalar()) < 1)
+                                throw new InvalidOperationException("La tarifa de IVA " + tarifa + "% no se encuentra activa en el catálogo tributario PORCENTAJEIVA.");
+                        }
+
                         using (var cmdDupReemb = new SqlCommand(@"
 SELECT COUNT(1) FROM dbo.GTINGRESOS WITH (UPDLOCK, HOLDLOCK)
 WHERE esReembolso = 1 AND idBolsaNegociacion = @idBolsa AND ISNULL(estado, 0) = 1 AND ISNULL(anulados, 0) = 0;", cn, tx))
@@ -667,13 +679,20 @@ SELECT CAST(SCOPE_IDENTITY() AS INT);", cn, tx))
         /// Contabiliza explícitamente LIQ_PAGO_FACT_NEGOCIACION (DEBE 2.1.3.1.1 / HABER 1.1.2.2) para una factura de compra
         /// vinculada a una negociación de Bolsa pagada mediante nota de crédito. No modifica CompraAbonos ni ENTIDADESBANCARIAS.
         /// </summary>
+        /// <summary>
+        /// Fecha de corte oficial para exigir control individual de Nota de Crédito SRI (S-02).
+        /// Las bolsas registradas antes de esta fecha corresponden al lote histórico (22 bolsas de 2025).
+        /// </summary>
+        public static readonly DateTime FechaCorteControlIndividualNcSri = new DateTime(2026, 12, 30);
+
         public static AspxMvc.Clases.ResultadoGeneracionAsiento RegistrarPagoFacturaNegociacionConNc(
             int idBolsaNegociacion,
             int idFacturaCompra,
             DateTime fechaPago,
             decimal montoPagado,
             string observacion,
-            int usuarioId)
+            int usuarioId,
+            int? idNotaCreditoSri = null)
         {
             if (idBolsaNegociacion <= 0) throw new ArgumentException("Identificador de negociación de Bolsa no válido.", nameof(idBolsaNegociacion));
             if (idFacturaCompra <= 0) throw new ArgumentException("Identificador de factura de compra no válido.", nameof(idFacturaCompra));
@@ -690,13 +709,26 @@ SELECT CAST(SCOPE_IDENTITY() AS INT);", cn, tx))
                         if (montoApp <= 0m) throw new InvalidOperationException("El monto aplicado debe ser mayor a cero.");
 
                         decimal valNegociadoBolsa = 0m;
-                        using (var cmdBolsa = new SqlCommand("SELECT TOP 1 ValorNegociado FROM dbo.GTBolsaNegociacion WITH (UPDLOCK, HOLDLOCK) WHERE Id = @id;", cn, tx))
+                        DateTime fechaRegistroBolsa = DateTime.MinValue;
+                        using (var cmdBolsa = new SqlCommand("SELECT TOP 1 ValorNegociado, FechaRegistro FROM dbo.GTBolsaNegociacion WITH (UPDLOCK, HOLDLOCK) WHERE Id = @id;", cn, tx))
                         {
                             cmdBolsa.Parameters.Add("@id", SqlDbType.Int).Value = idBolsaNegociacion;
-                            object oNeg = cmdBolsa.ExecuteScalar();
-                            if (oNeg == null || oNeg == DBNull.Value)
-                                throw new InvalidOperationException("La negociación de Bolsa #" + idBolsaNegociacion + " no existe.");
-                            valNegociadoBolsa = Convert.ToDecimal(oNeg);
+                            using (var drB = cmdBolsa.ExecuteReader())
+                            {
+                                if (!drB.Read())
+                                    throw new InvalidOperationException("La negociación de Bolsa #" + idBolsaNegociacion + " no existe.");
+                                valNegociadoBolsa = Convert.ToDecimal(drB["ValorNegociado"]);
+                                fechaRegistroBolsa = Convert.ToDateTime(drB["FechaRegistro"]);
+                            }
+                        }
+
+                        // S-02: Bolsas nuevas (>= fecha de corte) DEBEN identificar una Nota de Crédito SRI individual.
+                        bool esBolsaNueva = fechaRegistroBolsa.Date >= FechaCorteControlIndividualNcSri.Date;
+                        if (esBolsaNueva && (!idNotaCreditoSri.HasValue || idNotaCreditoSri.Value <= 0))
+                        {
+                            throw new InvalidOperationException(string.Format(
+                                "La negociación de Bolsa #{0} (registrada el {1:dd/MM/yyyy}) requiere seleccionar una Nota de Crédito SRI individual. El control por lote histórico solo aplica a bolsas anteriores al {2:dd/MM/yyyy}.",
+                                idBolsaNegociacion, fechaRegistroBolsa, FechaCorteControlIndividualNcSri));
                         }
 
                         decimal usadoBolsa = 0m;
@@ -774,6 +806,34 @@ VALUES
                         var res = AspxMvc.Clases.ConfiguracionContableService.ContabilizarPagoFacturaNegociacionEnTransaccion(
                             cn, tx, idFacturaCompra, idCliente, ruc, fechaPago, montoApp, desc, usuarioId);
 
+                        // S-01: Validar en servidor pertenencia exacta de la NC SRI a la bolsa del pago (sin DBNull->int).
+                        if (idNotaCreditoSri.HasValue && idNotaCreditoSri.Value > 0)
+                        {
+                            using (var cmdPert = new SqlCommand(
+                                "SELECT IdBolsaNegociacion FROM dbo.GTNotaCreditoSri WITH (UPDLOCK, HOLDLOCK) WHERE Id = @nc;", cn, tx))
+                            {
+                                cmdPert.Parameters.Add("@nc", SqlDbType.Int).Value = idNotaCreditoSri.Value;
+                                using (var drPert = cmdPert.ExecuteReader())
+                                {
+                                    if (!drPert.Read())
+                                        throw new InvalidOperationException("La Nota de Crédito SRI #" + idNotaCreditoSri.Value + " no existe.");
+                                    if (drPert.IsDBNull(0))
+                                        throw new InvalidOperationException("La Nota de Crédito SRI #" + idNotaCreditoSri.Value + " no tiene una bolsa asignada.");
+                                    int idBolsaNc = drPert.GetInt32(0);
+                                    if (idBolsaNc != idBolsaNegociacion)
+                                        throw new InvalidOperationException(string.Format(
+                                            "La Nota de Crédito SRI #{0} pertenece a la Bolsa #{1} y no a la Bolsa #{2}.",
+                                            idNotaCreditoSri.Value, idBolsaNc, idBolsaNegociacion));
+                                }
+                            }
+
+                            int? idAsiento = null;
+                            if (res != null && int.TryParse(res.NumAsiento, out int numAs)) idAsiento = numAs;
+                            ConsumirNotaCreditoSriEnTransaccion(
+                                cn, tx, idNotaCreditoSri.Value, "LIQ_PAGO_FACT_NEGOCIACION", idFacturaCompra,
+                                montoApp, idAsiento, desc, usuarioId);
+                        }
+
                         tx.Commit();
                         return res;
                     }
@@ -785,6 +845,427 @@ VALUES
                 }
             }
         }
+
+        /// <summary>
+        /// S-03: Anulación atómica de un abono de pago de factura de negociación (numDocumento='BOLSA-%').
+        /// Marca COMPRASABONOS.estado = 0 (sin borrar historial) y revierte el consumo de NC SRI asociado
+        /// en la misma transacción Serializable. No afecta abonos normales de compras.
+        /// </summary>
+        public static int AnularAbonoPagoFacturaNegociacionConNc(
+            int secAbono,
+            string motivo,
+            int usuarioId)
+        {
+            if (secAbono <= 0) throw new ArgumentException("Identificador de abono no válido.", nameof(secAbono));
+            if (usuarioId <= 0) throw new InvalidOperationException("Usuario no válido.");
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        int idFactura = 0;
+                        string numDoc = "";
+                        bool estadoActual = false;
+                        using (var cmdAb = new SqlCommand(@"
+SELECT TOP 1 codFactura, ISNULL(numDocumento, '') AS numDocumento, ISNULL(estado, 0) AS estado
+FROM dbo.COMPRASABONOS WITH (UPDLOCK, HOLDLOCK)
+WHERE sec = @sec;", cn, tx))
+                        {
+                            cmdAb.Parameters.Add("@sec", SqlDbType.Int).Value = secAbono;
+                            using (var dr = cmdAb.ExecuteReader())
+                            {
+                                if (!dr.Read())
+                                    throw new InvalidOperationException("El abono #" + secAbono + " no existe.");
+                                idFactura = Convert.ToInt32(dr["codFactura"]);
+                                numDoc = Convert.ToString(dr["numDocumento"]).Trim();
+                                estadoActual = Convert.ToBoolean(dr["estado"]);
+                            }
+                        }
+
+                        if (!numDoc.StartsWith("BOLSA-", StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException("Esta anulación solo aplica a abonos de negociación Bolsa (BOLSA-*). No se permiten abonos normales de compras.");
+                        if (!estadoActual)
+                            throw new InvalidOperationException("El abono #" + secAbono + " ya se encuentra anulado.");
+
+                        using (var cmdUpd = new SqlCommand("UPDATE dbo.COMPRASABONOS SET estado = 0 WHERE sec = @sec;", cn, tx))
+                        {
+                            cmdUpd.Parameters.Add("@sec", SqlDbType.Int).Value = secAbono;
+                            cmdUpd.ExecuteNonQuery();
+                        }
+
+                        int idConsumo = 0;
+                        using (var cmdC = new SqlCommand(@"
+SELECT TOP 1 c.Id
+FROM dbo.GTNotaCreditoSriConsumo c WITH (UPDLOCK, HOLDLOCK)
+WHERE c.OperacionOrigen = 'LIQ_PAGO_FACT_NEGOCIACION'
+  AND c.IdOrigen = @fac
+  AND c.TipoMovimiento = 'CONSUMO'
+  AND NOT EXISTS (
+      SELECT 1 FROM dbo.GTNotaCreditoSriConsumo r
+      WHERE r.IdConsumoOriginal = c.Id AND r.TipoMovimiento = 'REVERSO'
+  )
+ORDER BY c.Id DESC;", cn, tx))
+                        {
+                            cmdC.Parameters.Add("@fac", SqlDbType.Int).Value = idFactura;
+                            object oC = cmdC.ExecuteScalar();
+                            if (oC != null && oC != DBNull.Value) idConsumo = Convert.ToInt32(oC);
+                        }
+
+                        int idReverso = 0;
+                        if (idConsumo > 0)
+                        {
+                            idReverso = RevertirConsumoNotaCreditoSriEnTransaccion(
+                                cn, tx, idConsumo,
+                                string.IsNullOrWhiteSpace(motivo) ? ("Anulación abono " + numDoc + " #" + secAbono) : motivo.Trim(),
+                                usuarioId);
+                        }
+
+                        tx.Commit();
+                        return idReverso;
+                    }
+                    catch
+                    {
+                        try { tx.Rollback(); } catch { }
+                        throw;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// R-NC-01: Alta administrativa atómica de Nota de Crédito SRI vinculada a una negociación de Bolsa.
+        /// Reutiliza RegistrarNotaCreditoSriEnTransaccion (única fuente de verdad).
+        /// </summary>
+        public static int RegistrarNotaCreditoSri(
+            int idBolsaNegociacion,
+            string rucEmisor,
+            string rucBeneficiario,
+            string numeroComprobante,
+            string numeroAutorizacion,
+            string claveAcceso,
+            DateTime fechaEmision,
+            decimal valorOriginal,
+            int? idLiquidacionDevolucion,
+            int usuarioId)
+        {
+            if (idBolsaNegociacion <= 0) throw new ArgumentException("Negociación de Bolsa no válida.", nameof(idBolsaNegociacion));
+            if (usuarioId <= 0) throw new InvalidOperationException("Usuario no válido.");
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        using (var cmdB = new SqlCommand("SELECT COUNT(1) FROM dbo.GTBolsaNegociacion WITH (UPDLOCK, HOLDLOCK) WHERE Id = @id;", cn, tx))
+                        {
+                            cmdB.Parameters.Add("@id", SqlDbType.Int).Value = idBolsaNegociacion;
+                            if (Convert.ToInt32(cmdB.ExecuteScalar()) <= 0)
+                                throw new InvalidOperationException("La negociación de Bolsa #" + idBolsaNegociacion + " no existe.");
+                        }
+
+                        int idNc = RegistrarNotaCreditoSriEnTransaccion(
+                            cn, tx, rucEmisor, rucBeneficiario, numeroComprobante,
+                            numeroAutorizacion, claveAcceso, fechaEmision, valorOriginal,
+                            idBolsaNegociacion, idLiquidacionDevolucion, usuarioId);
+                        tx.Commit();
+                        return idNc;
+                    }
+                    catch
+                    {
+                        try { tx.Rollback(); } catch { }
+                        throw;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Lista abonos activos de negociación Bolsa (BOLSA-{id}) para permitir su anulación atómica (S-03).
+        /// </summary>
+        public static DataTable ListarAbonosBolsa(int idBolsaNegociacion)
+        {
+            var dt = new DataTable();
+            if (idBolsaNegociacion <= 0) return dt;
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand(@"
+SELECT sec, codFactura, numDocumento, ISNULL(abono, 0) AS abono
+FROM dbo.COMPRASABONOS
+WHERE numDocumento = @numDoc AND ISNULL(estado, 1) = 1
+ORDER BY sec DESC;", cn))
+            {
+                cmd.Parameters.Add("@numDoc", SqlDbType.VarChar, 50).Value = "BOLSA-" + idBolsaNegociacion;
+                new SqlDataAdapter(cmd).Fill(dt);
+                return dt;
+            }
+        }
+
+        #region Control Individual de Notas de Crédito SRI (R-01)
+
+        public static int RegistrarNotaCreditoSriEnTransaccion(
+            SqlConnection cn,
+            SqlTransaction tr,
+            string rucEmisor,
+            string rucBeneficiario,
+            string numeroComprobante,
+            string numeroAutorizacion,
+            string claveAcceso,
+            DateTime fechaEmision,
+            decimal valorOriginal,
+            int? idBolsaNegociacion,
+            int? idLiquidacionDevolucion,
+            int usuarioId)
+        {
+            if (cn == null) throw new ArgumentNullException(nameof(cn));
+            if (tr == null) throw new ArgumentNullException(nameof(tr));
+            if (string.IsNullOrWhiteSpace(rucEmisor) || string.IsNullOrWhiteSpace(rucBeneficiario) || string.IsNullOrWhiteSpace(numeroComprobante))
+                throw new InvalidOperationException("RUC emisor, RUC beneficiario y número de comprobante son obligatorios.");
+            decimal val = Math.Round(valorOriginal, 2, MidpointRounding.AwayFromZero);
+            if (val <= 0m) throw new InvalidOperationException("El valor original de la Nota de Crédito SRI debe ser mayor a cero.");
+
+            using (var cmd = new SqlCommand(@"
+INSERT INTO dbo.GTNotaCreditoSri
+    (RucEmisor, RucBeneficiario, NumeroComprobante, NumeroAutorizacion, ClaveAcceso,
+     FechaEmision, ValorOriginal, IdBolsaNegociacion, IdLiquidacionDevolucion, Estado, UsuarioRegistro)
+VALUES
+    (@emisor, @benef, @num, @aut, @clave, @fecha, @val, @bolsa, @liq, 'DISPONIBLE', @u);
+SELECT CAST(SCOPE_IDENTITY() AS INT);", cn, tr))
+            {
+                cmd.Parameters.Add("@emisor", SqlDbType.VarChar, 20).Value = rucEmisor.Trim();
+                cmd.Parameters.Add("@benef", SqlDbType.VarChar, 20).Value = rucBeneficiario.Trim();
+                cmd.Parameters.Add("@num", SqlDbType.VarChar, 50).Value = numeroComprobante.Trim();
+                cmd.Parameters.Add("@aut", SqlDbType.VarChar, 60).Value = string.IsNullOrWhiteSpace(numeroAutorizacion) ? (object)DBNull.Value : numeroAutorizacion.Trim();
+                cmd.Parameters.Add("@clave", SqlDbType.VarChar, 60).Value = string.IsNullOrWhiteSpace(claveAcceso) ? (object)DBNull.Value : claveAcceso.Trim();
+                cmd.Parameters.Add("@fecha", SqlDbType.Date).Value = fechaEmision.Date;
+                cmd.Parameters.Add("@val", SqlDbType.Decimal).Value = val;
+                cmd.Parameters.Add("@bolsa", SqlDbType.Int).Value = idBolsaNegociacion.HasValue && idBolsaNegociacion.Value > 0 ? (object)idBolsaNegociacion.Value : DBNull.Value;
+                cmd.Parameters.Add("@liq", SqlDbType.Int).Value = idLiquidacionDevolucion.HasValue && idLiquidacionDevolucion.Value > 0 ? (object)idLiquidacionDevolucion.Value : DBNull.Value;
+                cmd.Parameters.Add("@u", SqlDbType.Int).Value = usuarioId;
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+
+        public static decimal ObtenerSaldoNotaCreditoSri(SqlConnection cn, SqlTransaction tr, int idNotaCreditoSri)
+        {
+            if (idNotaCreditoSri <= 0) throw new ArgumentException("Identificador de NC SRI no válido.", nameof(idNotaCreditoSri));
+            using (var cmd = new SqlCommand(@"
+SELECT n.ValorOriginal
+       - ISNULL((SELECT SUM(c.Monto) FROM dbo.GTNotaCreditoSriConsumo c WITH (UPDLOCK, HOLDLOCK) WHERE c.IdNotaCreditoSri = n.Id AND c.TipoMovimiento = 'CONSUMO'), 0)
+       + ISNULL((SELECT SUM(r.Monto) FROM dbo.GTNotaCreditoSriConsumo r WITH (UPDLOCK, HOLDLOCK) WHERE r.IdNotaCreditoSri = n.Id AND r.TipoMovimiento = 'REVERSO'), 0)
+FROM dbo.GTNotaCreditoSri n WITH (UPDLOCK, HOLDLOCK)
+WHERE n.Id = @id;", cn, tr))
+            {
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = idNotaCreditoSri;
+                object res = cmd.ExecuteScalar();
+                if (res == null || res == DBNull.Value)
+                    throw new InvalidOperationException("La Nota de Crédito SRI #" + idNotaCreditoSri + " no existe.");
+                return Math.Round(Convert.ToDecimal(res), 2, MidpointRounding.AwayFromZero);
+            }
+        }
+
+        public static int ConsumirNotaCreditoSriEnTransaccion(
+            SqlConnection cn,
+            SqlTransaction tr,
+            int idNotaCreditoSri,
+            string operacionOrigen,
+            int idOrigen,
+            decimal monto,
+            int? idAsientoContable,
+            string observacion,
+            int usuarioId)
+        {
+            if (cn == null) throw new ArgumentNullException(nameof(cn));
+            if (tr == null) throw new ArgumentNullException(nameof(tr));
+            if (idNotaCreditoSri <= 0 || idOrigen <= 0) throw new ArgumentException("Identificadores no válidos.");
+            if (string.IsNullOrWhiteSpace(operacionOrigen)) throw new ArgumentException("Operación origen obligatoria.");
+
+            decimal val = Math.Round(monto, 2, MidpointRounding.AwayFromZero);
+            if (val <= 0m) throw new InvalidOperationException("El monto a consumir debe ser mayor a cero.");
+
+            string estadoActual;
+            using (var cmdEst = new SqlCommand("SELECT TOP 1 Estado FROM dbo.GTNotaCreditoSri WITH (UPDLOCK, HOLDLOCK) WHERE Id = @id;", cn, tr))
+            {
+                cmdEst.Parameters.Add("@id", SqlDbType.Int).Value = idNotaCreditoSri;
+                object o = cmdEst.ExecuteScalar();
+                if (o == null || o == DBNull.Value)
+                    throw new InvalidOperationException("La Nota de Crédito SRI #" + idNotaCreditoSri + " no existe.");
+                estadoActual = Convert.ToString(o);
+            }
+            if (!string.Equals(estadoActual, "DISPONIBLE", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("La Nota de Crédito SRI #" + idNotaCreditoSri + " no está disponible (estado: " + estadoActual + ").");
+
+            using (var cmdDup = new SqlCommand(@"
+SELECT COUNT(1) FROM dbo.GTNotaCreditoSriConsumo WITH (UPDLOCK, HOLDLOCK)
+WHERE OperacionOrigen = @op AND IdOrigen = @orig AND TipoMovimiento = 'CONSUMO';", cn, tr))
+            {
+                cmdDup.Parameters.Add("@op", SqlDbType.VarChar, 40).Value = operacionOrigen.Trim();
+                cmdDup.Parameters.Add("@orig", SqlDbType.Int).Value = idOrigen;
+                if (Convert.ToInt32(cmdDup.ExecuteScalar()) > 0)
+                    throw new InvalidOperationException("Ya existe un consumo registrado para " + operacionOrigen + " #" + idOrigen + ".");
+            }
+
+            decimal saldo = ObtenerSaldoNotaCreditoSri(cn, tr, idNotaCreditoSri);
+            if (val > saldo)
+                throw new InvalidOperationException(string.Format(
+                    "El consumo ({0:N2}) supera el saldo disponible de la Nota de Crédito SRI #{1} ({2:N2}).",
+                    val, idNotaCreditoSri, saldo));
+
+            int idConsumo;
+            using (var cmdIns = new SqlCommand(@"
+INSERT INTO dbo.GTNotaCreditoSriConsumo
+    (IdNotaCreditoSri, OperacionOrigen, IdOrigen, TipoMovimiento, Monto, IdAsientoContable, Observacion, UsuarioRegistro)
+VALUES
+    (@nc, @op, @orig, 'CONSUMO', @monto, @asiento, @obs, @u);
+SELECT CAST(SCOPE_IDENTITY() AS INT);", cn, tr))
+            {
+                cmdIns.Parameters.Add("@nc", SqlDbType.Int).Value = idNotaCreditoSri;
+                cmdIns.Parameters.Add("@op", SqlDbType.VarChar, 40).Value = operacionOrigen.Trim();
+                cmdIns.Parameters.Add("@orig", SqlDbType.Int).Value = idOrigen;
+                cmdIns.Parameters.Add("@monto", SqlDbType.Decimal).Value = val;
+                cmdIns.Parameters.Add("@asiento", SqlDbType.Int).Value = idAsientoContable.HasValue && idAsientoContable.Value > 0 ? (object)idAsientoContable.Value : DBNull.Value;
+                cmdIns.Parameters.Add("@obs", SqlDbType.NVarChar, 500).Value = string.IsNullOrWhiteSpace(observacion) ? (object)DBNull.Value : (observacion.Length > 500 ? observacion.Substring(0, 500) : observacion);
+                cmdIns.Parameters.Add("@u", SqlDbType.Int).Value = usuarioId;
+                idConsumo = Convert.ToInt32(cmdIns.ExecuteScalar());
+            }
+
+            if (Math.Round(saldo - val, 2, MidpointRounding.AwayFromZero) == 0m)
+            {
+                using (var cmdAg = new SqlCommand("UPDATE dbo.GTNotaCreditoSri SET Estado = 'AGOTADA' WHERE Id = @id;", cn, tr))
+                {
+                    cmdAg.Parameters.Add("@id", SqlDbType.Int).Value = idNotaCreditoSri;
+                    cmdAg.ExecuteNonQuery();
+                }
+            }
+            return idConsumo;
+        }
+
+        public sealed class NotaCreditoSriDisponibleDto
+        {
+            public int Id { get; set; }
+            public string RucEmisor { get; set; }
+            public string NumeroComprobante { get; set; }
+            public decimal ValorOriginal { get; set; }
+            public decimal SaldoDisponible { get; set; }
+            public string Estado { get; set; }
+            public int? IdBolsaNegociacion { get; set; }
+        }
+
+        public static List<NotaCreditoSriDisponibleDto> ListarNotasCreditoSriDisponibles(int? idBolsaNegociacion = null)
+        {
+            var lista = new List<NotaCreditoSriDisponibleDto>();
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand(@"
+SELECT n.Id, n.RucEmisor, n.NumeroComprobante, n.ValorOriginal, n.Estado, n.IdBolsaNegociacion,
+       n.ValorOriginal
+         - ISNULL((SELECT SUM(c.Monto) FROM dbo.GTNotaCreditoSriConsumo c WHERE c.IdNotaCreditoSri = n.Id AND c.TipoMovimiento = 'CONSUMO'), 0)
+         + ISNULL((SELECT SUM(r.Monto) FROM dbo.GTNotaCreditoSriConsumo r WHERE r.IdNotaCreditoSri = n.Id AND r.TipoMovimiento = 'REVERSO'), 0) AS SaldoDisponible
+FROM dbo.GTNotaCreditoSri n
+WHERE n.Estado = 'DISPONIBLE'
+  AND (@bolsa IS NULL OR n.IdBolsaNegociacion = @bolsa OR n.IdBolsaNegociacion IS NULL)
+ORDER BY n.Id DESC;", cn))
+            {
+                cmd.Parameters.Add("@bolsa", SqlDbType.Int).Value = idBolsaNegociacion.HasValue && idBolsaNegociacion.Value > 0 ? (object)idBolsaNegociacion.Value : DBNull.Value;
+                cn.Open();
+                using (var dr = cmd.ExecuteReader())
+                {
+                    while (dr.Read())
+                    {
+                        decimal saldo = Math.Round(Convert.ToDecimal(dr["SaldoDisponible"]), 2, MidpointRounding.AwayFromZero);
+                        if (saldo <= 0m) continue;
+                        lista.Add(new NotaCreditoSriDisponibleDto
+                        {
+                            Id = Convert.ToInt32(dr["Id"]),
+                            RucEmisor = Convert.ToString(dr["RucEmisor"]),
+                            NumeroComprobante = Convert.ToString(dr["NumeroComprobante"]),
+                            ValorOriginal = Convert.ToDecimal(dr["ValorOriginal"]),
+                            SaldoDisponible = saldo,
+                            Estado = Convert.ToString(dr["Estado"]),
+                            IdBolsaNegociacion = dr["IdBolsaNegociacion"] == DBNull.Value ? (int?)null : Convert.ToInt32(dr["IdBolsaNegociacion"])
+                        });
+                    }
+                }
+            }
+            return lista;
+        }
+
+        public static int RevertirConsumoNotaCreditoSriEnTransaccion(
+            SqlConnection cn,
+            SqlTransaction tr,
+            int idConsumoOriginal,
+            string observacion,
+            int usuarioId)
+        {
+            if (cn == null) throw new ArgumentNullException(nameof(cn));
+            if (tr == null) throw new ArgumentNullException(nameof(tr));
+            if (idConsumoOriginal <= 0) throw new ArgumentException("Identificador de consumo no válido.", nameof(idConsumoOriginal));
+
+            int idNc = 0, idOrigen = 0;
+            string op = "";
+            decimal monto = 0m;
+            using (var cmdOrig = new SqlCommand(@"
+SELECT TOP 1 IdNotaCreditoSri, OperacionOrigen, IdOrigen, Monto
+FROM dbo.GTNotaCreditoSriConsumo WITH (UPDLOCK, HOLDLOCK)
+WHERE Id = @id AND TipoMovimiento = 'CONSUMO';", cn, tr))
+            {
+                cmdOrig.Parameters.Add("@id", SqlDbType.Int).Value = idConsumoOriginal;
+                using (var dr = cmdOrig.ExecuteReader())
+                {
+                    if (!dr.Read()) throw new InvalidOperationException("El consumo original #" + idConsumoOriginal + " no existe.");
+                    idNc = Convert.ToInt32(dr["IdNotaCreditoSri"]);
+                    op = Convert.ToString(dr["OperacionOrigen"]);
+                    idOrigen = Convert.ToInt32(dr["IdOrigen"]);
+                    monto = Convert.ToDecimal(dr["Monto"]);
+                }
+            }
+
+            using (var cmdEstNc = new SqlCommand("SELECT TOP 1 Estado FROM dbo.GTNotaCreditoSri WITH (UPDLOCK, HOLDLOCK) WHERE Id = @id;", cn, tr))
+            {
+                cmdEstNc.Parameters.Add("@id", SqlDbType.Int).Value = idNc;
+                string estNc = Convert.ToString(cmdEstNc.ExecuteScalar());
+                if (string.Equals(estNc, "ANULADA", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("No se permite revertir consumos de una Nota de Crédito SRI en estado ANULADA.");
+            }
+
+            using (var cmdDup = new SqlCommand(@"
+SELECT COUNT(1) FROM dbo.GTNotaCreditoSriConsumo WITH (UPDLOCK, HOLDLOCK)
+WHERE IdConsumoOriginal = @id AND TipoMovimiento = 'REVERSO';", cn, tr))
+            {
+                cmdDup.Parameters.Add("@id", SqlDbType.Int).Value = idConsumoOriginal;
+                if (Convert.ToInt32(cmdDup.ExecuteScalar()) > 0)
+                    throw new InvalidOperationException("El consumo #" + idConsumoOriginal + " ya fue reversado anteriormente.");
+            }
+
+            int idReverso;
+            using (var cmdIns = new SqlCommand(@"
+INSERT INTO dbo.GTNotaCreditoSriConsumo
+    (IdNotaCreditoSri, OperacionOrigen, IdOrigen, TipoMovimiento, Monto, IdConsumoOriginal, Observacion, UsuarioRegistro)
+VALUES
+    (@nc, @op, @orig, 'REVERSO', @monto, @origCons, @obs, @u);
+SELECT CAST(SCOPE_IDENTITY() AS INT);", cn, tr))
+            {
+                cmdIns.Parameters.Add("@nc", SqlDbType.Int).Value = idNc;
+                cmdIns.Parameters.Add("@op", SqlDbType.VarChar, 40).Value = op;
+                cmdIns.Parameters.Add("@orig", SqlDbType.Int).Value = idOrigen;
+                cmdIns.Parameters.Add("@monto", SqlDbType.Decimal).Value = monto;
+                cmdIns.Parameters.Add("@origCons", SqlDbType.Int).Value = idConsumoOriginal;
+                cmdIns.Parameters.Add("@obs", SqlDbType.NVarChar, 500).Value = string.IsNullOrWhiteSpace(observacion) ? (object)DBNull.Value : (observacion.Length > 500 ? observacion.Substring(0, 500) : observacion);
+                cmdIns.Parameters.Add("@u", SqlDbType.Int).Value = usuarioId;
+                idReverso = Convert.ToInt32(cmdIns.ExecuteScalar());
+            }
+
+            using (var cmdDisp = new SqlCommand("UPDATE dbo.GTNotaCreditoSri SET Estado = 'DISPONIBLE' WHERE Id = @id AND Estado = 'AGOTADA';", cn, tr))
+            {
+                cmdDisp.Parameters.Add("@id", SqlDbType.Int).Value = idNc;
+                cmdDisp.ExecuteNonQuery();
+            }
+            return idReverso;
+        }
+
+        #endregion
 
         #endregion
 

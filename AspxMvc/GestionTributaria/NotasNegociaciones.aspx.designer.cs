@@ -79,8 +79,17 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtPagoNegFecha;
         protected global::System.Web.UI.WebControls.TextBox txtPagoNegCompraSec;
         protected global::System.Web.UI.WebControls.TextBox txtPagoNegMonto;
+        protected global::System.Web.UI.WebControls.DropDownList ddlPagoNegNcSri;
         protected global::System.Web.UI.WebControls.TextBox txtPagoNegObs;
         protected global::System.Web.UI.WebControls.Button btnCancelarPagoNeg;
         protected global::System.Web.UI.WebControls.Button btnGuardarPagoNeg;
+        protected global::System.Web.UI.WebControls.TextBox txtNcRucEmisor;
+        protected global::System.Web.UI.WebControls.TextBox txtNcRucBenef;
+        protected global::System.Web.UI.WebControls.TextBox txtNcNumero;
+        protected global::System.Web.UI.WebControls.TextBox txtNcValor;
+        protected global::System.Web.UI.WebControls.TextBox txtNcFecha;
+        protected global::System.Web.UI.WebControls.TextBox txtNcClaveAcceso;
+        protected global::System.Web.UI.WebControls.Button btnRegistrarNcSri;
+        protected global::System.Web.UI.WebControls.GridView gvAbonosBolsa;
     }
 }

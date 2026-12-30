@@ -722,7 +722,7 @@
                                     <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Ingresos').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>
                                 </div>
                                 <div class="flow-soft-action" style="margin-right: 10px;">
-                                    <a href="javascript:void(0);" onclick="abrirModalImportarXml(); return false;" class="flow-action-link" style="color: #0369a1; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer; white-space: nowrap;">&#128196; Importar XML / ZIP</a>
+                                    <a href="javascript:void(0);" onclick="abrirModalImportarPdfVentas(); return false;" class="flow-action-link" style="color: #0369a1; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer; white-space: nowrap;">&#128196; Importar PDF</a>
                                 </div>
                                 <div class="flow-soft-action">
                                     <span class="flow-inline-icon" aria-hidden="true">
@@ -1648,23 +1648,23 @@
             
         </div>
             <input type="file" id="fileUpload_Ingresos" accept=".xlsx" style="display:none" onchange="importarExcelArchivo(this)" />
-            <input type="file" id="fileUpload_XmlZip" accept=".xml,.zip" multiple style="display:none" onchange="ixmlArchivosSeleccionados(this.files)" />
+            <input type="file" id="fileUpload_XmlZip" accept=".pdf" multiple style="display:none" onchange="ixmlArchivosSeleccionados(this.files)" />
 
             <div id="ixmlBackdrop" class="ixml-backdrop" role="dialog" aria-modal="true" aria-labelledby="ixmlTitle">
                 <div class="ixml-modal">
                     <div class="ixml-head">
                         <div>
-                            <h4 id="ixmlTitle">Importar Facturas Electrónicas (XML / ZIP)</h4>
-                            <p>Seleccione uno o varios archivos XML del SRI, o un ZIP con múltiples comprobantes. Solo se incorporarán facturas de venta válidas y no duplicadas.</p>
+                            <h4 id="ixmlTitle">Importar Facturas de Venta (PDF)</h4>
+                            <p>Seleccione uno o varios archivos PDF digitales (RIDE del SRI). Ventas no admite XML ni ZIP.</p>
                         </div>
                         <button type="button" class="ixml-close" onclick="cerrarModalImportarXml()" aria-label="Cerrar">&times;</button>
                     </div>
                     <div class="ixml-body">
                         <div id="ixmlDrop" class="ixml-drop" ondragover="ixmlDragOver(event)" ondragleave="ixmlDragLeave(event)" ondrop="ixmlDrop(event)">
-                            <div style="font-weight: 600; font-size: 0.9rem; color: #1e293b;">Arrastre sus archivos .xml o .zip aquí, o selecciónelos desde su equipo</div>
+                            <div style="font-weight: 600; font-size: 0.9rem; color: #1e293b;">Arrastre sus archivos .pdf aquí, o selecciónelos desde su equipo</div>
                             <div id="ixmlFilesLabel" style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">Ningún archivo seleccionado</div>
                             <div class="ixml-drop-actions">
-                                <button type="button" class="ixml-btn ixml-btn-secondary" onclick="document.getElementById('fileUpload_XmlZip').click()">Seleccionar XML / ZIP</button>
+                                <button type="button" class="ixml-btn ixml-btn-secondary" onclick="document.getElementById('fileUpload_XmlZip').click()">Seleccionar PDF</button>
                                 <button type="button" id="ixmlBtnPreview" class="ixml-btn ixml-btn-primary" onclick="ixmlProcesar('preview')" disabled>Analizar / Vista previa</button>
                             </div>
                         </div>
@@ -1708,7 +1708,7 @@
             var ixmlFiles = [];
             var ixmlDebeRecargar = false;
 
-            function abrirModalImportarXml() {
+            function abrirModalImportarPdfVentas() {
                 ixmlFiles = [];
                 ixmlDebeRecargar = false;
                 document.getElementById('fileUpload_XmlZip').value = '';
@@ -1748,7 +1748,12 @@
             }
 
             function ixmlArchivosSeleccionados(fileList) {
-                ixmlFiles = Array.prototype.slice.call(fileList || []);
+                var all = Array.prototype.slice.call(fileList || []);
+                var noPdf = all.filter(function (f) { return !/\.pdf$/i.test(f.name || ''); });
+                if (noPdf.length > 0) {
+                    Swal.fire({ icon: 'warning', title: 'Tipo no admitido', text: 'Información de ventas admite exclusivamente archivos PDF. No se permiten XML ni ZIP.' });
+                }
+                ixmlFiles = all.filter(function (f) { return /\.pdf$/i.test(f.name || ''); });
                 var lbl = document.getElementById('ixmlFilesLabel');
                 if (ixmlFiles.length === 0) {
                     lbl.textContent = 'Ningún archivo seleccionado';
@@ -1834,7 +1839,7 @@
                     formData.append('files', ixmlFiles[i]);
                 }
 
-                var url = '/GestionTributaria/ImportIngresosXml.ashx?action=' + encodeURIComponent(action) + '&idMov=' + encodeURIComponent(idMov);
+                var url = '/GestionTributaria/ImportIngresosPdf.ashx?action=' + encodeURIComponent(action) + '&idMov=' + encodeURIComponent(idMov);
                 fetch(url, { method: 'POST', body: formData })
                     .then(function (resp) {
                         return resp.json().then(function (json) { return { ok: resp.ok, data: json }; });

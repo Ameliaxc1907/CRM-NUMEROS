@@ -791,11 +791,45 @@
                     <div class="nn-field"><label>Fecha Pago *</label><asp:TextBox ID="txtPagoNegFecha" runat="server" CssClass="nn-input" TextMode="Date" /></div>
                     <div class="nn-field"><label>ID Compra (GTCOMPRAS.sec) *</label><asp:TextBox ID="txtPagoNegCompraSec" runat="server" CssClass="nn-input" placeholder="Ej. 116368" /></div>
                     <div class="nn-field"><label>Monto Aplicado ($) *</label><asp:TextBox ID="txtPagoNegMonto" runat="server" CssClass="nn-input" /></div>
+                    <div class="nn-field" style="grid-column:1 / -1;"><label>Nota de Crédito SRI (Control individual)</label><asp:DropDownList ID="ddlPagoNegNcSri" runat="server" CssClass="nn-input" /></div>
                     <div class="nn-field" style="grid-column:1 / -1;"><label>Observación</label><asp:TextBox ID="txtPagoNegObs" runat="server" CssClass="nn-input" /></div>
                 </div>
                 <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
                     <asp:Button ID="btnCancelarPagoNeg" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-secondary" CausesValidation="false" OnClick="btnCancelarModalesBolsa_Click" />
                     <asp:Button ID="btnGuardarPagoNeg" runat="server" Text="Registrar y Contabilizar" CssClass="nn-btn nn-btn-primary" CausesValidation="false" OnClick="btnGuardarPagoNeg_Click" OnClientClick="return bloquearDobleEnvioModal(this, 'Registrando...');" />
+                </div>
+
+                <!-- R-NC-01: Alta administrativa de Nota de Crédito SRI -->
+                <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;">
+                    <h4 style="margin:0 0 8px;color:#0f172a;font-size:13px;">Registrar Nota de Crédito SRI (R-NC-01)</h4>
+                    <div class="nn-form-grid">
+                        <div class="nn-field"><label>RUC Emisor *</label><asp:TextBox ID="txtNcRucEmisor" runat="server" CssClass="nn-input" MaxLength="20" placeholder="RUC SRI" /></div>
+                        <div class="nn-field"><label>RUC Beneficiario *</label><asp:TextBox ID="txtNcRucBenef" runat="server" CssClass="nn-input" MaxLength="20" placeholder="RUC/Cédula" /></div>
+                        <div class="nn-field"><label>Nro. Comprobante *</label><asp:TextBox ID="txtNcNumero" runat="server" CssClass="nn-input" MaxLength="50" placeholder="001-001-000000001" /></div>
+                        <div class="nn-field"><label>Valor Original ($) *</label><asp:TextBox ID="txtNcValor" runat="server" CssClass="nn-input" /></div>
+                        <div class="nn-field"><label>Fecha Emisión *</label><asp:TextBox ID="txtNcFecha" runat="server" CssClass="nn-input" TextMode="Date" /></div>
+                        <div class="nn-field"><label>Clave de Acceso</label><asp:TextBox ID="txtNcClaveAcceso" runat="server" CssClass="nn-input" MaxLength="60" /></div>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                        <asp:Button ID="btnRegistrarNcSri" runat="server" Text="Registrar NC SRI" CssClass="nn-btn nn-btn-secondary" CausesValidation="false" OnClick="btnRegistrarNcSri_Click" />
+                    </div>
+                </div>
+
+                <!-- S-03: Abonos BOLSA activos con anulación y reversión atómica -->
+                <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+                    <h4 style="margin:0 0 8px;color:#0f172a;font-size:13px;">Abonos BOLSA Activos (Anulación Atómica S-03)</h4>
+                    <asp:GridView ID="gvAbonosBolsa" runat="server" AutoGenerateColumns="false" GridLines="None" CssClass="nn-table" OnRowCommand="gvAbonosBolsa_RowCommand" EmptyDataText="Sin abonos BOLSA activos para este lote.">
+                        <Columns>
+                            <asp:BoundField DataField="sec" HeaderText="Abono #" />
+                            <asp:BoundField DataField="codFactura" HeaderText="Factura Compra #" />
+                            <asp:BoundField DataField="abono" HeaderText="Monto ($)" DataFormatString="{0:N2}" />
+                            <asp:TemplateField HeaderText="Acción">
+                                <ItemTemplate>
+                                    <asp:LinkButton ID="lnkAnularAbonoBolsa" runat="server" CommandName="AnularAbonoBolsa" CommandArgument='<%# Eval("sec") %>' Text="Anular y revertir NC" CausesValidation="false" style="color:#dc2626;font-weight:600;" OnClientClick="var btn=this; if(btn.dataset.confirmed==='1'){btn.dataset.confirmed='';return true;} if(typeof Swal!=='undefined'){Swal.fire({title:'¿Anular abono BOLSA?',text:'Se marcará el abono como anulado y se revertirá el consumo de NC SRI asociado.',icon:'warning',showCancelButton:true,confirmButtonColor:'#dc2626',confirmButtonText:'Sí, anular',cancelButtonText:'Cancelar'}).then(function(r){if(r.isConfirmed){btn.dataset.confirmed='1';btn.click();}});return false;} return true;" />
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                        </Columns>
+                    </asp:GridView>
                 </div>
             </div>
         </asp:Panel>

@@ -162,7 +162,7 @@
                 </svg>
             </span>
             <div>
-                <span class="cl-notice-highlight">Aviso contable:</span> Al confirmar la transferencia se cierra el flujo como <strong>FINALIZADO</strong> y se almacena el comprobante en Cliente 360. La <span class="cl-notice-highlight">contabilización automática</span> en <code>CONTASIENTOS</code> permanece pendiente hasta definir el código de cuenta contable de débito en <code>CONFIGFASIENTOS</code>.
+                <span class="cl-notice-highlight">Aviso contable:</span> Al confirmar la transferencia se valida la regla <code>DEVOLUCION_IVA_PAGO_CLIENTE</code> en <code>CONTCONFIGASIENTOS</code> antes de cerrar el flujo como <strong>FINALIZADO</strong> y almacenar el comprobante en Cliente 360. <asp:Label ID="lblDetalleConfigContable" runat="server" />
             </div>
         </asp:Panel>
 
@@ -229,6 +229,13 @@
                             <ItemTemplate>
                                 <span class="cl-badge" data-estado='<%# Eval("EstadoContabilidad") %>'><%# FormatearEstadoPago(Eval("EstadoContabilidad")) %></span>
                                 <div class="cl-flow-sub"><%# FormatearEstadoFlujo(Eval("EstadoLiquidacion")) %></div>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Asiento Contable">
+                            <ItemTemplate>
+                                <%# Convert.ToInt32(Eval("IdAsientoContable")) > 0
+                                    ? "<span class='cl-badge' data-estado='TRANSFERENCIA_REALIZADA'>Contabilizado #" + Server.HtmlEncode(Convert.ToString(Eval("IdAsientoContable"))) + "</span>"
+                                    : "<span class='cl-badge' data-estado='PAGO_PENDIENTE'>Sin asiento</span>" %>
                             </ItemTemplate>
                         </asp:TemplateField>
                         <asp:TemplateField HeaderText="Acciones" HeaderStyle-CssClass="cl-col-center" ItemStyle-CssClass="cl-col-center">

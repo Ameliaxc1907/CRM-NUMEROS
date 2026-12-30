@@ -57,6 +57,12 @@ namespace AspxMvc.GestionTributaria
                                    WHEN 'VENTAS_RETENCION' THEN '3. Retenciones en Venta'
                                    WHEN 'COMPRAS_FACTURA' THEN '4. Facturas de Compra'
                                    WHEN 'COMPRAS_NC' THEN '5. Notas de Crédito de Compra'
+                                   WHEN 'LIQ_ENDOSO_NC' THEN '6. Liquidaciones — Endoso de Nota de Crédito'
+                                   WHEN 'LIQ_PAGO_FACT_NEGOCIACION' THEN '7. Liquidaciones — Pago Factura Negociación Bolsa con NC'
+                                   WHEN 'LIQ_TRANSF_BOLSA' THEN '8. Liquidaciones — Transferencia Bolsa de Valores'
+                                   WHEN 'LIQ_FACTURA_REEMBOLSO' THEN '9. Liquidaciones — Factura de Reembolso Bolsa'
+                                   WHEN 'LIQ_PAGO_FACT_NC' THEN '10. Liquidaciones — Pago Factura con Nota de Crédito'
+                                   WHEN 'DEVOLUCION_IVA_PAGO_CLIENTE' THEN '11. Liquidaciones — Pago Bancario Devolución al Cliente'
                                    ELSE transaccion
                                END as transaccionTexto
                                FROM CONTCONFIGASIENTOS 

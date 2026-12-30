@@ -690,6 +690,25 @@ namespace AspxMvc.GestionTributaria
                 txtPagoNegMonto.Text = string.Empty;
                 txtPagoNegCompraSec.Text = string.Empty;
                 txtPagoNegObs.Text = string.Empty;
+                ddlPagoNegNcSri.Items.Clear();
+                ddlPagoNegNcSri.Items.Add(new ListItem("-- Sin NC individual (control por lote histórico) --", "0"));
+                try
+                {
+                    foreach (var nc in NotasNegociacionesService.ListarNotasCreditoSriDisponibles(bolsa.Id))
+                    {
+                        ddlPagoNegNcSri.Items.Add(new ListItem(
+                            string.Format("#{0} | {1} | {2} | Saldo: USD {3:N2} ({4})", nc.Id, nc.RucEmisor, nc.NumeroComprobante, nc.SaldoDisponible, nc.Estado),
+                            nc.Id.ToString()));
+                    }
+                }
+                catch { }
+                txtNcFecha.Text = DateTime.Today.ToString("yyyy-MM-dd");
+                txtNcRucEmisor.Text = string.Empty;
+                txtNcRucBenef.Text = string.Empty;
+                txtNcNumero.Text = string.Empty;
+                txtNcClaveAcceso.Text = string.Empty;
+                txtNcValor.Text = string.Empty;
+                CargarAbonosBolsaModal(bolsa.Id);
                 pnlModalPagoNeg.Visible = true;
                 pnlModalReembolso.Visible = false;
                 MantenerTabBolsa();
@@ -836,8 +855,11 @@ namespace AspxMvc.GestionTributaria
                 if (monto <= 0m)
                     throw new InvalidOperationException("El monto aplicado debe ser mayor a cero.");
 
+                int ncSriId;
+                int.TryParse(ddlPagoNegNcSri.SelectedValue, out ncSriId);
                 var res = NotasNegociacionesService.RegistrarPagoFacturaNegociacionConNc(
-                    idBolsa, idCompra, fecha, monto, txtPagoNegObs.Text, usuario);
+                    idBolsa, idCompra, fecha, monto, txtPagoNegObs.Text, usuario,
+                    ncSriId > 0 ? (int?)ncSriId : null);
 
                 pnlModalPagoNeg.Visible = false;
                 CargarGrillaBolsa();
@@ -850,6 +872,103 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex)
             {
                 MostrarMensaje("Error al registrar pago con NC: " + ex.Message, false);
+            }
+            MantenerTabBolsa();
+        }
+
+        private void CargarAbonosBolsaModal(int idBolsa)
+        {
+            try
+            {
+                gvAbonosBolsa.DataSource = NotasNegociacionesService.ListarAbonosBolsa(idBolsa);
+                gvAbonosBolsa.DataBind();
+            }
+            catch { }
+        }
+
+        protected void btnRegistrarNcSri_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!AccesoAdministrador.PuedeGestionarNegociaciones)
+                    throw new UnauthorizedAccessException("Acceso exclusivo para Administración o Gerencia General.");
+
+                int u;
+                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) ? u : 0;
+                int idBolsa;
+                if (!int.TryParse(hfPagoNegBolsaId.Value, out idBolsa) || idBolsa <= 0)
+                    throw new InvalidOperationException("Negociación de Bolsa no válida.");
+                DateTime fecha;
+                if (!DateTime.TryParse(txtNcFecha.Text, out fecha))
+                    throw new InvalidOperationException("Fecha de emisión inválida.");
+                decimal valor = ParseDecimal(txtNcValor.Text);
+                if (valor <= 0m)
+                    throw new InvalidOperationException("El valor original de la NC SRI debe ser mayor a cero.");
+
+                int idNc = NotasNegociacionesService.RegistrarNotaCreditoSri(
+                    idBolsa, txtNcRucEmisor.Text, txtNcRucBenef.Text, txtNcNumero.Text,
+                    null, txtNcClaveAcceso.Text, fecha, valor, null, usuario);
+
+                ddlPagoNegNcSri.Items.Clear();
+                ddlPagoNegNcSri.Items.Add(new ListItem("-- Sin NC individual (control por lote histórico) --", "0"));
+                foreach (var nc in NotasNegociacionesService.ListarNotasCreditoSriDisponibles(idBolsa))
+                {
+                    ddlPagoNegNcSri.Items.Add(new ListItem(
+                        string.Format("#{0} | {1} | {2} | Saldo: USD {3:N2} ({4})", nc.Id, nc.RucEmisor, nc.NumeroComprobante, nc.SaldoDisponible, nc.Estado),
+                        nc.Id.ToString()));
+                }
+                if (ddlPagoNegNcSri.Items.FindByValue(idNc.ToString()) != null)
+                    ddlPagoNegNcSri.SelectedValue = idNc.ToString();
+
+                MostrarMensaje("Nota de Crédito SRI #" + idNc + " registrada correctamente.", true);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("Error al registrar NC SRI: " + ex.Message, false);
+            }
+            MantenerTabBolsa();
+        }
+
+        protected void gvAbonosBolsa_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "AnularAbonoBolsa") return;
+            try
+            {
+                if (!AccesoAdministrador.PuedeGestionarNegociaciones)
+                    throw new UnauthorizedAccessException("Acceso exclusivo para Administración o Gerencia General.");
+
+                int u;
+                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) ? u : 0;
+                int secAbono;
+                if (!int.TryParse(Convert.ToString(e.CommandArgument), out secAbono) || secAbono <= 0)
+                    throw new InvalidOperationException("Abono no válido.");
+
+                int idReverso = NotasNegociacionesService.AnularAbonoPagoFacturaNegociacionConNc(
+                    secAbono, "Anulación desde NotasNegociaciones", usuario);
+
+                int idBolsa;
+                if (int.TryParse(hfPagoNegBolsaId.Value, out idBolsa) && idBolsa > 0)
+                {
+                    CargarAbonosBolsaModal(idBolsa);
+                    ddlPagoNegNcSri.Items.Clear();
+                    ddlPagoNegNcSri.Items.Add(new ListItem("-- Sin NC individual (control por lote histórico) --", "0"));
+                    foreach (var nc in NotasNegociacionesService.ListarNotasCreditoSriDisponibles(idBolsa))
+                    {
+                        ddlPagoNegNcSri.Items.Add(new ListItem(
+                            string.Format("#{0} | {1} | {2} | Saldo: USD {3:N2} ({4})", nc.Id, nc.RucEmisor, nc.NumeroComprobante, nc.SaldoDisponible, nc.Estado),
+                            nc.Id.ToString()));
+                    }
+                }
+                CargarGrillaBolsa();
+                MostrarMensaje(
+                    idReverso > 0
+                        ? string.Format("Abono BOLSA #{0} anulado y consumo NC SRI revertido (#{1}).", secAbono, idReverso)
+                        : string.Format("Abono BOLSA #{0} anulado correctamente.", secAbono),
+                    true);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("Error al anular abono BOLSA: " + ex.Message, false);
             }
             MantenerTabBolsa();
         }

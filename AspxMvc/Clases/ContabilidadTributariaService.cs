@@ -743,63 +743,78 @@ ELSE
             using (var cn = CrearConexion())
             {
                 cn.Open();
-                using (var tr = cn.BeginTransaction())
+                using (var tr = cn.BeginTransaction(IsolationLevel.Serializable))
                 {
                     try
                     {
-                        string sqlSel = @"SELECT * FROM CONTASIENTOS WHERE numAsiento = @num AND estado = 1";
-                        DataTable dt = new DataTable();
-                        using (var cmd = new SqlCommand(sqlSel, cn, tr))
-                        {
-                            cmd.Parameters.AddWithValue("@num", numAsiento.Trim());
-                            using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
-                        }
-
-                        if (dt.Rows.Count == 0)
+                        string res = ReversarAsientoEnTransaccion(cn, tr, numAsiento, idUser, motivo);
+                        if (!res.StartsWith("OK:"))
                         {
                             tr.Rollback();
-                            return "El asiento no existe o ya está inactivo/reversado.";
+                            return res;
                         }
-
-                        int nuevoNum = SiguienteNumAsiento(cn, tr);
-                        DateTime fechaHoy = DateTime.Today;
-
-                        foreach (DataRow r in dt.Rows)
-                        {
-                            string cta = r["cuenta"] != DBNull.Value ? r["cuenta"].ToString() : "";
-                            string desc = "REVERSO Asiento #" + numAsiento + (!string.IsNullOrWhiteSpace(motivo) ? " - " + motivo : "");
-                            if (desc.Length > 480) desc = desc.Substring(0, 480);
-                            decimal d = r["debe"] != DBNull.Value ? Convert.ToDecimal(r["debe"]) : 0m;
-                            decimal h = r["haber"] != DBNull.Value ? Convert.ToDecimal(r["haber"]) : 0m;
-                            int idCli = r["idCLi"] != DBNull.Value ? Convert.ToInt32(r["idCLi"]) : 0;
-                            int idMov = r["idMovimiento"] != DBNull.Value ? Convert.ToInt32(r["idMovimiento"]) : 0;
-                            string ruc = r["ruc"] != DBNull.Value ? r["ruc"].ToString() : "";
-                            string orig = r["origen"] != DBNull.Value ? r["origen"].ToString() : "Ajuste";
-                            decimal b = r["base"] != DBNull.Value ? Convert.ToDecimal(r["base"]) : 0m;
-
-                            // Invertir Debe y Haber
-                            InsertarLineaAsiento(cn, tr, fechaHoy, cta, desc, h, d, idCli, idMov, "Reverso", ruc, orig, b, idUser, nuevoNum);
-                        }
-
-                        // Marcar original como cerrado / reversado
-                        string sqlUpd = "UPDATE CONTASIENTOS SET cerrado = 1, observacion = @obs WHERE numAsiento = @num";
-                        using (var cmdUpd = new SqlCommand(sqlUpd, cn, tr))
-                        {
-                            cmdUpd.Parameters.AddWithValue("@obs", "Reversado por Asiento #" + nuevoNum);
-                            cmdUpd.Parameters.AddWithValue("@num", numAsiento.Trim());
-                            cmdUpd.ExecuteNonQuery();
-                        }
-
                         tr.Commit();
-                        return "OK:" + nuevoNum;
+                        return res;
                     }
                     catch (Exception ex)
                     {
-                        tr.Rollback();
+                        try { tr.Rollback(); } catch { }
                         return "Error al reversar asiento: " + ex.Message;
                     }
                 }
             }
+        }
+
+        public static string ReversarAsientoEnTransaccion(SqlConnection cn, SqlTransaction tr, string numAsiento, int idUser, string motivo)
+        {
+            if (cn == null) throw new ArgumentNullException(nameof(cn));
+            if (tr == null) throw new ArgumentNullException(nameof(tr));
+            if (string.IsNullOrWhiteSpace(numAsiento)) return "Número de asiento no válido.";
+
+            string sqlSel = @"SELECT * FROM CONTASIENTOS WITH (UPDLOCK, HOLDLOCK) WHERE numAsiento = @num AND estado = 1 AND ISNULL(cerrado, 0) = 0";
+            DataTable dt = new DataTable();
+            using (var cmd = new SqlCommand(sqlSel, cn, tr))
+            {
+                cmd.Parameters.AddWithValue("@num", numAsiento.Trim());
+                using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
+            }
+
+            if (dt.Rows.Count == 0)
+            {
+                return "El asiento no existe o ya está inactivo/reversado.";
+            }
+
+            int nuevoNum = SiguienteNumAsiento(cn, tr);
+            DateTime fechaHoy = DateTime.Today;
+
+            foreach (DataRow r in dt.Rows)
+            {
+                string cta = r["cuenta"] != DBNull.Value ? r["cuenta"].ToString() : "";
+                string desc = "REVERSO Asiento #" + numAsiento + (!string.IsNullOrWhiteSpace(motivo) ? " - " + motivo : "");
+                if (desc.Length > 480) desc = desc.Substring(0, 480);
+                decimal d = r["debe"] != DBNull.Value ? Convert.ToDecimal(r["debe"]) : 0m;
+                decimal h = r["haber"] != DBNull.Value ? Convert.ToDecimal(r["haber"]) : 0m;
+                int idCli = r["idCLi"] != DBNull.Value ? Convert.ToInt32(r["idCLi"]) : 0;
+                int idMov = r["idMovimiento"] != DBNull.Value ? Convert.ToInt32(r["idMovimiento"]) : 0;
+                string ruc = r["ruc"] != DBNull.Value ? r["ruc"].ToString() : "";
+                string orig = r["origen"] != DBNull.Value ? r["origen"].ToString() : "Ajuste";
+                decimal b = r["base"] != DBNull.Value ? Convert.ToDecimal(r["base"]) : 0m;
+
+                // Invertir Debe y Haber
+                InsertarLineaAsiento(cn, tr, fechaHoy, cta, desc, h, d, idCli, idMov, "Reverso", ruc, orig, b, idUser, nuevoNum);
+            }
+
+            // Marcar original como cerrado / reversado únicamente cuando ya se insertó el contra-asiento
+            string sqlUpd = "UPDATE CONTASIENTOS SET cerrado = 1, observacion = @obs WHERE numAsiento = @num AND estado = 1 AND ISNULL(cerrado, 0) = 0";
+            using (var cmdUpd = new SqlCommand(sqlUpd, cn, tr))
+            {
+                cmdUpd.Parameters.AddWithValue("@obs", "Reversado por Asiento #" + nuevoNum);
+                cmdUpd.Parameters.AddWithValue("@num", numAsiento.Trim());
+                if (cmdUpd.ExecuteNonQuery() != dt.Rows.Count)
+                    throw new InvalidOperationException("El asiento original cambió durante la reversión.");
+            }
+
+            return "OK:" + nuevoNum;
         }
 
         public static string EliminarAsiento(string numAsiento)

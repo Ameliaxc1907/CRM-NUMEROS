@@ -64,6 +64,15 @@ namespace AspxMvc.GestionTributaria
         {
             bool esquema = PostLiquidacionIvaService.EsquemaDisponible();
             pnlEsquemaFaltante.Visible = !esquema;
+
+            string detalleConfig;
+            bool configurado = AspxMvc.Clases.ConfiguracionContableService.PagoClienteConfigurado(out detalleConfig);
+            pnlAlertaContableConfig.Visible = !configurado;
+            if (!configurado && lblDetalleConfigContable != null)
+            {
+                lblDetalleConfigContable.Text = Server.HtmlEncode(detalleConfig ?? "Falta parametrización contable aprobada.");
+            }
+
             if (!esquema)
             {
                 gvInstrucciones.DataSource = null;
