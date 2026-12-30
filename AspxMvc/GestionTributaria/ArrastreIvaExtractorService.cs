@@ -1871,25 +1871,78 @@ namespace AspxMvc.GestionTributaria
             // Detección exhaustiva de periodicidad semestral por metadatos explícitos en XML
             var nodoPeriodicidad = root.Descendants().FirstOrDefault(e =>
                 e.Name.LocalName.Equals("periodicidad", StringComparison.OrdinalIgnoreCase) ||
-                e.Name.LocalName.Equals("tipoPeriodo", StringComparison.OrdinalIgnoreCase) ||
-                e.Name.LocalName.Equals("semestre", StringComparison.OrdinalIgnoreCase));
+                e.Name.LocalName.Equals("tipoPeriodo", StringComparison.OrdinalIgnoreCase));
 
-            if (nodoPeriodicidad != null && (nodoPeriodicidad.Value.IndexOf("SEMEST", StringComparison.OrdinalIgnoreCase) >= 0 || nodoPeriodicidad.Name.LocalName.Equals("semestre", StringComparison.OrdinalIgnoreCase)))
+            if (nodoPeriodicidad != null && nodoPeriodicidad.Value.IndexOf("SEMEST", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 periodo.EsPeriodicidadSemestral = true;
+                string v = (nodoPeriodicidad.Value ?? "").Trim().ToUpperInvariant();
+                if (v == "1" || v == "I" || v.Contains("PRIMER") || v.Contains("1ER"))
+                    periodo.Semestre = 1;
+                else if (v == "2" || v == "II" || v.Contains("SEGUND") || v.Contains("2DO"))
+                    periodo.Semestre = 2;
                 periodo.DetallePeriodicidad = string.Format("Periodicidad semestral identificada en etiqueta <{0}>: '{1}'", nodoPeriodicidad.Name.LocalName, nodoPeriodicidad.Value.Trim());
+            }
+
+            var nodoSemestre = root.Descendants().FirstOrDefault(e =>
+                e.Name.LocalName.Equals("semestre", StringComparison.OrdinalIgnoreCase));
+            if (nodoSemestre != null && !string.IsNullOrWhiteSpace(nodoSemestre.Value))
+            {
+                periodo.EsPeriodicidadSemestral = true;
+                string vs = nodoSemestre.Value.Trim().ToUpperInvariant();
+                if (vs == "1" || vs == "I" || vs.Contains("PRIMER") || vs.Contains("1ER"))
+                    periodo.Semestre = 1;
+                else if (vs == "2" || vs == "II" || vs.Contains("SEGUND") || vs.Contains("2DO"))
+                    periodo.Semestre = 2;
+                periodo.DetallePeriodicidad = string.Format("Periodicidad semestral identificada en etiqueta <{0}>: '{1}'", nodoSemestre.Name.LocalName, nodoSemestre.Value.Trim());
             }
 
             var nodoPeriodoTexto = root.Descendants().FirstOrDefault(e => e.Name.LocalName.Equals("periodoFiscal", StringComparison.OrdinalIgnoreCase));
             if (nodoPeriodoTexto != null && nodoPeriodoTexto.Value.IndexOf("SEMEST", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 periodo.EsPeriodicidadSemestral = true;
+                string pt = nodoPeriodoTexto.Value.Trim().ToUpperInvariant();
+                if (periodo.Semestre == 0)
+                {
+                    if (pt.Contains("PRIMER") || pt.Contains("1ER") || System.Text.RegularExpressions.Regex.IsMatch(pt, @"\b(1|I)\b"))
+                        periodo.Semestre = 1;
+                    else if (pt.Contains("SEGUND") || pt.Contains("2DO") || System.Text.RegularExpressions.Regex.IsMatch(pt, @"\b(2|II)\b"))
+                        periodo.Semestre = 2;
+                }
                 periodo.DetallePeriodicidad = string.Format("Periodicidad semestral en período fiscal XML: '{0}'", nodoPeriodoTexto.Value.Trim());
             }
 
-            if (periodo.Anio == 0) periodo.Anio = DateTime.Today.Year;
-            if (periodo.Mes == 0) periodo.Mes = 1;
-            periodo.NombrePeriodo = string.Format("{0} {1}", new CultureInfo("es-EC").DateTimeFormat.GetMonthName(periodo.Mes), periodo.Anio);
+            if (periodo.EsPeriodicidadSemestral)
+            {
+                if (periodo.Semestre == 0 && periodo.Mes >= 1 && periodo.Mes <= 12)
+                    periodo.Semestre = periodo.Mes <= 6 ? (byte)1 : (byte)2;
+                if (periodo.Semestre == 1)
+                {
+                    periodo.Mes = 1;
+                    periodo.MesInicio = 1;
+                    periodo.MesFin = 6;
+                }
+                else if (periodo.Semestre == 2)
+                {
+                    periodo.Mes = 7;
+                    periodo.MesInicio = 7;
+                    periodo.MesFin = 12;
+                }
+                periodo.NombrePeriodo = (periodo.Anio >= 1990 && (periodo.Semestre == 1 || periodo.Semestre == 2))
+                    ? (periodo.Semestre == 1 ? string.Format("Primer semestre {0}", periodo.Anio) : string.Format("Segundo semestre {0}", periodo.Anio))
+                    : "PERIODO SEMESTRAL NO IDENTIFICABLE";
+            }
+            else if (periodo.Anio >= 1990 && periodo.Mes >= 1 && periodo.Mes <= 12)
+            {
+                periodo.Semestre = 0;
+                periodo.MesInicio = (byte)periodo.Mes;
+                periodo.MesFin = (byte)periodo.Mes;
+                periodo.NombrePeriodo = string.Format("{0} {1}", new CultureInfo("es-EC").DateTimeFormat.GetMonthName(periodo.Mes), periodo.Anio);
+            }
+            else
+            {
+                periodo.NombrePeriodo = "PERIODO NO IDENTIFICABLE";
+            }
 
             var casillas = root.Descendants().Where(e =>
                 e.Name.LocalName.Equals("casilla", StringComparison.OrdinalIgnoreCase) ||

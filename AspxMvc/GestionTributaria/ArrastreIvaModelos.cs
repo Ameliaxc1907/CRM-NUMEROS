@@ -62,6 +62,12 @@ namespace AspxMvc.GestionTributaria
             {
                 if (string.IsNullOrWhiteSpace(_nombrePeriodo))
                 {
+                    if (EsPeriodicidadSemestral && Anio > 1900 && (Semestre == 1 || Semestre == 2))
+                    {
+                        return Semestre == 1
+                            ? string.Format("Primer semestre {0}", Anio)
+                            : string.Format("Segundo semestre {0}", Anio);
+                    }
                     if (Mes >= 1 && Mes <= 12 && Anio > 1900)
                     {
                         try
@@ -86,7 +92,75 @@ namespace AspxMvc.GestionTributaria
         public bool EsPendienteConfirmacion { get; set; }
 
         // Indicadores de Control de Conflictos y Validación Normativa
-        public bool EsPeriodicidadSemestral { get; set; }
+        private bool _esPeriodicidadSemestral;
+        public bool EsPeriodicidadSemestral
+        {
+            get { return _esPeriodicidadSemestral || string.Equals(_periodicidad, "SEMESTRAL", StringComparison.OrdinalIgnoreCase); }
+            set
+            {
+                _esPeriodicidadSemestral = value;
+                _periodicidad = value ? "SEMESTRAL" : "MENSUAL";
+            }
+        }
+        private string _periodicidad = "MENSUAL";
+        public string Periodicidad
+        {
+            get { return EsPeriodicidadSemestral ? "SEMESTRAL" : "MENSUAL"; }
+            set
+            {
+                _periodicidad = string.Equals(value, "SEMESTRAL", StringComparison.OrdinalIgnoreCase) ? "SEMESTRAL" : "MENSUAL";
+                _esPeriodicidadSemestral = string.Equals(_periodicidad, "SEMESTRAL", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        /// <summary>0 = mensual, 1 = primer semestre (ene-jun), 2 = segundo semestre (jul-dic).</summary>
+        public byte Semestre { get; set; }
+        public byte? MesInicio { get; set; }
+        public byte? MesFin { get; set; }
+        public int MesInicioCobertura
+        {
+            get
+            {
+                if (MesInicio.HasValue && MesInicio.Value >= 1 && MesInicio.Value <= 12) return MesInicio.Value;
+                if (EsPeriodicidadSemestral) return Semestre == 2 ? 7 : 1;
+                return Mes;
+            }
+        }
+        public int MesFinCobertura
+        {
+            get
+            {
+                if (MesFin.HasValue && MesFin.Value >= 1 && MesFin.Value <= 12) return MesFin.Value;
+                if (EsPeriodicidadSemestral) return Semestre == 2 ? 12 : 6;
+                return Mes;
+            }
+        }
+        public bool TienePeriodoIdentificable
+        {
+            get
+            {
+                if (Anio < 1990 || Anio > 2100) return false;
+                if (EsPeriodicidadSemestral) return Semestre == 1 || Semestre == 2;
+                return Mes >= 1 && Mes <= 12;
+            }
+        }
+        public bool CubreMes(int anio, int mes)
+        {
+            if (!TienePeriodoIdentificable || Anio != anio || mes < 1 || mes > 12) return false;
+            return mes >= MesInicioCobertura && mes <= MesFinCobertura;
+        }
+        public bool EsMismoPeriodoDeclaracion(ArrastrePeriodoDto otro)
+        {
+            if (otro == null) return false;
+            if (Anio != otro.Anio) return false;
+            if (EsPeriodicidadSemestral != otro.EsPeriodicidadSemestral) return false;
+            return EsPeriodicidadSemestral ? (Semestre == otro.Semestre) : (Mes == otro.Mes);
+        }
+        public bool SeSuperponeCon(ArrastrePeriodoDto otro)
+        {
+            if (otro == null || !TienePeriodoIdentificable || !otro.TienePeriodoIdentificable) return false;
+            if (Anio != otro.Anio) return false;
+            return MesInicioCobertura <= otro.MesFinCobertura && otro.MesInicioCobertura <= MesFinCobertura;
+        }
         public string DetallePeriodicidad { get; set; }
         public bool EsDuplicadoConflicto { get; set; }
         public string DetalleConflicto { get; set; }
@@ -1509,6 +1583,7 @@ namespace AspxMvc.GestionTributaria
         public long TamanoBytes { get; set; }
         public string Estado { get; set; } // "PROCESADO", "DUPLICADO_IDENTICO", "SUSTITUTIVA_VIGENTE", "CONFLICTO_NO_RESUELTO", "FORMATO_INVALIDO", "ARCHIVO_DANADO", "RUC_NO_COINCIDE", "PERIODO_NO_IDENTIFICABLE", "NO_VALIDO_SEMESTRAL"
         public string PeriodoFiscal { get; set; }
+        public string Periodicidad { get; set; }
         public string TipoDeclaracion { get; set; }
         public string NumeroFormulario { get; set; }
         public string Mensaje { get; set; }

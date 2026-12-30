@@ -3100,20 +3100,24 @@ namespace AspxMvc.GestionTributaria
                                         }
                                     }
 
-                                    // Validación individual de Periodicidad Semestral
-                                    if (p.EsPeriodicidadSemestral || p.Mes > 12)
+                                    // Validación de período fiscal identificable (mensual o semestral)
+                                    if (!p.TienePeriodoIdentificable)
                                     {
+                                        string detalleCausa = p.EsPeriodicidadSemestral
+                                            ? "Declaración semestral sin ejercicio fiscal o semestre identificable en los metadatos del documento."
+                                            : "No se pudo identificar el ejercicio fiscal y mes declarado en los metadatos del documento.";
                                         auditoriaArchivos.Add(new DetalleArchivoCarga104
                                         {
                                             NombreArchivo = curFileName,
                                             TamanoBytes = fileSize,
-                                            Estado = "NO_VALIDO_SEMESTRAL",
+                                            Estado = "PERIODO_NO_IDENTIFICABLE",
                                             PeriodoFiscal = p.NombrePeriodo,
+                                            Periodicidad = p.Periodicidad,
                                             TipoDeclaracion = p.TipoDeclaracion,
                                             NumeroFormulario = p.NumeroFormularioSRI,
-                                            Mensaje = string.Format("Declaración semestral no admisible (Res. NAC-DGERCGC18-00000070): {0}", p.DetallePeriodicidad ?? "Periodicidad semestral detectada")
+                                            Mensaje = detalleCausa
                                         });
-                                        erroresArchivos.Add(string.Format("'{0}': Periodicidad semestral no permitida para devolución de retenciones.", curFileName));
+                                        erroresArchivos.Add(string.Format("'{0}': {1}", curFileName, detalleCausa));
                                         continue;
                                     }
 
@@ -3150,7 +3154,14 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 // Detección y diferenciación de Duplicados Idénticos vs Declaraciones Sustitutivas vs Conflictos
-                var gruposPorPeriodo = periodosCandidatos.GroupBy(p => new { p.Anio, p.Mes }).ToList();
+                // Agrupar por periodicidad + cobertura para no mezclar Ene/Jul mensual con S1/S2 semestral
+                var gruposPorPeriodo = periodosCandidatos.GroupBy(p => new
+                {
+                    p.Anio,
+                    p.EsPeriodicidadSemestral,
+                    Sem = p.EsPeriodicidadSemestral ? p.Semestre : 0,
+                    Mes = p.EsPeriodicidadSemestral ? 0 : p.Mes
+                }).ToList();
                 foreach (var g in gruposPorPeriodo)
                 {
                     var grupo = g.ToList();
@@ -3163,9 +3174,12 @@ namespace AspxMvc.GestionTributaria
                             NombreArchivo = pUnico.ArchivoOrigen,
                             Estado = "PROCESADO",
                             PeriodoFiscal = pUnico.NombrePeriodo,
+                            Periodicidad = pUnico.Periodicidad,
                             TipoDeclaracion = pUnico.TipoDeclaracion,
                             NumeroFormulario = pUnico.NumeroFormularioSRI,
-                            Mensaje = "Declaración mensual procesada correctamente.",
+                            Mensaje = pUnico.EsPeriodicidadSemestral
+                                ? string.Format("Declaración semestral procesada correctamente (cobertura: {0}).", pUnico.Semestre == 2 ? "julio–diciembre " + pUnico.Anio : "enero–junio " + pUnico.Anio)
+                                : "Declaración mensual procesada correctamente.",
                             EsValidoParaIncorporar = true
                         });
                     }
@@ -3186,9 +3200,12 @@ namespace AspxMvc.GestionTributaria
                                 NombreArchivo = p0.ArchivoOrigen,
                                 Estado = "PROCESADO",
                                 PeriodoFiscal = p0.NombrePeriodo,
+                                Periodicidad = p0.Periodicidad,
                                 TipoDeclaracion = p0.TipoDeclaracion,
                                 NumeroFormulario = p0.NumeroFormularioSRI,
-                                Mensaje = "Declaración mensual procesada correctamente.",
+                                Mensaje = p0.EsPeriodicidadSemestral
+                                    ? string.Format("Declaración semestral procesada correctamente (cobertura: {0}).", p0.Semestre == 2 ? "julio–diciembre " + p0.Anio : "enero–junio " + p0.Anio)
+                                    : "Declaración mensual procesada correctamente.",
                                 EsValidoParaIncorporar = true
                             });
 
@@ -3199,6 +3216,7 @@ namespace AspxMvc.GestionTributaria
                                     NombreArchivo = pDup.ArchivoOrigen,
                                     Estado = "DUPLICADO_IDENTICO",
                                     PeriodoFiscal = pDup.NombrePeriodo,
+                                    Periodicidad = pDup.Periodicidad,
                                     TipoDeclaracion = pDup.TipoDeclaracion,
                                     NumeroFormulario = pDup.NumeroFormularioSRI,
                                     Mensaje = string.Format("Archivo idéntico al ya analizado '{0}' para {1}. Copia redundante descartada sin conflicto.", p0.ArchivoOrigen, p0.NombrePeriodo),
@@ -3223,6 +3241,7 @@ namespace AspxMvc.GestionTributaria
                                     NombreArchivo = sustitutiva.ArchivoOrigen,
                                     Estado = "SUSTITUTIVA_VIGENTE",
                                     PeriodoFiscal = sustitutiva.NombrePeriodo,
+                                    Periodicidad = sustitutiva.Periodicidad,
                                     TipoDeclaracion = "SUSTITUTIVA",
                                     NumeroFormulario = sustitutiva.NumeroFormularioSRI,
                                     Mensaje = string.Format("Declaración Sustitutiva oficial vigente (reemplaza legalmente a Original de '{0}' con trazabilidad).", original.ArchivoOrigen),
@@ -3233,6 +3252,7 @@ namespace AspxMvc.GestionTributaria
                                     NombreArchivo = original.ArchivoOrigen,
                                     Estado = "HISTORICO_SUSTITUIDO",
                                     PeriodoFiscal = original.NombrePeriodo,
+                                    Periodicidad = original.Periodicidad,
                                     TipoDeclaracion = "ORIGINAL",
                                     NumeroFormulario = original.NumeroFormularioSRI,
                                     Mensaje = string.Format("Declaración Original histórica reemplazada legalmente por versión sustitutiva '{0}'.", sustitutiva.ArchivoOrigen),
@@ -3250,6 +3270,7 @@ namespace AspxMvc.GestionTributaria
                                         NombreArchivo = pConf.ArchivoOrigen,
                                         Estado = "CONFLICTO_NO_RESUELTO",
                                         PeriodoFiscal = pConf.NombrePeriodo,
+                                        Periodicidad = pConf.Periodicidad,
                                         TipoDeclaracion = pConf.TipoDeclaracion,
                                         NumeroFormulario = pConf.NumeroFormularioSRI,
                                         Mensaje = string.Format("Conflicto: Existen declaraciones distintas para {0} sin que una sustituya formalmente a la otra. Requiere selección del archivo vigente.", pConf.NombrePeriodo),
@@ -3278,7 +3299,7 @@ namespace AspxMvc.GestionTributaria
                 foreach (var itemEx in listaExtraida)
                 {
                     if (itemEx.EsDuplicadoConflicto) continue;
-                    var enBd = periodosBd.FirstOrDefault(b => b.Anio == itemEx.Anio && b.Mes == itemEx.Mes);
+                    var enBd = periodosBd.FirstOrDefault(b => b.EsMismoPeriodoDeclaracion(itemEx));
                     if (enBd == null) continue;
 
                     var audItem = auditoriaArchivos.FirstOrDefault(a =>
@@ -3327,8 +3348,12 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
 
-                // Ordenar cronológicamente y asignar secuencia
-                listaExtraida = listaExtraida.OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList();
+                // Ordenar cronológicamente y asignar secuencia (respetando cobertura real)
+                listaExtraida = listaExtraida
+                    .OrderBy(p => p.Anio)
+                    .ThenBy(p => p.MesInicioCobertura)
+                    .ThenBy(p => p.EsPeriodicidadSemestral ? 1 : 0)
+                    .ToList();
                 for (int i = 0; i < listaExtraida.Count; i++)
                 {
                     listaExtraida[i].NumeroPeriodoSecuencia = i + 1;
@@ -3382,11 +3407,18 @@ namespace AspxMvc.GestionTributaria
             {
                 var primerP = listaExtraida.First();
                 var ultimoP = listaExtraida.Last();
-                lblPrevPeriodo.Text = string.Format("{0} a {1} ({2} meses)", primerP.NombrePeriodo, ultimoP.NombrePeriodo, listaExtraida.Count);
+                int cantMensuales = listaExtraida.Count(x => !x.EsPeriodicidadSemestral);
+                int cantSemestrales = listaExtraida.Count(x => x.EsPeriodicidadSemestral);
+                string detalleCant = cantSemestrales > 0
+                    ? string.Format("{0} mensual(es), {1} semestral(es)", cantMensuales, cantSemestrales)
+                    : string.Format("{0} meses", cantMensuales);
+                lblPrevPeriodo.Text = string.Format("{0} a {1} ({2})", primerP.NombrePeriodo, ultimoP.NombrePeriodo, detalleCant);
             }
             else
             {
-                lblPrevPeriodo.Text = string.Format("{0} ({1}/{2})", p.NombrePeriodo, p.Mes, p.Anio);
+                lblPrevPeriodo.Text = p.EsPeriodicidadSemestral
+                    ? string.Format("{0} (Semestral)", p.NombrePeriodo)
+                    : string.Format("{0} ({1}/{2})", p.NombrePeriodo, p.Mes, p.Anio);
             }
 
             lblPrevTipoEstado.Text = string.Format("{0} / {1}", p.TipoDeclaracion ?? "ORIGINAL", p.EstadoDeclaracion ?? "CUMPLIDA");
@@ -3424,9 +3456,14 @@ namespace AspxMvc.GestionTributaria
 
             if (listaExtraida.Count > 1)
             {
+                int cantMensuales = listaExtraida.Count(x => !x.EsPeriodicidadSemestral);
+                int cantSemestrales = listaExtraida.Count(x => x.EsPeriodicidadSemestral);
+                string resumenTipos = cantSemestrales > 0
+                    ? string.Format("{0} período(s) mensual(es) y {1} semestral(es)", cantMensuales, cantSemestrales)
+                    : string.Format("{0} períodos mensuales", cantMensuales);
                 lblComprobacionFormula.Text = string.Format(
-                    "<i class=\"fa fa-calculator\"></i> <strong>Resumen de Declaraciones Extraídas:</strong> {0} períodos mensuales cargados en la vista previa de abajo. Total Retenciones 609 acumuladas: <strong style=\"color:#15803d;\">{1:C2}</strong>.",
-                    listaExtraida.Count, listaExtraida.Sum(x => x.Dec609));
+                    "<i class=\"fa fa-calculator\"></i> <strong>Resumen de Declaraciones Extraídas:</strong> {0} cargados en la vista previa de abajo. Total Retenciones 609 acumuladas: <strong style=\"color:#15803d;\">{1:C2}</strong>.",
+                    resumenTipos, listaExtraida.Sum(x => x.Dec609));
             }
             else
             {
@@ -3458,16 +3495,19 @@ namespace AspxMvc.GestionTributaria
                 }
             }
 
-            // 2. Validar periodicidad semestral
-            bool tieneSemestral = false;
-            string detalleSemestral = "";
-            foreach (var dec in listaExtraida)
+            // 2. Verificar solapamientos temporales entre declaraciones mensuales y semestrales (sin bloquear por periodicidad)
+            var solapamientos = new List<string>();
+            var validasCobertura = listaExtraida.Where(x => x.TienePeriodoIdentificable && !x.EsDuplicadoConflicto).ToList();
+            for (int i = 0; i < validasCobertura.Count; i++)
             {
-                if (dec.EsPeriodicidadSemestral || dec.Mes > 12 || (dec.NombrePeriodo != null && dec.NombrePeriodo.ToUpperInvariant().Contains("SEMESTR")))
+                for (int j = i + 1; j < validasCobertura.Count; j++)
                 {
-                    tieneSemestral = true;
-                    detalleSemestral = string.Format("La declaración '{0}' ({1}) reporta periodicidad SEMESTRAL. Conforme a la Resolución NAC-DGERCGC18-00000070 reformada por NAC-DGERCGC24-00000016 (art. 2 y 5), la devolución de retenciones de IVA exige declaraciones mensuales consecutivas para sustentar el arrastre. No se permite fragmentar artificialmente declaraciones semestrales.", dec.ArchivoOrigen ?? dec.NombrePeriodo, dec.NombrePeriodo);
-                    break;
+                    if (validasCobertura[i].SeSuperponeCon(validasCobertura[j]))
+                    {
+                        solapamientos.Add(string.Format("{0} ({1}) y {2} ({3})",
+                            validasCobertura[i].NombrePeriodo, validasCobertura[i].Periodicidad,
+                            validasCobertura[j].NombrePeriodo, validasCobertura[j].Periodicidad));
+                    }
                 }
             }
 
@@ -3481,27 +3521,37 @@ namespace AspxMvc.GestionTributaria
                 detalleConflicto = primerConf != null ? primerConf.Mensaje : "Existen declaraciones distintas para el mismo período sin resolución de vigencia oficial.";
             }
 
-            // 3. Detectar meses faltantes en la secuencia mensual
+            // 3. Detectar meses faltantes considerando cobertura real (mensual y semestral)
             var mesesFaltantes = new List<string>();
-            if (listaExtraida.Count > 1)
+            if (validasCobertura.Count > 1)
             {
-                DateTime dtCur = new DateTime(listaExtraida.First().Anio, listaExtraida.First().Mes, 1);
-                DateTime dtFin = new DateTime(listaExtraida.Last().Anio, listaExtraida.Last().Mes, 1);
-                while (dtCur < dtFin)
+                DateTime dtIni = validasCobertura.Select(x => new DateTime(x.Anio, x.MesInicioCobertura, 1)).Min();
+                DateTime dtFin = validasCobertura.Select(x => new DateTime(x.Anio, x.MesFinCobertura, 1)).Max();
+                DateTime dtCur = dtIni;
+                while (dtCur <= dtFin)
                 {
-                    dtCur = dtCur.AddMonths(1);
-                    if (!listaExtraida.Any(x => x.Anio == dtCur.Year && x.Mes == dtCur.Month))
+                    if (!validasCobertura.Any(x => x.CubreMes(dtCur.Year, dtCur.Month)))
                     {
                         mesesFaltantes.Add(dtCur.ToString("MMMM yyyy", new CultureInfo("es-EC")));
                     }
+                    dtCur = dtCur.AddMonths(1);
                 }
             }
 
             // 4. Comparar con periodos existentes en base de datos
             var repo = new ArrastreIvaRepository();
             var periodosExistentes = repo.ObtenerPeriodos(TargetOrdenId) ?? new List<ArrastrePeriodoDto>();
-            int existentesEnBd = listaExtraida.Count(x => periodosExistentes.Any(e => e.Anio == x.Anio && e.Mes == x.Mes));
+            int existentesEnBd = listaExtraida.Count(x => periodosExistentes.Any(e => e.EsMismoPeriodoDeclaracion(x)));
             int nuevosEnBd = listaExtraida.Count - existentesEnBd;
+
+            foreach (var dec in validasCobertura)
+            {
+                foreach (var exBd in periodosExistentes.Where(e => !e.EsMismoPeriodoDeclaracion(dec) && e.SeSuperponeCon(dec)))
+                {
+                    solapamientos.Add(string.Format("{0} ({1}, archivo) y {2} ({3}, ya en matriz)",
+                        dec.NombrePeriodo, dec.Periodicidad, exBd.NombrePeriodo, exBd.Periodicidad));
+                }
+            }
 
             pnlAlertaValidacion.Visible = true;
             if (!rucValido)
@@ -3513,19 +3563,6 @@ namespace AspxMvc.GestionTributaria
                 lblMensajeValidacionPrev.Text = "<i class=\"fa fa-ban\" style=\"color:#dc2626; margin-right:6px;\"></i><strong>INCORPORACIÓN BLOQUEADA:</strong> " + motivoBloqueo;
                 lblMensajeValidacionPrev.ForeColor = Color.FromArgb(153, 27, 27);
                 lblPrevBadgeEstado.Text = "BLOQUEADO POR RUC AJENO";
-                lblPrevBadgeEstado.CssClass = "aa-badge aa-badge-danger";
-                btnConfirmarIncorporar.Enabled = false;
-                btnConfirmarIncorporar.CssClass = "aa-btn aa-btn-secondary";
-            }
-            else if (tieneSemestral)
-            {
-                pnlAlertaValidacion.BackColor = Color.FromArgb(254, 242, 242);
-                pnlAlertaValidacion.BorderColor = Color.FromArgb(248, 113, 113);
-                pnlAlertaValidacion.BorderStyle = BorderStyle.Solid;
-                pnlAlertaValidacion.BorderWidth = Unit.Pixel(1);
-                lblMensajeValidacionPrev.Text = "<i class=\"fa fa-exclamation-circle\" style=\"color:#dc2626; margin-right:6px;\"></i><strong>INCONSISTENCIA NORMATIVA (PERIODICIDAD SEMESTRAL):</strong> " + detalleSemestral;
-                lblMensajeValidacionPrev.ForeColor = Color.FromArgb(153, 27, 27);
-                lblPrevBadgeEstado.Text = "BLOQUEADO POR PERIODICIDAD SEMESTRAL";
                 lblPrevBadgeEstado.CssClass = "aa-badge aa-badge-danger";
                 btnConfirmarIncorporar.Enabled = false;
                 btnConfirmarIncorporar.CssClass = "aa-btn aa-btn-secondary";
@@ -3554,7 +3591,10 @@ namespace AspxMvc.GestionTributaria
                 sbMsg.Append("<i class=\"fa fa-check-circle\" style=\"color:#16a34a; margin-right:6px;\"></i><strong>DECLARACIONES VALIDADAS:</strong> El RUC coincide con el cliente de la orden. ");
                 if (listaExtraida.Count > 1)
                 {
-                    sbMsg.AppendFormat("Se detectaron {0} períodos mensuales ({1} nuevo(s), {2} ya existente(s) que se actualizarán). ", listaExtraida.Count, nuevosEnBd, existentesEnBd);
+                    int cantMensuales = listaExtraida.Count(x => !x.EsPeriodicidadSemestral);
+                    int cantSemestrales = listaExtraida.Count(x => x.EsPeriodicidadSemestral);
+                    sbMsg.AppendFormat("Se detectaron {0} período(s) ({1} mensual(es), {2} semestral(es); {3} nuevo(s), {4} ya existente(s)). ",
+                        listaExtraida.Count, cantMensuales, cantSemestrales, nuevosEnBd, existentesEnBd);
                 }
                 else
                 {
@@ -3564,6 +3604,11 @@ namespace AspxMvc.GestionTributaria
                 if (mesesFaltantes.Count > 0)
                 {
                     sbMsg.AppendFormat("<br/><span style=\"color:#b45309;\"><i class=\"fa fa-exclamation-triangle\"></i> <strong>Alerta de Continuidad:</strong> Faltan declaraciones intermedias en la secuencia para: <strong>{0}</strong>.</span>", string.Join(", ", mesesFaltantes));
+                }
+
+                if (solapamientos.Count > 0)
+                {
+                    sbMsg.AppendFormat("<br/><span style=\"color:#b45309;\"><i class=\"fa fa-layer-group\"></i> <strong>Solapamiento detectado:</strong> Existen declaraciones con cobertura temporal superpuesta ({0}). No se duplicarán valores; revise la vigencia aplicable.</span>", string.Join("; ", solapamientos.Distinct()));
                 }
 
                 if (advertencias != null && advertencias.Count > 0)
@@ -3580,8 +3625,8 @@ namespace AspxMvc.GestionTributaria
 
                 lblMensajeValidacionPrev.Text = sbMsg.ToString();
                 lblMensajeValidacionPrev.ForeColor = Color.FromArgb(22, 101, 52);
-                lblPrevBadgeEstado.Text = mesesFaltantes.Count > 0 ? "VALIDADO CON OBSERVACIONES" : "VALIDADO - LISTO";
-                lblPrevBadgeEstado.CssClass = mesesFaltantes.Count > 0 ? "aa-badge aa-badge-warn" : "aa-badge aa-badge-success";
+                lblPrevBadgeEstado.Text = (mesesFaltantes.Count > 0 || solapamientos.Count > 0) ? "VALIDADO CON OBSERVACIONES" : "VALIDADO - LISTO";
+                lblPrevBadgeEstado.CssClass = (mesesFaltantes.Count > 0 || solapamientos.Count > 0) ? "aa-badge aa-badge-warn" : "aa-badge aa-badge-success";
                 btnConfirmarIncorporar.Enabled = true;
                 btnConfirmarIncorporar.CssClass = "aa-btn aa-btn-primary";
             }
@@ -3607,6 +3652,7 @@ namespace AspxMvc.GestionTributaria
                 sbAud.Append("<thead><tr style='background:#f1f5f9; color:#475569;'>");
                 sbAud.Append("<th style='padding:6px 8px; text-align:left; border-bottom:1px solid #cbd5e1;'>Archivo Origen</th>");
                 sbAud.Append("<th style='padding:6px 8px; text-align:left; border-bottom:1px solid #cbd5e1;'>Período Fiscal</th>");
+                sbAud.Append("<th style='padding:6px 8px; text-align:center; border-bottom:1px solid #cbd5e1;'>Periodicidad</th>");
                 sbAud.Append("<th style='padding:6px 8px; text-align:center; border-bottom:1px solid #cbd5e1;'>Tipo / Formulario</th>");
                 sbAud.Append("<th style='padding:6px 8px; text-align:center; border-bottom:1px solid #cbd5e1;'>Estado</th>");
                 sbAud.Append("<th style='padding:6px 8px; text-align:left; border-bottom:1px solid #cbd5e1;'>Detalle y Trazabilidad</th>");
@@ -3629,8 +3675,8 @@ namespace AspxMvc.GestionTributaria
                         case "DUPLICADO_IDENTICO":
                             badge = "<span class='aa-badge aa-badge-warn'>DUPLICADO IDÉNTICO</span>";
                             break;
-                        case "NO_VALIDO_SEMESTRAL":
-                            badge = "<span class='aa-badge aa-badge-danger'>BLOQUEO SEMESTRAL</span>";
+                        case "PERIODO_NO_IDENTIFICABLE":
+                            badge = "<span class='aa-badge aa-badge-danger'>PERÍODO INVÁLIDO</span>";
                             break;
                         case "RUC_NO_COINCIDE":
                             badge = "<span class='aa-badge aa-badge-danger'>RUC AJENO</span>";
@@ -3649,6 +3695,7 @@ namespace AspxMvc.GestionTributaria
                     sbAud.Append("<tr style='border-bottom:1px solid #f1f5f9;'>");
                     sbAud.AppendFormat("<td style='padding:5px 8px; font-weight:600; color:#1e293b;'>{0}</td>", HttpUtility.HtmlEncode(item.NombreArchivo));
                     sbAud.AppendFormat("<td style='padding:5px 8px;'>{0}</td>", HttpUtility.HtmlEncode(item.PeriodoFiscal ?? "-"));
+                    sbAud.AppendFormat("<td style='padding:5px 8px; text-align:center;'>{0}</td>", HttpUtility.HtmlEncode(item.Periodicidad ?? "-"));
                     sbAud.AppendFormat("<td style='padding:5px 8px; text-align:center;'>{0} {1}</td>", HttpUtility.HtmlEncode(item.TipoDeclaracion ?? "-"), HttpUtility.HtmlEncode(item.NumeroFormulario ?? ""));
                     sbAud.AppendFormat("<td style='padding:5px 8px; text-align:center;'>{0}</td>", badge);
                     sbAud.AppendFormat("<td style='padding:5px 8px; color:#475569;'>{0}</td>", HttpUtility.HtmlEncode(item.Mensaje ?? ""));
@@ -4646,7 +4693,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     foreach (var extraido in listaPendiente)
                     {
-                        var exist = periodosAMostrar.FirstOrDefault(p => p.Anio == extraido.Anio && p.Mes == extraido.Mes);
+                        var exist = periodosAMostrar.FirstOrDefault(p => p.EsMismoPeriodoDeclaracion(extraido));
                         if (exist != null)
                         {
                             CopiarValoresDeclaracion(extraido, exist);
@@ -4665,7 +4712,11 @@ namespace AspxMvc.GestionTributaria
                             periodosAMostrar.Add(extraido);
                         }
                     }
-                    periodosAMostrar = periodosAMostrar.OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList();
+                    periodosAMostrar = periodosAMostrar
+                        .OrderBy(p => p.Anio)
+                        .ThenBy(p => p.MesInicioCobertura)
+                        .ThenBy(p => p.EsPeriodicidadSemestral ? 1 : 0)
+                        .ToList();
                 }
 
                 bool tienePeriodos = periodosAMostrar.Count > 0;
@@ -4757,7 +4808,11 @@ namespace AspxMvc.GestionTributaria
 
         private string RenderizarMatrizIngresoHorizontal(List<ArrastrePeriodoDto> periodos)
         {
-            var columnasMes = ConstruirColumnasMes(periodos);
+            var columnasMes = (periodos ?? new List<ArrastrePeriodoDto>())
+                .OrderBy(p => p.Anio)
+                .ThenBy(p => p.MesInicioCobertura)
+                .ThenBy(p => p.EsPeriodicidadSemestral ? 1 : 0)
+                .ToList();
             if (columnasMes.Count == 0)
                 return string.Empty;
 
@@ -4770,23 +4825,24 @@ namespace AspxMvc.GestionTributaria
             // THEAD - ENCABEZADOS DE 3 NIVELES
             // =========================================================================
             sb.AppendLine("<thead>");
-            // Nivel 1: Meses y Años
+            // Nivel 1: Meses / Semestres y Años
             sb.AppendLine("  <tr>");
             sb.AppendLine("    <th class=\"aa-col-sticky\" style=\"border:1px solid #0a4b64; padding:10px 14px; font-weight:700;\">PERÍODO DE ANÁLISIS</th>");
-            foreach (var col in columnasMes)
+            foreach (var p in columnasMes)
             {
-                string mesNom = new CultureInfo("es-EC").DateTimeFormat.GetMonthName(col.Item2).ToUpperInvariant();
+                string etiqNom = p.EsPeriodicidadSemestral
+                    ? (p.Semestre == 2 ? "SEGUNDO SEMESTRE (JUL–DIC)" : "PRIMER SEMESTRE (ENE–JUN)")
+                    : new CultureInfo("es-EC").DateTimeFormat.GetMonthName(p.Mes).ToUpperInvariant();
                 sb.AppendFormat("    <th colspan=\"5\" style=\"background:#0e6687; color:#fff; text-align:center; padding:9px 10px; font-weight:700; font-size:0.85rem; border:1px solid #0a4b64;\">{0}<br><span style=\"font-size:0.75rem; font-weight:600; opacity:0.9;\">{1}</span></th>\n",
-                    col.Item1, mesNom);
+                    p.Anio, etiqNom);
             }
             sb.AppendLine("  </tr>");
 
             // Nivel 2: Estado / Número Formulario SRI
             sb.AppendLine("  <tr>");
             sb.AppendLine("    <th class=\"aa-col-sticky\" style=\"background:#f1f5f9; color:#475569; font-size:0.74rem; font-weight:700; border:1px solid #cbd5e1; padding:5px 14px;\">ESTADO / FORMULARIO SRI</th>");
-            foreach (var col in columnasMes)
+            foreach (var p in columnasMes)
             {
-                var p = periodos.First(x => x.Anio == col.Item1 && x.Mes == col.Item2);
                 string numForm = string.IsNullOrEmpty(p.NumeroFormularioSRI) ? "Declarado" : p.NumeroFormularioSRI;
                 string tipo = p.TipoDeclaracion ?? "ORIGINAL";
                 string badge = p.EsPendienteConfirmacion
@@ -4800,7 +4856,7 @@ namespace AspxMvc.GestionTributaria
             // Nivel 3: Subcolumnas exactas del Excel (CASILLA | VALOR NETO | CASILLA | IMPUESTO GENERADO | DIF)
             sb.AppendLine("  <tr>");
             sb.AppendLine("    <th class=\"aa-col-sticky\" style=\"background:#e2e8f0; color:#334155; font-size:0.72rem; font-weight:700; border:1px solid #cbd5e1; padding:6px 14px;\">CONCEPTO TRIBUTARIO FORMULARIO 104</th>");
-            foreach (var col in columnasMes)
+            foreach (var p in columnasMes)
             {
                 sb.AppendLine("    <th style=\"background:#e0f2fe; color:#0369a1; font-size:0.68rem; font-weight:700; text-align:center; width:48px; border:1px solid #cbd5e1; padding:4px 2px;\">CASILLA</th>");
                 sb.AppendLine("    <th style=\"background:#f0f9ff; color:#0c4a6e; font-size:0.68rem; font-weight:700; text-align:right; min-width:92px; border:1px solid #cbd5e1; padding:4px 6px;\">VALOR NETO</th>");
@@ -4923,10 +4979,9 @@ namespace AspxMvc.GestionTributaria
                 sb.AppendFormat("    <td class=\"aa-col-sticky\" style=\"border-right:2px solid #94a3b8; border-bottom:1px solid #e2e8f0; padding:6px 12px; font-size:0.79rem;\">{0}</td>\n",
                     def.Concepto);
 
-                // Bloques mensuales (5 subcolumnas por mes)
-                foreach (var col in columnasMes)
+                // Bloques por período (5 subcolumnas por declaración mensual o semestral)
+                foreach (var p in columnasMes)
                 {
-                    var p = periodos.First(x => x.Anio == col.Item1 && x.Mes == col.Item2);
 
                     // 1. Casilla Neto
                     if (!string.IsNullOrEmpty(def.CasillaNeto))

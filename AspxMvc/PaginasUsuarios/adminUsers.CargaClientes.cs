@@ -1790,26 +1790,43 @@ namespace AspxMvc.PaginasUsuarios
                 sb.AppendLine("Clientes exclusivos CRM (solo reporte, intactos): " + plan.TotalSoloEnCrm);
                 sb.AppendLine("Nota: GTCLIENTEPERIODSERV y credenciales J..N NO se modifican en esta etapa.");
                 sb.AppendLine(resumen2027);
-                if (sim2027 != null && sim2027.VentasHabilitadasCount > 0)
+                bool hayMantenimiento = sim2027 != null && sim2027.Mantenimiento != null && sim2027.Mantenimiento.HayRetiroPendiente;
+                if (sim2027 != null && (sim2027.VentasHabilitadasCount > 0 || sim2027.VentasActualizarExistentesCount > 0 || sim2027.PagosHabilitadosCount > 0 || sim2027.PagosActualizarExistentesCount > 0 || sim2027.CredencialesInsertarFase1 > 0 || hayMantenimiento))
                 {
                     var plan2027 = new EstadoPlanReconstruccion2027
                     {
                         Token = Guid.NewGuid().ToString("N"),
                         Sha256 = plan.Sha256,
+                        ServidorDestino = sim2027.Servidor,
+                        BaseDatosDestino = sim2027.BaseDatos,
                         ExpiraUtc = DateTime.UtcNow.AddMinutes(15),
                         Simulacion = sim2027
                     };
                     Session[SessionKeyPlanReconstruccion2027] = plan2027;
                     hfTokenReconstruccion2027.Value = plan2027.Token;
                     var ciEc = CultureInfo.GetCultureInfo("es-EC");
+                    string avisoDestino = sim2027.EsBaseEnsayo
+                        ? "Entorno: ENSAYO."
+                        : "ADVERTENCIA: DESTINO NO ES ENSAYO.";
                     hfResumenReconstruccion2027.Value = string.Format(
                         ciEc,
-                        "Clientes (cambios: {0}, nuevos: {1}) | Ventas elegibles: {2} (${3:N2}) | Pagos elegibles: {4} (${5:N2}) | Saldo esperado: ${6:N2} | Protegidas (60/61/68/69): {7} | Sin homologación: {8}.",
+                        "Destino: {0} | {1} ({2}) Hojas Excel: {3} | Clientes (cambios: {4}, nuevos: {5}) | Ventas nuevas: {6} (${7:N2}) | Actualizar YA_NO_340: {25} (exactas: {26}, pagos: {27} por ${28:N2}) | Pagos nuevos: {8} (${9:N2}) | Saldo esperado nuevas: ${10:N2} | Protegidas (60/61/68/69): {11} | Sin homologación: {12} | Pend. identidad: {13} | Credenciales J-M (nuevas: {14}, idénticas: {15}, conflictos: {16}, Col. N excluida: {17}) | Retiro prueba (simulación): vencidos={18}, no venc.={19}, flujos pend.={20}, flujos huérf.={21}, docs act. no prot.={22}, pagos no prot.={23}, cred. huérf.={24}.",
+                        sim2027.Servidor, sim2027.BaseDatos, avisoDestino, sim2027.TotalHojasExcel,
                         plan.TotalConCambios, plan.TotalNuevos,
                         sim2027.VentasHabilitadasCount, sim2027.VentasHabilitadasTotal,
                         sim2027.PagosHabilitadosCount, sim2027.PagosHabilitadosMonto,
                         sim2027.VentasHabilitadasSaldo,
-                        sim2027.VentasProtegidasCount, sim2027.VentasExcluidasSinMatchCount);
+                        sim2027.VentasProtegidasCount, sim2027.VentasExcluidasSinMatchCount, sim2027.VentasPendienteIdentidadCount,
+                        sim2027.CredencialesInsertarFase1, sim2027.CredencialesIdenticas, sim2027.CredencialesConflictos, sim2027.CredencialesExcluidasOtros,
+                        sim2027.Mantenimiento != null ? sim2027.Mantenimiento.ServiciosVencidosCandidatosCierreLogico : 0,
+                        sim2027.Mantenimiento != null ? sim2027.Mantenimiento.ServiciosNoVencidosSinDepsCandidatos : 0,
+                        sim2027.Mantenimiento != null ? sim2027.Mantenimiento.FlujosPendientesNoProtegidosCount : 0,
+                        sim2027.Mantenimiento != null ? sim2027.Mantenimiento.FlujosHuerfanosTotalCount : 0,
+                        sim2027.Mantenimiento != null ? sim2027.Mantenimiento.DocsPreviosActivosNoProtegidosCount : 0,
+                        sim2027.Mantenimiento != null ? sim2027.Mantenimiento.PagosPruebaNoProtegidosCount : 0,
+                        sim2027.Mantenimiento != null ? sim2027.Mantenimiento.CredencialesHuerfanasCount : 0,
+                        sim2027.VentasActualizarExistentesCount, sim2027.VentasYaExistenCorrectasCount,
+                        sim2027.PagosActualizarExistentesCount, sim2027.PagosActualizarExistentesMonto);
                     btnConfirmarReconstruccion2027.Visible = true;
                     btnConfirmarReconstruccion2027.Enabled = true;
                 }
@@ -1977,6 +1994,8 @@ namespace AspxMvc.PaginasUsuarios
         {
             public string Token { get; set; }
             public string Sha256 { get; set; }
+            public string ServidorDestino { get; set; }
+            public string BaseDatosDestino { get; set; }
             public DateTime ExpiraUtc { get; set; }
             public bool TokenConsumido { get; set; }
             public Clases.ResumenSimulacionSelectiva2027 Simulacion { get; set; }
@@ -2043,11 +2062,17 @@ namespace AspxMvc.PaginasUsuarios
             try
             {
                 string cs = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                using (var cnChk = new SqlConnection(cs))
+                {
+                    cnChk.Open();
+                    Clases.ReconstruccionSelectiva2027Service.ValidarDestinoCoincideConSimulacion(
+                        cnChk, null, plan.ServidorDestino, plan.BaseDatosDestino);
+                }
                 int usrId = 1;
                 if (Session["idUser"] != null) int.TryParse(Session["idUser"].ToString(), out usrId);
 
                 var res = Clases.ReconstruccionSelectiva2027Service.EjecutarLoteHabilitadoDesdeUiConfirmada(
-                    plan.Simulacion, cs, usrId, true, token);
+                    plan.Simulacion, cs, usrId, true, token, plan.Sha256, "BASE CLIENTES 2026.xlsm", true);
 
                 btnConfirmarReconstruccion2027.Visible = false;
                 hfTokenReconstruccion2027.Value = "";
@@ -2060,11 +2085,25 @@ namespace AspxMvc.PaginasUsuarios
                 sb.AppendLine("Base de datos verificada: " + res.BaseDatos);
                 sb.AppendLine("Archivo SHA-256: " + plan.Sha256);
                 sb.AppendLine(string.Format(ciEc, "Ventas insertadas (GTCLIENTESSERVICIOS): {0} | Total: ${1:N2}", res.VentasInsertadas, res.TotalVentasInsertadas));
+                sb.AppendLine(string.Format(ciEc, "Ventas actualizadas YA_NO_340: {0} | Exactas reconocidas: {1} | Docs actualizados: {2} | Pagos actualizados: {3}",
+                    res.VentasActualizadas, res.VentasYaExactasReconocidas, res.DocsActualizados, res.PagosActualizados));
                 sb.AppendLine(string.Format(ciEc, "Documentos insertados (CobranzaDocumento): {0}", res.DocumentosInsertados));
                 sb.AppendLine(string.Format(ciEc, "Pagos insertados (CobranzaPago): {0} | Total: ${1:N2}", res.PagosInsertados, res.TotalPagosInsertados));
                 sb.AppendLine(string.Format(ciEc, "Saldo resultante del lote: ${0:N2}", res.SaldoResultanteDocumentos));
                 sb.AppendLine("Omitidos por ya existir en CRM (idempotencia): " + res.OmitidosExistentes);
                 sb.AppendLine("Omitidos por proteccion (60/61/68/69), sin homologacion o sin cliente: " + res.OmitidosProtegidosOSinMatch);
+                sb.AppendLine(string.Format(ciEc, "Credenciales J-M (CLIENTEPASSWORD): insertadas={0} | omitidas/existentes={1} | excluidas={2} (sin valores expuestos).",
+                    res.CredencialesInsertadas, res.CredencialesOmitidasExistentes, res.CredencialesExcluidas));
+                sb.AppendLine(string.Format(ciEc,
+                    "Retiro operativo de prueba (misma transaccion): servicios cerrados={0} | flujos pend. cerrados={1} | flujos huerf. elim.={2} | pagos prueba elim.={3} | docs prueba inact.={4} | cred. huerf. elim.={5} | tareas prueba elim.={6}.",
+                    res.ServiciosCerradosLogicamente, res.FlujosPendientesCerrados, res.FlujosHuerfanosEliminados,
+                    res.PagosPruebaEliminados, res.DocsPruebaInactivados, res.CredencialesHuerfanasEliminadas,
+                    res.TareasPruebaEliminadas));
+                sb.AppendLine(string.Format(ciEc, "Control de lotes: {0} | Estado: {1} | Verificacion post-lote: {2} ({3}).",
+                    res.ControlLotesActivo ? ("Lote #" + res.IdLote + ", propiedades=" + res.RegistrosPropiedadRegistrados) : "DDL pendiente de ejecucion",
+                    res.EstadoLote ?? "COMPLETADO",
+                    res.VerificacionPostLoteOk ? "PASS" : "OBSERVADA",
+                    res.ResumenVerificacionPostLote ?? "N/D"));
                 sb.AppendLine("Integridad: transaccion confirmada, sin sobrepagos, GTPAGOSERVICIOS y sec 4392 intactos.");
                 txtResultadoCargaClientes.Text = sb.ToString();
 

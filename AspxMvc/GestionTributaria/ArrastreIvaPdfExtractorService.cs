@@ -251,25 +251,165 @@ namespace AspxMvc.GestionTributaria
                 var mRazon = Regex.Match(textoCompleto, @"Raz\w*\s+Social:\s*([A-Z0-9\.\,\s\-]+?)(?=\s+Per\w*\s+Fiscal|\s+Tipo|\r|\n|$)", RegexOptions.IgnoreCase);
                 if (mRazon.Success) razonSocial = mRazon.Groups[1].Value.Trim();
 
-                int mes = 1;
-                int anio = DateTime.Today.Year;
-                string nombreMes = "ENERO";
+                // Detección exhaustiva de periodicidad semestral por metadatos explícitos, texto o rango de fechas
+                bool esSemestral = false;
+                string detalleSemestral = null;
+                int semestre = 0;
+                int mes = 0;
+                int anio = 0;
+                string nombreMes = "";
 
-                var mPeriodo = Regex.Match(textoCompleto, @"Per\w*\s+Fiscal:\s*([A-Za-z]+)\s+(\d{4})", RegexOptions.IgnoreCase);
-                if (mPeriodo.Success)
+                var dictMeses = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
                 {
-                    nombreMes = mPeriodo.Groups[1].Value.Trim().ToUpperInvariant();
-                    int.TryParse(mPeriodo.Groups[2].Value.Trim(), out anio);
+                    { "ENERO", 1 }, { "FEBRERO", 2 }, { "MARZO", 3 }, { "ABRIL", 4 },
+                    { "MAYO", 5 }, { "JUNIO", 6 }, { "JULIO", 7 }, { "AGOSTO", 8 },
+                    { "SEPTIEMBRE", 9 }, { "OCTUBRE", 10 }, { "NOVIEMBRE", 11 }, { "DICIEMBRE", 12 }
+                };
 
-                    var dictMeses = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+                var mSemestre = Regex.Match(textoCompleto, @"(?:PERIODICIDAD\s*:\s*SEMESTRAL|\bSEMESTRAL\b|(?:PRIMER|SEGUNDO|1ER|2DO|1|2)[\s\-_]*SEMESTRE|SEMESTRE[\s\-_]*(?:1|2|I|II))", RegexOptions.IgnoreCase);
+                if (mSemestre.Success)
+                {
+                    esSemestral = true;
+                    detalleSemestral = string.Format("Periodicidad semestral identificada en metadatos del Formulario 104: '{0}'", mSemestre.Value.Trim());
+                }
+
+                // 1) Rango explícito de fechas semestrales (ej. 01/01/2022 al 30/06/2022 o 01/07/2023 al 31/12/2023)
+                var mRangoSem = Regex.Match(textoCompleto, @"(0?1/0?1/(\d{4})\s*(?:al|a|-)\s*30/0?6/(\d{4})|0?1/0?7/(\d{4})\s*(?:al|a|-)\s*31/12/(\d{4}))", RegexOptions.IgnoreCase);
+                if (mRangoSem.Success)
+                {
+                    esSemestral = true;
+                    detalleSemestral = string.Format("Período semestral identificado por rango de fechas: '{0}'", mRangoSem.Value.Trim());
+                    if (!string.IsNullOrEmpty(mRangoSem.Groups[2].Value))
                     {
-                        { "ENERO", 1 }, { "FEBRERO", 2 }, { "MARZO", 3 }, { "ABRIL", 4 },
-                        { "MAYO", 5 }, { "JUNIO", 6 }, { "JULIO", 7 }, { "AGOSTO", 8 },
-                        { "SEPTIEMBRE", 9 }, { "OCTUBRE", 10 }, { "NOVIEMBRE", 11 }, { "DICIEMBRE", 12 }
-                    };
+                        int.TryParse(mRangoSem.Groups[2].Value, out anio);
+                        semestre = 1;
+                    }
+                    else if (!string.IsNullOrEmpty(mRangoSem.Groups[4].Value))
+                    {
+                        int.TryParse(mRangoSem.Groups[4].Value, out anio);
+                        semestre = 2;
+                    }
+                }
 
-                    if (dictMeses.ContainsKey(nombreMes))
-                        mes = dictMeses[nombreMes];
+                // 2) Etiqueta explícita "Período Fiscal: PRIMER/SEGUNDO SEMESTRE 2022" o "SEMESTRE 1/2/I/II 2022"
+                if (anio == 0 || (esSemestral && semestre == 0))
+                {
+                    var mPerSem = Regex.Match(textoCompleto, @"Per\w*\s+Fiscal:\s*(?:(PRIMER|1ER|1|I)\s*SEMESTRE|(SEGUNDO|2DO|2|II)\s*SEMESTRE|SEMESTRE\s*(1|I|2|II))[\s\-/,]*(\d{4})", RegexOptions.IgnoreCase);
+                    if (mPerSem.Success)
+                    {
+                        esSemestral = true;
+                        int.TryParse(mPerSem.Groups[4].Value.Trim(), out anio);
+                        if (!string.IsNullOrEmpty(mPerSem.Groups[1].Value))
+                            semestre = 1;
+                        else if (!string.IsNullOrEmpty(mPerSem.Groups[2].Value))
+                            semestre = 2;
+                        else
+                        {
+                            string tok = mPerSem.Groups[3].Value.Trim().ToUpperInvariant();
+                            semestre = (tok == "2" || tok == "II") ? 2 : 1;
+                        }
+                        detalleSemestral = string.Format("Período semestral identificado en Período Fiscal: '{0}'", mPerSem.Value.Trim());
+                    }
+                }
+
+                // 3) Rango explícito de meses en Período Fiscal: "ENERO - JUNIO 2022" o "JULIO - DICIEMBRE 2022"
+                if (anio == 0 || (esSemestral && semestre == 0))
+                {
+                    var mRangoMes = Regex.Match(textoCompleto, @"Per\w*\s+Fiscal:\s*(?:(ENERO)\s*(?:a|al|-|–|/)\s*(JUNIO)|(JULIO)\s*(?:a|al|-|–|/)\s*(DICIEMBRE))[\s\-/,]*(\d{4})", RegexOptions.IgnoreCase);
+                    if (mRangoMes.Success)
+                    {
+                        esSemestral = true;
+                        int.TryParse(mRangoMes.Groups[5].Value.Trim(), out anio);
+                        semestre = !string.IsNullOrEmpty(mRangoMes.Groups[1].Value) ? 1 : 2;
+                        detalleSemestral = string.Format("Período semestral identificado por rango de meses: '{0}'", mRangoMes.Value.Trim());
+                    }
+                }
+
+                // 4) Formato estándar "Período Fiscal: <MES> <YYYY>" (mensual o semestral informado por mes inicio/cierre)
+                if (anio == 0 || (!esSemestral && mes == 0))
+                {
+                    var mPeriodo = Regex.Match(textoCompleto, @"Per\w*\s+Fiscal:\s*([A-Za-z]+)\s+(\d{4})", RegexOptions.IgnoreCase);
+                    if (mPeriodo.Success)
+                    {
+                        nombreMes = mPeriodo.Groups[1].Value.Trim().ToUpperInvariant();
+                        int.TryParse(mPeriodo.Groups[2].Value.Trim(), out anio);
+                        if (dictMeses.ContainsKey(nombreMes))
+                            mes = dictMeses[nombreMes];
+
+                        if (esSemestral && semestre == 0 && mes > 0)
+                        {
+                            semestre = (mes <= 6) ? 1 : 2;
+                        }
+                    }
+                }
+
+                // 5) Si es semestral y aún falta el semestre/año, buscar "PRIMER/SEGUNDO SEMESTRE YYYY" en cuerpo del documento (sin usar fecha de recaudación ni nombre de archivo)
+                if (esSemestral && (semestre == 0 || anio == 0))
+                {
+                    var mSemCuerpo = Regex.Match(textoCompleto, @"(?:(PRIMER|1ER|1|I)\s*SEMESTRE|(SEGUNDO|2DO|2|II)\s*SEMESTRE)[\s\-/,]*(?:DE\s+|DEL\s+)?(\d{4})", RegexOptions.IgnoreCase);
+                    if (mSemCuerpo.Success)
+                    {
+                        if (semestre == 0)
+                            semestre = !string.IsNullOrEmpty(mSemCuerpo.Groups[1].Value) ? 1 : 2;
+                        if (anio == 0)
+                            int.TryParse(mSemCuerpo.Groups[3].Value.Trim(), out anio);
+                    }
+                }
+
+                // 6) Si es semestral y se conoce el semestre pero no el año, intentar extraer únicamente "Período Fiscal ... YYYY" o "Año/Ejercicio Fiscal: YYYY"
+                if (esSemestral && anio == 0)
+                {
+                    var mAnioFiscal = Regex.Match(textoCompleto, @"(?:Per\w*\s+Fiscal|Ejercicio\s+Fiscal|A\w*o\s+Fiscal)[^\d\r\n]{0,30}(\d{4})", RegexOptions.IgnoreCase);
+                    if (mAnioFiscal.Success)
+                        int.TryParse(mAnioFiscal.Groups[1].Value.Trim(), out anio);
+                }
+
+                // Normalizar representación sin fabricar "enero 2026" cuando el período no es identificable
+                int? mesInicio = null;
+                int? mesFin = null;
+                string nombrePeriodo;
+                if (esSemestral)
+                {
+                    if (semestre == 1)
+                    {
+                        mes = 1;
+                        mesInicio = 1;
+                        mesFin = 6;
+                    }
+                    else if (semestre == 2)
+                    {
+                        mes = 7;
+                        mesInicio = 7;
+                        mesFin = 12;
+                    }
+                    else
+                    {
+                        mes = 0;
+                    }
+
+                    if (anio >= 1990 && (semestre == 1 || semestre == 2))
+                    {
+                        nombrePeriodo = semestre == 1
+                            ? string.Format("Primer semestre {0}", anio)
+                            : string.Format("Segundo semestre {0}", anio);
+                    }
+                    else
+                    {
+                        nombrePeriodo = "PERIODO SEMESTRAL NO IDENTIFICABLE";
+                    }
+                }
+                else
+                {
+                    if (anio >= 1990 && mes >= 1 && mes <= 12)
+                    {
+                        mesInicio = mes;
+                        mesFin = mes;
+                        nombrePeriodo = string.Format("{0} {1}", new CultureInfo("es-EC").DateTimeFormat.GetMonthName(mes), anio);
+                    }
+                    else
+                    {
+                        nombrePeriodo = "PERIODO NO IDENTIFICABLE";
+                    }
                 }
 
                 string tipoDeclaracion = "ORIGINAL";
@@ -285,22 +425,6 @@ namespace AspxMvc.GestionTributaria
                 if (mEstado.Success)
                 {
                     estadoDeclaracion = mEstado.Groups[1].Value.Trim().ToUpperInvariant();
-                }
-
-                // Detección exhaustiva de periodicidad semestral por metadatos explícitos, texto o rango de fechas
-                bool esSemestral = false;
-                string detalleSemestral = null;
-                var mSemestre = Regex.Match(textoCompleto, @"(SEMESTRAL|(?:PRIMER|SEGUNDO|1ER|2DO|1|2)[\s\-_]*SEMESTRE|SEMESTRE[\s\-_]*(?:1|2|I|II)|\bPERIODICIDAD\s*:\s*SEMESTRAL\b)", RegexOptions.IgnoreCase);
-                if (mSemestre.Success)
-                {
-                    esSemestral = true;
-                    detalleSemestral = string.Format("Periodicidad semestral identificada en metadatos del Formulario 104: '{0}'", mSemestre.Value.Trim());
-                }
-                var mRangoSem = Regex.Match(textoCompleto, @"(01/01/\d{4}\s*(?:al|a|-)\s*30/06/\d{4}|01/07/\d{4}\s*(?:al|a|-)\s*31/12/\d{4})", RegexOptions.IgnoreCase);
-                if (mRangoSem.Success)
-                {
-                    esSemestral = true;
-                    detalleSemestral = string.Format("Período semestral identificado por rango de fechas: '{0}'", mRangoSem.Value.Trim());
                 }
 
                 string serial = "";
@@ -350,8 +474,11 @@ namespace AspxMvc.GestionTributaria
                     OrdenId = ordenId,
                     Anio = anio,
                     Mes = mes,
+                    Semestre = esSemestral ? (byte)semestre : (byte)0,
+                    MesInicio = mesInicio.HasValue ? (byte?)mesInicio.Value : null,
+                    MesFin = mesFin.HasValue ? (byte?)mesFin.Value : null,
                     NumeroPeriodoSecuencia = mes,
-                    NombrePeriodo = string.Format("{0} {1}", new CultureInfo("es-EC").DateTimeFormat.GetMonthName(mes), anio),
+                    NombrePeriodo = nombrePeriodo,
                     NumeroVersion = 1,
                     EsVersionVigente = true,
                     TipoDeclaracion = tipoDeclaracion,
