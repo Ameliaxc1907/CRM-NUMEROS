@@ -132,30 +132,48 @@ namespace AspxMvc.GestionTributaria
                         new SqlParameter("@mes", mes.AddMonths(1).AddDays(-1)));
                     db.Database.ExecuteSqlCommand(@"
                         DECLARE @PendientesCiclo TABLE (Id int NOT NULL, Periodo date NOT NULL);
+                        ;WITH BaseCiclo AS (
+                            SELECT E.Id,
+                                   CASE E.Periodicidad WHEN 1 THEN 1 WHEN 2 THEN 3 WHEN 6 THEN 6 WHEN 7 THEN 12 ELSE 0 END AS Intervalo,
+                                   COALESCE(Completada.Periodo, DATEFROMPARTS(YEAR(E.FechaInicio), MONTH(E.FechaInicio), 1)) AS FechaBase
+                            FROM dbo.SC_RenovacionSerie E
+                            JOIN dbo.CLIENTES C ON C.codCliente = E.ClienteId
+                            OUTER APPLY (
+                                SELECT MAX(R.Periodo) AS Periodo
+                                FROM dbo.SC_Renovacion R
+                                WHERE R.SerieId = E.Id AND R.Estado = 'RENOVADA'
+                            ) Completada
+                            WHERE E.Activa = 1
+                              AND C.estado = 'A'
+                              AND E.Periodicidad IN (1, 2, 6, 7)
+                              AND NOT EXISTS (
+                                  SELECT 1
+                                  FROM dbo.SC_Renovacion RAbierta
+                                  WHERE RAbierta.SerieId = E.Id
+                                    AND RAbierta.Estado IN ('PENDIENTE', 'CONFIRMADA')
+                                    AND RAbierta.VentaNuevaId IS NULL
+                                    AND (
+                                        RAbierta.Periodo >= @mes
+                                        OR RAbierta.Estado = 'CONFIRMADA'
+                                        OR RAbierta.Aceptada = 1
+                                        OR RAbierta.ConfirmadoPor IS NOT NULL
+                                        OR NULLIF(RAbierta.Borrador, '') IS NOT NULL
+                                    )
+                              )
+                        )
                         INSERT INTO @PendientesCiclo (Id, Periodo)
-                        SELECT E.Id,
-                               DATEADD(month,
-                                   CASE E.Periodicidad WHEN 1 THEN 1 WHEN 2 THEN 3 WHEN 6 THEN 6 WHEN 7 THEN 12 ELSE 0 END,
-                                   COALESCE(Completada.Periodo, DATEFROMPARTS(YEAR(E.FechaInicio), MONTH(E.FechaInicio), 1))) AS Periodo
-                        FROM dbo.SC_RenovacionSerie E
-                        JOIN dbo.CLIENTES C ON C.codCliente = E.ClienteId
-                        OUTER APPLY (
-                            SELECT MAX(R.Periodo) AS Periodo
-                            FROM dbo.SC_Renovacion R
-                            WHERE R.SerieId = E.Id AND R.Estado = 'RENOVADA'
-                        ) Completada
-                        WHERE E.Activa = 1
-                          AND C.estado = 'A'
-                          AND E.Periodicidad IN (1, 2, 6, 7)
-                          AND NOT EXISTS (
-                              SELECT 1
-                              FROM dbo.SC_Renovacion RAbierta
-                              WHERE RAbierta.SerieId = E.Id
-                                AND RAbierta.Estado IN ('PENDIENTE', 'CONFIRMADA')
-                                AND RAbierta.VentaNuevaId IS NULL
-                          );
+                        SELECT B.Id,
+                               CASE
+                                   WHEN DATEDIFF(month, B.FechaBase, @mes) < B.Intervalo
+                                       THEN DATEADD(month, B.Intervalo, B.FechaBase)
+                                   WHEN DATEDIFF(month, B.FechaBase, @mes) % B.Intervalo = 0
+                                       THEN @mes
+                                   ELSE DATEADD(month, ((DATEDIFF(month, B.FechaBase, @mes) / B.Intervalo) + 1) * B.Intervalo, B.FechaBase)
+                               END AS Periodo
+                        FROM BaseCiclo B
+                        WHERE B.Intervalo > 0;
 
-                        -- Reactivar período legítimo previamente depurado por acumulación (solo si no fue inactivado manualmente)
+                        -- Reactivar únicamente el período vigente si fue depurado por acumulación (nunca períodos pasados ni inactivados manualmente)
                         DECLARE @Reactivados TABLE (Id int NOT NULL, SerieId int NOT NULL);
                         UPDATE R
                            SET R.EstadoAnterior = R.Estado,
@@ -170,7 +188,7 @@ namespace AspxMvc.GestionTributaria
                             WHERE H.RenovacionId = R.Id
                             ORDER BY H.Id DESC
                         ) Ultima
-                        WHERE P.Periodo <= @mes
+                        WHERE P.Periodo = @mes
                           AND R.Estado = 'INACTIVA'
                           AND R.VentaNuevaId IS NULL
                           AND R.Aceptada = 0
@@ -179,13 +197,13 @@ namespace AspxMvc.GestionTributaria
                           AND Ultima.Accion = 'DEPURACION_ACUMULADA';
 
                         INSERT dbo.SC_RenovacionHistorial (RenovacionId, UsuarioId, Accion, Detalle, SerieId, EstadoAnterior, EstadoNuevo)
-                        SELECT Id, @usuario, 'REACTIVACION', N'Período legítimo reactivado al corresponder en el calendario.', SerieId, 'INACTIVA', 'PENDIENTE'
+                        SELECT Id, @usuario, 'REACTIVACION', N'Período vigente reactivado al corresponder en el calendario.', SerieId, 'INACTIVA', 'PENDIENTE'
                         FROM @Reactivados;
 
                         INSERT dbo.SC_Renovacion(SerieId,Periodo)
                         SELECT P.Id, P.Periodo
                         FROM @PendientesCiclo P
-                        WHERE P.Periodo <= @mes
+                        WHERE P.Periodo = @mes
                           AND NOT EXISTS (
                               SELECT 1
                               FROM dbo.SC_Renovacion R

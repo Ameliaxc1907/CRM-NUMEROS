@@ -1365,9 +1365,17 @@ namespace AspxMvc
 
         private void CompletarMenusOrdenesDevoluciones()
         {
+            string moduloActual = ObtenerModuloActual();
+            bool esServicioCliente = moduloActual.Equals("EXPERTICIA", StringComparison.OrdinalIgnoreCase);
+
             RadMenuItem ventas = BuscarItemPorTexto(RadMenu1.Items, "VENTAS");
             if (ventas != null)
-                AgregarItemAlGrupoSiNoExiste(ventas, "ÓRDENES DEVUELTAS", "~/GestionTributaria/OrdenesDevueltas.aspx?area=COMERCIAL");
+            {
+                if (esServicioCliente)
+                    EliminarItemPorUrl(ventas.Items, "~/GestionTributaria/OrdenesDevueltas.aspx?area=COMERCIAL");
+                else
+                    AgregarItemAlGrupoSiNoExiste(ventas, "ÓRDENES DEVUELTAS", "~/GestionTributaria/OrdenesDevueltas.aspx?area=COMERCIAL");
+            }
             RadMenuItem servicio = BuscarItemPorTexto(RadMenu1.Items, "SERVICIO AL CLIENTE")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AL CLIENTE") ?? BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AI CLIENTE");
             if (servicio != null)

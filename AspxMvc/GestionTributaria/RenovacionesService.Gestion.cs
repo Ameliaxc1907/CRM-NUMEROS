@@ -85,10 +85,20 @@ namespace AspxMvc.GestionTributaria
                         OR (@estado='RENOVADA' AND R.Estado=@estado))
                     AND (@responsable=0 OR U.usu_secuencial=@responsable)
                     AND (@gestionar=0 OR R.VentaNuevaId IS NULL)
+                    AND NOT (
+                        @mes IS NULL
+                        AND R.Periodo < @mesActual
+                        AND R.Estado = 'PENDIENTE'
+                        AND R.VentaNuevaId IS NULL
+                        AND R.Aceptada = 0
+                        AND R.ConfirmadoPor IS NULL
+                        AND NULLIF(R.Borrador, '') IS NULL
+                    )
                     ORDER BY C.nombreRazonSocial,E.ClienteId,R.Periodo,S.descripcion,R.Id",
                     new SqlParameter("@cliente", string.IsNullOrWhiteSpace(cliente) ? "" : "%" + cliente.Trim() + "%"),
                     new SqlParameter("@proceso", string.IsNullOrWhiteSpace(proceso) ? "" : "%" + proceso.Trim() + "%"),
                     new SqlParameter("@servicio", servicio), new SqlParameter("@mes", (object)mes ?? DBNull.Value),
+                    new SqlParameter("@mesActual", RenovacionesReglas.Mes(DateTime.Today)),
                     new SqlParameter("@periodicidad", periodicidad), new SqlParameter("@estado", estado ?? ""),
                     new SqlParameter("@responsable", responsable), new SqlParameter("@gestionar", gestionar)).ToList();
             }

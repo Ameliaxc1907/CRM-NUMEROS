@@ -31,6 +31,20 @@ namespace AspxMvc.GestionTributaria
                 yield return siguiente;
         }
 
+        internal static DateTime? SiguientePeriodoVigente(DateTime inicio, int periodicidad, DateTime hoy)
+        {
+            int intervalo = Meses(periodicidad);
+            if (intervalo == 0) return null;
+            DateTime basePeriodo = Mes(inicio);
+            DateTime mesActual = Mes(hoy);
+            int diffMeses = (mesActual.Year - basePeriodo.Year) * 12 + (mesActual.Month - basePeriodo.Month);
+            if (diffMeses < intervalo)
+                return basePeriodo.AddMonths(intervalo);
+            if (diffMeses % intervalo == 0)
+                return mesActual;
+            return basePeriodo.AddMonths(((diffMeses / intervalo) + 1) * intervalo);
+        }
+
         internal static string Categoria(string servicio)
         {
             var texto = new StringBuilder();
