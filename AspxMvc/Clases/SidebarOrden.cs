@@ -505,9 +505,34 @@ namespace AspxMvc.Clases
             return kept.Length == 0 ? path : path + "?" + string.Join("&", kept);
         }
 
+        private static readonly HashSet<string> CategoriasRenovacionesRetiradas =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "general",
+                "iva",
+                "renta",
+                "nomina",
+                "iva_tercera_edad",
+                "iva_discapacidad"
+            };
+
+        private static bool EsRutaRenovacionRetirada(string ruta)
+        {
+            string norm = NormalizarRutaSinEmbedded(ruta);
+            int q = norm.IndexOf('?');
+            if (q < 0) return false;
+
+            string path = norm.Substring(0, q);
+            if (!string.Equals(path, "gestiontributaria/renovaciones.aspx", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var parametros = System.Web.HttpUtility.ParseQueryString(norm.Substring(q + 1));
+            string categoria = (parametros["categoria"] ?? string.Empty).Trim();
+            return CategoriasRenovacionesRetiradas.Contains(categoria);
+        }
+
         public static void OrdenarRenovaciones(RadMenuItemCollection items, string modulo)
         {
-            if (!string.Equals(modulo, "EXPERTICIA", StringComparison.OrdinalIgnoreCase)) return;
             var renovaciones = items.Cast<RadMenuItem>().FirstOrDefault(item =>
                 NormalizarRutaSinEmbedded(item.NavigateUrl) == "gestiontributaria/renovaciones.aspx"
                 || string.Equals(item.Text.Trim(), "RENOVACIONES", StringComparison.OrdinalIgnoreCase)
@@ -518,26 +543,48 @@ namespace AspxMvc.Clases
                 "gestiontributaria/renovaciones.aspx?vista=consultar",
                 "gestiontributaria/renovaciones.aspx?vista=gestionar"
             };
-            foreach (var anterior in renovaciones.Items.Cast<RadMenuItem>().Where(item => Array.IndexOf(rutas, NormalizarRutaSinEmbedded(item.NavigateUrl)) < 0).ToList())
+            // Eliminar exclusivamente las seis rutas antiguas RENOLD, conservando cualquier otro submenú legítimo.
+            foreach (var anterior in renovaciones.Items.Cast<RadMenuItem>().Where(item => EsRutaRenovacionRetirada(item.NavigateUrl)).ToList())
                 renovaciones.Items.Remove(anterior);
             if (renovaciones.Items.Count > 0)
                 renovaciones.NavigateUrl = string.Empty;
-            var hijos = renovaciones.Items.Cast<RadMenuItem>().OrderBy(item =>
+
+            Dictionary<int, int> orden = null;
+            var sesion = System.Web.HttpContext.Current == null ? null : System.Web.HttpContext.Current.Session;
+            int perfil;
+            if (sesion != null && int.TryParse(Convert.ToString(sesion["tipouser"]), out perfil))
+                orden = ObtenerOrden(perfil);
+
+            bool hijosConOrdenPersonalizado = orden != null && renovaciones.Items.Cast<RadMenuItem>().Any(item =>
             {
-                int posicion = Array.IndexOf(rutas, NormalizarRutaSinEmbedded(item.NavigateUrl));
-                return posicion < 0 ? int.MaxValue : posicion;
-            }).ToList();
-            foreach (var hijo in hijos) renovaciones.Items.Remove(hijo);
-            foreach (var hijo in hijos) renovaciones.Items.Add(hijo);
+                int idHijo;
+                return int.TryParse(item.Value, out idHijo) && orden.ContainsKey(idHijo);
+            });
+            if (!hijosConOrdenPersonalizado)
+            {
+                var hijos = renovaciones.Items.Cast<RadMenuItem>().OrderBy(item =>
+                {
+                    int posicion = Array.IndexOf(rutas, NormalizarRutaSinEmbedded(item.NavigateUrl));
+                    return posicion < 0 ? int.MaxValue : posicion;
+                }).ToList();
+                foreach (var hijo in hijos) renovaciones.Items.Remove(hijo);
+                foreach (var hijo in hijos) renovaciones.Items.Add(hijo);
+            }
 
             var servicioCliente = items.Cast<RadMenuItem>().FirstOrDefault(item =>
                 new[] { "SERVICIO AL CLIENTE", "EXPERTICIA AL CLIENTE", "EXPERTICIA AI CLIENTE" }
                     .Contains(item.Text.Trim(), StringComparer.OrdinalIgnoreCase));
             if (servicioCliente == null) return;
+
+            bool raizConOrdenPersonalizado = orden != null && items.Cast<RadMenuItem>().Any(item =>
+            {
+                int idItem;
+                return int.TryParse(item.Value, out idItem) && orden.ContainsKey(idItem);
+            });
+            if (raizConOrdenPersonalizado) return;
+
             items.Remove(renovaciones);
             int indiceDestino = items.IndexOf(servicioCliente) + 1;
-            if (indiceDestino < items.Count && string.Equals(items[indiceDestino].Text.Trim(), "CLIENTE 360", StringComparison.OrdinalIgnoreCase))
-                indiceDestino++;
             items.Insert(indiceDestino, renovaciones);
         }
 

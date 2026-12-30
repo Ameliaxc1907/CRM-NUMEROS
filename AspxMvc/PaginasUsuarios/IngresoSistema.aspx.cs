@@ -72,82 +72,78 @@ namespace AspxMvc.PaginasUsuarios
                 }
 
                 string tipoUserStr = Convert.ToString(Session["tipouser"] ?? "0");
-                if (tipoUserStr != "1" && tipoUserStr != "17")
+                switch (tipoUserStr)
                 {
-                    try
-                    {
-                        Clases.sqlMetodos sqlPerm = new Clases.sqlMetodos();
-                        string qMod = @"SELECT TOP 1 M.tipo 
-                                        FROM dbo.MENUACCESO A 
-                                        INNER JOIN dbo.MENU M ON M.id = A.mac_idmenu 
-                                        WHERE A.mac_idUser = " + userId + @" 
-                                        GROUP BY M.tipo 
-                                        ORDER BY COUNT(*) DESC";
-                        var dsMod = sqlPerm.EjecutarConsulta(qMod, null);
-                        if (dsMod != null && dsMod.Tables.Count > 0 && dsMod.Tables[0].Rows.Count > 0)
-                        {
-                            string modAcceso = Convert.ToString(dsMod.Tables[0].Rows[0]["tipo"]).Trim().ToUpperInvariant();
-                            if (!string.IsNullOrEmpty(modAcceso))
-                            {
-                                Session["modulo"] = modAcceso;
-                                Response.Redirect("../Comercial/Index");
-                                return;
-                            }
-                        }
-                    }
-                    catch { }
+                    case "10":
+                    case "4":
+                        Session["modulo"] = "ANALISIS";
+                        Response.Redirect("../Comercial/Index");
+                        return;
+                    case "2":
+                    case "3":
+                        Session["modulo"] = "COMERCIAL";
+                        Response.Redirect("../Comercial/Index");
+                        return;
+                    case "5":
+                    case "8":
+                        Session["modulo"] = "EXPERTICIA";
+                        Response.Redirect("../Comercial/Index");
+                        return;
+                    case "14":
+                        Session["modulo"] = "COBRANZA";
+                        Response.Redirect("../Comercial/Index");
+                        return;
+                    case "15":
+                        Session["modulo"] = "LEGAL";
+                        Response.Redirect("../Comercial/Index");
+                        return;
+                    case "6":
+                    case "16":
+                        Session["modulo"] = "CONTABILIDAD";
+                        Response.Redirect("../Comercial/Index");
+                        return;
+                    case "1":
+                        Session["modulo"] = "ADMINISRTADOR";
+                        Response.Redirect("../home/Index");
+                        return;
+                    case "13":
+                        Session["modulo"] = "GERENCIA";
+                        Response.Redirect("../Comercial/Index");
+                        return;
+                    case "7":
+                        Session["modulo"] = "ADMINISTRATIVO";
+                        Response.Redirect("../Comercial/Index");
+                        return;
+                    case "17":
+                        Session["modulo"] = "ADMINISRTADOR";
+                        Response.Redirect("../home/Index");
+                        return;
                 }
 
-                if (Session["tipouser"].ToString() == "10" || Session["tipouser"].ToString() == "4")
+                // Respaldo únicamente para perfiles no contemplados en el mapeo principal.
+                try
                 {
-                    Session["modulo"] = "ANALISIS";
-                    Response.Redirect("../Comercial/Index");
+                    Clases.sqlMetodos sqlPerm = new Clases.sqlMetodos();
+                    string qMod = @"SELECT TOP 1 M.tipo 
+                                    FROM dbo.MENUACCESO A 
+                                    INNER JOIN dbo.MENU M ON M.id = A.mac_idmenu 
+                                    WHERE A.mac_idUser = " + userId + @" 
+                                      AND UPPER(LTRIM(RTRIM(ISNULL(M.tipo, '')))) <> 'RENOLD'
+                                    GROUP BY M.tipo 
+                                    ORDER BY COUNT(*) DESC";
+                    var dsMod = sqlPerm.EjecutarConsulta(qMod, null);
+                    if (dsMod != null && dsMod.Tables.Count > 0 && dsMod.Tables[0].Rows.Count > 0)
+                    {
+                        string modAcceso = Convert.ToString(dsMod.Tables[0].Rows[0]["tipo"]).Trim().ToUpperInvariant();
+                        if (!string.IsNullOrEmpty(modAcceso))
+                        {
+                            Session["modulo"] = modAcceso;
+                            Response.Redirect("../Comercial/Index");
+                            return;
+                        }
+                    }
                 }
-                if (Session["tipouser"].ToString() == "2" || Session["tipouser"].ToString() == "3")
-                {
-                    Session["modulo"] = "COMERCIAL";
-                    Response.Redirect("../Comercial/Index");
-                }
-                if (Session["tipouser"].ToString() == "5" || Session["tipouser"].ToString() == "8")
-                {
-                    Session["modulo"] = "EXPERTICIA";
-                    Response.Redirect("../Comercial/Index");
-                }
-                if (Session["tipouser"].ToString() == "14")
-                {
-                    Session["modulo"] = "COBRANZA";
-                    Response.Redirect("../Comercial/Index");
-                }
-                if (Session["tipouser"].ToString() == "15")
-                {
-                    Session["modulo"] = "LEGAL";
-                    Response.Redirect("../Comercial/Index");
-                }
-                if (Session["tipouser"].ToString() == "6" || Session["tipouser"].ToString() == "16")
-                {
-                    Session["modulo"] = "CONTABILIDAD";
-                    Response.Redirect("../Comercial/Index");
-                }
-                if (Session["tipouser"].ToString() == "1")
-                {
-                    Session["modulo"] = "ADMINISRTADOR";
-                    Response.Redirect("../home/Index");
-                }
-                if (Session["tipouser"].ToString() == "13")
-                {
-                    Session["modulo"] = "GERENCIA";
-                    Response.Redirect("../Comercial/Index");
-                }
-                if (Session["tipouser"].ToString() == "7")
-                {
-                    Session["modulo"] = "ADMINISTRATIVO";
-                    Response.Redirect("../Comercial/Index");
-                }
-                if (Session["tipouser"].ToString() == "17")
-                {
-                    Session["modulo"] = "ADMINISRTADOR";
-                    Response.Redirect("../home/Index");
-                }
+                catch { }
             }
         }
 

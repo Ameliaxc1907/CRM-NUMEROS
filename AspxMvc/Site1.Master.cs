@@ -179,7 +179,7 @@ namespace AspxMvc
                     {
                         CompletarMenuContabilidad();
                     }
-                    else
+                    else if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
                     {
                         RemoverMenuContabilidad();
                     }
@@ -187,11 +187,17 @@ namespace AspxMvc
                     CompletarMenuSolicitudesBaja();
                     CompletarMenuPreanalisisIva();
                     PrepararMenuLateral(RadMenu1.Items, 0);
-                    Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
+                    int perfilActual = Convert.ToInt32(Session["tipouser"]);
+                    var ordenPersonalizado = Clases.SidebarOrden.ObtenerOrden(perfilActual);
+                    Clases.SidebarOrden.Aplicar(RadMenu1.Items, perfilActual);
                     AsegurarPosicionNotasNegociaciones();
                     AsegurarPosicionLiquidacionesCobranza();
-                    OrdenarMenuCobranza();
-                    OrdenarMenuComercial();
+                    if (ordenPersonalizado.Count == 0)
+                    {
+                        OrdenarMenuServicioCliente();
+                        OrdenarMenuCobranza();
+                        OrdenarMenuComercial();
+                    }
                     
                     if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
                     {
@@ -381,7 +387,14 @@ namespace AspxMvc
             OcultarCierreDiaCobranza();
             OcultarServiciosComercial(ObtenerModuloActual());
             ConfigurarPendientesComercial();
-            OrdenarMenuComercial();
+            int perfilPreRender;
+            bool sinOrdenPersonalizado = int.TryParse(Convert.ToString(Session["tipouser"]), out perfilPreRender)
+                && Clases.SidebarOrden.ObtenerOrden(perfilPreRender).Count == 0;
+            if (sinOrdenPersonalizado)
+            {
+                OrdenarMenuComercial();
+                OrdenarMenuServicioCliente();
+            }
             Clases.SidebarOrden.OrdenarRenovaciones(RadMenu1.Items, ObtenerModuloActual());
             MostrarTramitesDevueltos();
             MostrarAlertasFirmaElectronica();
@@ -608,8 +621,9 @@ namespace AspxMvc
                 LEFT JOIN MENUACCESO A ON A.mac_idmenu = M.id AND A.mac_idUser = " + userId + @"
                 LEFT JOIN PERFILES P ON P.idMenu = M.id AND P.idPerfil = " + tipoUser + @"
                 CROSS JOIN Configuracion C
-                WHERE (C.TienePermisosUsuario = 1 AND A.mac_idmenu IS NOT NULL)
-                   OR (C.TienePermisosUsuario = 0 AND P.idMenu IS NOT NULL)
+                WHERE ((C.TienePermisosUsuario = 1 AND A.mac_idmenu IS NOT NULL)
+                   OR (C.TienePermisosUsuario = 0 AND P.idMenu IS NOT NULL))
+                  AND UPPER(LTRIM(RTRIM(ISNULL(M.tipo, '')))) <> 'RENOLD'
             ),
             MenuPermitido AS (
                 SELECT id, padre, descripcion, url FROM MenuDirecto
@@ -618,6 +632,7 @@ namespace AspxMvc
                 FROM MENU P
                 INNER JOIN MenuPermitido H
                     ON CONVERT(varchar(20), P.id) = LTRIM(RTRIM(ISNULL(H.padre, '')))
+                WHERE UPPER(LTRIM(RTRIM(ISNULL(P.tipo, '')))) <> 'RENOLD'
             )
             SELECT DISTINCT id, padre, descripcion, url FROM MenuPermitido
             OPTION (MAXRECURSION 100)";
@@ -911,9 +926,7 @@ namespace AspxMvc
 
         private void ConfigurarDashboardServicioCliente()
         {
-            if (!ObtenerModuloActual().ToUpperInvariant().Contains("EXPERTICIA"))
-                return;
-
+            bool esExperticia = ObtenerModuloActual().ToUpperInvariant().Contains("EXPERTICIA");
             RadMenuItem servicioCliente = BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AL CLIENTE")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AI CLIENTE")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "SERVICIO AL CLIENTE");
@@ -925,13 +938,17 @@ namespace AspxMvc
             const string urlDashboard = "~/GestionTributaria/InicioServicioCliente.aspx";
             const string urlCliente360 = "~/GestionTributaria/Xperticia360.aspx";
             const string urlAtencionCliente = "~/GestionTributaria/ServicioClienteCRM.aspx";
+            const string urlOrdenesDevueltas = "~/GestionTributaria/OrdenesDevueltas.aspx?area=SERVICIO_CLIENTE";
+
+            // Cuando el módulo actual no es EXPERTICIA, se empareja solo por URL específica
+            // para no arrastrar opciones genéricas (ej. "DASHBOARD") de otra área.
             RadMenuItem dashboard = BuscarItemPorUrl(RadMenu1.Items, urlDashboard)
-                ?? BuscarItemPorTexto(RadMenu1.Items, "DASHBOARD");
+                ?? (esExperticia ? BuscarItemPorTexto(RadMenu1.Items, "DASHBOARD") : null);
             RadMenuItem facturacionElectronica = BuscarItemPorUrl(RadMenu1.Items, urlFacturacionElectronica)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACIÓN ELECTRÓNICA")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACION ELECTRONICA");
             RadMenuItem ventasDevueltas = BuscarItemPorUrl(RadMenu1.Items, urlVentasDevueltas)
-                ?? BuscarItemPorTexto(RadMenu1.Items, "VENTAS DEVUELTAS");
+                ?? (esExperticia ? BuscarItemPorTexto(RadMenu1.Items, "VENTAS DEVUELTAS") : null);
             if (ventasDevueltas != null)
                 ventasDevueltas.NavigateUrl = urlVentasDevueltas;
             RadMenuItem cliente360 = BuscarItemPorUrl(RadMenu1.Items, urlCliente360)
@@ -940,7 +957,10 @@ namespace AspxMvc
             RadMenuItem atencionCliente = BuscarItemPorUrl(RadMenu1.Items, urlAtencionCliente)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCIÓN CLIENTE")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCION CLIENTE");
-            RadMenuItem[] orden = { dashboard, facturacionElectronica, ventasDevueltas, atencionCliente };
+            RadMenuItem ordenesDevueltas = BuscarItemPorUrl(RadMenu1.Items, urlOrdenesDevueltas)
+                ?? BuscarItemPorUrl(servicioCliente.Items, urlOrdenesDevueltas);
+
+            RadMenuItem[] orden = { dashboard, facturacionElectronica, ventasDevueltas, atencionCliente, ordenesDevueltas };
             foreach (RadMenuItem item in orden.Where(a => a != null))
                 ExtraerItem(RadMenu1.Items, item);
             if (cliente360 != null)
@@ -948,13 +968,13 @@ namespace AspxMvc
 
             servicioCliente.Items.Clear();
             servicioCliente.Text = "SERVICIO AL CLIENTE";
-            if (RadMenu1.Items.IndexOf(servicioCliente) > 0)
+            if (esExperticia && RadMenu1.Items.IndexOf(servicioCliente) > 0)
             {
                 RadMenu1.Items.Remove(servicioCliente);
                 RadMenu1.Items.Insert(0, servicioCliente);
             }
 
-            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "VENTAS DEVUELTAS", "ATENCIÓN CLIENTE" };
+            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "VENTAS DEVUELTAS", "ATENCIÓN CLIENTE", "ÓRDENES DEVUELTAS" };
             for (int i = 0; i < orden.Length; i++)
             {
                 if (orden[i] == null)
@@ -967,11 +987,55 @@ namespace AspxMvc
             {
                 cliente360.Text = "CLIENTE 360";
                 cliente360.NavigateUrl = urlCliente360;
-                RadMenu1.Items.Insert(1, cliente360);
+                RadMenu1.Items.Add(cliente360);
             }
 
             EliminarItemPorTexto(RadMenu1.Items, "Renovacion");
             EliminarItemPorTexto(RadMenu1.Items, "Renovación");
+        }
+
+        private void OrdenarMenuServicioCliente()
+        {
+            if (!ObtenerModuloActual().ToUpperInvariant().Contains("EXPERTICIA"))
+                return;
+
+            RadMenuItem servicioCliente = BuscarItemPorTexto(RadMenu1.Items, "SERVICIO AL CLIENTE")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AL CLIENTE")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AI CLIENTE");
+            RadMenuItem renovaciones = RadMenu1.Items.Cast<RadMenuItem>().FirstOrDefault(i =>
+                string.Equals((i.Text ?? string.Empty).Trim(), "SERVICIOS RECURRENTES", StringComparison.OrdinalIgnoreCase)
+                || string.Equals((i.Text ?? string.Empty).Trim(), "RENOVACIONES", StringComparison.OrdinalIgnoreCase));
+            RadMenuItem historialDevueltas = BuscarItemPorTexto(RadMenu1.Items, "HISTORIAL DEVUELTAS");
+            RadMenuItem cliente360 = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/Xperticia360.aspx")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "CLIENTE 360")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "XPERTICIA 360");
+            RadMenuItem solicitudesBaja = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/BajaServiciosSolicitudes.aspx")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "SOLICITUDES DE BAJA");
+            RadMenuItem preanalisisIva = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/PreanalisisIvaProspectos.aspx")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "PREANÁLISIS IVA")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "PREANALISIS IVA");
+
+            RadMenuItem[] primeros = { servicioCliente, renovaciones, historialDevueltas, cliente360, solicitudesBaja, preanalisisIva };
+            var ordenados = new System.Collections.Generic.List<RadMenuItem>();
+
+            foreach (RadMenuItem item in primeros)
+            {
+                if (item != null && !ordenados.Contains(item))
+                {
+                    ExtraerItem(RadMenu1.Items, item);
+                    ordenados.Add(item);
+                }
+            }
+
+            foreach (RadMenuItem restante in RadMenu1.Items.Cast<RadMenuItem>().ToList())
+            {
+                if (!ordenados.Contains(restante))
+                    ordenados.Add(restante);
+            }
+
+            RadMenu1.Items.Clear();
+            foreach (RadMenuItem item in ordenados)
+                RadMenu1.Items.Add(item);
         }
 
         private void ConservarSoloModuloCobranza()
