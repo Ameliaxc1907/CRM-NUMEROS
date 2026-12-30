@@ -2127,6 +2127,7 @@
       <DependentUpon>Xperticia360.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="GestionTributaria\Cliente360CloudStorage.cs" />
     <Compile Include="GestionTributaria\Cliente360DocumentosService.cs" />
     <Compile Include="GestionTributaria\Cliente360Autorizacion.cs" />
     <Compile Include="GestionTributaria\Cliente360InteraccionesService.cs" />

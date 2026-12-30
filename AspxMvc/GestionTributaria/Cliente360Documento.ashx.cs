@@ -112,6 +112,19 @@ namespace AspxMvc.GestionTributaria
                     nombre = AspxMvc.Clases.CotizadorManejoContablePdfService.ConstruirNombreArchivo(
                         detalleMc.Solicitud.NombreCliente, numero);
                 }
+                else if (Cliente360CloudStorage.EsReferencia(ruta))
+                {
+                    if (string.IsNullOrEmpty(nombre)) nombre = Path.GetFileName(ruta.Substring(Cliente360CloudStorage.Prefijo.Length));
+                    string extCloud = Path.GetExtension(nombre ?? "").ToLowerInvariant();
+                    string dispCloud = context.Request.QueryString["descargar"] == "1" ? "attachment" : "inline";
+                    if (dispCloud == "inline" && !new[] { ".pdf", ".png", ".jpg", ".jpeg" }.Contains(extCloud))
+                    {
+                        Html(context, "<h1>" + HttpUtility.HtmlEncode(nombre) + "</h1><p>Este formato se consulta descargándolo en su aplicación correspondiente.</p>" + EnlaceDescarga(context.Request.RawUrl));
+                        return;
+                    }
+                    Cliente360CloudStorage.TransmitirRespuesta(context, ruta, nombre, dispCloud);
+                    return;
+                }
                 else
                 {
                     fisica = Cliente360DocumentosService.ResolverRuta(ruta, Cliente360DocumentosService.RaizAplicacion);
