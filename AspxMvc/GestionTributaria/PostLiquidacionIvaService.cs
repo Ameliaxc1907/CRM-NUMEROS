@@ -1040,6 +1040,7 @@ WHERE F.Id = @f;", cn, tx))
                     ValidarAceptacionCliente(estadoActual, esVigente, aceptada, nombreArchivo, archivoBytes);
 
                     string rutaRelativa = GuardarArchivoEnUploadsXperticia(
+                        clienteId,
                         "RespaldoAcep_T" + tramiteId + "_V" + versionActual + "_" + SanitizarNombreArchivo(nombreArchivo),
                         archivoBytes);
 
@@ -1571,6 +1572,7 @@ WHERE Id = @id AND Estado <> 'ANULADA';", cn, tx))
                         nombreComprobante, comprobanteBytes);
 
                     string rutaRelativa = GuardarArchivoEnUploadsXperticia(
+                        clienteId,
                         "ComprobantePago_T" + tramiteId + "_Inst" + instruccionId + "_" + SanitizarNombreArchivo(nombreComprobante),
                         comprobanteBytes);
 
@@ -1704,17 +1706,10 @@ WHERE S.sec = @v;", cn, tx))
             }
         }
 
-        private static string GuardarArchivoEnUploadsXperticia(string nombreSeguro, byte[] contenido)
+        private static string GuardarArchivoEnUploadsXperticia(int clienteId, string nombreSeguro, byte[] contenido)
         {
-            string carpetaRel = "~/Uploads/Xperticia360/";
-            string carpetaFisica = HostingEnvironment.MapPath(carpetaRel);
-            if (string.IsNullOrWhiteSpace(carpetaFisica))
-                carpetaFisica = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Uploads", "Xperticia360");
-            Directory.CreateDirectory(carpetaFisica);
-
             string archivoUnico = DateTime.Now.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture) + "_" + nombreSeguro;
-            File.WriteAllBytes(Path.Combine(carpetaFisica, archivoUnico), contenido);
-            return carpetaRel + archivoUnico;
+            return AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(clienteId, "DEVOLUCIONES", archivoUnico, contenido);
         }
 
         private static int InsertarXperticia360Atencion(

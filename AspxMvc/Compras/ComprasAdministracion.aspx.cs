@@ -1977,10 +1977,10 @@ namespace AspxMvc.Compras
                     btnLimpiar_Click(null, null);
                     Session["dt"] = null;
                     var listaProd = new List<DetalleFacturaCompraObj>();
-                    string nombreArchivo = fluSinOrdenXml.FileName;
-                    fluSinOrdenXml.SaveAs(Server.MapPath(@"archivosXmlCompras\" + nombreArchivo));
-                    lblUrl.Text = nombreArchivo;
-                    cargaProv(nombreArchivo);
+                    string nombreArchivo = Path.GetFileName(fluSinOrdenXml.FileName);
+                    string rutaXml = AspxMvc.Clases.OneDriveStorageService.SubirStreamSinCliente("COMPRAS", "XML", nombreArchivo, fluSinOrdenXml.PostedFile.InputStream, fluSinOrdenXml.PostedFile.ContentLength);
+                    lblUrl.Text = rutaXml;
+                    cargaProv(rutaXml);
                     return;
                 }
             }
@@ -2021,15 +2021,32 @@ namespace AspxMvc.Compras
             var listaDetalle = new List<DetalleFacturaCompraObj>();
             var listaProd = new List<DetalleFacturaCompraObj>();
             var doc = new XmlDocument();
-            string fullName = Server.MapPath(@"archivosXmlCompras\" + nombreArchivo);
-            try
+            if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(nombreArchivo))
             {
-                doc.Load(fullName);
+                try
+                {
+                    byte[] xmlBytes = AspxMvc.Clases.OneDriveStorageService.DescargarBytes(nombreArchivo);
+                    using (var msXml = new MemoryStream(xmlBytes))
+                        doc.Load(msXml);
+                }
+                catch
+                {
+                }
             }
-            catch
+            else
             {
-
+                string fullNameLocal = Server.MapPath(@"archivosXmlCompras\" + nombreArchivo);
+                try
+                {
+                    doc.Load(fullNameLocal);
+                }
+                catch
+                {
+                }
             }
+            string fullName = AspxMvc.Clases.OneDriveStorageService.EsReferencia(nombreArchivo)
+                ? nombreArchivo
+                : Server.MapPath(@"archivosXmlCompras\" + nombreArchivo);
 
             try
             {
@@ -3511,10 +3528,10 @@ namespace AspxMvc.Compras
                 {
                     Session["dt"] = null;
                     List<DetalleFacturaCompraObj> listaProd = new List<DetalleFacturaCompraObj>();
-                    string nombreArchivo = fluXml.FileName;
-                    fluXml.SaveAs(Server.MapPath(@"archivosXmlCompras\" + nombreArchivo));
-                    lblUrl.Text = nombreArchivo;
-                    cargaProv(nombreArchivo);
+                    string nombreArchivo = Path.GetFileName(fluXml.FileName);
+                    string rutaXml = AspxMvc.Clases.OneDriveStorageService.SubirStreamSinCliente("COMPRAS", "XML", nombreArchivo, fluXml.PostedFile.InputStream, fluXml.PostedFile.ContentLength);
+                    lblUrl.Text = rutaXml;
+                    cargaProv(rutaXml);
                 }
                 else
                 {
@@ -4338,10 +4355,10 @@ namespace AspxMvc.Compras
                     btnLimpiar_Click(null, null);
                     Session["dt"] = null;
                     var listaProd = new List<DetalleFacturaCompraObj>();
-                    string nombreArchivo = fluSinOrdenXml.FileName;
-                    fluSinOrdenXml.SaveAs(Server.MapPath(@"archivosXmlCompras\" + nombreArchivo));
-                    lblUrl.Text = nombreArchivo;
-                    cargaProv(nombreArchivo);
+                    string nombreArchivo = Path.GetFileName(fluSinOrdenXml.FileName);
+                    string rutaXml = AspxMvc.Clases.OneDriveStorageService.SubirStreamSinCliente("COMPRAS", "XML", nombreArchivo, fluSinOrdenXml.PostedFile.InputStream, fluSinOrdenXml.PostedFile.ContentLength);
+                    lblUrl.Text = rutaXml;
+                    cargaProv(rutaXml);
                     return;
                 }
             }

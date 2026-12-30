@@ -222,12 +222,6 @@ namespace AspxMvc.GestionTributaria
             byte[] pdfBytes = GenerarPdfDesdeDto(dto, out motor);
             string hash = CalcularHashSha256(pdfBytes);
 
-            string carpetaRelativa = "~/Uploads/Xperticia360/";
-            string carpetaFisica = HostingEnvironment.MapPath(carpetaRelativa);
-            if (string.IsNullOrWhiteSpace(carpetaFisica))
-                carpetaFisica = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Uploads", "Xperticia360");
-            Directory.CreateDirectory(carpetaFisica);
-
             string nombreArchivo = string.Format(
                 CultureInfo.InvariantCulture,
                 "Liquidacion_IVA_S{0}_T{1}_V{2}_{3:yyyyMMddHHmmss}.pdf",
@@ -235,9 +229,7 @@ namespace AspxMvc.GestionTributaria
                 dto.TramiteId,
                 dto.VersionNumero,
                 DateTime.Now);
-            string rutaFisica = Path.Combine(carpetaFisica, nombreArchivo);
-            File.WriteAllBytes(rutaFisica, pdfBytes);
-            string rutaRelativa = carpetaRelativa + nombreArchivo;
+            string rutaRelativa = AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(dto.ClienteId, "DEVOLUCIONES", nombreArchivo, pdfBytes);
 
             const string sqlInsert = @"
 INSERT INTO dbo.Xperticia360Atencion
@@ -299,6 +291,8 @@ WHERE Id = @Id;", cn))
                     ventaId = Convert.ToInt32(rd["VentaId"]);
                     nombreArchivo = Convert.ToString(rd["NombreArchivo"]).Trim();
                     string rutaRel = Convert.ToString(rd["RutaArchivo"]).Trim();
+                    if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaRel))
+                        return AspxMvc.Clases.OneDriveStorageService.DescargarBytes(rutaRel);
                     string fisica = ResolverRutaFisica(rutaRel);
                     if (string.IsNullOrWhiteSpace(fisica) || !File.Exists(fisica))
                         throw new FileNotFoundException("El archivo PDF almacenado ya no se encuentra en el servidor.");

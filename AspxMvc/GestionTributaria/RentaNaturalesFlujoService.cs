@@ -446,14 +446,11 @@ WHERE od.Id = @oid;", cn))
                     hashSha = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
 
                 string shortHash = hashSha.Substring(0, 12);
-                string relDir = string.Format(CultureInfo.InvariantCulture, "Documentos/OrdenesDevoluciones/{0}/CONTABILIDAD_RENTA", ordenId);
-                string fisDir = Path.Combine(raizAplicacion, relDir.Replace('/', Path.DirectorySeparatorChar));
-                if (!Directory.Exists(fisDir)) Directory.CreateDirectory(fisDir);
-
                 string fileDisk = string.Format(CultureInfo.InvariantCulture, "{0}_{1}_{2}{3}", def.Codigo, anioFinal, shortHash, ext);
-                string fisPath = Path.Combine(fisDir, fileDisk);
-                File.WriteAllBytes(fisPath, bytes);
-                rutaRel = "~/" + relDir + "/" + fileDisk;
+                int cliRentaNat = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOrden(ordenId);
+                rutaRel = cliRentaNat > 0
+                    ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(cliRentaNat, "RENTA", fileDisk, bytes)
+                    : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("RENTA", "NATURALES", fileDisk, bytes);
                 tamano = bytes.LongLength;
             }
 
@@ -890,18 +887,10 @@ WHERE od.Id = @oid;", cn))
             }
 
             string shortHash = hash.Length >= 12 ? hash.Substring(0, 12) : hash;
-            string rutaRel = string.Format(CultureInfo.InvariantCulture,
-                "~/Documentos/OrdenesDevoluciones/{0}/INFORME_RENTA/InformeDiagnostico_Orden_{0}_v{1}_{2}.docx",
+            string nombreWordNat = string.Format(CultureInfo.InvariantCulture,
+                "InformeDiagnostico_Orden_{0}_v{1}_{2}.docx",
                 ctx.OrdenId, inf.Version, shortHash);
-            string baseDir = !string.IsNullOrWhiteSpace(raizAplicacion)
-                ? raizAplicacion
-                : (HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory);
-            string fisica = Cliente360DocumentosService.ResolverRuta(rutaRel, baseDir);
-            if (!File.Exists(fisica))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(fisica));
-                File.WriteAllBytes(fisica, inf.Contenido);
-            }
+            string rutaRel = AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(ctx.ClienteId, "RENTA", nombreWordNat, inf.Contenido);
 
             string procLimpio = string.IsNullOrWhiteSpace(ctx.Proceso) ? ("Orden_" + ctx.OrdenId) : ctx.Proceso.Trim();
             string nombreVisible = string.Format(CultureInfo.InvariantCulture, "Informe_Diagnostico_Renta_{0}_v{1}.docx", procLimpio, inf.Version);

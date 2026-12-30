@@ -904,12 +904,13 @@ namespace AspxMvc.GestionTributaria
                                 atencionExistenteId = Convert.ToInt32(rdFind["Id"]);
                                 string comExistente = Convert.ToString(rdFind["Comentario"]);
                                 string rutaExistente = Convert.ToString(rdFind["ArchivoRuta"]);
-                                string fisicaExistente = string.IsNullOrWhiteSpace(rutaExistente) ? null : HostingEnvironment.MapPath(rutaExistente);
+                                bool existeEnNube = AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaExistente);
+                                string fisicaExistente = (!existeEnNube && !string.IsNullOrWhiteSpace(rutaExistente)) ? HostingEnvironment.MapPath(rutaExistente) : null;
                                 if (comExistente.EndsWith("SHA256: " + hashSha256, StringComparison.OrdinalIgnoreCase)
                                     && !string.IsNullOrWhiteSpace(rutaExistente)
-                                    && rutaExistente.Replace('\\', '/').StartsWith("~/Uploads/Xperticia360/", StringComparison.OrdinalIgnoreCase)
-                                    && !string.IsNullOrWhiteSpace(fisicaExistente)
-                                    && File.Exists(fisicaExistente))
+                                    && (existeEnNube || (rutaExistente.Replace('\\', '/').StartsWith("~/Uploads/Xperticia360/", StringComparison.OrdinalIgnoreCase)
+                                        && !string.IsNullOrWhiteSpace(fisicaExistente)
+                                        && File.Exists(fisicaExistente))))
                                 {
                                     return new ServicioDesgloseDocumentoGuardadoDto
                                     {
@@ -926,15 +927,7 @@ namespace AspxMvc.GestionTributaria
                     }
 
                     string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "DesgloseInterno_{0}_v{1}.pdf", nombreSeguro, version);
-                    string rutaVirtual = string.Format(CultureInfo.InvariantCulture, "~/Uploads/Xperticia360/DesglosesInternos/{0}/{1}", clienteId, nombreArchivo);
-                    string rutaFisica = HostingEnvironment.MapPath(rutaVirtual);
-                    if (string.IsNullOrWhiteSpace(rutaFisica))
-                        throw new InvalidOperationException("No se pudo resolver la ruta de almacenamiento documental.");
-
-                    string dir = Path.GetDirectoryName(rutaFisica);
-                    if (!Directory.Exists(dir))
-                        Directory.CreateDirectory(dir);
-                    File.WriteAllBytes(rutaFisica, pdfBytes);
+                    string rutaVirtual = AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(clienteId, "PROPUESTAS", nombreArchivo, pdfBytes);
 
                     string comentario = string.Format(
                         CultureInfo.InvariantCulture,

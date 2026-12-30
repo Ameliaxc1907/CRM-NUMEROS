@@ -374,25 +374,16 @@ namespace AspxMvc.GestionTributaria
                     datos.Version = existente == null ? 1 : existente.Version + 1;
                     var generada = GenerarPdfDesdeDatos(datos);
 
-                    string carpetaFisica = HostingEnvironment.MapPath(CarpetaCliente360Virtual);
-                    if (string.IsNullOrWhiteSpace(carpetaFisica))
-                        carpetaFisica = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Uploads", "Xperticia360");
-                    if (!Directory.Exists(carpetaFisica))
-                        Directory.CreateDirectory(carpetaFisica);
-
                     string nombreVisible = ConstruirNombreArchivo(datos);
                     string nombreFisico = Guid.NewGuid().ToString("N") + ".pdf";
-                    string rutaFisica = Path.Combine(carpetaFisica, nombreFisico);
-                    string rutaVirtual = CarpetaCliente360Virtual + "/" + nombreFisico;
+                    string rutaFisica = null;
+                    string rutaVirtual = null;
                     bool escrito = false;
 
                     try
                     {
-                        File.WriteAllBytes(rutaFisica, generada.PdfBytes);
+                        rutaVirtual = AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(datos.ClienteId, "PROPUESTAS", nombreFisico, generada.PdfBytes);
                         escrito = true;
-
-                        if (!File.Exists(rutaFisica) || new FileInfo(rutaFisica).Length != generada.PdfBytes.Length)
-                            throw new IOException("No se pudo confirmar la escritura íntegra del PDF en el almacenamiento de Cliente 360.");
 
                         string comentario = ConstruirComentarioCliente360(datos, generada.HashSha256, generada.MotorPdf);
                         int atencionId;
@@ -475,9 +466,12 @@ namespace AspxMvc.GestionTributaria
                     }
                     catch
                     {
-                        if (escrito && File.Exists(rutaFisica))
+                        if (escrito)
                         {
-                            try { File.Delete(rutaFisica); } catch { }
+                            if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaVirtual))
+                                AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(rutaVirtual);
+                            else if (!string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica))
+                                try { File.Delete(rutaFisica); } catch { }
                         }
                         throw;
                     }
@@ -512,6 +506,8 @@ namespace AspxMvc.GestionTributaria
                             throw new InvalidOperationException("La propuesta solicitada no existe en Cliente 360 o no corresponde a esta solicitud.");
                         nombreArchivo = Convert.ToString(rd["ArchivoNombre"]);
                         string rutaVirtual = Convert.ToString(rd["ArchivoRuta"]);
+                        if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaVirtual))
+                            return AspxMvc.Clases.OneDriveStorageService.DescargarBytes(rutaVirtual);
                         string rutaFisica = ResolverRutaFisicaCliente360(rutaVirtual);
                         if (string.IsNullOrEmpty(rutaFisica) || !File.Exists(rutaFisica))
                             throw new FileNotFoundException("El archivo PDF de la propuesta no está disponible físicamente en Cliente 360.");
@@ -1195,7 +1191,7 @@ namespace AspxMvc.GestionTributaria
                         MotorPdf = ExtraerCampoComentario(comentario, "Motor"),
                         TamanoBytes = Convert.ToInt32(rd["TamanoBytes"]),
                         UsuarioId = Convert.ToInt32(rd["UsuarioId"]),
-                        ArchivoConfirmadoEnDisco = !string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica)
+                        ArchivoConfirmadoEnDisco = AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaVirtual) || (!string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica))
                     };
                 }
             }

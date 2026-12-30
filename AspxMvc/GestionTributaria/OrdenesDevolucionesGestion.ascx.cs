@@ -1133,9 +1133,15 @@ namespace AspxMvc.GestionTributaria
             {
                 var cobranzaInput = new Clases.CobranzaPagoInput();
                 Clases.CobranzaDataAccess.PrepararComprobanteImagen(fuComprobantePago.PostedFile, Server, "cob_dev_", cobranzaInput, out rutaPagoFisica);
-                fuComprobantePago.SaveAs(rutaPagoFisica);
+                rutaPagoFisica = null;
+                int cliPagoDev = 0;
+                if (ViewState["OrdenId"] is int oidPago && oidPago > 0) cliPagoDev = Clases.OneDriveStorageService.ResolverClientePorOrden(oidPago);
+                else if (ViewState["VentaId"] is int vidPago && vidPago > 0) cliPagoDev = Clases.OneDriveStorageService.ResolverClientePorVenta(vidPago);
+                string nomPagoDev = Path.GetFileName(cobranzaInput.RutaArchivo ?? fuComprobantePago.FileName);
+                datos.RutaArchivo = cliPagoDev > 0
+                    ? Clases.OneDriveStorageService.SubirStreamCliente(cliPagoDev, "COBRANZA", nomPagoDev, fuComprobantePago.PostedFile.InputStream, fuComprobantePago.PostedFile.ContentLength)
+                    : Clases.OneDriveStorageService.SubirStreamSinCliente("COBRANZA", "DEVOLUCIONES", nomPagoDev, fuComprobantePago.PostedFile.InputStream, fuComprobantePago.PostedFile.ContentLength);
                 datos.NombreArchivo = cobranzaInput.NombreArchivo;
-                datos.RutaArchivo = cobranzaInput.RutaArchivo;
                 datos.TipoArchivo = cobranzaInput.TipoArchivo;
                 datos.TamanoBytes = cobranzaInput.TamanoBytes;
             }
@@ -1337,12 +1343,14 @@ namespace AspxMvc.GestionTributaria
                 : extension == ".png" ? bytes.Length >= 8 && bytes.Take(8).SequenceEqual(new byte[] { 137,80,78,71,13,10,26,10 })
                 : (extension == ".jpg" || extension == ".jpeg") && bytes.Length >= 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255;
             if (!valido) throw new InvalidOperationException("Adjunte un PDF, PNG o JPG válido.");
-            string carpeta = Server.MapPath("~/Documentos/OrdenesDevoluciones");
-            Directory.CreateDirectory(carpeta);
             string nombre = Guid.NewGuid().ToString("N") + extension;
-            ruta = Path.Combine(carpeta, nombre);
-            File.WriteAllBytes(ruta, bytes);
-            return "~/Documentos/OrdenesDevoluciones/" + nombre;
+            int cliEvDev = 0;
+            if (ViewState["OrdenId"] is int oidDev && oidDev > 0) cliEvDev = Clases.OneDriveStorageService.ResolverClientePorOrden(oidDev);
+            else if (ViewState["VentaId"] is int vidDev && vidDev > 0) cliEvDev = Clases.OneDriveStorageService.ResolverClientePorVenta(vidDev);
+            ruta = null;
+            return cliEvDev > 0
+                ? Clases.OneDriveStorageService.SubirBytesCliente(cliEvDev, "DEVOLUCIONES", nombre, bytes)
+                : Clases.OneDriveStorageService.SubirBytesSinCliente("DEVOLUCIONES", "EVIDENCIAS", nombre, bytes);
         }
 
         private void Mensaje(string texto)

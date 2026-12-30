@@ -125,11 +125,11 @@ namespace AspxMvc.GestionTributaria
                 string adjuntoUrl = "";
                 if (registrarInteraccion && adjuntoBytes != null && adjuntoBytes.Length > 0 && !string.IsNullOrEmpty(adjuntoNombre))
                 {
-                    string saveDir = System.Web.HttpContext.Current.Server.MapPath("~/DocumentosCRM/Correos/");
-                    if (!System.IO.Directory.Exists(saveDir)) System.IO.Directory.CreateDirectory(saveDir);
-                    string fileName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + adjuntoNombre.Replace(" ", "_");
-                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(saveDir, fileName), adjuntoBytes);
-                    adjuntoUrl = "/DocumentosCRM/Correos/" + fileName;
+                    string fileName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + adjuntoNombre.Replace(" ", "_").Replace("|", "_");
+                    int cliIdCorreo = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOportunidad(idOportunidad, esServicioCliente);
+                    adjuntoUrl = cliIdCorreo > 0
+                        ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(cliIdCorreo, "COMUNICACIONES", fileName, adjuntoBytes)
+                        : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("COMUNICACIONES", "CORREOS", fileName, adjuntoBytes);
                 }
 
                 string msgLog = adjuntoBytes != null ? $"{mensaje}\n[Adjunto enviado]" : mensaje;
@@ -267,15 +267,20 @@ namespace AspxMvc.GestionTributaria
                                 {
                                     string fileName = mimePart.FileName;
                                     if (string.IsNullOrEmpty(fileName)) fileName = "adjunto_" + Guid.NewGuid().ToString().Substring(0, 4);
-                                    string saveDir = System.Web.HttpContext.Current.Server.MapPath("~/DocumentosCRM/Correos/");
-                                    if (!System.IO.Directory.Exists(saveDir)) System.IO.Directory.CreateDirectory(saveDir);
-                                    string saveName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + fileName.Replace(" ", "_");
-                                    
-                                    using (var stream = System.IO.File.Create(System.IO.Path.Combine(saveDir, saveName)))
+                                    string saveName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + fileName.Replace(" ", "_").Replace("|", "_");
+                                    using (var msAdj = new System.IO.MemoryStream())
                                     {
-                                        mimePart.Content.DecodeTo(stream);
+                                        mimePart.Content.DecodeTo(msAdj);
+                                        byte[] adjBytesIn = msAdj.ToArray();
+                                        if (adjBytesIn.Length > 0)
+                                        {
+                                            int cliIdIn = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOportunidad(idOportunidad, esServicioCliente);
+                                            string urlIn = cliIdIn > 0
+                                                ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(cliIdIn, "COMUNICACIONES", saveName, adjBytesIn)
+                                                : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("COMUNICACIONES", "CORREOS", saveName, adjBytesIn);
+                                            adjuntosUrls.Add(urlIn);
+                                        }
                                     }
-                                    adjuntosUrls.Add("/DocumentosCRM/Correos/" + saveName);
                                 }
                             }
                             string urlsStr = adjuntosUrls.Count > 0 ? string.Join("|", adjuntosUrls) : null;

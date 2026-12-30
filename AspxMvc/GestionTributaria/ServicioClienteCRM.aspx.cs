@@ -1111,13 +1111,11 @@ namespace AspxMvc.GestionTributaria
             string adjuntosSaved = "";
             if (fuCrmEnviadoWA.HasFile)
             {
-                string saveDir = Server.MapPath("~/DocumentosCRM/WhatsApp/");
-                if (!System.IO.Directory.Exists(saveDir)) System.IO.Directory.CreateDirectory(saveDir);
-                
-                string fileName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + fuCrmEnviadoWA.FileName;
-                string fullPath = System.IO.Path.Combine(saveDir, fileName);
-                fuCrmEnviadoWA.SaveAs(fullPath);
-                adjuntosSaved = "/DocumentosCRM/WhatsApp/" + fileName;
+                string fileName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + System.IO.Path.GetFileName(fuCrmEnviadoWA.FileName).Replace("|", "_");
+                int cliWaOut = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOportunidad(SeguimientoActual, true);
+                adjuntosSaved = cliWaOut > 0
+                    ? AspxMvc.Clases.OneDriveStorageService.SubirStreamCliente(cliWaOut, "COMUNICACIONES", fileName, fuCrmEnviadoWA.PostedFile.InputStream, fuCrmEnviadoWA.PostedFile.ContentLength)
+                    : AspxMvc.Clases.OneDriveStorageService.SubirStreamSinCliente("COMUNICACIONES", "WHATSAPP", fileName, fuCrmEnviadoWA.PostedFile.InputStream, fuCrmEnviadoWA.PostedFile.ContentLength);
             }
             
             if (string.IsNullOrWhiteSpace(txtCrmMensajeWA.Text) && string.IsNullOrEmpty(adjuntosSaved)) return;
@@ -1146,13 +1144,11 @@ namespace AspxMvc.GestionTributaria
             string adjuntosSaved = "";
             if (fuCrmRecibidoWA.HasFile)
             {
-                string saveDir = Server.MapPath("~/DocumentosCRM/WhatsApp/");
-                if (!System.IO.Directory.Exists(saveDir)) System.IO.Directory.CreateDirectory(saveDir);
-                
-                string fileName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + fuCrmRecibidoWA.FileName;
-                string fullPath = System.IO.Path.Combine(saveDir, fileName);
-                fuCrmRecibidoWA.SaveAs(fullPath);
-                adjuntosSaved = "/DocumentosCRM/WhatsApp/" + fileName;
+                string fileName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + System.IO.Path.GetFileName(fuCrmRecibidoWA.FileName).Replace("|", "_");
+                int cliWaIn = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOportunidad(SeguimientoActual, true);
+                adjuntosSaved = cliWaIn > 0
+                    ? AspxMvc.Clases.OneDriveStorageService.SubirStreamCliente(cliWaIn, "COMUNICACIONES", fileName, fuCrmRecibidoWA.PostedFile.InputStream, fuCrmRecibidoWA.PostedFile.ContentLength)
+                    : AspxMvc.Clases.OneDriveStorageService.SubirStreamSinCliente("COMUNICACIONES", "WHATSAPP", fileName, fuCrmRecibidoWA.PostedFile.InputStream, fuCrmRecibidoWA.PostedFile.ContentLength);
             }
             
             if (string.IsNullOrWhiteSpace(txtCrmRespuestaWA.Text) && string.IsNullOrEmpty(adjuntosSaved)) return;

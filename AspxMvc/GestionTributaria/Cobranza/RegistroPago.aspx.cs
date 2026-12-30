@@ -141,7 +141,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 if (fuComprobante.HasFile)
                 {
                     PrepararComprobante(input, out rutaFisica);
-                    fuComprobante.SaveAs(rutaFisica);
+                    input.RutaArchivo = AspxMvc.Clases.OneDriveStorageService.SubirStreamCliente(idCliente, "COBRANZA", Path.GetFileName(input.RutaArchivo ?? fuComprobante.FileName), fuComprobante.PostedFile.InputStream, fuComprobante.PostedFile.ContentLength);
+                    rutaFisica = null;
                 }
 
                 _dataAccess.RegistrarPagoStandBy(input, EsCobroComercial(), DesdePendientes);
@@ -838,7 +839,8 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
                 if (fuComprobanteGlobal.HasFile)
                 {
                     PrepararComprobanteGlobal(pagoGlobalBase, out rutaFisica);
-                    fuComprobanteGlobal.SaveAs(rutaFisica);
+                    pagoGlobalBase.RutaArchivo = AspxMvc.Clases.OneDriveStorageService.SubirStreamCliente(idClienteGlobal, "COBRANZA", Path.GetFileName(pagoGlobalBase.RutaArchivo ?? fuComprobanteGlobal.FileName), fuComprobanteGlobal.PostedFile.InputStream, fuComprobanteGlobal.PostedFile.ContentLength);
+                    rutaFisica = null;
                 }
 
                 List<CobranzaPagoInput> listaDists = new List<CobranzaPagoInput>();

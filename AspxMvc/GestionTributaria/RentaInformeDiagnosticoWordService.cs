@@ -1277,17 +1277,10 @@ namespace AspxMvc.GestionTributaria
             }
 
             string shortHash = hash.Length >= 12 ? hash.Substring(0, 12) : hash;
-            string rutaRel = string.Format(CultureInfo.InvariantCulture,
-                "~/Documentos/OrdenesDevoluciones/{0}/INFORME_RENTA/InformeDiagnostico_Orden_{0}_v{1}_{2}.docx",
+            string nombreWordNube = string.Format(CultureInfo.InvariantCulture,
+                "InformeDiagnostico_Orden_{0}_v{1}_{2}.docx",
                 ordenId, inf.Version, shortHash);
-
-            string fisica = Cliente360DocumentosService.ResolverRuta(rutaRel, raiz ?? Cliente360DocumentosService.RaizAplicacion);
-            if (!File.Exists(fisica))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(fisica));
-                using (var fs = new FileStream(fisica, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                    fs.Write(inf.Contenido, 0, inf.Contenido.Length);
-            }
+            string rutaRel = AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(clienteId, "RENTA", nombreWordNube, inf.Contenido);
 
             string procLimpio = string.IsNullOrWhiteSpace(proceso) ? ("Orden_" + ordenId) : proceso.Trim();
             string nombreVisible = string.Format(CultureInfo.InvariantCulture, "Informe_Diagnostico_Renta_{0}_v{1}.docx", procLimpio, inf.Version);

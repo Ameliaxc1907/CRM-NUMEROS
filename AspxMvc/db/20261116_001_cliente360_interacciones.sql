@@ -92,7 +92,7 @@ BEGIN
         WHERE I.ClienteId<>D.ClienteId OR I.OperacionId<>D.OperacionId OR I.FechaRegistroUtc<>D.FechaRegistroUtc)
         THROW 51623,''Cliente, operacion y fecha de registro son inmutables.'',1;
     IF EXISTS(SELECT 1 FROM inserted I JOIN dbo.Xperticia360Atencion A ON A.Id=I.AtencionId
-        WHERE A.ClienteId<>I.ClienteId OR A.UsuarioId<=0 OR A.TipoAtencion<>N''Interacción''
+        WHERE A.ClienteId<>I.ClienteId OR A.UsuarioId<=0 OR A.TipoAtencion<>N''Interacci''+NCHAR(243)+N''n''
           OR A.Estado NOT IN(''EN_SEGUIMIENTO'',''RESUELTO'') OR LEN(LTRIM(RTRIM(A.Comentario)))=0
           OR (A.Estado=''EN_SEGUIMIENTO'' AND I.Acuerdos IS NULL))
         THROW 51624,''La atencion no corresponde a una interaccion manual valida o falta el acuerdo de seguimiento.'',1;

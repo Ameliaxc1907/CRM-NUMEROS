@@ -88,11 +88,18 @@ namespace AspxMvc.GestionTributaria
                         else if ((codigoEsperado ?? "").Trim() != Convert.ToString(fila["CodigoEndoso"]))
                             throw new InvalidOperationException("Guarde el código de endoso del borrador antes de verificar su evidencia.");
 
-                        string ruta = "~/App_Data/LiquidacionesDevolucion/" + liquidacion + "/" + Guid.NewGuid().ToString("N") + (hoja ? ".html" : ".pdf");
-                        rutaFisica = MapearRuta(ruta);
-                        Directory.CreateDirectory(Path.GetDirectoryName(rutaFisica));
-                        using (var archivo = new FileStream(rutaFisica, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                            archivo.Write(contenido, 0, contenido.Length);
+                        int clienteIdLiq = 0;
+                        using (var cmdCliLiq = new SqlCommand(@"SELECT TOP 1 ISNULL(V.idCliente, 0) FROM dbo.GTLiquidacionDevolucion L JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec = L.VentaId WHERE L.Id = @liq", cn, tx))
+                        {
+                            cmdCliLiq.Parameters.AddWithValue("@liq", liquidacion);
+                            object vCli = cmdCliLiq.ExecuteScalar();
+                            if (vCli != null && vCli != DBNull.Value) clienteIdLiq = Convert.ToInt32(vCli);
+                        }
+                        string nombreNubeLiq = liquidacion + "_" + Guid.NewGuid().ToString("N") + (hoja ? ".html" : ".pdf");
+                        string ruta = clienteIdLiq > 0
+                            ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(clienteIdLiq, "LIQUIDACIONES", nombreNubeLiq, contenido)
+                            : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("LIQUIDACIONES", "DEVOLUCIONES", nombreNubeLiq, contenido);
+                        rutaFisica = ruta;
                         int id;
                         using (var cmd = new SqlCommand(@"
 INSERT dbo.GTLiquidacionDevolucionDocumento
@@ -133,9 +140,14 @@ IF @@ROWCOUNT<>1 THROW 51123,'La liquidación cambió; vuelva a consultar.',1;",
                 // Un Commit incierto conserva el archivo: nunca eliminar un respaldo posiblemente confirmado.
                 if (!commitIniciado && rutaFisica != null)
                 {
-                    try { if (File.Exists(rutaFisica)) File.Delete(rutaFisica); }
-                    catch (IOException ex) { System.Diagnostics.Trace.TraceWarning("No se pudo limpiar un respaldo de liquidación: " + ex.Message); }
-                    catch (UnauthorizedAccessException ex) { System.Diagnostics.Trace.TraceWarning("No se pudo limpiar un respaldo de liquidación: " + ex.Message); }
+                    if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaFisica))
+                        AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(rutaFisica);
+                    else
+                    {
+                        try { if (File.Exists(rutaFisica)) File.Delete(rutaFisica); }
+                        catch (IOException ex) { System.Diagnostics.Trace.TraceWarning("No se pudo limpiar un respaldo de liquidación: " + ex.Message); }
+                        catch (UnauthorizedAccessException ex) { System.Diagnostics.Trace.TraceWarning("No se pudo limpiar un respaldo de liquidación: " + ex.Message); }
+                    }
                 }
                 throw;
             }
@@ -167,11 +179,22 @@ IF @@ROWCOUNT<>1 THROW 51123,'La liquidación cambió; vuelva a consultar.',1;",
 
         private static byte[] ComprobarArchivo(DataRow fila)
         {
-            string ruta = MapearRuta(Convert.ToString(fila["RutaArchivo"]));
-            var info = new FileInfo(ruta);
-            if (!info.Exists || info.Length <= 0 || info.Length > 10 * 1024 * 1024)
-                throw new InvalidOperationException("El respaldo documental no está disponible o tiene un tamaño no admitido.");
-            byte[] contenido = File.ReadAllBytes(ruta);
+            string rutaGuardada = Convert.ToString(fila["RutaArchivo"]);
+            byte[] contenido;
+            if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaGuardada))
+            {
+                contenido = AspxMvc.Clases.OneDriveStorageService.DescargarBytes(rutaGuardada);
+                if (contenido == null || contenido.Length <= 0 || contenido.Length > 10 * 1024 * 1024)
+                    throw new InvalidOperationException("El respaldo documental no está disponible o tiene un tamaño no admitido.");
+            }
+            else
+            {
+                string ruta = MapearRuta(rutaGuardada);
+                var info = new FileInfo(ruta);
+                if (!info.Exists || info.Length <= 0 || info.Length > 10 * 1024 * 1024)
+                    throw new InvalidOperationException("El respaldo documental no está disponible o tiene un tamaño no admitido.");
+                contenido = File.ReadAllBytes(ruta);
+            }
             if (DevolucionDocumentalService.CalcularHashSha256(contenido) != Convert.ToString(fila["HashSha256"]))
                 throw new InvalidOperationException("La integridad del respaldo documental no coincide; solicite revisión.");
             return contenido;

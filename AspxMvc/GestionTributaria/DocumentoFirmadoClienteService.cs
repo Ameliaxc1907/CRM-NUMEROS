@@ -159,15 +159,9 @@ namespace AspxMvc.GestionTributaria
                         }
 
                         int nuevaVersion = previo == null ? 1 : previo.Version + 1;
-                        string carpetaFisica = ResolverCarpetaCliente360();
-                        Directory.CreateDirectory(carpetaFisica);
                         string nombreSeguro = Guid.NewGuid().ToString("N") + ext;
-                        rutaFisicaNueva = Path.Combine(carpetaFisica, nombreSeguro);
-                        string rutaVirtual = "~/Uploads/Xperticia360/" + nombreSeguro;
-
-                        File.WriteAllBytes(rutaFisicaNueva, contenido);
-                        if (!File.Exists(rutaFisicaNueva) || new FileInfo(rutaFisicaNueva).Length != contenido.Length)
-                            throw new IOException("No se pudo confirmar la escritura física del documento en Cliente 360.");
+                        string rutaVirtual = AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(clienteId, "CONTRATOS", nombreSeguro, contenido);
+                        rutaFisicaNueva = rutaVirtual;
 
                         string comentario = string.Format(CultureInfo.InvariantCulture,
                             "Documento firmado del cliente para cierre de venta definitiva. Venta #{0}. Orden #{1}. Servicio #{2} ({3}). Cliente: {4} ({5}). Versión: v{6}. SHA256: {7}",
@@ -222,9 +216,12 @@ namespace AspxMvc.GestionTributaria
                     catch
                     {
                         try { tx.Rollback(); } catch { }
-                        if (!string.IsNullOrEmpty(rutaFisicaNueva) && File.Exists(rutaFisicaNueva))
+                        if (!string.IsNullOrEmpty(rutaFisicaNueva))
                         {
-                            try { File.Delete(rutaFisicaNueva); } catch { }
+                            if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaFisicaNueva))
+                                AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(rutaFisicaNueva);
+                            else if (File.Exists(rutaFisicaNueva))
+                                try { File.Delete(rutaFisicaNueva); } catch { }
                         }
                         throw;
                     }
@@ -290,7 +287,7 @@ namespace AspxMvc.GestionTributaria
                         Version = ExtraerVersion(comentario),
                         HashSha256 = ExtraerSha256(comentario),
                         TamanoBytes = Convert.ToInt32(rd["TamanoBytes"]),
-                        ArchivoConfirmadoEnDisco = !string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica)
+                        ArchivoConfirmadoEnDisco = AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaVirtual) || (!string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica))
                     };
                 }
             }

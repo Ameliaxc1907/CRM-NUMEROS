@@ -206,6 +206,16 @@ namespace AspxMvc.GestionTributaria
             if (string.IsNullOrWhiteSpace(rutaVirtual) || string.IsNullOrWhiteSpace(hashEsperado)) return false;
             try
             {
+                if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaVirtual))
+                {
+                    byte[] datosNube = AspxMvc.Clases.OneDriveStorageService.DescargarBytes(rutaVirtual);
+                    if (datosNube == null || datosNube.Length == 0) return false;
+                    using (var sha = SHA256.Create())
+                    {
+                        string hashActual = BitConverter.ToString(sha.ComputeHash(datosNube)).Replace("-", "");
+                        return string.Equals(hashActual, hashEsperado, StringComparison.OrdinalIgnoreCase);
+                    }
+                }
                 using (var archivo = new FileStream(MapearArchivoDocumento(rutaVirtual), FileMode.Open, FileAccess.Read, FileShare.Read))
                 using (var sha = SHA256.Create())
                 {
@@ -229,6 +239,12 @@ namespace AspxMvc.GestionTributaria
         internal static void ExigirRespaldoDocumento(int ordenId, string tipo, string ruta, string hash)
         {
             ValidarTipoDocumento(tipo);
+            if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(ruta))
+            {
+                if (ordenId <= 0 || !VerificarConsistenciaArchivo(ruta, hash))
+                    throw new InvalidOperationException("El documento " + tipo + " no tiene un respaldo íntegro en la nube para esta orden. Revise el archivo y su hash antes de avanzar.");
+                return;
+            }
             string carpeta = "~/Documentos/OrdenesDevoluciones/" + ordenId + "/" + tipo + "/";
             if (ordenId <= 0 || string.IsNullOrWhiteSpace(ruta) || !ruta.StartsWith(carpeta, StringComparison.OrdinalIgnoreCase)
                 || !MapearArchivoDocumento(ruta).StartsWith(MapearArchivoDocumento(carpeta).TrimEnd(Path.DirectorySeparatorChar)
@@ -263,6 +279,11 @@ namespace AspxMvc.GestionTributaria
         internal static void EliminarArchivoCreado(string ruta, bool creadoPorOperacion, Exception errorOriginal)
         {
             if (!creadoPorOperacion) return;
+            if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(ruta))
+            {
+                AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(ruta);
+                return;
+            }
             try { File.Delete(ruta); }
             catch (IOException ex) { throw new IOException("Falló el registro y la limpieza del archivo nuevo; requiere revisión manual.", new AggregateException(errorOriginal, ex)); }
             catch (UnauthorizedAccessException ex) { throw new IOException("Falló el registro y la limpieza del archivo nuevo; requiere revisión manual.", new AggregateException(errorOriginal, ex)); }
@@ -325,13 +346,17 @@ namespace AspxMvc.GestionTributaria
             }
 
             string rutaFisicaArchivo = Path.Combine(carpetaFisica, nombreFinalArchivo);
-            string rutaVirtualGuardar = carpetaRelativa + nombreFinalArchivo;
+            int cliExp = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOrden(ordenId);
+            string rutaVirtualGuardar = null;
 
             bool archivoCreadoPorOperacion = false;
             bool commitIntentado = false;
             try
             {
-                EscribirArchivoNuevo(rutaFisicaArchivo, contenido);
+                rutaVirtualGuardar = cliExp > 0
+                    ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(cliExp, "DEVOLUCIONES", nombreFinalArchivo, contenido)
+                    : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("DEVOLUCIONES", tipoDoc, nombreFinalArchivo, contenido);
+                rutaFisicaArchivo = rutaVirtualGuardar;
                 archivoCreadoPorOperacion = true;
                 OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, tipoDoc != "COMPROBANTE_SRI", cargaObligatoriaRenta);
                 using (var cn = new SqlConnection(CadenaConexion))
@@ -902,7 +927,8 @@ ORDER BY d.Id ASC;", cn))
             }
 
             string rutaFisicaArchivo = Path.Combine(carpetaFisica, nombreFinalArchivo);
-            string rutaVirtualGuardar = carpetaRelativa + nombreFinalArchivo;
+            int cliSri = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOrden(ordenId);
+            string rutaVirtualGuardar = null;
 
             bool archivoCreadoPorOperacion = false;
             bool commitIntentado = false;
@@ -910,8 +936,10 @@ ORDER BY d.Id ASC;", cn))
 
             try
             {
-                Directory.CreateDirectory(carpetaFisica);
-                EscribirArchivoNuevo(rutaFisicaArchivo, contenido);
+                rutaVirtualGuardar = cliSri > 0
+                    ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(cliSri, "DEVOLUCIONES", nombreFinalArchivo, contenido)
+                    : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("DEVOLUCIONES", tipoDoc, nombreFinalArchivo, contenido);
+                rutaFisicaArchivo = rutaVirtualGuardar;
                 archivoCreadoPorOperacion = true;
 
                 OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, false);

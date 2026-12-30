@@ -2667,6 +2667,7 @@
     <Compile Include="Clases\EfactApiTransporte.cs" />
     <Compile Include="Clases\EfactOperacionRepositorio.cs" />
     <Compile Include="Clases\EfactDocumentosService.cs" />
+    <Compile Include="Clases\OneDriveStorageService.cs" />
     <Compile Include="Clases\EfactFirmaService.cs" />
     <Compile Include="Clases\EfactEvidenciaValidacion.cs" />
     <Compile Include="Clases\EfactDtos.cs" />

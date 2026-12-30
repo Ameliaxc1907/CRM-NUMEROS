@@ -595,12 +595,12 @@ namespace AspxMvc.GestionTributaria
                         Convert.ToString(Session["userName"] ?? Session["nombreUsuario"] ?? string.Empty));
                     if (informeWord != null && informeWord.Contenido != null && informeWord.Contenido.Length > 0 && string.IsNullOrEmpty(evidencia))
                     {
-                        string carpeta = Server.MapPath("~/Documentos/OrdenesDevoluciones");
-                        Directory.CreateDirectory(carpeta);
                         string nombreWord = string.Format(CultureInfo.InvariantCulture, "InformeDiagnostico_Orden_{0}_v{1}.docx", ordenIdEnvio, informeWord.Version);
-                        rutaNueva = Path.Combine(carpeta, nombreWord);
-                        File.WriteAllBytes(rutaNueva, informeWord.Contenido);
-                        evidencia = "~/Documentos/OrdenesDevoluciones/" + nombreWord;
+                        int cliWord = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorVenta(ventaId);
+                        evidencia = cliWord > 0
+                            ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(cliWord, "RENTA", nombreWord, informeWord.Contenido)
+                            : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("RENTA", "INFORMES", nombreWord, informeWord.Contenido);
+                        rutaNueva = null;
                     }
                 }
 
@@ -727,12 +727,14 @@ namespace AspxMvc.GestionTributaria
                 : extension == ".png" ? bytes.Length >= 8 && bytes.Take(8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })
                 : (extension == ".jpg" || extension == ".jpeg") && bytes.Length >= 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255;
             if (!valido) throw new InvalidOperationException("Adjunte un PDF, PNG o JPG válido.");
-            string carpeta = Server.MapPath("~/Documentos/OrdenesDevoluciones");
-            Directory.CreateDirectory(carpeta);
             string nombre = Guid.NewGuid().ToString("N") + extension;
-            ruta = Path.Combine(carpeta, nombre);
-            File.WriteAllBytes(ruta, bytes);
-            return "~/Documentos/OrdenesDevoluciones/" + nombre;
+            int cliEv = 0;
+            if (ViewState["VentaId"] is int vidEv && vidEv > 0) cliEv = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorVenta(vidEv);
+            else if (ViewState["OrdenId"] is int oidEv && oidEv > 0) cliEv = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOrden(oidEv);
+            ruta = null;
+            return cliEv > 0
+                ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(cliEv, "RENTA", nombre, bytes)
+                : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("RENTA", "EVIDENCIAS", nombre, bytes);
         }
 
         private void MostrarError(string mensaje, string retornoUrl)

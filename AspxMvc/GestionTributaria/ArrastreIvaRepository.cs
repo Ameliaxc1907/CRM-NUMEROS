@@ -3328,14 +3328,143 @@ VALUES(@orden,@anio,@mes,@rubro,@dec,@sri,@mayor,@dm,@ds,@sm,@estado,@obs,@valid
         public static void GuardarEntregableFisico(int ordenId, string nombreArchivo, byte[] contenido)
         {
             if (ordenId <= 0 || string.IsNullOrEmpty(nombreArchivo) || contenido == null || contenido.Length == 0) return;
-            string carpeta = ObtenerCarpetaEntregables(ordenId);
-            string ruta = Path.Combine(carpeta, nombreArchivo);
-            File.WriteAllBytes(ruta, contenido);
+
+            string cadena = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+            string nombreLimpio = Path.GetFileName(nombreArchivo);
+            int clienteId = 0, ventaId = 0;
+            try
+            {
+                using (var cnMeta = new SqlConnection(cadena))
+                using (var cmdMeta = new SqlCommand(@"SELECT TOP 1 ISNULL(V.idCliente, 0) AS ClienteId, ISNULL(O.VentaId, 0) AS VentaId
+FROM dbo.GTORDENESDEVOLUCIONES O WITH (NOLOCK)
+LEFT JOIN dbo.GTCLIENTESSERVICIOS V WITH (NOLOCK) ON V.sec = O.VentaId
+WHERE O.Id = @id OR O.VentaId = @id", cnMeta))
+                {
+                    cmdMeta.Parameters.AddWithValue("@id", ordenId);
+                    cnMeta.Open();
+                    using (var rd = cmdMeta.ExecuteReader())
+                    {
+                        if (rd.Read())
+                        {
+                            clienteId = Convert.ToInt32(rd["ClienteId"]);
+                            ventaId = Convert.ToInt32(rd["VentaId"]);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            string nombreCloud = "Arrastre_O" + ordenId + "_" + nombreLimpio;
+            string rutaCloud = clienteId > 0
+                ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(clienteId, "DEVOLUCIONES", nombreCloud, contenido)
+                : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("DEVOLUCIONES", "ARRASTRE_IVA", nombreCloud, contenido);
+
+            if (clienteId <= 0) return;
+
+            int usuarioId = 0;
+            try
+            {
+                var ctx = System.Web.HttpContext.Current;
+                if (ctx != null && ctx.Session != null && ctx.Session["userId"] != null)
+                    int.TryParse(Convert.ToString(ctx.Session["userId"]), out usuarioId);
+            }
+            catch { }
+
+            string comentario = string.Format(
+                "Entregable de análisis de arrastre IVA. Venta #{0}. Orden #{1}. Archivo: {2}",
+                ventaId, ordenId, nombreLimpio);
+            if (comentario.Length > 2000) comentario = comentario.Substring(0, 2000);
+
+            try
+            {
+                using (var cn = new SqlConnection(cadena))
+                using (var cmd = new SqlCommand(@"
+                    IF OBJECT_ID('dbo.Xperticia360Atencion', 'U') IS NOT NULL
+                    BEGIN
+                        IF EXISTS (SELECT 1 FROM dbo.Xperticia360Atencion WITH (UPDLOCK, HOLDLOCK)
+                                   WHERE ClienteId = @cli AND ArchivoRuta = @ruta)
+                        BEGIN
+                            UPDATE dbo.Xperticia360Atencion
+                            SET FechaAtencion = GETDATE(),
+                                ArchivoTamanoBytes = @tam,
+                                UsuarioId = CASE WHEN @usr > 0 THEN @usr ELSE UsuarioId END
+                            WHERE ClienteId = @cli AND ArchivoRuta = @ruta;
+                        END
+                        ELSE
+                        BEGIN
+                            INSERT INTO dbo.Xperticia360Atencion
+                                (ClienteId, UsuarioId, FechaAtencion, TipoAtencion, Estado, Comentario, ArchivoNombre, ArchivoRuta, ArchivoTipo, ArchivoTamanoBytes)
+                            VALUES
+                                (@cli, @usr, GETDATE(), N'Entregable análisis de IVA', N'RESUELTO', @com, @nom, @ruta, @mime, @tam);
+                        END
+                    END", cn))
+                {
+                    cmd.Parameters.AddWithValue("@cli", clienteId);
+                    cmd.Parameters.AddWithValue("@usr", Math.Max(0, usuarioId));
+                    cmd.Parameters.AddWithValue("@com", comentario);
+                    cmd.Parameters.AddWithValue("@nom", nombreLimpio);
+                    cmd.Parameters.AddWithValue("@ruta", rutaCloud);
+                    cmd.Parameters.AddWithValue("@mime", System.Web.MimeMapping.GetMimeMapping(nombreLimpio) ?? "application/octet-stream");
+                    cmd.Parameters.AddWithValue("@tam", contenido.Length);
+                    cn.Open();
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch
+            {
+                // Rollback compensatorio solo si la fila aún no quedó registrada en SQL
+                bool existeEnSql = false;
+                try
+                {
+                    using (var cnChk = new SqlConnection(cadena))
+                    using (var cmdChk = new SqlCommand("SELECT COUNT(1) FROM dbo.Xperticia360Atencion WHERE ClienteId = @cli AND ArchivoRuta = @ruta", cnChk))
+                    {
+                        cmdChk.Parameters.AddWithValue("@cli", clienteId);
+                        cmdChk.Parameters.AddWithValue("@ruta", rutaCloud);
+                        cnChk.Open();
+                        existeEnSql = Convert.ToInt32(cmdChk.ExecuteScalar()) > 0;
+                    }
+                }
+                catch { }
+                if (!existeEnSql)
+                    AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(rutaCloud);
+                throw;
+            }
         }
 
         public static byte[] ObtenerEntregableFisico(int ordenId, string nombreArchivo)
         {
             if (ordenId <= 0 || string.IsNullOrEmpty(nombreArchivo)) return null;
+
+            string nombreLimpio = Path.GetFileName(nombreArchivo);
+            try
+            {
+                string cadena = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                string rutaCloud = null;
+                using (var cn = new SqlConnection(cadena))
+                using (var cmd = new SqlCommand(@"
+                    IF OBJECT_ID('dbo.Xperticia360Atencion', 'U') IS NOT NULL
+                    BEGIN
+                        SELECT TOP 1 ArchivoRuta
+                        FROM dbo.Xperticia360Atencion WITH (NOLOCK)
+                        WHERE ArchivoNombre = @nom
+                          AND ArchivoRuta LIKE 'onedrive:%'
+                          AND Comentario LIKE @ordPat
+                        ORDER BY Id DESC;
+                    END", cn))
+                {
+                    cmd.Parameters.AddWithValue("@nom", nombreLimpio);
+                    cmd.Parameters.AddWithValue("@ordPat", "%Orden #" + ordenId + ".%");
+                    cn.Open();
+                    object val = cmd.ExecuteScalar();
+                    if (val != null && val != DBNull.Value) rutaCloud = Convert.ToString(val);
+                }
+
+                if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaCloud))
+                    return AspxMvc.Clases.OneDriveStorageService.DescargarBytes(rutaCloud);
+            }
+            catch { }
+
             string carpeta = ObtenerCarpetaEntregables(ordenId);
             string ruta = Path.Combine(carpeta, nombreArchivo);
             if (File.Exists(ruta))

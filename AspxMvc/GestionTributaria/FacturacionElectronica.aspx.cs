@@ -312,13 +312,13 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                string carpetaVirtual = "~/App_Data/FacturacionElectronicaEvidencias";
-                string carpetaFisica = Server.MapPath(carpetaVirtual);
-                Directory.CreateDirectory(carpetaFisica);
                 nombreOriginal = Path.GetFileName(fuEvidencia.FileName);
                 string nombreSeguro = ventaId + "_" + Guid.NewGuid().ToString("N") + extension.ToLowerInvariant();
-                rutaFisica = Path.Combine(carpetaFisica, nombreSeguro);
-                rutaVirtual = carpetaVirtual + "/" + nombreSeguro;
+                int cliFe = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorVenta(ventaId);
+                rutaFisica = null;
+                rutaVirtual = cliFe > 0
+                    ? AspxMvc.Clases.OneDriveStorageService.SubirStreamCliente(cliFe, "FACTURACION_ELECTRONICA", nombreSeguro, fuEvidencia.PostedFile.InputStream, fuEvidencia.PostedFile.ContentLength)
+                    : AspxMvc.Clases.OneDriveStorageService.SubirStreamSinCliente("FACTURACION_ELECTRONICA", "EVIDENCIAS", nombreSeguro, fuEvidencia.PostedFile.InputStream, fuEvidencia.PostedFile.ContentLength);
                 tipoArchivo = fuEvidencia.PostedFile.ContentType;
                 tamanoArchivo = fuEvidencia.PostedFile.ContentLength;
             }
@@ -335,7 +335,9 @@ namespace AspxMvc.GestionTributaria
                     tamanoArchivo, out error);
                 if (!finalizada)
                 {
-                    if (!string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica))
+                    if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaVirtual))
+                        AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(rutaVirtual);
+                    else if (!string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica))
                         File.Delete(rutaFisica);
                     MostrarMensaje(error, false);
                     return;
@@ -347,7 +349,9 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                if (!string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica))
+                if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaVirtual))
+                    AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(rutaVirtual);
+                else if (!string.IsNullOrEmpty(rutaFisica) && File.Exists(rutaFisica))
                     File.Delete(rutaFisica);
                 MostrarMensaje("No fue posible finalizar la orden: " + ex.Message, false);
             }

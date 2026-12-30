@@ -687,21 +687,16 @@ namespace AspxMvc.Controllers
             nombreOriginal = nombreBase + extension.ToLowerInvariant();
 
             DateTime ahora = DateTime.Now;
-            string carpetaRelativa = ahora.ToString("yyyy/MM", CultureInfo.InvariantCulture);
-            string carpetaCompleta = Server.MapPath("~/App_Data/MiEspacio/" + carpetaRelativa);
-            Directory.CreateDirectory(carpetaCompleta);
-
             string nombreInterno = Guid.NewGuid().ToString("N") + extension.ToLowerInvariant();
-            string rutaCompleta = Path.Combine(carpetaCompleta, nombreInterno);
-            archivo.SaveAs(rutaCompleta);
+            string rutaNube = AspxMvc.Clases.OneDriveStorageService.SubirStreamSinCliente("DOCUMENTOS_ADMINISTRATIVOS", "MI_ESPACIO", nombreInterno, archivo.InputStream, archivo.ContentLength);
 
             return new ArchivoGuardado
             {
                 NombreOriginal = nombreOriginal,
-                RutaRelativa = carpetaRelativa + "/" + nombreInterno,
-                RutaCompleta = rutaCompleta,
+                RutaRelativa = rutaNube,
+                RutaCompleta = rutaNube,
                 Mime = ObtenerMime(extension),
-                TamanoBytes = new FileInfo(rutaCompleta).Length
+                TamanoBytes = archivo.ContentLength
             };
         }
 
@@ -709,6 +704,12 @@ namespace AspxMvc.Controllers
         {
             if (archivo == null || string.IsNullOrWhiteSpace(archivo.RutaCompleta))
                 return;
+
+            if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(archivo.RutaCompleta))
+            {
+                AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(archivo.RutaCompleta);
+                return;
+            }
 
             try
             {
@@ -725,6 +726,12 @@ namespace AspxMvc.Controllers
         {
             if (string.IsNullOrWhiteSpace(rutaRelativa))
                 return;
+
+            if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaRelativa))
+            {
+                AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(rutaRelativa);
+                return;
+            }
 
             try
             {

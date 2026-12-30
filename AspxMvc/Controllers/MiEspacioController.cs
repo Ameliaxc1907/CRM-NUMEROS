@@ -249,7 +249,8 @@ namespace AspxMvc.Controllers
 
                 DataRow recurso = contenido.Rows[0];
                 string rutaInterna = Texto(recurso, "ArchivoRutaInterna", string.Empty);
-                string rutaCompleta = string.IsNullOrWhiteSpace(rutaInterna)
+                bool esNube = AspxMvc.Clases.OneDriveStorageService.EsReferencia(rutaInterna);
+                string rutaCompleta = (string.IsNullOrWhiteSpace(rutaInterna) || esNube)
                     ? null
                     : ResolverRutaArchivoPrivado(rutaInterna);
 
@@ -258,6 +259,14 @@ namespace AspxMvc.Controllers
                     return VolverConError("El contenido no está disponible para tu perfil.");
 
                 MiEspacio_DataAccess.ArchivarSiTodosCompletaron(id, usuarioId);
+
+                if (esNube)
+                {
+                    byte[] bytesNube = AspxMvc.Clases.OneDriveStorageService.DescargarBytes(rutaInterna);
+                    string nombreNube = Texto(recurso, "ArchivoNombreOriginal", Path.GetFileName(rutaInterna));
+                    string mimeNube = Texto(recurso, "ArchivoMime", "application/octet-stream");
+                    return File(bytesNube, string.IsNullOrWhiteSpace(mimeNube) ? "application/octet-stream" : mimeNube, nombreNube);
+                }
 
                 if (!string.IsNullOrWhiteSpace(rutaCompleta))
                     return DescargarArchivoPrivado(recurso, rutaCompleta);

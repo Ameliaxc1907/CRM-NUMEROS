@@ -1009,17 +1009,13 @@ namespace AspxMvc.GestionTributaria
                         var recarga = servicioDocs.ConsultarRecargaAsync(resultado.PurchaseId, idUsuarioEfact).GetAwaiter().GetResult();
                         if (recarga != null && recarga.Evidencia != null && recarga.Evidencia.Valida)
                         {
-                            string carpeta = System.Web.Hosting.HostingEnvironment.MapPath("~/App_Data/FacturacionElectronicaEvidencias");
-                            if (!string.IsNullOrWhiteSpace(carpeta))
-                            {
-                                System.IO.Directory.CreateDirectory(carpeta);
-                                string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "efact_aprobacion_{0}_{1}{2}",
-                                    ventaId, resultado.PurchaseId, recarga.Evidencia.Extension);
-                                string rutaFisica = System.IO.Path.Combine(carpeta, nombreArchivo);
-                                System.IO.File.WriteAllBytes(rutaFisica, recarga.Evidencia.Datos);
-                                resultado.EvidenciaRuta = "~/App_Data/FacturacionElectronicaEvidencias/" + nombreArchivo;
-                                resultado.EvidenciaDataUrl = "data:" + recarga.Evidencia.TipoMime + ";base64," + Convert.ToBase64String(recarga.Evidencia.Datos);
-                            }
+                            string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "efact_aprobacion_{0}_{1}{2}",
+                                ventaId, resultado.PurchaseId, recarga.Evidencia.Extension);
+                            int cliEfact = Clases.OneDriveStorageService.ResolverClientePorVenta(ventaId);
+                            resultado.EvidenciaRuta = cliEfact > 0
+                                ? Clases.OneDriveStorageService.SubirBytesCliente(cliEfact, "FACTURACION_ELECTRONICA", nombreArchivo, recarga.Evidencia.Datos)
+                                : Clases.OneDriveStorageService.SubirBytesSinCliente("FACTURACION_ELECTRONICA", "EVIDENCIAS", nombreArchivo, recarga.Evidencia.Datos);
+                            resultado.EvidenciaDataUrl = "data:" + recarga.Evidencia.TipoMime + ";base64," + Convert.ToBase64String(recarga.Evidencia.Datos);
                         }
                     }
                     catch (Exception ex)
@@ -1674,21 +1670,19 @@ namespace AspxMvc.GestionTributaria
                     && string.Equals(recarga.PurchaseId, info.PurchaseId, StringComparison.Ordinal)
                     && recarga.Aprobada == true && recarga.Evidencia != null && recarga.Evidencia.Valida)
                 {
-                    if (!string.IsNullOrWhiteSpace(carpetaFisica))
-                    {
-                        System.IO.Directory.CreateDirectory(carpetaFisica);
-                        string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "efact_aprobacion_{0}_{1}{2}",
-                            ventaId, info.PurchaseId, recarga.Evidencia.Extension);
-                        string rutaFisica = System.IO.Path.Combine(carpetaFisica, nombreArchivo);
-                        System.IO.File.WriteAllBytes(rutaFisica, recarga.Evidencia.Datos);
+                    string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "efact_aprobacion_{0}_{1}{2}",
+                        ventaId, info.PurchaseId, recarga.Evidencia.Extension);
+                    int cliEfact = Clases.OneDriveStorageService.ResolverClientePorVenta(ventaId);
+                    string rutaNube = cliEfact > 0
+                        ? Clases.OneDriveStorageService.SubirBytesCliente(cliEfact, "FACTURACION_ELECTRONICA", nombreArchivo, recarga.Evidencia.Datos)
+                        : Clases.OneDriveStorageService.SubirBytesSinCliente("FACTURACION_ELECTRONICA", "EVIDENCIAS", nombreArchivo, recarga.Evidencia.Datos);
 
-                        info.TieneAprobacion = true;
-                        info.AprobacionNombre = nombreArchivo;
-                        info.AprobacionRutaVirtual = "~/App_Data/FacturacionElectronicaEvidencias/" + nombreArchivo;
-                        info.AprobacionTipo = recarga.Evidencia.TipoMime;
-                        info.AprobacionDataUrl = "data:" + recarga.Evidencia.TipoMime + ";base64," + Convert.ToBase64String(recarga.Evidencia.Datos);
-                        info.AprobacionEstadoTexto = "Comprobante de aprobación Efact recuperado";
-                    }
+                    info.TieneAprobacion = true;
+                    info.AprobacionNombre = nombreArchivo;
+                    info.AprobacionRutaVirtual = rutaNube;
+                    info.AprobacionTipo = recarga.Evidencia.TipoMime;
+                    info.AprobacionDataUrl = "data:" + recarga.Evidencia.TipoMime + ";base64," + Convert.ToBase64String(recarga.Evidencia.Datos);
+                    info.AprobacionEstadoTexto = "Comprobante de aprobación Efact recuperado";
                 }
                 else
                 {
@@ -1726,13 +1720,13 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
-                System.IO.Directory.CreateDirectory(carpetaFisica);
                 string prefijo = string.IsNullOrWhiteSpace(tipoPrefijo) ? "evidencia" : tipoPrefijo.Trim();
                 string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "{0}_{1}_{2:N}{3}",
                     ventaId, prefijo, Guid.NewGuid(), validacion.Extension);
-                string rutaFisica = System.IO.Path.Combine(carpetaFisica, nombreArchivo);
-                System.IO.File.WriteAllBytes(rutaFisica, validacion.Datos);
-                rutaVirtual = "~/App_Data/FacturacionElectronicaEvidencias/" + nombreArchivo;
+                int cliEfact = Clases.OneDriveStorageService.ResolverClientePorVenta(ventaId);
+                rutaVirtual = cliEfact > 0
+                    ? Clases.OneDriveStorageService.SubirBytesCliente(cliEfact, "FACTURACION_ELECTRONICA", nombreArchivo, validacion.Datos)
+                    : Clases.OneDriveStorageService.SubirBytesSinCliente("FACTURACION_ELECTRONICA", "EVIDENCIAS", nombreArchivo, validacion.Datos);
                 return true;
             }
             catch (Exception ex)

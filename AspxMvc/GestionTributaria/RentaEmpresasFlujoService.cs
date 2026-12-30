@@ -430,18 +430,14 @@ namespace AspxMvc.GestionTributaria
                 hash = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
 
             string shortHash = hash.Length >= 12 ? hash.Substring(0, 12) : hash;
-            string rutaRel = string.Format(CultureInfo.InvariantCulture,
-                "~/Documentos/OrdenesDevoluciones/{0}/CONTABILIDAD_RENTA/{1}_{2}_{3}{4}",
-                ordenId, def.Codigo, anioFiscal, shortHash, ext);
-
+            string nombreArchivoNube = string.Format(CultureInfo.InvariantCulture,
+                "{0}_{1}_{2}{3}",
+                def.Codigo, anioFiscal, shortHash, ext);
             string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
-            string fisica = Cliente360DocumentosService.ResolverRuta(rutaRel, raiz);
-            if (!File.Exists(fisica))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(fisica));
-                using (var fs = new FileStream(fisica, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                    fs.Write(bytes, 0, bytes.Length);
-            }
+            int cliRentaEmp = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOrden(ordenId);
+            string rutaRel = cliRentaEmp > 0
+                ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(cliRentaEmp, "RENTA", nombreArchivoNube, bytes)
+                : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("RENTA", "EMPRESAS", nombreArchivoNube, bytes);
 
             // Análisis inteligente (Nivel A/B) para documentos contables y tributarios
             AnalisisDocInteligenteDto analisis = null;

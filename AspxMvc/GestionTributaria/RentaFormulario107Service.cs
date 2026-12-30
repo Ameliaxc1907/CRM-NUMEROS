@@ -653,12 +653,12 @@ namespace AspxMvc.GestionTributaria
 
             string shortHash = hashSha.Substring(0, 12);
             string fileDisk = string.Format(CultureInfo.InvariantCulture, "{0}_{1}_{2}{3}", tipoNorm, anioFiscal, shortHash, ext);
-            string dirFisico = ResolverDirectorio(origenTipo, origenId, raizAplicacion);
-            File.WriteAllBytes(Path.Combine(dirFisico, fileDisk), bytes);
-
-            string relBase = string.Equals(origenTipo, AnalisisDocumentalRentaService.OrigenPreanalisis, StringComparison.OrdinalIgnoreCase)
-                ? "Documentos/PreanalisisRenta/" + origenId.ToString(CultureInfo.InvariantCulture) + "/RDEP"
-                : "Documentos/OrdenesDevoluciones/" + origenId.ToString(CultureInfo.InvariantCulture) + "/RENTA_NATURALES/RDEP";
+            int cliF107 = string.Equals(origenTipo, AnalisisDocumentalRentaService.OrigenOrden, StringComparison.OrdinalIgnoreCase)
+                ? AspxMvc.Clases.OneDriveStorageService.ResolverClientePorOrden(origenId)
+                : 0;
+            string rutaNube = cliF107 > 0
+                ? AspxMvc.Clases.OneDriveStorageService.SubirBytesCliente(cliF107, "RENTA", fileDisk, bytes)
+                : AspxMvc.Clases.OneDriveStorageService.SubirBytesSinCliente("RENTA", "RDEP", fileDisk, bytes);
 
             var item = new RespaldoRelacionDependenciaItemDto
             {
@@ -676,7 +676,7 @@ namespace AspxMvc.GestionTributaria
                 ImpuestoCausado = impuestoCausadoManual.HasValue ? impuestoCausadoManual : (ext107 != null ? ext107.ImpuestoCausado : null),
                 RetencionesEfectuadas = retVal,
                 NombreArchivo = nombreLimpio,
-                RutaArchivo = "~/" + relBase + "/" + fileDisk,
+                RutaArchivo = rutaNube,
                 HashSha256 = hashSha,
                 TamanoBytes = bytes.LongLength,
                 OrigenLectura = ext107 != null ? ext107.OrigenLectura : "ADJUNTO",
@@ -691,7 +691,15 @@ namespace AspxMvc.GestionTributaria
             if (tipoNorm == TipoFormulario107)
                 store.TieneDependenciaPorAnio[anioFiscal] = true;
             store.Documentos.Add(item);
-            GuardarStore(origenTipo, origenId, store, raizAplicacion);
+            try
+            {
+                GuardarStore(origenTipo, origenId, store, raizAplicacion);
+            }
+            catch
+            {
+                AspxMvc.Clases.OneDriveStorageService.EliminarSiExiste(rutaNube);
+                throw;
+            }
             return item;
         }
 
@@ -715,9 +723,12 @@ namespace AspxMvc.GestionTributaria
             if (item == null)
                 throw new InvalidOperationException("No se encontró el documento de relación de dependencia.");
 
-            string fis = Cliente360DocumentosService.ResolverRuta(item.RutaArchivo, raizAplicacion);
-            if (string.IsNullOrWhiteSpace(fis) || !File.Exists(fis))
-                throw new InvalidOperationException("No se encontró el archivo físico en el servidor.");
+            if (!AspxMvc.Clases.OneDriveStorageService.EsReferencia(item.RutaArchivo))
+            {
+                string fis = Cliente360DocumentosService.ResolverRuta(item.RutaArchivo, raizAplicacion);
+                if (string.IsNullOrWhiteSpace(fis) || !File.Exists(fis))
+                    throw new InvalidOperationException("No se encontró el archivo físico en el servidor.");
+            }
 
             item.EstadoRevision = estadoNorm;
             if (!string.IsNullOrWhiteSpace(observacion))
@@ -791,13 +802,22 @@ namespace AspxMvc.GestionTributaria
             var item = store.Documentos.FirstOrDefault(d => d.EsActivo && string.Equals(d.Id, itemId, StringComparison.OrdinalIgnoreCase));
             if (item == null || string.IsNullOrWhiteSpace(item.RutaArchivo)) return null;
 
-            string fis = Cliente360DocumentosService.ResolverRuta(item.RutaArchivo, raizAplicacion);
-            if (string.IsNullOrWhiteSpace(fis) || !File.Exists(fis)) return null;
+            byte[] bytesDoc;
+            if (AspxMvc.Clases.OneDriveStorageService.EsReferencia(item.RutaArchivo))
+            {
+                bytesDoc = AspxMvc.Clases.OneDriveStorageService.DescargarBytes(item.RutaArchivo);
+            }
+            else
+            {
+                string fis = Cliente360DocumentosService.ResolverRuta(item.RutaArchivo, raizAplicacion);
+                if (string.IsNullOrWhiteSpace(fis) || !File.Exists(fis)) return null;
+                bytesDoc = File.ReadAllBytes(fis);
+            }
 
             return new ArchivoDependenciaDescargaDto
             {
                 NombreArchivo = string.IsNullOrWhiteSpace(item.NombreArchivo) ? "respaldo_dependencia.pdf" : item.NombreArchivo,
-                Bytes = File.ReadAllBytes(fis)
+                Bytes = bytesDoc
             };
         }
     }

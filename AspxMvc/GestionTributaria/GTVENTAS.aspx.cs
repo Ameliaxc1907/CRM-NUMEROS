@@ -8296,13 +8296,13 @@ namespace AspxMvc
                         throw new InvalidOperationException("El comprobante debe ser una imagen válida (JPG, PNG, WEBP, etc.).");
                     if (fuModalComprobanteAnticipo.PostedFile.ContentLength > 8 * 1024 * 1024)
                         throw new InvalidOperationException("El comprobante no puede superar 8 MB.");
-                    string carpeta = Server.MapPath("~/Archivos/CobranzaPagos/");
-                    Directory.CreateDirectory(carpeta);
                     string nombreSeguro = Guid.NewGuid().ToString("N") + ext;
-                    rutaPagoFisica = Path.Combine(carpeta, nombreSeguro);
-                    fuModalComprobanteAnticipo.SaveAs(rutaPagoFisica);
+                    int clienteIdAnticipo = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorVenta(ventaId);
                     nombreArchivo = Path.GetFileName(fuModalComprobanteAnticipo.FileName);
-                    rutaArchivo = "~/Archivos/CobranzaPagos/" + nombreSeguro;
+                    rutaArchivo = clienteIdAnticipo > 0
+                        ? AspxMvc.Clases.OneDriveStorageService.SubirStreamCliente(clienteIdAnticipo, "COBRANZA", nombreSeguro, fuModalComprobanteAnticipo.PostedFile.InputStream, fuModalComprobanteAnticipo.PostedFile.ContentLength)
+                        : AspxMvc.Clases.OneDriveStorageService.SubirStreamSinCliente("COBRANZA", "COBRANZA", nombreSeguro, fuModalComprobanteAnticipo.PostedFile.InputStream, fuModalComprobanteAnticipo.PostedFile.ContentLength);
+                    rutaPagoFisica = null;
                     tipoArchivo = fuModalComprobanteAnticipo.PostedFile.ContentType;
                     tamanoBytes = fuModalComprobanteAnticipo.PostedFile.ContentLength;
                 }

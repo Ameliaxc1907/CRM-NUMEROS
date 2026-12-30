@@ -736,14 +736,11 @@ namespace AspxMvc.GestionTributaria
                 if (extension != ".pdf" || fuContratoFirmado.PostedFile.ContentLength <= 0 || fuContratoFirmado.PostedFile.ContentLength > VentaDevolucionArchivoValidator.MaxTamanoArchivoBytes)
                     throw new InvalidOperationException("EL CONTRATO DEBE SER UN PDF VÁLIDO DE HASTA 10 MB.");
 
-                string carpetaRelativa = "~/archivosContratos/firmados/" + DateTime.Today.ToString("yyyyMM") + "/";
-                string carpetaFisica = Server.MapPath(carpetaRelativa);
-                if (!Directory.Exists(carpetaFisica))
-                    Directory.CreateDirectory(carpetaFisica);
-
                 nombre = "contrato_" + idVenta + "_" + DateTime.Now.ToString("yyyyMMddHHmmssfff") + ".pdf";
-                ruta = carpetaRelativa + nombre;
-                fuContratoFirmado.SaveAs(Path.Combine(carpetaFisica, nombre));
+                int clienteIdContrato = AspxMvc.Clases.OneDriveStorageService.ResolverClientePorVenta(idVenta);
+                ruta = clienteIdContrato > 0
+                    ? AspxMvc.Clases.OneDriveStorageService.SubirStreamCliente(clienteIdContrato, "CONTRATOS", nombre, fuContratoFirmado.PostedFile.InputStream, fuContratoFirmado.PostedFile.ContentLength)
+                    : AspxMvc.Clases.OneDriveStorageService.SubirStreamSinCliente("VENTAS", "CONTRATOS", nombre, fuContratoFirmado.PostedFile.InputStream, fuContratoFirmado.PostedFile.ContentLength);
             }
 
             AspxMvc.ContratoServicioStore.Guardar(idVenta, firmado, ruta, nombre, v.validaNumInt(Convert.ToString(Session["userId"])));

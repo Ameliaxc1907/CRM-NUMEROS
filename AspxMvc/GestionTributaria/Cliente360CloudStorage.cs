@@ -371,5 +371,33 @@ namespace AspxMvc.GestionTributaria
             catch { }
             return string.IsNullOrEmpty(raw) ? "Error desconocido" : (raw.Length > 200 ? raw.Substring(0, 200) : raw);
         }
+
+        internal static byte[] DescargarBytes(string referencia)
+        {
+            string rutaRelativa = ExtraerYValidarRuta(referencia);
+            string token = ObtenerAccessTokenValido();
+            if (string.IsNullOrEmpty(token))
+                throw new InvalidOperationException("El repositorio en la nube no está disponible en este momento.");
+
+            string url = "https://graph.microsoft.com/v1.0/me/drive/root:/" + CodificarRuta(rutaRelativa) + ":/content";
+            using (var req = new HttpRequestMessage(HttpMethod.Get, url))
+            {
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                using (var resp = Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead).Result)
+                {
+                    if (resp.StatusCode == HttpStatusCode.NotFound)
+                        throw new FileNotFoundException("El documento no se encuentra en el repositorio.");
+                    if (!resp.IsSuccessStatusCode)
+                        throw new InvalidOperationException("No se pudo obtener el documento (" + (int)resp.StatusCode + ").");
+
+                    using (var s = resp.Content.ReadAsStreamAsync().Result)
+                    using (var ms = new MemoryStream())
+                    {
+                        s.CopyTo(ms);
+                        return ms.ToArray();
+                    }
+                }
+            }
+        }
     }
 }
