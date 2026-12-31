@@ -720,51 +720,230 @@ namespace AspxMvc.Controllers
             }
         }
 
-        // Método auxiliar para obtener el Usuario ID actual desde la sesión
-        private int GetCurrentUserId()
+        private sealed class AsistenciaSessionAuthorizeAttribute : FilterAttribute, IAuthorizationFilter
         {
-            if (Session["userId"] != null)
+            public void OnAuthorization(AuthorizationContext filterContext)
             {
-                return Convert.ToInt32(Session["userId"]);
+                var session = filterContext?.HttpContext?.Session;
+                int usuarioId;
+                if (session == null
+                    || session[SessionKey] == null
+                    || !int.TryParse(Convert.ToString(session[SessionKey]), out usuarioId)
+                    || usuarioId <= 0)
+                {
+                    if (filterContext?.HttpContext?.Response != null)
+                    {
+                        filterContext.HttpContext.Response.StatusCode = 401;
+                        filterContext.HttpContext.Response.TrySkipIisCustomErrors = true;
+                    }
+                    filterContext.Result = new JsonResult
+                    {
+                        Data = new
+                        {
+                            error = true,
+                            success = false,
+                            sessionExpired = true,
+                            message = "Tu sesión ha expirado. Vuelve a iniciar sesión."
+                        },
+                        JsonRequestBehavior = JsonRequestBehavior.AllowGet
+                    };
+                }
             }
-            // Si ViewBag.CurrentUserId está en la vista, se puede usar como fallback 
-            // Para propósitos de prueba de integración, si la sesión está vacía, usamos un ID simulado (ej. 1)
-            return 1;
         }
+
+        private bool TryGetCurrentUserId(out int usuarioId)
+        {
+            usuarioId = 0;
+            if (Session == null || Session[SessionKey] == null)
+                return false;
+
+            return int.TryParse(Convert.ToString(Session[SessionKey]), out usuarioId) && usuarioId > 0;
+        }
+
+        private JsonResult UnauthorizedAsistenciaJson()
+        {
+            if (Response != null)
+            {
+                Response.StatusCode = 401;
+                Response.TrySkipIisCustomErrors = true;
+            }
+            return Json(new
+            {
+                error = true,
+                success = false,
+                sessionExpired = true,
+                message = "Tu sesión ha expirado. Vuelve a iniciar sesión."
+            }, JsonRequestBehavior.AllowGet);
+        }
+
+        private static bool TryParseFechaHoraAsistencia(string fecha, string hora, out DateTime resultado)
+        {
+            resultado = DateTime.MinValue;
+            if (string.IsNullOrWhiteSpace(fecha) || string.IsNullOrWhiteSpace(hora))
+                return false;
+
+            string combinado = fecha.Trim() + " " + hora.Trim();
+            string[] formatos = { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss", "dd/MM/yyyy HH:mm", "dd/MM/yyyy HH:mm:ss" };
+            return DateTime.TryParseExact(combinado, formatos, CultureInfo.InvariantCulture, DateTimeStyles.None, out resultado)
+                || DateTime.TryParse(combinado, CultureInfo.GetCultureInfo("es-EC"), DateTimeStyles.None, out resultado);
+        }
+
+        private string ObtenerOCrearSesionAlertaId()
+        {
+            string nonce = Session != null ? Convert.ToString(Session["AsistenciaLoginNonce"]) : null;
+            if (string.IsNullOrWhiteSpace(nonce) && Session != null)
+            {
+                nonce = Guid.NewGuid().ToString("N");
+                Session["AsistenciaLoginNonce"] = nonce;
+            }
+            return nonce ?? string.Empty;
+        }
+
+        /// <summary>
+        /// GET: /Home/ObtenerEstadoAsistenciaHoy
+        /// Devuelve el estado completo de asistencia del colaborador autenticado para la jornada actual.
+        /// </summary>
+        [HttpGet]
+        [AsistenciaSessionAuthorize(Order = 1)]
+        public JsonResult ObtenerEstadoAsistenciaHoy()
+        {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return UnauthorizedAsistenciaJson();
+
+            try
+            {
+                var estado = Asistencia_DataAccess.ObtenerEstadoAsistenciaHoy(usuarioId);
+                string sesionAlertaId = ObtenerOCrearSesionAlertaId();
+
+                return Json(new
+                {
+                    error = false,
+                    usuarioId = estado.UsuarioId,
+                    sesionAlertaId = sesionAlertaId,
+                    fecha = estado.Fecha,
+                    fechaTexto = estado.FechaTexto,
+                    horaActual = estado.HoraActual,
+                    tipoHorario = estado.TipoHorario,
+                    horarioProgramado = estado.HorarioProgramado,
+                    horaEntradaProgramada = estado.HoraEntradaProgramada,
+                    tieneHorario = estado.TieneHorario,
+                    esDiaLaborable = estado.EsDiaLaborable,
+                    enVacaciones = estado.EnVacaciones,
+                    enPermisoDia = estado.EnPermisoDia,
+                    correspondeTrabajar = estado.CorrespondeTrabajar,
+                    entrada = estado.Entrada,
+                    entradaReal = estado.EntradaReal,
+                    salidaAlmuerzo = estado.SalidaAlmuerzo,
+                    entradaAlmuerzo = estado.EntradaAlmuerzo,
+                    salida = estado.Salida,
+                    estado = estado.Estado,
+                    siguienteAccion = estado.SiguienteAccion,
+                    entradaPendiente = estado.EntradaPendiente,
+                    motivoNoSolicitarEntrada = estado.MotivoNoSolicitarEntrada,
+                    puedeEntrada = estado.PuedeEntrada,
+                    puedeSalidaAlmuerzo = estado.PuedeSalidaAlmuerzo,
+                    puedeEntradaAlmuerzo = estado.PuedeEntradaAlmuerzo,
+                    puedeSalida = estado.PuedeSalida,
+                    message = string.IsNullOrWhiteSpace(estado.Entrada) && string.IsNullOrWhiteSpace(estado.SalidaAlmuerzo) && string.IsNullOrWhiteSpace(estado.EntradaAlmuerzo) && string.IsNullOrWhiteSpace(estado.Salida)
+                        ? "Sin marcaciones registradas hoy"
+                        : "Marcaciones obtenidas con éxito"
+                }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Error en ObtenerEstadoAsistenciaHoy: " + ex);
+                return Json(new { error = true, message = "No se pudo verificar tu estado de asistencia." }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        /// <summary>
+        /// GET: /Home/ObtenerAgendaTimbrado
+        /// Devuelve los recordatorios programados de timbrado para el colaborador autenticado.
+        /// </summary>
+        [HttpGet]
+        [AsistenciaSessionAuthorize(Order = 1)]
+        public JsonResult ObtenerAgendaTimbrado()
+        {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return UnauthorizedAsistenciaJson();
+
+            try
+            {
+                var agenda = Asistencia_DataAccess.ObtenerAgendaTimbradoHoy(usuarioId);
+                return Json(new
+                {
+                    error = false,
+                    fecha = agenda.Fecha,
+                    horaActual = agenda.HoraActual,
+                    tipoHorario = agenda.TipoHorario,
+                    esDiaLaborable = agenda.EsDiaLaborable,
+                    tieneHorario = agenda.TieneHorario,
+                    recordatorios = (agenda.Recordatorios ?? new List<Asistencia_DataAccess.RecordatorioTimbradoInfo>())
+                        .Select(r => new
+                        {
+                            tipo = r.Tipo,
+                            etiqueta = r.Etiqueta,
+                            horaProgramada = r.HoraProgramada,
+                            inicioVentana = r.InicioVentana,
+                            finVentana = r.FinVentana,
+                            completado = r.Completado,
+                            habilitado = r.Habilitado
+                        }).ToList()
+                }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Error en ObtenerAgendaTimbrado: " + ex);
+                return Json(new { error = true, message = "No se pudo consultar la agenda de timbrado." }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
         /// <summary>
         /// GET: /Home/ObtenerMarcacionesHoy
         /// Obtiene las horas marcadas para el día de hoy del colaborador actual.
         /// </summary>
         [HttpGet]
+        [AsistenciaSessionAuthorize(Order = 1)]
         public JsonResult ObtenerMarcacionesHoy()
         {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return UnauthorizedAsistenciaJson();
+
             try
             {
-                int usuarioId = GetCurrentUserId();
                 var marcaciones = Asistencia_DataAccess.ObtenerMarcacionesHoy(usuarioId);
-                if (marcaciones.Count == 0)
-                {
-                    return Json(new
-                    {
-                        entrada = (string)null,
-                        salidaAlmuerzo = (string)null,
-                        entradaAlmuerzo = (string)null,
-                        salida = (string)null,
-                        message = "Sin marcaciones registradas hoy"
-                    }, JsonRequestBehavior.AllowGet);
-                }
+                string entrada = marcaciones.ContainsKey("entrada") ? marcaciones["entrada"] as string : null;
+                string entradaReal = marcaciones.ContainsKey("entradaReal") ? marcaciones["entradaReal"] as string : null;
+                string salidaAlmuerzo = marcaciones.ContainsKey("salidaAlmuerzo") ? marcaciones["salidaAlmuerzo"] as string : null;
+                string entradaAlmuerzo = marcaciones.ContainsKey("entradaAlmuerzo") ? marcaciones["entradaAlmuerzo"] as string : null;
+                string salida = marcaciones.ContainsKey("salida") ? marcaciones["salida"] as string : null;
+
+                bool tieneEntrada = !string.IsNullOrWhiteSpace(entrada);
+                bool tieneSalidaAlmuerzo = !string.IsNullOrWhiteSpace(salidaAlmuerzo);
+                bool tieneEntradaAlmuerzo = !string.IsNullOrWhiteSpace(entradaAlmuerzo);
+                bool tieneSalida = !string.IsNullOrWhiteSpace(salida);
+
                 return Json(new
                 {
-                    entrada = marcaciones.ContainsKey("entrada") ? marcaciones["entrada"] : null,
-                    salidaAlmuerzo = marcaciones.ContainsKey("salidaAlmuerzo") ? marcaciones["salidaAlmuerzo"] : null,
-                    entradaAlmuerzo = marcaciones.ContainsKey("entradaAlmuerzo") ? marcaciones["entradaAlmuerzo"] : null,
-                    salida = marcaciones.ContainsKey("salida") ? marcaciones["salida"] : null,
-                    message = "Marcaciones obtenidas con éxito"
+                    entrada = entrada,
+                    entradaReal = entradaReal,
+                    salidaAlmuerzo = salidaAlmuerzo,
+                    entradaAlmuerzo = entradaAlmuerzo,
+                    salida = salida,
+                    puedeEntrada = !tieneEntrada && !tieneSalida,
+                    puedeSalidaAlmuerzo = tieneEntrada && !tieneSalidaAlmuerzo && !tieneSalida,
+                    puedeEntradaAlmuerzo = tieneEntrada && tieneSalidaAlmuerzo && !tieneEntradaAlmuerzo && !tieneSalida,
+                    puedeSalida = tieneEntrada && !tieneSalida && (!tieneSalidaAlmuerzo || tieneEntradaAlmuerzo),
+                    message = marcaciones.Count == 0 ? "Sin marcaciones registradas hoy" : "Marcaciones obtenidas con éxito"
                 }, JsonRequestBehavior.AllowGet);
             }
             catch (Exception ex)
             {
-                return Json(new { error = true, message = "Error al consultar asistencia: " + ex.Message }, JsonRequestBehavior.AllowGet);
+                System.Diagnostics.Debug.WriteLine("Error en ObtenerMarcacionesHoy: " + ex);
+                return Json(new { error = true, message = "No se pudo consultar tu estado de asistencia." }, JsonRequestBehavior.AllowGet);
             }
         }
         /// <summary>
@@ -772,28 +951,40 @@ namespace AspxMvc.Controllers
         /// Registra la marcación del colaborador (Entrada, SalidaAlmuerzo, EntradaAlmuerzo, Salida)
         /// </summary>
         [HttpPost]
+        [AsistenciaSessionAuthorize(Order = 1)]
+        [ValidateAntiForgeryToken(Order = 2)]
         public JsonResult RegistrarMarcacion(string tipoMarcacion, string observacion)
         {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return UnauthorizedAsistenciaJson();
+
             try
             {
-                if (string.IsNullOrEmpty(tipoMarcacion))
+                if (string.IsNullOrWhiteSpace(tipoMarcacion))
                 {
                     return Json(new { success = false, message = "Tipo de marcación no especificado." });
                 }
-                int usuarioId = GetCurrentUserId();
-                bool result = Asistencia_DataAccess.RegistrarMarcacion(usuarioId, tipoMarcacion, observacion);
+
+                bool result = Asistencia_DataAccess.RegistrarMarcacion(usuarioId, tipoMarcacion.Trim(), observacion);
                 if (result)
                 {
-                    return Json(new { success = true, message = "Marcación de " + tipoMarcacion + " registrada correctamente." });
+                    return Json(new { success = true, message = "Marcación de " + tipoMarcacion.Trim() + " registrada correctamente." });
                 }
-                else
-                {
-                    return Json(new { success = false, message = "No se pudo registrar la marcación." });
-                }
+                return Json(new { success = false, message = "No se pudo registrar la marcación." });
+            }
+            catch (ArgumentException ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Json(new { success = false, message = ex.Message });
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Error en el servidor: " + ex.Message });
+                System.Diagnostics.Debug.WriteLine("Error en RegistrarMarcacion: " + ex);
+                return Json(new { success = false, message = "No se pudo registrar la marcación. Intenta nuevamente." });
             }
         }
         /// <summary>
@@ -801,15 +992,28 @@ namespace AspxMvc.Controllers
         /// Crea una solicitud de permiso temporal en la tabla de novedades
         /// </summary>
         [HttpPost]
+        [AsistenciaSessionAuthorize(Order = 1)]
+        [ValidateAntiForgeryToken(Order = 2)]
         public JsonResult SolicitarPermiso(string tipoPermiso, string fecha, string horaInicio, int duracionMinutos, string motivo)
         {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return UnauthorizedAsistenciaJson();
+
             try
             {
-                int usuarioId = GetCurrentUserId();
+                if (string.IsNullOrWhiteSpace(tipoPermiso) || string.IsNullOrWhiteSpace(motivo))
+                    return Json(new { success = false, message = "Completa el tipo de permiso y el motivo." });
 
-                DateTime fechaInicio = DateTime.Parse(fecha + " " + horaInicio);
+                if (duracionMinutos <= 0 || duracionMinutos > 1440)
+                    return Json(new { success = false, message = "La duración del permiso debe estar entre 1 y 1440 minutos." });
+
+                DateTime fechaInicio;
+                if (!TryParseFechaHoraAsistencia(fecha, horaInicio, out fechaInicio))
+                    return Json(new { success = false, message = "La fecha u hora de inicio del permiso no es válida." });
+
                 DateTime fechaFin = fechaInicio.AddMinutes(duracionMinutos);
-                bool ok = Asistencia_DataAccess.SolicitarPermiso(usuarioId, "PERMISO_HORA", tipoPermiso, fechaInicio, fechaFin, motivo, duracionMinutos);
+                bool ok = Asistencia_DataAccess.SolicitarPermiso(usuarioId, "PERMISO_HORA", tipoPermiso.Trim(), fechaInicio, fechaFin, motivo.Trim(), duracionMinutos);
                 if (ok)
                 {
                     return Json(new { success = true, message = "Solicitud de permiso enviada para aprobación." });
@@ -818,7 +1022,8 @@ namespace AspxMvc.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Error: " + ex.Message });
+                System.Diagnostics.Debug.WriteLine("Error en SolicitarPermiso: " + ex);
+                return Json(new { success = false, message = "No se pudo procesar la solicitud de permiso." });
             }
         }
         /// <summary>
@@ -826,14 +1031,31 @@ namespace AspxMvc.Controllers
         /// Registra una ausencia laboral justificada por el empleado (visita a cliente, etc.)
         /// </summary>
         [HttpPost]
+        [AsistenciaSessionAuthorize(Order = 1)]
+        [ValidateAntiForgeryToken(Order = 2)]
         public JsonResult ReportarAusencia(string tipoAusencia, string fecha, string horaSalida, string horaEstimadaRetorno, string motivo, string cliente, string evidenciaUrl)
         {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return UnauthorizedAsistenciaJson();
+
             try
             {
-                int usuarioId = GetCurrentUserId();
-                DateTime fechaInicio = DateTime.Parse(fecha + " " + horaSalida);
-                DateTime fechaFin = DateTime.Parse(fecha + " " + horaEstimadaRetorno);
-                bool ok = Asistencia_DataAccess.ReportarAusencia(usuarioId, tipoAusencia, fechaInicio, fechaFin, motivo, cliente, evidenciaUrl);
+                if (string.IsNullOrWhiteSpace(tipoAusencia) || string.IsNullOrWhiteSpace(cliente) || string.IsNullOrWhiteSpace(motivo))
+                    return Json(new { success = false, message = "Completa todos los campos obligatorios." });
+
+                DateTime fechaInicio;
+                DateTime fechaFin;
+                if (!TryParseFechaHoraAsistencia(fecha, horaSalida, out fechaInicio)
+                    || !TryParseFechaHoraAsistencia(fecha, horaEstimadaRetorno, out fechaFin))
+                {
+                    return Json(new { success = false, message = "La fecha u hora ingresada no es válida." });
+                }
+
+                if (fechaFin < fechaInicio)
+                    return Json(new { success = false, message = "La hora estimada de retorno debe ser posterior a la hora de salida." });
+
+                bool ok = Asistencia_DataAccess.ReportarAusencia(usuarioId, tipoAusencia.Trim(), fechaInicio, fechaFin, motivo.Trim(), cliente.Trim(), string.IsNullOrWhiteSpace(evidenciaUrl) ? null : evidenciaUrl.Trim());
                 if (ok)
                 {
                     return Json(new { success = true, message = "Ausencia laboral registrada correctamente." });
@@ -842,7 +1064,8 @@ namespace AspxMvc.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Error: " + ex.Message });
+                System.Diagnostics.Debug.WriteLine("Error en ReportarAusencia: " + ex);
+                return Json(new { success = false, message = "No se pudo registrar la ausencia laboral." });
             }
         }
         /// <summary>
@@ -850,14 +1073,22 @@ namespace AspxMvc.Controllers
         /// Registra la inactividad detectada (automática o justificada por el usuario)
         /// </summary>
         [HttpPost]
+        [AsistenciaSessionAuthorize(Order = 1)]
+        [ValidateAntiForgeryToken(Order = 2)]
         public JsonResult RegistrarInactividad(string opcionSeleccionada, int minutosTotal)
         {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return UnauthorizedAsistenciaJson();
+
             try
             {
-                int usuarioId = GetCurrentUserId();
+                if (string.IsNullOrWhiteSpace(opcionSeleccionada) || minutosTotal <= 0)
+                    return Json(new { success = false, message = "Datos de inactividad inválidos." });
+
                 DateTime fechaFin = Asistencia_DataAccess.ObtenerAhoraEcuador();
                 DateTime fechaInicio = fechaFin.AddMinutes(-minutosTotal);
-                bool ok = Asistencia_DataAccess.RegistrarInactividad(usuarioId, fechaInicio, fechaFin, minutosTotal, opcionSeleccionada);
+                bool ok = Asistencia_DataAccess.RegistrarInactividad(usuarioId, fechaInicio, fechaFin, minutosTotal, opcionSeleccionada.Trim());
                 if (ok)
                 {
                     return Json(new { success = true, message = "Registro de inactividad completado." });
@@ -866,7 +1097,8 @@ namespace AspxMvc.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Error: " + ex.Message });
+                System.Diagnostics.Debug.WriteLine("Error en RegistrarInactividad: " + ex);
+                return Json(new { success = false, message = "No se pudo registrar la inactividad." });
             }
         }
     }

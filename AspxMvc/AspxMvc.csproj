@@ -817,6 +817,7 @@
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\app-loader.js" />
+    <Content Include="Scripts\asistencia-alerta-inicio.js" />
     <Content Include="Scripts\legal-flags.js" />
     <Content Include="Scripts\firma-electronica-venta.js" />
     <Content Include="Legal\LegalImportModal.js" />

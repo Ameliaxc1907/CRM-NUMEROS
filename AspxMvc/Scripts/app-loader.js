@@ -168,7 +168,7 @@
         var normalized = String(url).split(/[?#]/)[0].toLowerCase();
         // Los avisos automáticos siguen consultándose sin bloquear el trabajo del usuario.
         if ((/\/revisionventas\.ashx$/.test(normalized) && /[?&]accion=avisos(?:&|$)/i.test(String(url)))
-            || /\/(?:workerfinalizacion\.ashx|home\/(?:getmessagecount|getalertaspendientes|obteneragendatimbrado))\/?$/.test(normalized)) {
+            || /\/(?:workerfinalizacion\.ashx|home\/(?:getmessagecount|getalertaspendientes|obteneragendatimbrado|obtenerestadoasistenciahoy))\/?$/.test(normalized)) {
             return false;
         }
         return normalized.indexOf('/content/app-loader.css') < 0

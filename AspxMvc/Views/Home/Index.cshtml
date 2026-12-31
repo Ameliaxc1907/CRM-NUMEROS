@@ -801,6 +801,88 @@
             box-shadow: 0 12px 30px rgba(20, 54, 90, .15);
         }
 
+        .swal2-container {
+            z-index: 20000 !important;
+        }
+
+        #btnAsistencia {
+            position: relative;
+        }
+
+        .asistencia-pending-dot {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #f59e0b;
+            box-shadow: 0 0 0 2px #fff;
+        }
+
+        .home-btn-clock {
+            width: 100%;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .home-btn-clock:hover:not(:disabled) {
+            background: #f8fafc;
+            border-color: #0e6687;
+        }
+
+        .home-btn-clock:disabled {
+            background: #f1f5f9;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .home-btn-clock.completed {
+            border-left: 5px solid #16a34a;
+            background: #e8f2ff;
+            color: #1e527a;
+        }
+
+        .home-attendance-comment {
+            text-align: left;
+            margin: 0 0 8px 0;
+            padding: 8px 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+        }
+
+        .home-attendance-comment label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .home-attendance-comment textarea {
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            resize: none;
+        }
+
         @@media (max-width: 1280px) {
             .metrics-grid {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -955,6 +1037,10 @@
             </a>
 
             <nav class="home-toolbar" aria-label="Acciones de usuario">
+                <button id="btnAsistencia" type="button" class="toolbar-action" style="display:none;" title="Control de asistencia" aria-label="Abrir control de asistencia">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2M9 2h6" /></svg>
+                    <span id="asistenciaPendingDot" class="asistencia-pending-dot" style="display:none;" aria-label="Entrada pendiente"></span>
+                </button>
                 <button id="btnTodo" type="button" class="toolbar-action" title="Agenda y pendientes" aria-label="Abrir agenda y pendientes">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" /></svg>
                 </button>
@@ -1199,8 +1285,152 @@
         </div>
     </div>
 
+    <div id="modalAsistencia" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloAsistenciaHome">
+        <div class="modal-dialog" style="max-width:420px;">
+            <div class="modal-header">
+                <h3 id="tituloAsistenciaHome">⏱️ Registro de Asistencia</h3>
+                <button type="button" class="modal-close" onclick="$('#modalAsistencia').fadeOut(160)" aria-label="Cerrar">&times;</button>
+            </div>
+            <div style="padding:20px; text-align:center;">
+                <h4 id="attendanceClock" style="font-size:2rem; margin:0 0 10px; color:#334155;">00:00:00</h4>
+                <p id="attendanceMessage" style="font-size:0.85rem; color:#64748b; margin-bottom:16px;">Cargando estado...</p>
+                <div id="attendanceActions">
+                    <div class="home-attendance-comment">
+                        <label><input type="checkbox" id="chkAttendanceCommentEntrada" onchange="toggleAttendanceComment('Entrada')" /> <span>Observación para hora de entrada</span></label>
+                        <textarea id="txtAttendanceCommentEntrada" rows="2" style="display:none;" placeholder="Observación opcional para la entrada"></textarea>
+                    </div>
+                    <button id="btnCheckIn" type="button" class="home-btn-clock" onclick="registrarMarcacion('Entrada')">
+                        <span>🚪 Hora de Entrada</span> <strong id="lblEntrada">--:--</strong>
+                    </button>
+                    <div class="home-attendance-comment">
+                        <label><input type="checkbox" id="chkAttendanceCommentSalidaAlmuerzo" onchange="toggleAttendanceComment('SalidaAlmuerzo')" /> <span>Observación para salida a almuerzo</span></label>
+                        <textarea id="txtAttendanceCommentSalidaAlmuerzo" rows="2" style="display:none;" placeholder="Observación opcional para salida a almuerzo"></textarea>
+                    </div>
+                    <button id="btnLunchOut" type="button" class="home-btn-clock" onclick="registrarMarcacion('SalidaAlmuerzo')">
+                        <span>🍲 Salida a Almuerzo</span> <strong id="lblSalidaAlmuerzo">--:--</strong>
+                    </button>
+                    <div class="home-attendance-comment">
+                        <label><input type="checkbox" id="chkAttendanceCommentEntradaAlmuerzo" onchange="toggleAttendanceComment('EntradaAlmuerzo')" /> <span>Observación para regreso de almuerzo</span></label>
+                        <textarea id="txtAttendanceCommentEntradaAlmuerzo" rows="2" style="display:none;" placeholder="Observación opcional para regreso de almuerzo"></textarea>
+                    </div>
+                    <button id="btnLunchIn" type="button" class="home-btn-clock" onclick="registrarMarcacion('EntradaAlmuerzo')">
+                        <span>💻 Regreso de Almuerzo</span> <strong id="lblEntradaAlmuerzo">--:--</strong>
+                    </button>
+                    <div class="home-attendance-comment">
+                        <label><input type="checkbox" id="chkAttendanceCommentSalida" onchange="toggleAttendanceComment('Salida')" /> <span>Observación para hora de salida</span></label>
+                        <textarea id="txtAttendanceCommentSalida" rows="2" style="display:none;" placeholder="Observación opcional para la salida"></textarea>
+                    </div>
+                    <button id="btnCheckOut" type="button" class="home-btn-clock" onclick="registrarMarcacion('Salida')">
+                        <span>🏠 Hora de Salida</span> <strong id="lblSalida">--:--</strong>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="@Url.Content("~/Scripts/asistencia-alerta-inicio.js?v=20261231-p2")"></script>
+    <script>
+        let isMarcacionSubmittingHome = false;
+
+        function getAsistenciaTokenHome() {
+            return $('input[name="__RequestVerificationToken"]').first().val() || '';
+        }
+
+        function resetAttendanceCommentsHome() {
+            ['Entrada', 'SalidaAlmuerzo', 'EntradaAlmuerzo', 'Salida'].forEach(function (tipo) {
+                $('#chkAttendanceComment' + tipo).prop('checked', false);
+                $('#txtAttendanceComment' + tipo).hide().val('');
+            });
+        }
+
+        window.toggleAttendanceComment = function (tipo) {
+            const safeTipo = (tipo || '').replace(/[^A-Za-z]/g, '');
+            const $check = $('#chkAttendanceComment' + safeTipo);
+            const $text = $('#txtAttendanceComment' + safeTipo);
+            const visible = $check.is(':checked');
+            $text.toggle(visible);
+            if (!visible) $text.val('');
+        };
+
+        function consultarEstadoAsistencia() {
+            $.ajax({
+                url: '@Url.Action("ObtenerEstadoAsistenciaHoy", "Home")',
+                type: 'GET',
+                cache: false,
+                success: function (data) {
+                    if (!data || data.error) {
+                        $('#attendanceMessage').text((data && data.message) || 'No se pudo consultar tu asistencia.').css('color', '#dc3545');
+                        $('#attendanceActions button').attr('disabled', true);
+                        return;
+                    }
+                    $('#attendanceMessage').text(data.message).css('color', '#64748b');
+                    $('#lblEntrada').text(data.entrada || '--:--');
+                    $('#lblSalidaAlmuerzo').text(data.salidaAlmuerzo || '--:--');
+                    $('#lblEntradaAlmuerzo').text(data.entradaAlmuerzo || '--:--');
+                    $('#lblSalida').text(data.salida || '--:--');
+                    $('#btnCheckIn').attr('disabled', !data.puedeEntrada).toggleClass('completed', data.entrada != null);
+                    $('#btnLunchOut').attr('disabled', !data.puedeSalidaAlmuerzo).toggleClass('completed', data.salidaAlmuerzo != null);
+                    $('#btnLunchIn').attr('disabled', !data.puedeEntradaAlmuerzo).toggleClass('completed', data.entradaAlmuerzo != null);
+                    $('#btnCheckOut').attr('disabled', !data.puedeSalida).toggleClass('completed', data.salida != null);
+                    if (window.AsistenciaAlertaInicio) {
+                        window.AsistenciaAlertaInicio.actualizarIndicador(data.entradaPendiente === true);
+                    }
+                },
+                error: function (xhr) {
+                    if (xhr && xhr.status === 401) {
+                        window.top.location.href = '@Url.Content("~/PaginasUsuarios/IngresoSistema.aspx")';
+                        return;
+                    }
+                    $('#attendanceMessage').text('No se pudo consultar tu estado de asistencia.').css('color', '#dc3545');
+                }
+            });
+        }
+
+        function registrarMarcacion(tipo) {
+            if (isMarcacionSubmittingHome) return;
+            const safeTipo = (tipo || '').replace(/[^A-Za-z]/g, '');
+            const usaObservacion = $('#chkAttendanceComment' + safeTipo).is(':checked');
+            const observacion = usaObservacion ? $('#txtAttendanceComment' + safeTipo).val().trim() : '';
+            if (usaObservacion && !observacion) {
+                window.Swal.fire({ icon: 'warning', title: 'Observación requerida', text: 'Ingresa el motivo de la observación.', confirmButtonColor: '#0e6687' });
+                return;
+            }
+            isMarcacionSubmittingHome = true;
+            $.ajax({
+                url: '@Url.Action("RegistrarMarcacion", "Home")',
+                type: 'POST',
+                data: {
+                    __RequestVerificationToken: getAsistenciaTokenHome(),
+                    tipoMarcacion: tipo,
+                    observacion: observacion
+                },
+                success: function (res) {
+                    if (res && res.success) {
+                        $('#chkAttendanceComment' + safeTipo).prop('checked', false);
+                        $('#txtAttendanceComment' + safeTipo).hide().val('');
+                        window.Swal.fire({ icon: 'success', title: 'Marcación registrada', text: res.message, confirmButtonColor: '#16a34a' });
+                        consultarEstadoAsistencia();
+                    } else {
+                        window.Swal.fire({ icon: 'error', title: 'No se pudo registrar', text: (res && res.message) || 'Error al registrar marcación.', confirmButtonColor: '#0e6687' });
+                        consultarEstadoAsistencia();
+                    }
+                },
+                error: function (xhr) {
+                    if (xhr && xhr.status === 401) {
+                        window.top.location.href = '@Url.Content("~/PaginasUsuarios/IngresoSistema.aspx")';
+                        return;
+                    }
+                    const msg = (xhr && xhr.responseJSON && xhr.responseJSON.message) || 'No se pudo registrar la marcación.';
+                    window.Swal.fire({ icon: 'error', title: 'Error', text: msg, confirmButtonColor: '#0e6687' });
+                },
+                complete: function () {
+                    isMarcacionSubmittingHome = false;
+                }
+            });
+        }
     <script>
         let selectedRecipients = [];
         let parentMessageToReply = null;
@@ -1209,6 +1439,36 @@
 
         $(function () {
             $('#year').text(new Date().getFullYear());
+            window.setInterval(function () {
+                try {
+                    const partes = new Intl.DateTimeFormat('es-EC', {
+                        timeZone: 'America/Guayaquil',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: false
+                    }).format(new Date());
+                    $('#attendanceClock').text(partes);
+                } catch (e) { }
+            }, 1000);
+
+            $('#btnAsistencia').on('click', function () {
+                resetAttendanceCommentsHome();
+                $('#modalAsistencia').fadeIn(180);
+                consultarEstadoAsistencia();
+            });
+
+            if (window.AsistenciaAlertaInicio) {
+                window.AsistenciaAlertaInicio.init({
+                    estadoUrl: '@Url.Action("ObtenerEstadoAsistenciaHoy", "Home")',
+                    registrarUrl: '@Url.Action("RegistrarMarcacion", "Home")',
+                    loginUrl: '@Url.Content("~/PaginasUsuarios/IngresoSistema.aspx")',
+                    onEstadoActualizado: function (data) {
+                        var mostrarBoton = !!(data && (data.tieneHorario || data.entrada != null || data.salida != null));
+                        $('#btnAsistencia').toggle(mostrarBoton);
+                    }
+                });
+            }
 
             $('.module').on('click', function (event) {
                 event.preventDefault();

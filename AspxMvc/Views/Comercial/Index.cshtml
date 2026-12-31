@@ -1117,6 +1117,22 @@
                 min-height: 34px;
             }
         }
+        .swal2-container {
+            z-index: 20000 !important;
+        }
+        #btnAsistencia {
+            position: relative;
+        }
+        .asistencia-pending-dot {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #f59e0b;
+            box-shadow: 0 0 0 2px #fff;
+        }
     </style>
     <link rel="stylesheet" href="@Url.Content("~/Content/crm-dark-theme.css?v=20261127-dark-v4")" />
     <script src="@Url.Content("~/Scripts/crm-theme.js?v=20261118-v2")"></script>
@@ -1134,6 +1150,7 @@
         <nav class="home-toolbar" aria-label="Acciones de usuario">
             <button id="btnAsistencia" type="button" class="toolbar-action" title="Control de asistencia" aria-label="Abrir control de asistencia">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2M9 2h6" /></svg>
+                <span id="asistenciaPendingDot" class="asistencia-pending-dot" style="display:none;" aria-label="Entrada pendiente"></span>
             </button>
             <button id="btnTodo" type="button" class="toolbar-action" title="Agenda y pendientes" aria-label="Abrir agenda y pendientes">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" /></svg>
@@ -1436,6 +1453,8 @@
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="@Url.Content("~/Scripts/asistencia-alerta-inicio.js?v=20261231-p2")"></script>
     <script>
     const CURRENT_USER_ID = '@ViewBag.CurrentUserId';
     let selectedRecipients = [];
@@ -1553,17 +1572,72 @@
             }
         });
         $('#btnEnviarMensaje').click(enviarMensaje);
-        // Inicializar el monitoreo de inactividad
-        initInactivityMonitor();
+        if (window.AsistenciaAlertaInicio) {
+            window.AsistenciaAlertaInicio.init({
+                estadoUrl: '@Url.Action("ObtenerEstadoAsistenciaHoy", "Home")',
+                registrarUrl: '@Url.Action("RegistrarMarcacion", "Home")',
+                loginUrl: '@Url.Content("~/PaginasUsuarios/IngresoSistema.aspx")'
+            });
+        }
+        // Monitor de inactividad deshabilitado mientras #modalInactividad no esté activo
+        if (INACTIVITY_MONITOR_ENABLED) {
+            initInactivityMonitor();
+        }
     });
     // --- CONTROL DE ASISTENCIA DIARIA ---
+    const INACTIVITY_MONITOR_ENABLED = false;
+    let isMarcacionSubmitting = false;
+
+    function getAsistenciaAntiForgeryToken() {
+        return $('input[name="__RequestVerificationToken"]').first().val() || '';
+    }
+
+    function notificarAsistencia(icon, title, text) {
+        if (window.Swal) {
+            return window.Swal.fire({
+                icon: icon || 'info',
+                title: title || 'Asistencia',
+                text: text || '',
+                confirmButtonColor: '#0e6687'
+            });
+        }
+    }
+
+    function manejarErrorAsistenciaAjax(xhr, fallbackMsg, showAlert) {
+        let msg = fallbackMsg || 'No se pudo completar la operación.';
+        if (xhr && xhr.responseJSON && xhr.responseJSON.message) {
+            msg = xhr.responseJSON.message;
+        }
+        if (xhr && xhr.status === 401) {
+            msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Tu sesión ha expirado. Vuelve a iniciar sesión.';
+            $('#attendanceMessage').text(msg).css("color", "var(--danger)");
+            $('#attendanceActions button').attr('disabled', true);
+            notificarAsistencia('warning', 'Sesión expirada', msg).then(function () {
+                window.top.location.href = '@Url.Content("~/PaginasUsuarios/IngresoSistema.aspx")';
+            });
+            return;
+        }
+        if (xhr && xhr.status === 403) {
+            msg = 'No tienes autorización para realizar esta operación.';
+        }
+        $('#attendanceMessage').text(msg).css("color", "var(--danger)");
+        if (showAlert) {
+            notificarAsistencia('error', 'Error en asistencia', msg);
+        }
+    }
+
     function consultarEstadoAsistencia() {
         $.ajax({
             url: '@Url.Action("ObtenerMarcacionesHoy", "Home")',
             type: 'GET',
+            cache: false,
             success: function(data) {
-                if(data.error) {
-                    $('#attendanceMessage').text(data.message).css("color", "var(--danger)");
+                if (!data || data.error) {
+                    if (data && data.sessionExpired) {
+                        manejarErrorAsistenciaAjax({ status: 401, responseJSON: data }, data.message, false);
+                        return;
+                    }
+                    $('#attendanceMessage').text((data && data.message) || 'No se pudo consultar la asistencia.').css("color", "var(--danger)");
                     $('#attendanceActions button').attr('disabled', true);
                     return;
                 }
@@ -1573,15 +1647,28 @@
                 $('#lblSalidaAlmuerzo').text(data.salidaAlmuerzo || '--:--');
                 $('#lblEntradaAlmuerzo').text(data.entradaAlmuerzo || '--:--');
                 $('#lblSalida').text(data.salida || '--:--');
-                // Habilitación secuencial de botones
-                $('#btnCheckIn').attr('disabled', data.entrada != null).toggleClass('completed', data.entrada != null);
-                $('#btnLunchOut').attr('disabled', data.entrada == null || data.salidaAlmuerzo != null).toggleClass('completed', data.salidaAlmuerzo != null);
-                $('#btnLunchIn').attr('disabled', data.salidaAlmuerzo == null || data.entradaAlmuerzo != null).toggleClass('completed', data.entradaAlmuerzo != null);
-                $('#btnCheckOut').attr('disabled', data.entradaAlmuerzo == null || data.salida != null).toggleClass('completed', data.salida != null);
+                // Habilitación consistente con la máquina de estados del servidor
+                const canCheckIn = (typeof data.puedeEntrada === 'boolean') ? data.puedeEntrada : (data.entrada == null && data.salida == null);
+                const canLunchOut = (typeof data.puedeSalidaAlmuerzo === 'boolean') ? data.puedeSalidaAlmuerzo : (data.entrada != null && data.salidaAlmuerzo == null && data.salida == null);
+                const canLunchIn = (typeof data.puedeEntradaAlmuerzo === 'boolean') ? data.puedeEntradaAlmuerzo : (data.salidaAlmuerzo != null && data.entradaAlmuerzo == null && data.salida == null);
+                const canCheckOut = (typeof data.puedeSalida === 'boolean') ? data.puedeSalida : (data.entrada != null && data.salida == null && (data.salidaAlmuerzo == null || data.entradaAlmuerzo != null));
+
+                $('#btnCheckIn').attr('disabled', !canCheckIn).toggleClass('completed', data.entrada != null);
+                $('#btnLunchOut').attr('disabled', !canLunchOut).toggleClass('completed', data.salidaAlmuerzo != null);
+                $('#btnLunchIn').attr('disabled', !canLunchIn).toggleClass('completed', data.entradaAlmuerzo != null);
+                $('#btnCheckOut').attr('disabled', !canCheckOut).toggleClass('completed', data.salida != null);
+
+                if (data.entrada != null && window.AsistenciaAlertaInicio) {
+                    window.AsistenciaAlertaInicio.actualizarIndicador(false);
+                }
+            },
+            error: function(xhr) {
+                manejarErrorAsistenciaAjax(xhr, 'No se pudo consultar tu estado de asistencia.', false);
             }
         });
     }
     function registrarMarcacion(tipo) {
+        if (isMarcacionSubmitting) return;
         const safeTipo = (tipo || '').replace(/[^A-Za-z]/g, '');
         const usaObservacion = $('#chkAttendanceComment' + safeTipo).is(':checked');
         const observacion = usaObservacion
@@ -1589,23 +1676,35 @@
             : '';
 
         if (usaObservacion && !observacion) {
-            alert('Debes ingresar el motivo de la observación para enviar la solicitud a RRHH.');
+            notificarAsistencia('warning', 'Observación requerida', 'Debes ingresar el motivo de la observación para enviar la solicitud a RRHH.');
             return;
         }
 
+        isMarcacionSubmitting = true;
         $.ajax({
             url: '@Url.Action("RegistrarMarcacion", "Home")',
             type: 'POST',
-            data: { tipoMarcacion: tipo, observacion: observacion },
+            data: {
+                __RequestVerificationToken: getAsistenciaAntiForgeryToken(),
+                tipoMarcacion: tipo,
+                observacion: observacion
+            },
             success: function(res) {
-                if(res.success) {
+                if (res && res.success) {
                     $('#chkAttendanceComment' + safeTipo).prop('checked', false);
                     $('#txtAttendanceComment' + safeTipo).hide().val('');
-                    alert(res.message);
+                    notificarAsistencia('success', 'Marcación registrada', res.message);
                     consultarEstadoAsistencia();
                 } else {
-                    alert(res.message);
+                    notificarAsistencia('error', 'No se pudo registrar', (res && res.message) || 'No se pudo registrar la marcación.');
+                    consultarEstadoAsistencia();
                 }
+            },
+            error: function(xhr) {
+                manejarErrorAsistenciaAjax(xhr, 'No se pudo registrar la marcación.', true);
+            },
+            complete: function() {
+                isMarcacionSubmitting = false;
             }
         });
     }
@@ -1623,10 +1722,11 @@
             return;
         }
         const data = {
+            __RequestVerificationToken: getAsistenciaAntiForgeryToken(),
             tipoPermiso: $('#tipoPermiso').val(),
             fecha: $('#fechaPermiso').val(),
             horaInicio: $('#horaInicioPermiso').val(),
-            duracionMinutos: parseInt($('#duracionPermiso').val()),
+            duracionMinutos: parseInt($('#duracionPermiso').val(), 10),
             motivo: $('#motivoPermiso').val()
         };
         $.ajax({
@@ -1634,12 +1734,15 @@
             type: 'POST',
             data: data,
             success: function(res) {
-                if(res.success) {
-                    alert(res.message);
+                if (res && res.success) {
+                    notificarAsistencia('success', 'Solicitud enviada', res.message);
                     $('#modalSolicitarPermiso').fadeOut(200);
                 } else {
-                    alert(res.message);
+                    notificarAsistencia('error', 'No se pudo enviar', (res && res.message) || 'No se pudo procesar la solicitud de permiso.');
                 }
+            },
+            error: function(xhr) {
+                manejarErrorAsistenciaAjax(xhr, 'No se pudo procesar la solicitud de permiso.', true);
             }
         });
     }
@@ -1660,6 +1763,7 @@
             return;
         }
         const data = {
+            __RequestVerificationToken: getAsistenciaAntiForgeryToken(),
             tipoAusencia: $('#tipoAusencia').val(),
             fecha: $('#fechaAusencia').val(),
             horaSalida: $('#horaSalidaAusencia').val(),
@@ -1673,17 +1777,20 @@
             type: 'POST',
             data: data,
             success: function(res) {
-                if(res.success) {
-                    alert(res.message);
+                if (res && res.success) {
+                    notificarAsistencia('success', 'Reporte registrado', res.message);
                     $('#modalReportarAusencia').fadeOut(200);
                 } else {
-                    alert(res.message);
+                    notificarAsistencia('error', 'No se pudo registrar', (res && res.message) || 'No se pudo registrar la ausencia laboral.');
                 }
+            },
+            error: function(xhr) {
+                manejarErrorAsistenciaAjax(xhr, 'No se pudo registrar la ausencia laboral.', true);
             }
         });
     }
     // ===================================================
-    // MOTOR DE DETECCIÓN DE INACTIVIDAD
+    // MOTOR DE DETECCIÓN DE INACTIVIDAD (DESACTIVADO)
     // ===================================================
     let lastActivityTime = Date.now();
     let inactivityInterval = null;
@@ -1691,6 +1798,7 @@
     let isUserInactive = false;
 
     function initInactivityMonitor() {
+        if (!INACTIVITY_MONITOR_ENABLED) return;
         $(document).on('mousemove keydown click scroll', function() {
             if (!isUserInactive) {
                 lastActivityTime = Date.now();
@@ -1708,11 +1816,7 @@
             } catch(e) {}
         });
         inactivityInterval = setInterval(function() {
-            if (isUserInactive) return;
-            //simulador
-            //if (!document.getElementById('chkSimActive').checked) return;
-            //const limit = parseInt($('#selSimTime').val());
-            //sin simulador
+            if (!INACTIVITY_MONITOR_ENABLED || isUserInactive) return;
             const limit = 15 * 60 * 1000;
             const timeDiff = Date.now() - lastActivityTime;
             if (timeDiff > limit) {
@@ -1727,6 +1831,7 @@
         $('#modalInactividad').fadeOut(200);
     }
     function activarAlertaInactividad() {
+        if (!INACTIVITY_MONITOR_ENABLED || !$('#modalInactividad').length) return;
         isUserInactive = true;
         $('#modalInactividad').fadeIn(300);
 
@@ -1751,6 +1856,7 @@
             url: '@Url.Action("RegistrarInactividad", "Home")',
             type: 'POST',
             data: {
+                __RequestVerificationToken: getAsistenciaAntiForgeryToken(),
                 opcionSeleccionada: opcion,
                 minutosTotal: minutosCalculados > 0 ? minutosCalculados : 15
             },
@@ -1758,7 +1864,8 @@
                 alert("Estado actualizado: " + opcion);
                 resetInactivityTimer();
             },
-            error: function() {
+            error: function(xhr) {
+                manejarErrorAsistenciaAjax(xhr, 'No se pudo registrar el estado de inactividad.', false);
                 resetInactivityTimer();
             }
         });
@@ -1769,23 +1876,8 @@
         }
     }
     function registrarAusenciaAutomatica() {
-        $('#modalInactividad').fadeOut(200);
-        const minutosCalculados = Math.round((Date.now() - lastActivityTime) / 60000);
-        $.ajax({
-            url: '@Url.Action("RegistrarInactividad", "Home")',
-            type: 'POST',
-            data: {
-                opcionSeleccionada: 'INACTIVIDAD_AUTO',
-                minutosTotal: minutosCalculados > 0 ? minutosCalculados : 16
-            },
-            success: function(res) {
-                alert("Ausencia registrada automáticamente por inactividad.");
-                resetInactivityTimer();
-            },
-            error: function() {
-                resetInactivityTimer();
-            }
-        });
+        // Desactivado: no debe registrar INACTIVIDAD_AUTO sin flujo activo de confirmación.
+        resetInactivityTimer();
     }
     // --- FUNCIONES DE APOYO MENSAJES ---
     function enviarMensaje() {

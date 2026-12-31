@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Globalization;
 
 namespace AspxMvc.Clases
 {
@@ -141,6 +142,35 @@ namespace AspxMvc.Clases
             public List<RecordatorioTimbradoInfo> Recordatorios { get; set; }
         }
 
+        public class EstadoAsistenciaHoyInfo
+        {
+            public int UsuarioId { get; set; }
+            public string Fecha { get; set; }
+            public string FechaTexto { get; set; }
+            public string HoraActual { get; set; }
+            public string TipoHorario { get; set; }
+            public string HorarioProgramado { get; set; }
+            public string HoraEntradaProgramada { get; set; }
+            public bool TieneHorario { get; set; }
+            public bool EsDiaLaborable { get; set; }
+            public bool EnVacaciones { get; set; }
+            public bool EnPermisoDia { get; set; }
+            public bool CorrespondeTrabajar { get; set; }
+            public string Entrada { get; set; }
+            public string EntradaReal { get; set; }
+            public string SalidaAlmuerzo { get; set; }
+            public string EntradaAlmuerzo { get; set; }
+            public string Salida { get; set; }
+            public string Estado { get; set; }
+            public string SiguienteAccion { get; set; }
+            public bool EntradaPendiente { get; set; }
+            public string MotivoNoSolicitarEntrada { get; set; }
+            public bool PuedeEntrada { get; set; }
+            public bool PuedeSalidaAlmuerzo { get; set; }
+            public bool PuedeEntradaAlmuerzo { get; set; }
+            public bool PuedeSalida { get; set; }
+        }
+
         private static HorarioDia ObtenerHorarioProgramadoDia(int usuarioId, int diaSemana, SqlConnection conn, SqlTransaction trans)
         {
             const string query = "SELECT TOP 1 HoraEntrada, HoraSalidaAlmuerzo, HoraEntradaAlmuerzo, HoraSalida FROM Asistencia_Horarios WHERE UsuarioId = @UsuarioId AND DiaSemana = @DiaSemana";
@@ -181,7 +211,7 @@ namespace AspxMvc.Clases
 
         private static bool FechaHorarioEspecialLaborable(int usuarioId, DateTime fecha, SqlConnection conn, SqlTransaction trans)
         {
-            const string query = "SELECT COUNT(1) FROM Asistencia_HorarioEspecialCalendario WHERE UsuarioId = @UsuarioId AND Fecha = @Fecha";
+            const string query = "SELECT COUNT(1) FROM Asistencia_HorarioEspecialCalendario WHERE UsuarioId = @UsuarioId AND Fecha = @Fecha AND ISNULL(EsLaborable, 1) = 1";
             using (SqlCommand cmd = new SqlCommand(query, conn, trans))
             {
                 cmd.Parameters.AddWithValue("@UsuarioId", usuarioId);
@@ -245,6 +275,226 @@ namespace AspxMvc.Clases
             };
         }
         #region CONTROL DE JORNADA (MARCACIONES)
+        private static bool TieneCualquierHorarioConfigurado(int usuarioId, SqlConnection conn, SqlTransaction trans)
+        {
+            const string query = "SELECT COUNT(1) FROM Asistencia_Horarios WHERE UsuarioId = @UsuarioId";
+            using (SqlCommand cmd = new SqlCommand(query, conn, trans))
+            {
+                cmd.Parameters.AddWithValue("@UsuarioId", usuarioId);
+                return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            }
+        }
+
+        private static bool TieneVacacionAprobadaDia(int usuarioId, DateTime fecha, SqlConnection conn)
+        {
+            const string query = @"
+                IF OBJECT_ID('dbo.Administrativo_Vacaciones', 'U') IS NULL
+                    SELECT 0;
+                ELSE
+                    SELECT COUNT(1)
+                    FROM dbo.Administrativo_Vacaciones
+                    WHERE UsuarioId = @UsuarioId
+                      AND ISNULL(EstadoSolicitud, 'APROBADA') = 'APROBADA'
+                      AND ISNULL(EsPorHoras, 0) = 0
+                      AND CAST(ISNULL(FechaInicio, Fecha) AS DATE) <= @Fecha
+                      AND CAST(ISNULL(FechaRetorno, ISNULL(FechaInicio, Fecha)) AS DATE) >= @Fecha;";
+            using (SqlCommand cmd = new SqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@UsuarioId", usuarioId);
+                cmd.Parameters.AddWithValue("@Fecha", fecha.Date);
+                return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            }
+        }
+
+        private static bool TienePermisoDiaAprobado(int usuarioId, DateTime fecha, SqlConnection conn)
+        {
+            const string query = @"
+                IF OBJECT_ID('dbo.Asistencia_Novedades', 'U') IS NULL
+                    SELECT 0;
+                ELSE
+                    SELECT COUNT(1)
+                    FROM dbo.Asistencia_Novedades
+                    WHERE UsuarioId = @UsuarioId
+                      AND TipoNovedad = 'PERMISO_DIA'
+                      AND Estado = 'APROBADO'
+                      AND CAST(FechaInicio AS DATE) <= @Fecha
+                      AND CAST(FechaFin AS DATE) >= @Fecha;";
+            using (SqlCommand cmd = new SqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@UsuarioId", usuarioId);
+                cmd.Parameters.AddWithValue("@Fecha", fecha.Date);
+                return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            }
+        }
+
+        private static string FormatearHorarioDiaTexto(HorarioDia horario, string tipoHorario, bool esDiaLaborable, bool tieneHorario)
+        {
+            if (horario != null && horario.HoraEntrada.HasValue && horario.HoraSalida.HasValue)
+            {
+                string baseTexto = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "{0:hh\\:mm} - {1:hh\\:mm}",
+                    horario.HoraEntrada.Value,
+                    horario.HoraSalida.Value);
+
+                if (horario.HoraSalidaAlmuerzo.HasValue && horario.HoraEntradaAlmuerzo.HasValue)
+                {
+                    baseTexto += string.Format(
+                        CultureInfo.InvariantCulture,
+                        " (Almuerzo {0:hh\\:mm} - {1:hh\\:mm})",
+                        horario.HoraSalidaAlmuerzo.Value,
+                        horario.HoraEntradaAlmuerzo.Value);
+                }
+                return baseTexto;
+            }
+
+            if (tieneHorario && esDiaLaborable)
+            {
+                return string.Equals(tipoHorario, "ESPECIAL", StringComparison.OrdinalIgnoreCase)
+                    ? "Horario especial habilitado"
+                    : "Jornada autorizada";
+            }
+
+            return "Sin horario asignado para hoy";
+        }
+
+        public static EstadoAsistenciaHoyInfo ObtenerEstadoAsistenciaHoy(int usuarioId)
+        {
+            DateTime ahora = ObtenerAhoraEcuador();
+            DateTime fecha = ahora.Date;
+            CultureInfo culturaEc = CultureInfo.GetCultureInfo("es-EC");
+            string fechaTexto = culturaEc.TextInfo.ToTitleCase(ahora.ToString("dddd, dd 'de' MMMM 'de' yyyy", culturaEc));
+
+            var info = new EstadoAsistenciaHoyInfo
+            {
+                UsuarioId = usuarioId,
+                Fecha = fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                FechaTexto = fechaTexto,
+                HoraActual = ahora.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+                TipoHorario = "REGULAR",
+                HorarioProgramado = "Sin horario asignado para hoy",
+                Estado = "NO_LABORABLE"
+            };
+
+            if (usuarioId <= 0)
+            {
+                info.MotivoNoSolicitarEntrada = "Sesión de usuario inválida.";
+                return info;
+            }
+
+            using (SqlConnection conn = new SqlConnection(GetConnectionString()))
+            {
+                conn.Open();
+
+                string tipoHorario;
+                bool esDiaLaborable = EsDiaLaborableUsuario(usuarioId, fecha, conn, null, out tipoHorario);
+                info.TipoHorario = string.IsNullOrWhiteSpace(tipoHorario) ? "REGULAR" : tipoHorario;
+                info.EsDiaLaborable = esDiaLaborable;
+
+                HorarioDia horarioDia = ObtenerHorarioProgramadoDia(usuarioId, ObtenerDiaSemana(fecha), conn, null);
+                bool tieneHorarioEnDia = horarioDia != null && (horarioDia.HoraEntrada.HasValue
+                    || horarioDia.HoraSalidaAlmuerzo.HasValue
+                    || horarioDia.HoraEntradaAlmuerzo.HasValue
+                    || horarioDia.HoraSalida.HasValue);
+
+                bool esEspecial = string.Equals(info.TipoHorario, "ESPECIAL", StringComparison.OrdinalIgnoreCase);
+                bool tieneHorarioAplicable = tieneHorarioEnDia
+                    || (esEspecial && esDiaLaborable)
+                    || (!esEspecial && EsFinDeSemana(fecha) && esDiaLaborable && TieneCualquierHorarioConfigurado(usuarioId, conn, null));
+
+                info.TieneHorario = tieneHorarioAplicable;
+                if (horarioDia != null && horarioDia.HoraEntrada.HasValue)
+                    info.HoraEntradaProgramada = fecha.Add(horarioDia.HoraEntrada.Value).ToString("HH:mm", CultureInfo.InvariantCulture);
+
+                info.HorarioProgramado = FormatearHorarioDiaTexto(horarioDia, info.TipoHorario, esDiaLaborable, tieneHorarioAplicable);
+
+                info.EnVacaciones = TieneVacacionAprobadaDia(usuarioId, fecha, conn);
+                info.EnPermisoDia = TienePermisoDiaAprobado(usuarioId, fecha, conn);
+                info.CorrespondeTrabajar = tieneHorarioAplicable && esDiaLaborable && !info.EnVacaciones && !info.EnPermisoDia;
+
+                Dictionary<string, object> marcaciones = ObtenerMarcacionesDia(usuarioId, fecha, conn, null);
+                info.Entrada = marcaciones.ContainsKey("entrada") ? marcaciones["entrada"] as string : null;
+                info.EntradaReal = marcaciones.ContainsKey("entradaReal") ? marcaciones["entradaReal"] as string : null;
+                info.SalidaAlmuerzo = marcaciones.ContainsKey("salidaAlmuerzo") ? marcaciones["salidaAlmuerzo"] as string : null;
+                info.EntradaAlmuerzo = marcaciones.ContainsKey("entradaAlmuerzo") ? marcaciones["entradaAlmuerzo"] as string : null;
+                info.Salida = marcaciones.ContainsKey("salida") ? marcaciones["salida"] as string : null;
+
+                bool tieneEntrada = !string.IsNullOrWhiteSpace(info.Entrada);
+                bool tieneSalAlm = !string.IsNullOrWhiteSpace(info.SalidaAlmuerzo);
+                bool tieneEntAlm = !string.IsNullOrWhiteSpace(info.EntradaAlmuerzo);
+                bool tieneSalida = !string.IsNullOrWhiteSpace(info.Salida);
+
+                info.PuedeEntrada = !tieneEntrada && !tieneSalida && !tieneSalAlm && !tieneEntAlm;
+                info.PuedeSalidaAlmuerzo = tieneEntrada && !tieneSalAlm && !tieneSalida;
+                info.PuedeEntradaAlmuerzo = tieneEntrada && tieneSalAlm && !tieneEntAlm && !tieneSalida;
+                info.PuedeSalida = tieneEntrada && !tieneSalida && (!tieneSalAlm || tieneEntAlm);
+
+                if (!tieneEntrada && !tieneSalAlm && !tieneEntAlm && !tieneSalida)
+                {
+                    if (info.CorrespondeTrabajar)
+                    {
+                        info.Estado = "SIN_ENTRADA";
+                        info.SiguienteAccion = "Entrada";
+                        info.EntradaPendiente = true;
+                        info.MotivoNoSolicitarEntrada = null;
+                    }
+                    else
+                    {
+                        info.Estado = "NO_LABORABLE";
+                        info.SiguienteAccion = null;
+                        info.EntradaPendiente = false;
+                        if (info.EnVacaciones)
+                            info.MotivoNoSolicitarEntrada = "Tienes vacaciones aprobadas para hoy.";
+                        else if (info.EnPermisoDia)
+                            info.MotivoNoSolicitarEntrada = "Tienes un permiso de día completo aprobado para hoy.";
+                        else if (!esDiaLaborable)
+                            info.MotivoNoSolicitarEntrada = esEspecial
+                                ? "Hoy no es día laborable en tu horario especial."
+                                : "Hoy es día de descanso.";
+                        else
+                            info.MotivoNoSolicitarEntrada = "No tienes un horario laboral configurado para hoy.";
+                    }
+                }
+                else if (!tieneEntrada || (tieneEntAlm && !tieneSalAlm))
+                {
+                    info.Estado = "INCOMPLETA";
+                    info.SiguienteAccion = null;
+                    info.EntradaPendiente = false;
+                    info.MotivoNoSolicitarEntrada = "Tu registro de asistencia de hoy presenta marcaciones incompletas.";
+                }
+                else if (tieneSalida)
+                {
+                    info.Estado = "JORNADA_FINALIZADA";
+                    info.SiguienteAccion = null;
+                    info.EntradaPendiente = false;
+                    info.MotivoNoSolicitarEntrada = "Tu jornada de hoy ya fue finalizada.";
+                }
+                else if (tieneSalAlm && !tieneEntAlm)
+                {
+                    info.Estado = "EN_ALMUERZO";
+                    info.SiguienteAccion = "EntradaAlmuerzo";
+                    info.EntradaPendiente = false;
+                    info.MotivoNoSolicitarEntrada = "Ya registraste tu entrada y te encuentras en horario de almuerzo.";
+                }
+                else if (tieneSalAlm && tieneEntAlm)
+                {
+                    info.Estado = "JORNADA_REANUDADA";
+                    info.SiguienteAccion = "Salida";
+                    info.EntradaPendiente = false;
+                    info.MotivoNoSolicitarEntrada = "Ya registraste tu entrada y reanudaste tu jornada.";
+                }
+                else
+                {
+                    info.Estado = "EN_JORNADA";
+                    info.SiguienteAccion = (horarioDia != null && horarioDia.HoraSalidaAlmuerzo.HasValue) ? "SalidaAlmuerzo" : "Salida";
+                    info.EntradaPendiente = false;
+                    info.MotivoNoSolicitarEntrada = "Ya registraste tu entrada hoy.";
+                }
+            }
+
+            return info;
+        }
+
         public static Dictionary<string, object> ObtenerMarcacionesHoy(int usuarioId)
         {
             DateTime fechaActual = ObtenerHoyEcuador();
@@ -335,21 +585,49 @@ namespace AspxMvc.Clases
 
             return agenda;
         }
+        private static void AdquirirBloqueoMarcacion(int usuarioId, DateTime fecha, SqlConnection conn, SqlTransaction trans)
+        {
+            const string lockQuery = @"
+                DECLARE @res INT;
+                EXEC @res = sp_getapplock
+                    @Resource = @Resource,
+                    @LockMode = 'Exclusive',
+                    @LockOwner = 'Transaction',
+                    @LockTimeout = 5000;
+                SELECT @res;";
+
+            using (SqlCommand cmd = new SqlCommand(lockQuery, conn, trans))
+            {
+                cmd.Parameters.Add("@Resource", SqlDbType.NVarChar, 255).Value =
+                    "ASISTENCIA_MARC_" + usuarioId + "_" + fecha.ToString("yyyyMMdd");
+                int resultado = Convert.ToInt32(cmd.ExecuteScalar());
+                if (resultado < 0)
+                    throw new InvalidOperationException("Hay otra marcación en curso para tu jornada. Intenta nuevamente en unos segundos.");
+            }
+        }
+
         public static bool RegistrarMarcacion(int usuarioId, string tipoMarcacion, string observacion = null)
         {
-            string colName = "";
+            if (usuarioId <= 0)
+                throw new ArgumentException("Identificador de colaborador inválido.");
+
+            string colName;
             switch (tipoMarcacion)
             {
                 case "Entrada": colName = "HoraEntrada"; break;
                 case "SalidaAlmuerzo": colName = "HoraSalidaAlmuerzo"; break;
                 case "EntradaAlmuerzo": colName = "HoraEntradaAlmuerzo"; break;
                 case "Salida": colName = "HoraSalida"; break;
-                default: throw new ArgumentException("Tipo de marcación inválido");
+                default: throw new ArgumentException("Tipo de marcación inválido.");
             }
+
             DateTime ahora = ObtenerAhoraEcuador();
             DateTime fecha = ahora.Date;
             bool esFinSemanaAutorizado = false;
-            string checkQuery = "SELECT HoraSalidaAlmuerzo FROM Asistencia_Marcaciones WHERE UsuarioId = @UsuarioId AND Fecha = @Fecha";
+            const string checkQuery = @"
+                SELECT TOP 1 HoraEntrada, HoraSalidaAlmuerzo, HoraEntradaAlmuerzo, HoraSalida
+                FROM Asistencia_Marcaciones WITH (UPDLOCK, HOLDLOCK)
+                WHERE UsuarioId = @UsuarioId AND Fecha = @Fecha";
 
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
             {
@@ -358,36 +636,32 @@ namespace AspxMvc.Clases
                 {
                     try
                     {
-                        if (EsFinDeSemana(ahora))
+                        AdquirirBloqueoMarcacion(usuarioId, fecha, conn, trans);
+
+                        string tipoHorario;
+                        bool esDiaLaborable = EsDiaLaborableUsuario(usuarioId, fecha, conn, trans, out tipoHorario);
+                        if (string.Equals(tipoHorario, "ESPECIAL", StringComparison.OrdinalIgnoreCase))
                         {
-                            esFinSemanaAutorizado = FechaFinSemanaPermitida(fecha, conn, trans);
-                            if (!esFinSemanaAutorizado)
-                                throw new Exception("Hoy no está habilitado para timbrar en fin de semana.");
+                            if (!esDiaLaborable)
+                                throw new InvalidOperationException("Hoy no está configurado como día laborable en tu horario especial.");
+                            esFinSemanaAutorizado = EsFinDeSemana(fecha);
+                        }
+                        else if (EsFinDeSemana(fecha))
+                        {
+                            if (!esDiaLaborable)
+                                throw new InvalidOperationException("Hoy no está habilitado para timbrar en fin de semana.");
+                            esFinSemanaAutorizado = true;
                         }
 
                         DateTime valorMarcacion = ahora;
                         HorarioDia horario = ObtenerHorarioProgramadoDia(usuarioId, ObtenerDiaSemana(ahora), conn, trans);
-                        // bool requiereJustificacion = false;
                         int minutosJustificacion = 0;
 
-                        if (tipoMarcacion == "Entrada")
-                        {
-                            bool permiteTemprano = FechaEntradaTempranaPermitida(usuarioId, fecha, conn, trans);
-                            if (horario != null && horario.HoraEntrada.HasValue)
-                            {
-                                DateTime horaProgramada = fecha.Add(horario.HoraEntrada.Value);
-                                if (!permiteTemprano && valorMarcacion < horaProgramada)
-                                    valorMarcacion = horaProgramada;
-                                else if (valorMarcacion > horaProgramada)
-                                {
-                                    // requiereJustificacion = true;
-                                    minutosJustificacion = Math.Max(1, Convert.ToInt32(Math.Ceiling((valorMarcacion - horaProgramada).TotalMinutes)));
-                                }
-                            }
-                        }
-
-                        int count = 0;
+                        bool existeFila = false;
+                        DateTime? horaEntradaExistente = null;
                         DateTime? salidaAlmuerzoReal = null;
+                        DateTime? entradaAlmuerzoExistente = null;
+                        DateTime? horaSalidaExistente = null;
                         using (SqlCommand cmd = new SqlCommand(checkQuery, conn, trans))
                         {
                             cmd.Parameters.AddWithValue("@UsuarioId", usuarioId);
@@ -396,56 +670,104 @@ namespace AspxMvc.Clases
                             {
                                 if (reader.Read())
                                 {
-                                    count = 1;
+                                    existeFila = true;
+                                    if (reader["HoraEntrada"] != DBNull.Value)
+                                        horaEntradaExistente = (DateTime)reader["HoraEntrada"];
                                     if (reader["HoraSalidaAlmuerzo"] != DBNull.Value)
                                         salidaAlmuerzoReal = (DateTime)reader["HoraSalidaAlmuerzo"];
+                                    if (reader["HoraEntradaAlmuerzo"] != DBNull.Value)
+                                        entradaAlmuerzoExistente = (DateTime)reader["HoraEntradaAlmuerzo"];
+                                    if (reader["HoraSalida"] != DBNull.Value)
+                                        horaSalidaExistente = (DateTime)reader["HoraSalida"];
                                 }
                             }
                         }
 
-                        if (tipoMarcacion == "SalidaAlmuerzo")
+                        if (tipoMarcacion == "Entrada")
                         {
+                            if (horaEntradaExistente.HasValue)
+                                throw new InvalidOperationException("Ya registraste tu hora de entrada hoy.");
+                            if (horaSalidaExistente.HasValue)
+                                throw new InvalidOperationException("La jornada de hoy ya fue finalizada.");
+
+                            bool permiteTemprano = FechaEntradaTempranaPermitida(usuarioId, fecha, conn, trans);
+                            if (horario != null && horario.HoraEntrada.HasValue)
+                            {
+                                DateTime horaProgramada = fecha.Add(horario.HoraEntrada.Value);
+                                if (!permiteTemprano && valorMarcacion < horaProgramada)
+                                    valorMarcacion = horaProgramada;
+                                else if (valorMarcacion > horaProgramada)
+                                    minutosJustificacion = Math.Max(1, Convert.ToInt32(Math.Ceiling((valorMarcacion - horaProgramada).TotalMinutes)));
+                            }
+                        }
+                        else if (tipoMarcacion == "SalidaAlmuerzo")
+                        {
+                            if (!horaEntradaExistente.HasValue)
+                                throw new InvalidOperationException("Debes registrar tu hora de entrada antes de salir a almuerzo.");
+                            if (horaSalidaExistente.HasValue)
+                                throw new InvalidOperationException("No puedes registrar salida a almuerzo después de haber finalizado tu jornada.");
+                            if (salidaAlmuerzoReal.HasValue)
+                                throw new InvalidOperationException("Ya registraste tu salida a almuerzo hoy.");
+
                             if (horario != null && horario.HoraSalidaAlmuerzo.HasValue)
                             {
                                 DateTime horaProgramada = fecha.Add(horario.HoraSalidaAlmuerzo.Value);
                                 if (ahora > horaProgramada.AddSeconds(59))
-                                {
-                                    // requiereJustificacion = true;
                                     minutosJustificacion = Math.Max(1, Convert.ToInt32(Math.Ceiling((ahora - horaProgramada).TotalMinutes)));
-                                }
                             }
                         }
                         else if (tipoMarcacion == "EntradaAlmuerzo")
                         {
-                            if (horario != null && horario.HoraSalidaAlmuerzo.HasValue && horario.HoraEntradaAlmuerzo.HasValue && salidaAlmuerzoReal.HasValue)
+                            if (!horaEntradaExistente.HasValue)
+                                throw new InvalidOperationException("Debes registrar tu hora de entrada primero.");
+                            if (!salidaAlmuerzoReal.HasValue)
+                                throw new InvalidOperationException("Debes registrar tu salida a almuerzo antes de registrar el regreso.");
+                            if (horaSalidaExistente.HasValue)
+                                throw new InvalidOperationException("No puedes registrar regreso de almuerzo después de haber finalizado tu jornada.");
+                            if (entradaAlmuerzoExistente.HasValue)
+                                throw new InvalidOperationException("Ya registraste tu regreso de almuerzo hoy.");
+
+                            if (horario != null && horario.HoraSalidaAlmuerzo.HasValue && horario.HoraEntradaAlmuerzo.HasValue
+                                && horario.HoraEntradaAlmuerzo.Value > horario.HoraSalidaAlmuerzo.Value)
                             {
                                 TimeSpan duracionAlmuerzoProgramada = horario.HoraEntradaAlmuerzo.Value - horario.HoraSalidaAlmuerzo.Value;
                                 DateTime horaMinimaRegreso = salidaAlmuerzoReal.Value.Add(duracionAlmuerzoProgramada);
-                                
+
                                 if (ahora < horaMinimaRegreso)
-                                    throw new Exception($"No puedes timbrar tu regreso de almuerzo antes de cumplir tu hora asignada (hora mínima de regreso: {horaMinimaRegreso:HH:mm}).");
+                                    throw new InvalidOperationException($"No puedes timbrar tu regreso de almuerzo antes de cumplir tu hora asignada (hora mínima de regreso: {horaMinimaRegreso:HH:mm}).");
 
                                 DateTime horaProgramadaRegreso = fecha.Add(horario.HoraEntradaAlmuerzo.Value);
                                 if (ahora > horaProgramadaRegreso)
-                                {
-                                    // requiereJustificacion = true;
                                     minutosJustificacion = Math.Max(1, Convert.ToInt32(Math.Ceiling((ahora - horaProgramadaRegreso).TotalMinutes)));
-                                }
+                            }
+                        }
+                        else if (tipoMarcacion == "Salida")
+                        {
+                            if (!horaEntradaExistente.HasValue)
+                                throw new InvalidOperationException("Debes registrar tu hora de entrada antes de registrar la salida de jornada.");
+                            if (salidaAlmuerzoReal.HasValue && !entradaAlmuerzoExistente.HasValue)
+                                throw new InvalidOperationException("Debes registrar tu regreso de almuerzo antes de finalizar tu jornada.");
+                            if (horaSalidaExistente.HasValue)
+                                throw new InvalidOperationException("Ya registraste tu hora de salida hoy.");
+
+                            if (horario != null && horario.HoraSalida.HasValue)
+                            {
+                                DateTime horaProgramadaSalida = fecha.Add(horario.HoraSalida.Value);
+                                if (ahora > horaProgramadaSalida.AddSeconds(59))
+                                    minutosJustificacion = Math.Max(1, Convert.ToInt32(Math.Ceiling((ahora - horaProgramadaSalida).TotalMinutes)));
                             }
                         }
 
                         string execQuery;
                         if (tipoMarcacion == "Entrada")
                         {
-                            execQuery = count > 0
-                                ? "UPDATE Asistencia_Marcaciones SET HoraEntrada = @Valor, HoraEntradaReal = @HoraReal, EsFinSemanaAutorizado = @EsFinSemanaAutorizado WHERE UsuarioId = @UsuarioId AND Fecha = @Fecha"
+                            execQuery = existeFila
+                                ? "UPDATE Asistencia_Marcaciones SET HoraEntrada = @Valor, HoraEntradaReal = @HoraReal, EsFinSemanaAutorizado = @EsFinSemanaAutorizado WHERE UsuarioId = @UsuarioId AND Fecha = @Fecha AND HoraEntrada IS NULL"
                                 : "INSERT INTO Asistencia_Marcaciones (UsuarioId, Fecha, HoraEntrada, HoraEntradaReal, EsFinSemanaAutorizado) VALUES (@UsuarioId, @Fecha, @Valor, @HoraReal, @EsFinSemanaAutorizado)";
                         }
                         else
                         {
-                            execQuery = count > 0
-                                ? $"UPDATE Asistencia_Marcaciones SET {colName} = @Valor, EsFinSemanaAutorizado = @EsFinSemanaAutorizado WHERE UsuarioId = @UsuarioId AND Fecha = @Fecha"
-                                : $"INSERT INTO Asistencia_Marcaciones (UsuarioId, Fecha, {colName}, EsFinSemanaAutorizado) VALUES (@UsuarioId, @Fecha, @Valor, @EsFinSemanaAutorizado)";
+                            execQuery = $"UPDATE Asistencia_Marcaciones SET {colName} = @Valor, EsFinSemanaAutorizado = @EsFinSemanaAutorizado WHERE UsuarioId = @UsuarioId AND Fecha = @Fecha AND {colName} IS NULL";
                         }
 
                         using (SqlCommand cmd = new SqlCommand(execQuery, conn, trans))
@@ -456,7 +778,10 @@ namespace AspxMvc.Clases
                             cmd.Parameters.AddWithValue("@EsFinSemanaAutorizado", esFinSemanaAutorizado);
                             if (tipoMarcacion == "Entrada")
                                 cmd.Parameters.AddWithValue("@HoraReal", ahora);
-                            cmd.ExecuteNonQuery();
+
+                            int filas = cmd.ExecuteNonQuery();
+                            if (filas <= 0)
+                                throw new InvalidOperationException("Esta marcación ya fue registrada previamente.");
                         }
 
                         if (!string.IsNullOrWhiteSpace(observacion))
@@ -465,7 +790,7 @@ namespace AspxMvc.Clases
                                 INSERT INTO Asistencia_Novedades 
                                 (UsuarioId, TipoNovedad, SubTipo, FechaInicio, FechaFin, Observacion, Estado, MinutosSolicitados, FechaRegistro) 
                                 VALUES 
-                                (@UsuarioId, 'JUSTIFICACION_ATRASO', @SubTipo, @FechaInicio, @FechaFin, @Observacion, 'PENDIENTE', @MinutosSolicitados, GETDATE())";
+                                (@UsuarioId, 'JUSTIFICACION_ATRASO', @SubTipo, @FechaInicio, @FechaFin, @Observacion, 'PENDIENTE', @MinutosSolicitados, @FechaRegistro)";
                             using (SqlCommand cmd = new SqlCommand(justificacionQuery, conn, trans))
                             {
                                 cmd.Parameters.AddWithValue("@UsuarioId", usuarioId);
@@ -474,6 +799,7 @@ namespace AspxMvc.Clases
                                 cmd.Parameters.AddWithValue("@FechaFin", ahora);
                                 cmd.Parameters.AddWithValue("@Observacion", observacion.Trim());
                                 cmd.Parameters.AddWithValue("@MinutosSolicitados", minutosJustificacion);
+                                cmd.Parameters.AddWithValue("@FechaRegistro", ahora);
                                 cmd.ExecuteNonQuery();
                             }
                         }
@@ -486,9 +812,14 @@ namespace AspxMvc.Clases
                         trans.Commit();
                         return true;
                     }
+                    catch (SqlException sqlEx) when (sqlEx.Number == 2601 || sqlEx.Number == 2627)
+                    {
+                        try { trans.Rollback(); } catch { }
+                        throw new InvalidOperationException("Ya existe una marcación registrada para hoy. Actualiza el estado e intenta nuevamente.", sqlEx);
+                    }
                     catch (Exception)
                     {
-                        trans.Rollback();
+                        try { trans.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -498,11 +829,12 @@ namespace AspxMvc.Clases
         #region PERMISOS, AUSENCIAS E INACTIVIDADES
         public static bool SolicitarPermiso(int usuarioId, string tipoNovedad, string subTipo, DateTime fechaInicio, DateTime fechaFin, string observacion, int minutosSolicitados)
         {
+            DateTime ahoraEcuador = ObtenerAhoraEcuador();
             string query = @"
                 INSERT INTO Asistencia_Novedades 
                 (UsuarioId, TipoNovedad, SubTipo, FechaInicio, FechaFin, Observacion, Estado, MinutosSolicitados, FechaRegistro) 
                 VALUES 
-                (@UsuarioId, @TipoNovedad, @SubTipo, @FechaInicio, @FechaFin, @Observacion, 'PENDIENTE', @MinutosSolicitados, GETDATE())";
+                (@UsuarioId, @TipoNovedad, @SubTipo, @FechaInicio, @FechaFin, @Observacion, 'PENDIENTE', @MinutosSolicitados, @FechaRegistro)";
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
             {
                 using (SqlCommand cmd = new SqlCommand(query, conn))
@@ -514,6 +846,7 @@ namespace AspxMvc.Clases
                     cmd.Parameters.AddWithValue("@FechaFin", fechaFin);
                     cmd.Parameters.AddWithValue("@Observacion", (object)observacion ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@MinutosSolicitados", minutosSolicitados);
+                    cmd.Parameters.AddWithValue("@FechaRegistro", ahoraEcuador);
                     conn.Open();
                     int rows = cmd.ExecuteNonQuery();
                     if (rows > 0)
@@ -528,11 +861,12 @@ namespace AspxMvc.Clases
         public static bool ReportarAusencia(int usuarioId, string subTipo, DateTime fechaInicio, DateTime fechaFin, string motivo, string clienteInstitucion, string evidenciaUrl)
         {
             // Las ausencias laborales no requieren aprobación (Estado = 'REPORTE')
+            DateTime ahoraEcuador = ObtenerAhoraEcuador();
             string query = @"
                 INSERT INTO Asistencia_Novedades 
                 (UsuarioId, TipoNovedad, SubTipo, FechaInicio, FechaFin, Observacion, Estado, ClienteInstitucion, EvidenciaUrl, FechaRegistro) 
                 VALUES 
-                (@UsuarioId, 'AUSENCIA_LABORAL', @SubTipo, @FechaInicio, @FechaFin, @Observacion, 'REPORTE', @ClienteInstitucion, @EvidenciaUrl, GETDATE())";
+                (@UsuarioId, 'AUSENCIA_LABORAL', @SubTipo, @FechaInicio, @FechaFin, @Observacion, 'REPORTE', @ClienteInstitucion, @EvidenciaUrl, @FechaRegistro)";
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
             {
                 using (SqlCommand cmd = new SqlCommand(query, conn))
@@ -544,6 +878,7 @@ namespace AspxMvc.Clases
                     cmd.Parameters.AddWithValue("@Observacion", (object)motivo ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@ClienteInstitucion", (object)clienteInstitucion ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@EvidenciaUrl", (object)evidenciaUrl ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@FechaRegistro", ahoraEcuador);
                     conn.Open();
                     int rows = cmd.ExecuteNonQuery();
                     if (rows > 0)
@@ -560,12 +895,13 @@ namespace AspxMvc.Clases
             // Las inactividades automáticas o pausas personales se guardan con Estado = 'REPORTE' o 'PENDIENTE'
             // Si es "INACTIVIDAD_AUTO" (no contestó), se guarda para revisión (Estado = 'PENDIENTE')
             // Si contestó "Estoy en reunión" o similar, es justificado (Estado = 'REPORTE')
+            DateTime ahoraEcuador = ObtenerAhoraEcuador();
             string estado = (opcionSeleccionada == "INACTIVIDAD_AUTO") ? "PENDIENTE" : "REPORTE";
             string query = @"
                 INSERT INTO Asistencia_Novedades 
                 (UsuarioId, TipoNovedad, SubTipo, FechaInicio, FechaFin, Observacion, Estado, MinutosSolicitados, MinutosUtilizados, DiferenciaMinutos, FechaRegistro) 
                 VALUES 
-                (@UsuarioId, 'INACTIVIDAD', @SubTipo, @FechaInicio, @FechaFin, @Observacion, @Estado, 0, @MinutosUtilizados, @MinutosUtilizados, GETDATE())";
+                (@UsuarioId, 'INACTIVIDAD', @SubTipo, @FechaInicio, @FechaFin, @Observacion, @Estado, 0, @MinutosUtilizados, @MinutosUtilizados, @FechaRegistro)";
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
             {
                 using (SqlCommand cmd = new SqlCommand(query, conn))
@@ -577,6 +913,7 @@ namespace AspxMvc.Clases
                     cmd.Parameters.AddWithValue("@Observacion", opcionSeleccionada == "INACTIVIDAD_AUTO" ? "Ausencia detectada automáticamente (inactividad > 15min)" : "Inactividad justificada por el usuario");
                     cmd.Parameters.AddWithValue("@Estado", estado);
                     cmd.Parameters.AddWithValue("@MinutosUtilizados", minutosTotal);
+                    cmd.Parameters.AddWithValue("@FechaRegistro", ahoraEcuador);
                     conn.Open();
                     int rows = cmd.ExecuteNonQuery();
                     if (rows > 0)
@@ -611,11 +948,25 @@ namespace AspxMvc.Clases
         }
         public static bool ProcesarSolicitud(int novedadId, string nuevoEstado, int aprobadorId, int minutosAprobados, string comentario)
         {
-            string querySelect = "SELECT UsuarioId, TipoNovedad, SubTipo, MinutosSolicitados FROM Asistencia_Novedades WHERE IdNovedad = @IdNovedad";
+            if (novedadId <= 0)
+                throw new ArgumentException("Identificador de novedad inválido.");
+            if (aprobadorId <= 0)
+                throw new ArgumentException("Identificador de aprobador inválido.");
+            if (!string.Equals(nuevoEstado, "APROBADO", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(nuevoEstado, "RECHAZADO", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Estado de revisión inválido.");
+
+            int minutosAprobadosNormalizados = Math.Max(0, minutosAprobados);
+            DateTime ahoraEcuador = ObtenerAhoraEcuador();
+            string querySelect = "SELECT UsuarioId, TipoNovedad, SubTipo, MinutosSolicitados FROM Asistencia_Novedades WITH (UPDLOCK, HOLDLOCK) WHERE IdNovedad = @IdNovedad";
             string queryUpdate = @"
                 UPDATE Asistencia_Novedades 
-                SET Estado = @Estado, AprobadoPor = @AprobadorId, MinutosAprobados = @MinutosAprobados, 
-                    DiferenciaMinutos = ABS(MinutosSolicitados - @MinutosAprobados), Observacion = @Observacion
+                SET Estado = @Estado,
+                    AprobadoPor = @AprobadorId,
+                    MinutosAprobados = @MinutosAprobados, 
+                    DiferenciaMinutos = ABS(ISNULL(MinutosSolicitados, 0) - @MinutosAprobados),
+                    ComentarioRevision = @ComentarioRevision,
+                    FechaRevision = @FechaRevision
                 WHERE IdNovedad = @IdNovedad";
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
             {
@@ -627,6 +978,7 @@ namespace AspxMvc.Clases
                         int usuarioId = 0;
                         string tipo = "", subTipo = "";
                         int minSolicitados = 0;
+                        bool existe = false;
                         using (SqlCommand cmd = new SqlCommand(querySelect, conn, trans))
                         {
                             cmd.Parameters.AddWithValue("@IdNovedad", novedadId);
@@ -634,32 +986,38 @@ namespace AspxMvc.Clases
                             {
                                 if (reader.Read())
                                 {
+                                    existe = true;
                                     usuarioId = (int)reader["UsuarioId"];
                                     tipo = reader["TipoNovedad"].ToString();
-                                    subTipo = reader["SubTipo"].ToString();
+                                    subTipo = reader["SubTipo"] != DBNull.Value ? reader["SubTipo"].ToString() : string.Empty;
                                     minSolicitados = reader["MinutosSolicitados"] != DBNull.Value ? (int)reader["MinutosSolicitados"] : 0;
                                 }
                             }
                         }
+
+                        if (!existe)
+                            throw new InvalidOperationException("No se encontró la solicitud especificada.");
+
                         using (SqlCommand cmd = new SqlCommand(queryUpdate, conn, trans))
                         {
                             cmd.Parameters.AddWithValue("@IdNovedad", novedadId);
-                            cmd.Parameters.AddWithValue("@Estado", nuevoEstado);
+                            cmd.Parameters.AddWithValue("@Estado", nuevoEstado.ToUpperInvariant());
                             cmd.Parameters.AddWithValue("@AprobadorId", aprobadorId);
-                            cmd.Parameters.AddWithValue("@MinutosAprobados", minutosAprobados);
-                            cmd.Parameters.AddWithValue("@Observacion", (object)comentario ?? DBNull.Value);
+                            cmd.Parameters.AddWithValue("@MinutosAprobados", minutosAprobadosNormalizados);
+                            cmd.Parameters.AddWithValue("@ComentarioRevision", string.IsNullOrWhiteSpace(comentario) ? (object)DBNull.Value : comentario.Trim());
+                            cmd.Parameters.AddWithValue("@FechaRevision", ahoraEcuador);
                             cmd.ExecuteNonQuery();
                         }
                         // Registrar auditoría
-                        string accion = nuevoEstado == "APROBADO" ? "APROBAR_NOVEDAD" : "RECHAZAR_NOVEDAD";
-                        string detalleAuditoria = $"{accion} - Novedad ID: {novedadId} ({tipo}/{subTipo}). Solicitado: {minSolicitados} min. Aprobado: {minutosAprobados} min. Comentarios: {comentario}";
+                        string accion = string.Equals(nuevoEstado, "APROBADO", StringComparison.OrdinalIgnoreCase) ? "APROBAR_NOVEDAD" : "RECHAZAR_NOVEDAD";
+                        string detalleAuditoria = $"{accion} - Novedad ID: {novedadId} ({tipo}/{subTipo}). Solicitado: {minSolicitados} min. Aprobado: {minutosAprobadosNormalizados} min. Comentarios: {comentario}";
                         RegistrarAuditoria(usuarioId, accion, detalleAuditoria, aprobadorId, conn, trans);
                         trans.Commit();
                         return true;
                     }
                     catch (Exception)
                     {
-                        trans.Rollback();
+                        try { trans.Rollback(); } catch { }
                         throw;
                     }
                 }
@@ -889,11 +1247,12 @@ namespace AspxMvc.Clases
         {
             string query = @"
                 INSERT INTO Asistencia_Auditoria (UsuarioId, FechaHora, AccionRealizada, Motivo, AprobadorId) 
-                VALUES (@UsuarioId, GETDATE(), @Accion, @Motivo, @AprobadorId)";
+                VALUES (@UsuarioId, @FechaHora, @Accion, @Motivo, @AprobadorId)";
             using (SqlCommand cmd = new SqlCommand(query, conn))
             {
                 if (trans != null) cmd.Transaction = trans;
                 cmd.Parameters.AddWithValue("@UsuarioId", usuarioId);
+                cmd.Parameters.AddWithValue("@FechaHora", ObtenerAhoraEcuador());
                 cmd.Parameters.AddWithValue("@Accion", accion);
                 cmd.Parameters.AddWithValue("@Motivo", (object)motivo ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@AprobadorId", (object)aprobadorId ?? DBNull.Value);
@@ -958,11 +1317,12 @@ namespace AspxMvc.Clases
         {
             string checkQuery = "SELECT COUNT(1) FROM Asistencia_Horarios WHERE UsuarioId = @UsuarioId AND DiaSemana = @DiaSemana";
 
+            DateTime ahoraEcuador = ObtenerAhoraEcuador();
             string insertQuery = @"
                 INSERT INTO Asistencia_Horarios 
                 (UsuarioId, DiaSemana, HoraEntrada, HoraSalidaAlmuerzo, HoraEntradaAlmuerzo, HoraSalida, PermiteFinSemana, FechaModificacion)
                 VALUES 
-                (@UsuarioId, @DiaSemana, @HoraEntrada, @HoraSalidaAlmuerzo, @HoraEntradaAlmuerzo, @HoraSalida, 0, GETDATE())";
+                (@UsuarioId, @DiaSemana, @HoraEntrada, @HoraSalidaAlmuerzo, @HoraEntradaAlmuerzo, @HoraSalida, 0, @FechaModificacion)";
             string updateQuery = @"
                 UPDATE Asistencia_Horarios 
                 SET HoraEntrada = @HoraEntrada, 
@@ -970,7 +1330,7 @@ namespace AspxMvc.Clases
                     HoraEntradaAlmuerzo = @HoraEntradaAlmuerzo, 
                     HoraSalida = @HoraSalida, 
                     PermiteFinSemana = 0,
-                    FechaModificacion = GETDATE()
+                    FechaModificacion = @FechaModificacion
                 WHERE UsuarioId = @UsuarioId AND DiaSemana = @DiaSemana";
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
             {
@@ -995,6 +1355,7 @@ namespace AspxMvc.Clases
                             cmd.Parameters.AddWithValue("@HoraSalidaAlmuerzo", (object)salidaAlm ?? DBNull.Value);
                             cmd.Parameters.AddWithValue("@HoraEntradaAlmuerzo", (object)entradaAlm ?? DBNull.Value);
                             cmd.Parameters.AddWithValue("@HoraSalida", salida);
+                            cmd.Parameters.AddWithValue("@FechaModificacion", ahoraEcuador);
                             cmd.ExecuteNonQuery();
                         }
                         // Log auditoría
@@ -1230,16 +1591,17 @@ namespace AspxMvc.Clases
 
         public static bool GuardarConfiguracionUsuario(int usuarioId, decimal? sueldo, string tipoHorario, int modificadoPorId)
         {
+            DateTime ahoraEcuador = ObtenerAhoraEcuador();
             const string checkQuery = "SELECT COUNT(1) FROM Asistencia_ConfiguracionUsuario WHERE UsuarioId = @UsuarioId";
             const string insertQuery = @"
                 INSERT INTO Asistencia_ConfiguracionUsuario (UsuarioId, Sueldo, TipoHorario, ModificadoPorId, FechaModificacion)
-                VALUES (@UsuarioId, @Sueldo, @TipoHorario, @ModificadoPorId, GETDATE())";
+                VALUES (@UsuarioId, @Sueldo, @TipoHorario, @ModificadoPorId, @FechaModificacion)";
             const string updateQuery = @"
                 UPDATE Asistencia_ConfiguracionUsuario
                 SET Sueldo = @Sueldo,
                     TipoHorario = @TipoHorario,
                     ModificadoPorId = @ModificadoPorId,
-                    FechaModificacion = GETDATE()
+                    FechaModificacion = @FechaModificacion
                 WHERE UsuarioId = @UsuarioId";
 
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
@@ -1260,6 +1622,7 @@ namespace AspxMvc.Clases
                         cmd.Parameters.AddWithValue("@Sueldo", (object)sueldo ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@TipoHorario", tipoHorario ?? "REGULAR");
                         cmd.Parameters.AddWithValue("@ModificadoPorId", modificadoPorId);
+                        cmd.Parameters.AddWithValue("@FechaModificacion", ahoraEcuador);
                         cmd.ExecuteNonQuery();
                     }
 
@@ -1302,10 +1665,11 @@ namespace AspxMvc.Clases
 
         public static bool AgregarFechaHorarioEspecial(int usuarioId, DateTime fecha, int registradoPorId)
         {
+            DateTime ahoraEcuador = ObtenerAhoraEcuador();
             const string checkQuery = "SELECT COUNT(1) FROM Asistencia_HorarioEspecialCalendario WHERE UsuarioId = @UsuarioId AND Fecha = @Fecha";
             const string insertQuery = @"
                 INSERT INTO Asistencia_HorarioEspecialCalendario (UsuarioId, Fecha, EsLaborable, FechaRegistro)
-                VALUES (@UsuarioId, @Fecha, 1, GETDATE())";
+                VALUES (@UsuarioId, @Fecha, 1, @FechaRegistro)";
 
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
             {
@@ -1328,6 +1692,7 @@ namespace AspxMvc.Clases
                             {
                                 cmd.Parameters.AddWithValue("@UsuarioId", usuarioId);
                                 cmd.Parameters.AddWithValue("@Fecha", fecha.Date);
+                                cmd.Parameters.AddWithValue("@FechaRegistro", ahoraEcuador);
                                 cmd.ExecuteNonQuery();
                             }
                             RegistrarAuditoria(usuarioId, "CONFIG_HORARIO_ESPECIAL", $"Se habilitó día laborable especial: {fecha:yyyy-MM-dd}.", registradoPorId, conn, trans);
@@ -1473,14 +1838,15 @@ namespace AspxMvc.Clases
 
         public static bool GuardarParametroGlobal(string clave, string valor, int? modificadoPorId = null)
         {
+            DateTime ahoraEcuador = ObtenerAhoraEcuador();
             const string checkQuery = "SELECT COUNT(1) FROM Asistencia_ParametrosGlobales WHERE Clave = @Clave";
             const string insertQuery = @"
                 INSERT INTO Asistencia_ParametrosGlobales (Clave, Valor, Descripcion, FechaModificacion)
-                VALUES (@Clave, @Valor, @Clave, GETDATE())";
+                VALUES (@Clave, @Valor, @Clave, @FechaModificacion)";
             const string updateQuery = @"
                 UPDATE Asistencia_ParametrosGlobales
                 SET Valor = @Valor,
-                    FechaModificacion = GETDATE()
+                    FechaModificacion = @FechaModificacion
                 WHERE Clave = @Clave";
 
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
@@ -1501,6 +1867,7 @@ namespace AspxMvc.Clases
                         {
                             cmd.Parameters.AddWithValue("@Clave", clave);
                             cmd.Parameters.AddWithValue("@Valor", valor);
+                            cmd.Parameters.AddWithValue("@FechaModificacion", ahoraEcuador);
                             cmd.ExecuteNonQuery();
                         }
 

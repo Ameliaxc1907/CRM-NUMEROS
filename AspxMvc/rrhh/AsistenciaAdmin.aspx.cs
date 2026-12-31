@@ -2660,11 +2660,14 @@ namespace AspxMvc.rrhh
             string porcentajeTexto = Asistencia_DataAccess.ObtenerParametroGlobal("PorcentajeDescuentoAtraso");
             decimal porcentajeDescuento = 0m;
             if (!string.IsNullOrWhiteSpace(porcentajeTexto))
-                decimal.TryParse(porcentajeTexto, NumberStyles.Any, CultureInfo.InvariantCulture, out porcentajeDescuento);
+            {
+                if (!decimal.TryParse(porcentajeTexto.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out porcentajeDescuento))
+                    decimal.TryParse(porcentajeTexto.Trim(), NumberStyles.Any, CultureInfo.GetCultureInfo("es-EC"), out porcentajeDescuento);
+            }
             if (porcentajeDescuento <= 0)
                 return 0m;
-            decimal valorPorMinuto = sueldo.Value * (porcentajeDescuento / 100m);
-            decimal multa = minutosSolicitados * valorPorMinuto;
+            decimal valorMinuto = sueldo.Value / 14400m;
+            decimal multa = minutosSolicitados * valorMinuto * (porcentajeDescuento / 100m);
             return Math.Round(multa, 2, MidpointRounding.AwayFromZero);
         }
         private void CargarResumenPersonal()
