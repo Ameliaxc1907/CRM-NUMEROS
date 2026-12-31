@@ -121,19 +121,26 @@ namespace AspxMvc.GestionTributaria
                     ultimo = db.Database.SqlQuery<DateTime?>(
                         "SELECT UltimoMes FROM dbo.SC_RenovacionControl WITH(UPDLOCK,HOLDLOCK) WHERE Id=1").Single();
                     if (ultimo >= mes) { tx.Commit(); return; }
-                    db.Database.ExecuteSqlCommand(@"INSERT dbo.SC_RenovacionSerie(VentaOriginalId,ClienteId,ServicioId,Periodicidad,FechaInicio)
-                        SELECT V.sec,V.idCliente,V.idServicio,V.periodicidad,CONVERT(date,V.FechaVenta)
-                        FROM dbo.GTCLIENTESSERVICIOS V JOIN dbo.CLIENTES C ON C.codCliente=V.idCliente
-                        WHERE V.periodicidad IN(1,2,6,7) AND V.FechaVenta IS NOT NULL AND V.FechaVenta<=@mes
-                         AND C.estado='A' AND ISNULL(V.estado,'') NOT IN('COTIZACION','ELIMINADO','INCOMPLETA')
-                         AND ISNULL(V.estadoEliminado,'NO')<>'SI'
-                         AND NOT EXISTS(SELECT 1 FROM dbo.SC_Renovacion R WHERE R.VentaNuevaId=V.sec)
-                         AND NOT EXISTS(SELECT 1 FROM dbo.SC_RenovacionSerie E WHERE E.VentaOriginalId=V.sec)",
+                    db.Database.ExecuteSqlCommand(@";WITH NuevasSeries AS (
+                        SELECT V.sec, V.idCliente, V.idServicio, V.periodicidad, CONVERT(date, V.FechaVenta) AS FechaInicio,
+                               ROW_NUMBER() OVER (PARTITION BY V.idCliente, V.idServicio ORDER BY CONVERT(date, V.FechaVenta) DESC, V.sec DESC) AS rn
+                        FROM dbo.GTCLIENTESSERVICIOS V JOIN dbo.CLIENTES C ON C.codCliente = V.idCliente
+                        WHERE V.periodicidad IN (1,2,6,7) AND V.FechaVenta IS NOT NULL AND V.FechaVenta <= @mes
+                          AND C.estado = 'A' AND ISNULL(V.estado,'') NOT IN ('COTIZACION','ELIMINADO','INCOMPLETA')
+                          AND ISNULL(V.estadoEliminado,'NO') <> 'SI'
+                          AND NOT EXISTS (SELECT 1 FROM dbo.SC_Renovacion R WHERE R.VentaNuevaId = V.sec)
+                          AND NOT EXISTS (SELECT 1 FROM dbo.SC_RenovacionSerie E WHERE E.VentaOriginalId = V.sec)
+                          AND NOT EXISTS (SELECT 1 FROM dbo.SC_RenovacionSerie EA WHERE EA.ClienteId = V.idCliente AND EA.ServicioId = V.idServicio AND EA.Activa = 1)
+                    )
+                    INSERT dbo.SC_RenovacionSerie(VentaOriginalId, ClienteId, ServicioId, Periodicidad, FechaInicio)
+                    SELECT sec, idCliente, idServicio, periodicidad, FechaInicio
+                    FROM NuevasSeries
+                    WHERE rn = 1;",
                         new SqlParameter("@mes", mes.AddMonths(1).AddDays(-1)));
                     db.Database.ExecuteSqlCommand(@"
-                        DECLARE @PendientesCiclo TABLE (Id int NOT NULL, Periodo date NOT NULL);
+                        DECLARE @PendientesCiclo TABLE (Id int NOT NULL, ClienteId int NOT NULL, ServicioId int NOT NULL, Periodo date NOT NULL);
                         ;WITH BaseCiclo AS (
-                            SELECT E.Id,
+                            SELECT E.Id, E.ClienteId, E.ServicioId,
                                    CASE E.Periodicidad WHEN 1 THEN 1 WHEN 2 THEN 3 WHEN 6 THEN 6 WHEN 7 THEN 12 ELSE 0 END AS Intervalo,
                                    COALESCE(Completada.Periodo, DATEFROMPARTS(YEAR(E.FechaInicio), MONTH(E.FechaInicio), 1)) AS FechaBase
                             FROM dbo.SC_RenovacionSerie E
@@ -149,7 +156,9 @@ namespace AspxMvc.GestionTributaria
                               AND NOT EXISTS (
                                   SELECT 1
                                   FROM dbo.SC_Renovacion RAbierta
-                                  WHERE RAbierta.SerieId = E.Id
+                                  JOIN dbo.SC_RenovacionSerie EAbierta ON EAbierta.Id = RAbierta.SerieId
+                                  WHERE EAbierta.ClienteId = E.ClienteId
+                                    AND EAbierta.ServicioId = E.ServicioId
                                     AND RAbierta.Estado IN ('PENDIENTE', 'CONFIRMADA')
                                     AND RAbierta.VentaNuevaId IS NULL
                                     AND (
@@ -161,8 +170,8 @@ namespace AspxMvc.GestionTributaria
                                     )
                               )
                         )
-                        INSERT INTO @PendientesCiclo (Id, Periodo)
-                        SELECT B.Id,
+                        INSERT INTO @PendientesCiclo (Id, ClienteId, ServicioId, Periodo)
+                        SELECT B.Id, B.ClienteId, B.ServicioId,
                                CASE
                                    WHEN DATEDIFF(month, B.FechaBase, @mes) < B.Intervalo
                                        THEN DATEADD(month, B.Intervalo, B.FechaBase)
@@ -194,13 +203,20 @@ namespace AspxMvc.GestionTributaria
                           AND R.Aceptada = 0
                           AND R.ConfirmadoPor IS NULL
                           AND NULLIF(R.Borrador, '') IS NULL
-                          AND Ultima.Accion = 'DEPURACION_ACUMULADA';
+                          AND Ultima.Accion = 'DEPURACION_ACUMULADA'
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM dbo.SC_Renovacion R2
+                              JOIN dbo.SC_RenovacionSerie E2 ON E2.Id = R2.SerieId
+                              WHERE E2.ClienteId = P.ClienteId AND E2.ServicioId = P.ServicioId
+                                AND R2.Periodo = P.Periodo AND R2.Estado IN ('PENDIENTE', 'CONFIRMADA', 'RENOVADA')
+                          );
 
                         INSERT dbo.SC_RenovacionHistorial (RenovacionId, UsuarioId, Accion, Detalle, SerieId, EstadoAnterior, EstadoNuevo)
                         SELECT Id, @usuario, 'REACTIVACION', N'Período vigente reactivado al corresponder en el calendario.', SerieId, 'INACTIVA', 'PENDIENTE'
                         FROM @Reactivados;
 
-                        INSERT dbo.SC_Renovacion(SerieId,Periodo)
+                        INSERT dbo.SC_Renovacion(SerieId, Periodo)
                         SELECT P.Id, P.Periodo
                         FROM @PendientesCiclo P
                         WHERE P.Periodo = @mes
@@ -208,6 +224,13 @@ namespace AspxMvc.GestionTributaria
                               SELECT 1
                               FROM dbo.SC_Renovacion R
                               WHERE R.SerieId = P.Id AND R.Periodo = P.Periodo
+                          )
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM dbo.SC_Renovacion R2
+                              JOIN dbo.SC_RenovacionSerie E2 ON E2.Id = R2.SerieId
+                              WHERE E2.ClienteId = P.ClienteId AND E2.ServicioId = P.ServicioId
+                                AND R2.Periodo = P.Periodo AND R2.Estado IN ('PENDIENTE', 'CONFIRMADA', 'RENOVADA')
                           );
                         UPDATE dbo.SC_RenovacionControl SET UltimoMes=@mes WHERE Id=1;",
                         new SqlParameter("@mes", mes), new SqlParameter("@usuario", usuario));
@@ -384,6 +407,14 @@ namespace AspxMvc.GestionTributaria
                 bool activaActual = db.Database.SqlQuery<bool>("SELECT Activa FROM dbo.SC_RenovacionSerie WITH(UPDLOCK,HOLDLOCK) WHERE Id=@id",
                     new SqlParameter("@id", fila.SerieId)).Single();
                 if (serie && activaActual == activar) throw new InvalidOperationException("La recurrencia ya cambió de estado. Actualice la bandeja.");
+                if (serie && activar)
+                {
+                    int otraActiva = db.Database.SqlQuery<int>(@"SELECT COUNT(*) FROM dbo.SC_RenovacionSerie WITH(UPDLOCK,HOLDLOCK)
+                        WHERE ClienteId=@cli AND ServicioId=@srv AND Activa=1 AND Id<>@id",
+                        new SqlParameter("@cli", fila.ClienteId), new SqlParameter("@srv", fila.ServicioId), new SqlParameter("@id", fila.SerieId)).Single();
+                    if (otraActiva > 0)
+                        throw new InvalidOperationException("Ya existe otra serie activa para el mismo cliente y servicio. No se permite duplicar recurrencias.");
+                }
                 if (serie)
                     db.Database.ExecuteSqlCommand("UPDATE dbo.SC_RenovacionSerie SET Activa=@activa WHERE Id=@id",
                         new SqlParameter("@activa", activar), new SqlParameter("@id", fila.SerieId));

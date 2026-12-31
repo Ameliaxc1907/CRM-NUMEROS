@@ -1,0 +1,2 @@
+Area,Identificador,TablaCLOUD,IdCLOUD,ValorAnterior,ValorFuente,AccionEjecutada,Evidencia
+NEGOCIACIONES_BOLSA,Fila10|Liq=26721,dbo.GTBolsaNegociacion,47,(no existia),"2026-04-21 | Neg=37910.29 | Acr=36902.01 | Com=1008.28 | TasaNeg=0.973404 | TasaApl=0.026596",INSERT_BORRADOR,"Hoja Notas confirma Liq=26721 (28 NC del 2026-04-22 = $37910.29 exacto); UQ_GTBolsa_LiquidacionId libre; 0 efectos contables."

@@ -1,0 +1,11 @@
+Area,Cantidad,Descripcion,ReglaAplicada
+CLIENTES,178,"Diferencias exclusivamente en campo estado","Regla de preservacion: no sobrescribir automaticamente estado de clientes existentes en CLOUD."
+CLIENTES,1,"GUERRERO GONZALEZ FRANKLIN AURELIO (1711805711001)","Cliente exclusivo Excel con estado INACTIVO excluido de alta."
+CLIENTES,26,"10 exclusivos CLOUD con dependencias + 16 sin dependencias","Conservar clientes exclusivos del CRM sin eliminar."
+CREDENCIALES,2747,"Columnas J-M (SRI, IESS, Municipio, Min. Trabajo)","Exclusion estricta de credenciales y contrasenas; CLIENTEPASSWORD=3247 intacto."
+VENTAS_CERRADAS,5188,"Ventas saldadas con saldo <= $0.01","Alcance: migrar unicamente ventas abiertas con saldo pendiente > $0.01."
+VENTAS_EXCESO,88,"Ventas con exceso negativo (pagos > total)","Exclusion por inconsistencia financiera."
+VENTAS_PROTEGIDAS,189,"Servicios protegidos 60/61/68/69","Preservacion obligatoria de modulos protegidos."
+VENTAS_SIN_HOMOLOGACION,38,"Descripciones de servicio sin correspondencia exacta en GTSERVICIOS","No inventar equivalencias por similitud de texto."
+PAGOS_TOTALIZADOR,1,"Fila Pagos!8395 ($298469.90)","Totalizador del libro Excel; no es un pago individual."
+COLUMNAS_SIN_DESTINO,9,"Columnas D, E, F, N, AM, AN, AR, AY, AZ","Sin destino real en esquema CRM; no inventar columnas."

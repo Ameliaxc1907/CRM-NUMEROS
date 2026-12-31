@@ -1,0 +1,11 @@
+﻿Area,Identificador,Motivo,ReglaAplicada,Evidencia
+CLIENTES,R583|FOSTER SARAH JANE,Identidad ambigua/vacia,No forzar identidad,********9001
+CLIENTES,R844|RUIZ AZURDUY SERGIO ANTONIO,Identidad ambigua/vacia,No forzar identidad,********MNYR
+CLIENTES,R1025|PUERTA FERNANDEZ DIANA MARCELA,Identidad ambigua/vacia,No forzar identidad,********3405
+CLIENTES,R1139|H2C,Identidad ambigua/vacia,No forzar identidad,
+CLIENTES,R1786|NETWORK TECNOLOGY AND TELECOM SOLUTIONS SAS,Identidad ambigua/vacia,No forzar identidad,
+CLIENTES,R2084|CASTELLANO CASTRO JOSE MANUEL,Identidad ambigua/vacia,No forzar identidad,
+CLIENTES,1711805711001,Cliente exclusivo Excel (INACTIVO),Excluir INACTIVO no existente en CRM,GUERRERO GONZALEZ FRANKLIN AURELIO
+CLIENTES,R2720|SUCESION INDIVISA ALARCON MIELES,Identidad ambigua/vacia,No forzar identidad,
+NEGOCIACIONES_BOLSA,No.6|Liq=26721,Conflicto LiquidacionId duplicado en Excel,Respetar UQ_GTBolsa_LiquidacionId sin inventar ID,Fuera de secuencia (entre 26399 y 26545); probable error digitacion Excel; colisiona con Fila 10 en UQ_GTBolsa_LiquidacionId
+NEGOCIACIONES_BOLSA,No.10|Liq=26721,Conflicto LiquidacionId duplicado en Excel,Respetar UQ_GTBolsa_LiquidacionId sin inventar ID,Notas confirma Liq=26721 (28 NC=$37910.29 fecha 2026-04-22); bloqueada por colision con Fila 6

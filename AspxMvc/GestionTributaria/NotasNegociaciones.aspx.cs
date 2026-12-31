@@ -92,7 +92,8 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                var lista = NotasNegociacionesService.ObtenerBolsaNegociaciones();
+                var lista = NotasNegociacionesService.ObtenerBolsaNegociaciones()
+                    .FindAll(b => b != null && b.FechaNegociacion.Year >= 2026);
                 gvBolsa.DataSource = lista;
                 gvBolsa.DataBind();
                 if (litCountBolsa != null)

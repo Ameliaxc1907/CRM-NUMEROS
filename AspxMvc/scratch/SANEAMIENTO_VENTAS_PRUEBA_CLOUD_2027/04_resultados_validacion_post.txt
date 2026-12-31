@@ -1,0 +1,2 @@
+﻿SieteRetiradasOK | DocsPruebaActivosRestantes | GTCS_Total | GTCS_Activos | Prot60_61_68_69 | DocsMig | SaldoMig | PagosMig | ABONOS | GTPAGOSERVICIOS | RenovDic2026 | BolsaTotal
+7 | 0 | 3756 | 3744 | 93 | 1965 | 52325.06 | 148 | 444 | 3 | 719 | 44

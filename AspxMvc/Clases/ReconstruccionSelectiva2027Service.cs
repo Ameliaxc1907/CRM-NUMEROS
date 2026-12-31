@@ -1854,31 +1854,36 @@ namespace AspxMvc.Clases
         /// Verificacion automatica post-lote (solo lectura sobre la transaccion activa).
         /// Comprueba duplicados, campos de venta requeridos e integridad de sec=4392.
         /// </summary>
-        public static bool VerificarPostLote(SqlConnection cn, SqlTransaction tx, out string resumen)
+        public static bool VerificarPostLote(SqlConnection cn, SqlTransaction tx, out string resumen, int? protegidosEsperados = null, int? maxSecAntes = null, bool sec4392ExistiaAntes = false)
         {
             int dupDocs;
             int dupPagos;
             int malVendido;
-            int sec4392;
+            int protActuales;
             using (var cmd = new SqlCommand(@"
                 SELECT
                     (SELECT COUNT(*) FROM (SELECT NumeroDocumento FROM dbo.CobranzaDocumento WHERE OrigenDocumento='MIGRACION_2027_EXCEL' GROUP BY NumeroDocumento HAVING COUNT(*)>1) d),
                     (SELECT COUNT(*) FROM (SELECT Referencia FROM dbo.CobranzaPago WHERE MetodoPago='MIGRACION_2027' GROUP BY Referencia HAVING COUNT(*)>1) p),
-                    (SELECT COUNT(*) FROM dbo.GTCLIENTESSERVICIOS v WHERE EXISTS (SELECT 1 FROM dbo.CobranzaDocumento d WHERE d.IdOrigen=v.sec AND d.OrigenDocumento='MIGRACION_2027_EXCEL') AND (v.vendido <> 1 OR v.vendido IS NULL OR v.lineaServicio IS NULL)),
-                    (SELECT COUNT(*) FROM dbo.GTCLIENTESSERVICIOS WHERE sec = 4392);", cn, tx))
-            using (var rd = cmd.ExecuteReader())
+                    (SELECT COUNT(*) FROM dbo.GTCLIENTESSERVICIOS v WHERE (@maxSec IS NULL OR v.sec > @maxSec) AND EXISTS (SELECT 1 FROM dbo.CobranzaDocumento d WHERE d.IdOrigen=v.sec AND d.OrigenDocumento='MIGRACION_2027_EXCEL') AND (v.vendido <> 1 OR v.vendido IS NULL OR v.lineaServicio IS NULL)),
+                    (SELECT COUNT(*) FROM dbo.GTCLIENTESSERVICIOS WHERE idServicio IN (60,61,68,69) OR (@chk4392 = 1 AND sec = 4392));", cn, tx))
             {
-                rd.Read();
-                dupDocs = rd.GetInt32(0);
-                dupPagos = rd.GetInt32(1);
-                malVendido = rd.GetInt32(2);
-                sec4392 = rd.GetInt32(3);
+                cmd.Parameters.Add("@maxSec", SqlDbType.Int).Value = maxSecAntes.HasValue ? (object)maxSecAntes.Value : DBNull.Value;
+                cmd.Parameters.Add("@chk4392", SqlDbType.Bit).Value = sec4392ExistiaAntes ? 1 : 0;
+                using (var rd = cmd.ExecuteReader())
+                {
+                    rd.Read();
+                    dupDocs = rd.GetInt32(0);
+                    dupPagos = rd.GetInt32(1);
+                    malVendido = rd.GetInt32(2);
+                    protActuales = rd.GetInt32(3);
+                }
             }
 
-            bool ok = (dupDocs == 0 && dupPagos == 0 && malVendido == 0 && sec4392 == 1);
+            bool protOk = protegidosEsperados.HasValue ? (protActuales == protegidosEsperados.Value) : (protActuales > 0);
+            bool ok = (dupDocs == 0 && dupPagos == 0 && malVendido == 0 && protOk);
             resumen = string.Format(CultureInfo.InvariantCulture,
-                "DupDocs={0}; DupPagos={1}; MalVendidoOLinea={2}; Sec4392={3}",
-                dupDocs, dupPagos, malVendido, sec4392);
+                "DupDocs={0}; DupPagos={1}; MalVendidoOLinea={2}; Protegidos={3}/{4}",
+                dupDocs, dupPagos, malVendido, protActuales, protegidosEsperados.HasValue ? protegidosEsperados.Value.ToString(CultureInfo.InvariantCulture) : "N/D");
             return ok;
         }
 
@@ -1958,6 +1963,23 @@ namespace AspxMvc.Clases
                         ? new ContextoDestinoMigracion2027 { Servidor = simulacion.Servidor, BaseDatos = ValidarBaseDatosDestinoSegura(cn, tx) }
                         : ValidarDestinoCoincideConSimulacion(cn, tx, simulacion.Servidor, simulacion.BaseDatos);
                     resultado.BaseDatos = ctxDestino.BaseDatos;
+
+                    int protegidosAntes;
+                    int maxSecAntes;
+                    bool sec4392ExistiaAntes;
+                    using (var cmdProtPre = new SqlCommand(@"
+                        SELECT
+                            ISNULL(MAX(sec), 0),
+                            SUM(CASE WHEN sec = 4392 THEN 1 ELSE 0 END),
+                            SUM(CASE WHEN idServicio IN (60,61,68,69) OR sec = 4392 THEN 1 ELSE 0 END)
+                        FROM dbo.GTCLIENTESSERVICIOS;", cn, tx))
+                    using (var rdPre = cmdProtPre.ExecuteReader())
+                    {
+                        rdPre.Read();
+                        maxSecAntes = rdPre.IsDBNull(0) ? 0 : rdPre.GetInt32(0);
+                        sec4392ExistiaAntes = !rdPre.IsDBNull(1) && rdPre.GetInt32(1) > 0;
+                        protegidosAntes = rdPre.IsDBNull(2) ? 0 : rdPre.GetInt32(2);
+                    }
 
                     bool usarLedger = TablasControlLotesDisponibles(cn, tx);
                     resultado.ControlLotesActivo = usarLedger;
@@ -2297,7 +2319,7 @@ namespace AspxMvc.Clases
                     }
 
                     string resumenVerif;
-                    bool verifOk = VerificarPostLote(cn, tx, out resumenVerif);
+                    bool verifOk = VerificarPostLote(cn, tx, out resumenVerif, protegidosAntes, maxSecAntes, sec4392ExistiaAntes);
                     resultado.VerificacionPostLoteOk = verifOk;
                     resultado.ResumenVerificacionPostLote = resumenVerif;
                     resultado.EstadoLote = verifOk ? "COMPLETADO" : "VERIFICACION_OBSERVADA";

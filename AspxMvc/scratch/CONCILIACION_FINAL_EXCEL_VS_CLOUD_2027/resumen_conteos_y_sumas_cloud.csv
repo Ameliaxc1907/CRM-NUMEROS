@@ -1,0 +1,16 @@
+﻿Indicador,ValorCLOUD_ReadCommitted,ValorEsperado,Estado
+GTCLIENTESSERVICIOS,3756,3756,OK
+CobranzaDocumento_MIGRACION_2027_EXCEL,1965,1965,OK
+CobranzaPago_MIGRACION_2027,148,148,OK
+CarteraOriginalMigrada,55336.87,55336.87,OK
+PagosAplicadosEnDocs,3011.81,3011.81,OK
+PagosEnCobranzaPago,3011.81,3011.81,OK
+SaldoPendienteMigrado,52325.06,52325.06,OK
+ABONOS,444,444,OK
+GTPAGOSERVICIOS,3,3,OK
+CLIENTEPASSWORD,3247,3247,OK
+GTBolsaNegociacion_Total,43,43,OK
+SC_Renovacion_PendienteDic2026,719,719,OK
+SC_RenovacionSerie_DupActivas,0,0,OK
+SC_RenovacionSeleccion_Protegidas,15,15,OK
+SC_RenovacionHistorial_Total,16888,16888,OK

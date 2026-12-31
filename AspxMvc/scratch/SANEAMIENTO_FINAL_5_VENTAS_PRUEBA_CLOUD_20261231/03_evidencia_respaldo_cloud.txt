@@ -1,0 +1,1 @@
+﻿CLOUD BACKUP VERIFIED | Srv=190-204-178-68\SQLEXPRESS | Db=db_aab800_numerosacesores | set_id=3316 | size=109367296 | copy_only=True | checksum=True | finish=12/31/2026 08:39:53 | RESTORE_VERIFYONLY=PASS | path=C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS\MSSQL\Backup\db_aab800_numerosacesores_PRE_SANEAMIENTO_5PRUEBAS_20261231_113952.bak

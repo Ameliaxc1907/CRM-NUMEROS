@@ -1,0 +1,11 @@
+# Clasificación Individual y Evidencias Técnicas (CLOUD, Solo Lectura)
+
+1. **`sec = 2198` (`idServ = 69`) — `PRUEBA CONFIRMADA` + `REGISTRO PROTEGIDO`:** `Detalle = 'prueba'`, creado por `Admin Admin (54)`, cliente `VERGARA CHICA`, proceso `6000`, `0` docs/pagos/órdenes. Protegido por ser servicio `69`.
+2. **`sec = 2284` (`idServ = 69`) — `PRUEBA CONFIRMADA` + `REGISTRO PROTEGIDO`:** `Detalle = 'prueba preanalisis completa'`, `Admin Admin (54)`, `0` pagos. Protegido por servicio `69` y dependencias en Orden `#52` (3 docs expediente) + Serie `2081`.
+3. **`sec = 2285` (`idServ = 68`) — `PRUEBA CONFIRMADA` + `REGISTRO PROTEGIDO`:** `Detalle = 'prueba servicio renta preanalisis iva'`, `$0,00`, `Admin Admin (54)`. Protegido por servicio `68` y Orden `#53`.
+4. **`sec = 2303` (`idServ = 69`) — `PRUEBA CONFIRMADA` + `REGISTRO PROTEGIDO`:** `Detalle = 'prueba retenciones'`, `$0,00`, `Admin Admin (54)`. Protegido por servicio `69`, Orden `#67` y `GTVentaPeriodoFiscal`.
+5. **`sec = 3316` (`idServ = 60`) — `PRUEBA CONFIRMADA` + `REGISTRO PROTEGIDO`:** `Detalle = 'PRUEBA PAGO GLOBAL 5398-5412 2026-12-11'`, hermano directo del ya retirado `sec = 3315` (`Admin Admin (54)`), `0` pagos, pero tiene `CobranzaDocumento #1998` activo (`$20,00`) y Orden `#72` en servicio protegido `60`.
+6. **`sec = 2092` (`idServ = 57`) — `REGISTRO AMBIGUO`:** `Detalle = 'WDNAIKSDFA'`, `Especificaciones = 'ADKMAKM'`, `Admin Admin (54)`, `0` docs/pagos, serie `571` inactiva. Fuerte indicio de prueba manual, pero sin etiqueta explícita.
+7. **`sec = 2108` (`idServ = 51`) — `REGISTRO AMBIGUO`:** `proceso = '12345'`, `Detalle = 'AFAF'`, `Admin Admin (54)`, `0` docs/pagos, serie `52` activa (`0` pendientes). Sin etiqueta explícita de prueba.
+8. **`sec = 2109` (`idServ = 53`) — `REGISTRO AMBIGUO`:** `proceso = '123456'`, `Detalle = 'AFAFAF'`, `Admin Admin (54)`, doc `1958` inactivo, **`1` renovación pendiente en serie `53`**. Requiere confirmación de negocio.
+9. **`sec = 2110` (`idServ = 97`) — `REGISTRO AMBIGUO`:** `proceso = '123456'`, `Detalle = 'fafaf'`, `Admin Admin (54)`, doc `1957` inactivo, **`1` renovación pendiente en serie `54`** y **`1` registro en `GTPROYECCIONGASTOS`**. Requiere confirmación de negocio.
